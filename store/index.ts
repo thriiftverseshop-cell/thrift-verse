@@ -61,6 +61,9 @@ export {
   markAsUnread,
 } from "./notificationsSlice";
 
+// Export categories slice
+export { clearCategories, fetchCategories } from "./categoriesSlice";
+
 // Export initialization thunk
 export { initializeApp } from "./initializationThunk";
 

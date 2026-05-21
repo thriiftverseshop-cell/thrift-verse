@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './authSlice';
+import categoriesReducer from './categoriesSlice';
 import checkoutReducer from './checkoutSlice';
 import notificationsReducer from './notificationsSlice';
 import productsReducer from './productsSlice';
@@ -14,6 +15,7 @@ export const store = configureStore({
     profile: profileReducer,
     signup: signupReducer,
     checkout: checkoutReducer,
+    categories: categoriesReducer,
     products: productsReducer,
     notifications: notificationsReducer,
     reportIssue: reportIssueReducer,

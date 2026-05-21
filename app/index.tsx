@@ -1,4 +1,10 @@
-import { initializeApp, loadFromProfile, setProfile, setUser } from "@/store";
+import {
+  fetchCategories,
+  initializeApp,
+  loadFromProfile,
+  setProfile,
+  setUser,
+} from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { router } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -28,6 +34,10 @@ export default function Index() {
   useEffect(() => {
     const initApp = async () => {
       try {
+        // Load product categories in the background (non-blocking) so the
+        // seller form and category filters have them ready.
+        dispatch(fetchCategories());
+
         // Dispatch the initialization thunk which fetches user and profile
         const result = await dispatch(initializeApp()).unwrap();
 

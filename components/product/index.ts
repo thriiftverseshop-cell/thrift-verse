@@ -1,6 +1,8 @@
 export { BuyerActions } from "./BuyerActions";
 export { OwnerActions } from "./OwnerActions";
+export { ProductChecklist } from "./ProductChecklist";
 export { ProductDescription } from "./ProductDescription";
+export { ProductDetails } from "./ProductDetails";
 export { ProductImageGallery } from "./ProductImageGallery";
 export { ProductInfo } from "./ProductInfo";
 export { ProductPhotoPicker } from "./ProductPhotoPicker";

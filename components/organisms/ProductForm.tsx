@@ -10,15 +10,17 @@ import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { getProductImageUrl } from "@/lib/storage-helpers";
-import { Product, ProductCondition } from "@/lib/types/database";
+import { Input } from "@/components/ui/Input/Input";
+import { Textarea } from "@/components/ui/TextareaInput/TextareaInput";
+import { Product } from "@/lib/types/database";
 import { uploadImageToStorage } from "@/lib/upload-helpers";
 import {
-  PRODUCT_CATEGORIES,
   PRODUCT_CONDITIONS,
   ProductFormData,
   productSchema,
 } from "@/lib/validations/product";
-import { useAppDispatch } from "@/store/hooks";
+import { fetchCategories } from "@/store";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { updateProduct as updateProductAction } from "@/store/productsSlice";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as ImagePicker from "expo-image-picker";
@@ -44,24 +46,30 @@ const RsPrefix = (
   </Typography>
 );
 
-const categoryOptions = PRODUCT_CATEGORIES.map((cat) => ({
-  label: cat,
-  value: cat,
-}));
-
-const conditionOptions = PRODUCT_CONDITIONS.map((c) => ({
-  label: c.label,
-  value: c.value,
-  description: c.description,
-}));
-
 export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user } = useAuth();
   const toast = useToast();
+  const categories = useAppSelector((state) => state.categories.categories);
   const [loading, setLoading] = useState(false);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  // Category-driven structured field values + snapshot loaded off the product
+  const [details, setDetails] = useState<Record<string, string>>({});
+  const [savedDetails, setSavedDetails] = useState<
+    Record<string, string | number | null>
+  >({});
+  // Inline error message per field key (cleared as the user fixes them)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const categoryOptions = categories.map((cat) => ({
+    label: cat.name,
+    value: cat.name,
+  }));
+
+  useEffect(() => {
+    if (categories.length === 0) dispatch(fetchCategories());
+  }, [categories.length, dispatch]);
 
   // For edit mode an image can be a local URI (newly picked) or an existing URL.
   const [coverImageUri, setCoverImageUri] = useState<string | null>(null);
@@ -103,6 +111,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
     formState: { errors },
     reset,
     setValue,
+    watch,
   } = useForm<ProductFormData>({
     resolver: yupResolver(productSchema),
     defaultValues: {
@@ -116,6 +125,18 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
       other_images: [] as string[],
     },
   });
+
+  const selectedCategoryName = watch("category");
+  const selectedCategory = categories.find(
+    (c) => c.name === selectedCategoryName,
+  );
+
+  // Condition is a static 4-tier list (not per-category).
+  const conditionOptions = PRODUCT_CONDITIONS.map((c) => ({
+    label: c.label,
+    value: c.label,
+    description: c.description,
+  }));
 
   // Initialize the form with the product being edited
   useEffect(() => {
@@ -134,7 +155,24 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
     setOtherImageUris(product.other_images || []);
     setIsNewCoverImage(false);
     setNewOtherImageIndices(new Set());
+    setSavedDetails(product.details || {});
   }, [product, reset]);
+
+  // Re-derive dynamic field values when the category changes,
+  // pre-filling from what was previously saved on the product.
+  useEffect(() => {
+    setFieldErrors({});
+    if (!selectedCategory) {
+      setDetails({});
+      return;
+    }
+    const next: Record<string, string> = {};
+    for (const f of selectedCategory.fields) {
+      const v = savedDetails[f.key];
+      next[f.key] = v == null ? "" : String(v);
+    }
+    setDetails(next);
+  }, [selectedCategoryName, categories, savedDetails]);
 
   const pickCoverImage = async () => {
     try {
@@ -233,10 +271,45 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
   const getDisplayUri = (uri: string) =>
     isLocalUri(uri) ? uri : getProductImageUrl(uri);
 
+  // Yup only validates static fields; also flag empty required category
+  // fields so the seller sees ALL missing fields at once.
+  const validateCategoryFields = (): boolean => {
+    if (!selectedCategory) return true;
+    const nextErrors: Record<string, string> = {};
+    for (const f of selectedCategory.fields) {
+      if (f.required && !String(details[f.key] ?? "").trim()) {
+        nextErrors[f.key] = `${f.label} is required`;
+      }
+    }
+    setFieldErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
   const onSubmit = (data: ProductFormData) => {
     if (!user) {
       Alert.alert("Authentication Required", "Please sign in to continue.");
       return;
+    }
+    if (selectedCategory) {
+      const totalPhotos =
+        (data.cover_image ? 1 : 0) + (data.other_images?.length ?? 0);
+      if (totalPhotos < selectedCategory.min_photos) {
+        Alert.alert(
+          "More Photos Needed",
+          `${selectedCategory.name} listings need at least ${selectedCategory.min_photos} photos.` +
+            (selectedCategory.photo_guidance
+              ? `\n\n${selectedCategory.photo_guidance}`
+              : ""),
+        );
+        return;
+      }
+      if (!validateCategoryFields()) {
+        Alert.alert(
+          "Missing Information",
+          "Please fill in the required fields highlighted in red.",
+        );
+        return;
+      }
     }
     setPendingData(data);
     setShowConfirmModal(true);
@@ -286,6 +359,12 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
 
       const isResubmit = product.verification_status === "rejected";
 
+      const cleanDetails: Record<string, string> = {};
+      for (const f of selectedCategory?.fields ?? []) {
+        const v = String(details[f.key] ?? "").trim();
+        if (v) cleanDetails[f.key] = v;
+      }
+
       await dispatch(
         updateProductAction({
           productId: product.id,
@@ -295,10 +374,11 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
             description: pendingData.description,
             price: pendingData.price,
             category: pendingData.category,
-            condition: pendingData.condition as ProductCondition,
+            condition: pendingData.condition,
             availability_count: pendingData.availability_count,
             cover_image: finalCoverImage,
             other_images: finalOtherImages,
+            details: selectedCategory ? cleanDetails : savedDetails,
             status:
               pendingData.availability_count > 0 ? "available" : "out_of_stock",
             // Re-enter review only if the product was previously rejected
@@ -377,16 +457,6 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
               modalTitle="Select Category"
             />
 
-            <RHFSelect
-              control={control}
-              name="condition"
-              label="Condition"
-              placeholder="Select item condition"
-              options={conditionOptions}
-              modalTitle="How worn is this item?"
-              searchable={false}
-            />
-
             <View style={{ flexDirection: "row", gap: 12 }}>
               <View style={{ flex: 1 }}>
                 <RHFInput
@@ -417,11 +487,64 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
               numberOfLines={4}
             />
 
+            {selectedCategory && selectedCategory.fields.length > 0 && (
+              <View style={{ gap: 12 }}>
+                {selectedCategory.fields.map((f) => {
+                  const value = details[f.key] ?? "";
+                  const err = fieldErrors[f.key];
+                  const onChange = (t: string) => {
+                    setDetails((prev) => ({ ...prev, [f.key]: t }));
+                    if (err) {
+                      setFieldErrors((prev) => {
+                        const next = { ...prev };
+                        delete next[f.key];
+                        return next;
+                      });
+                    }
+                  };
+                  return f.type === "textarea" ? (
+                    <Textarea
+                      key={f.id}
+                      label={f.label}
+                      value={value}
+                      onChangeText={onChange}
+                      placeholder={f.label}
+                      errorMessage={err}
+                    />
+                  ) : (
+                    <Input
+                      key={f.id}
+                      label={f.label}
+                      value={value}
+                      onChangeText={onChange}
+                      placeholder={f.label}
+                      keyboardType={
+                        f.type === "number" ? "decimal-pad" : "default"
+                      }
+                      errorMessage={err}
+                    />
+                  );
+                })}
+              </View>
+            )}
+
+            <RHFSelect
+              control={control}
+              name="condition"
+              label="Condition"
+              placeholder="Select item condition"
+              options={conditionOptions}
+              modalTitle="How worn is this item?"
+              searchable={false}
+            />
+
             <Button
               label="Update Product"
               variant="primary"
               fullWidth
-              onPress={handleSubmit(onSubmit)}
+              onPress={handleSubmit(onSubmit, () => {
+                validateCategoryFields();
+              })}
               isLoading={loading}
               disabled={loading}
             />

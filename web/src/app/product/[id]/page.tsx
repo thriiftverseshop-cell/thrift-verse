@@ -1,4 +1,4 @@
-import { getProductById, getProductsByStoreId } from '@/actions'
+import { getProductById, getProductsByStoreId, getCategories } from '@/actions'
 import ProductPurchaseSection from '@/_components/ProductPurchaseSection'
 import ImageGallery from '@/_components/ImageGallery'
 import ProductCard from '@/_components/ProductCard'
@@ -117,6 +117,30 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const allImages = [product.cover_image, ...(product.other_images || [])].filter(Boolean)
   const currency = product.store?.currency || 'USD'
+
+  // Resolve structured-field labels from the (current) category definition;
+  // fall back to a prettified key for legacy/renamed fields.
+  const categories = await getCategories()
+  const productCategory = categories.find((c) => c.name === product.category)
+  const detailMap = product.details || {}
+  const usedKeys = new Set<string>()
+  const detailEntries: { label: string; value: string }[] = []
+  for (const f of productCategory?.fields || []) {
+    const v = detailMap[f.key]
+    if (v != null && String(v).trim()) {
+      detailEntries.push({ label: f.label, value: String(v) })
+      usedKeys.add(f.key)
+    }
+  }
+  for (const [k, v] of Object.entries(detailMap)) {
+    if (usedKeys.has(k)) continue
+    if (v != null && String(v).trim()) {
+      detailEntries.push({
+        label: k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+        value: String(v),
+      })
+    }
+  }
 
   // Fetch more products from the same store
   const { data: moreProducts } = await getProductsByStoreId(product.store_id, {
@@ -273,6 +297,65 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 </dd>
               </div>
             </dl>
+
+            {/* Product details (condition + structured fields) */}
+            {(product.condition || detailEntries.length > 0) && (
+              <div className="border-border/60 bg-surface mb-8 overflow-hidden rounded-2xl border p-5">
+                <h2 className="text-primary/60 mb-4 font-sans text-[10px] font-semibold tracking-[0.18em] uppercase">
+                  Product details
+                </h2>
+                <dl className="space-y-2.5 font-sans text-sm">
+                  {product.condition && (
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-primary/60">Condition</dt>
+                      <dd className="text-primary text-right font-semibold">
+                        {product.condition}
+                      </dd>
+                    </div>
+                  )}
+                  {detailEntries.map((e) => (
+                    <div key={e.label} className="flex justify-between gap-4">
+                      <dt className="text-primary/60">{e.label}</dt>
+                      <dd className="text-primary text-right">{e.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+
+            {/* Seller's quality checklist (legacy listings) */}
+            {product.checklist_confirmations &&
+              product.checklist_confirmations.length > 0 && (
+                <div className="border-border/60 bg-surface mb-8 overflow-hidden rounded-2xl border p-5">
+                  <h2 className="text-primary/60 mb-4 font-sans text-[10px] font-semibold tracking-[0.18em] uppercase">
+                    Seller&apos;s quality checklist
+                  </h2>
+                  <ul className="space-y-2.5">
+                    {product.checklist_confirmations.map((c, i) => (
+                      <li
+                        key={`${i}-${c.label}`}
+                        className="flex items-start gap-2.5 font-sans text-sm"
+                      >
+                        <span
+                          aria-hidden
+                          className={`mt-0.5 font-bold ${
+                            c.checked ? 'text-emerald-600' : 'text-primary/35'
+                          }`}
+                        >
+                          {c.checked ? '✓' : '✗'}
+                        </span>
+                        <span
+                          className={
+                            c.checked ? 'text-primary' : 'text-primary/45'
+                          }
+                        >
+                          {c.label}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
             {/* Purchase actions */}
             <div className="mt-auto">

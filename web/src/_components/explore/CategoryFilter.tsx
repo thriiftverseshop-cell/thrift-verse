@@ -7,12 +7,15 @@ interface CategoryFilterProps {
   selectedCategories: string[]
   onCategoryChange: (categories: string[]) => void
   className?: string
+  // Admin-managed category names; falls back to the static list.
+  categories?: string[]
 }
 
 export default function CategoryFilter({
   selectedCategories,
   onCategoryChange,
   className = '',
+  categories = [...PRODUCT_CATEGORIES],
 }: CategoryFilterProps) {
   const handleCategoryToggle = (category: string) => {
     if (selectedCategories.includes(category)) {
@@ -43,7 +46,7 @@ export default function CategoryFilter({
       </div>
 
       <div className="space-y-2">
-        {PRODUCT_CATEGORIES.map((category) => {
+        {categories.map((category) => {
           const isSelected = selectedCategories.includes(category)
           return (
             <label

@@ -294,7 +294,7 @@ export default function SignInScreen() {
           variation="caption"
           className="text-center text-slate-500 dark:text-slate-400"
         >
-          ThriftVerse • Sustainable Fashion Marketplace
+          Thriftverse • Sustainable Fashion Marketplace
         </Typography>
       </View>
 

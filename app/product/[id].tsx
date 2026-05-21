@@ -5,7 +5,9 @@ import { ScreenLayout } from "@/components/layouts";
 import {
   BuyerActions,
   OwnerActions,
+  ProductChecklist,
   ProductDescription,
+  ProductDetails,
   ProductImageGallery,
   ProductInfo,
   ProductStats,
@@ -47,6 +49,7 @@ export default function ProductDetailScreen() {
   const storeUsername = useAppSelector(
     (state) => state.profile.profile?.store_username,
   );
+  const categories = useAppSelector((state) => state.categories.categories);
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [quantity, setQuantity] = useState(1);
@@ -224,6 +227,17 @@ export default function ProductDetailScreen() {
           {product.description && (
             <ProductDescription description={product.description} />
           )}
+
+          <ProductDetails
+            condition={product.condition}
+            details={product.details}
+            category={categories.find((c) => c.name === product.category)}
+          />
+
+          {/* Legacy products listed under the old confirm-checklist model */}
+          <ProductChecklist
+            confirmations={product.checklist_confirmations}
+          />
 
           {isOwner ? (
             <OwnerActions

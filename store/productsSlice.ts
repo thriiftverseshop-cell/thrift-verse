@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { Product, ProductWithStore } from "@/lib/types/database";
+import { ChecklistConfirmation, Product, ProductWithStore } from "@/lib/types/database";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 interface ProductsState {
@@ -175,6 +175,8 @@ export const createProduct = createAsyncThunk(
       store_id: string;
       cover_image: string;
       other_images: string[];
+      details?: Record<string, string | number | null>;
+      checklist_confirmations?: ChecklistConfirmation[];
     },
     { rejectWithValue },
   ) => {
@@ -183,6 +185,8 @@ export const createProduct = createAsyncThunk(
         .from("products")
         .insert({
           ...productData,
+          details: productData.details ?? {},
+          checklist_confirmations: productData.checklist_confirmations ?? [],
           status:
             productData.availability_count > 0 ? "available" : "out_of_stock",
           verification_status: "pending",

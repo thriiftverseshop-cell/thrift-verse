@@ -18,28 +18,24 @@ export const PRODUCT_CATEGORIES = [
 // exactly which tier to pick.
 export const PRODUCT_CONDITIONS = [
   {
+    value: "excellent",
+    label: "Excellent Condition",
+    description: "No tags, but no visible signs of wear.",
+  },
+  {
+    value: "lightly_used",
+    label: "Lightly Used",
+    description: "Minor signs of use or wear.",
+  },
+  {
     value: "brand_new",
-    label: "Brand New (with tags)",
-    description:
-      "Unworn and unused, with the original tags still attached.",
+    label: "Brand New",
+    description: "Unused, with original tags attached.",
   },
   {
-    value: "like_new",
-    label: "Like New",
-    description:
-      "No tags, but shows no signs of wear — looks and feels brand new.",
-  },
-  {
-    value: "gently_used",
-    label: "Gently Used",
-    description:
-      "Worn a few times with only minor signs of wear. Still in great shape.",
-  },
-  {
-    value: "thrifted_chic",
-    label: "Thrifted Chic",
-    description:
-      "Visible character or vintage wear that adds to its unique charm.",
+    value: "vintage",
+    label: "Vintage Item",
+    description: "Noticeable character, aging, or vintage wear.",
   },
 ] as const;
 
@@ -69,18 +65,17 @@ export const productSchema = yup.object().shape({
     .positive('Price must be greater than 0')
     .typeError('Price must be a valid number'),
 
+  // Categories are admin-managed and fetched at runtime, so we can't validate
+  // against a static list here — just require a non-empty selection.
   category: yup
     .string()
-    .required('Category is required')
-    .oneOf(
-      PRODUCT_CATEGORIES as unknown as string[],
-      'Invalid category selected'
-    ),
+    .required('Category is required'),
 
+  // Condition tiers are now category-defined and fetched at runtime, so we
+  // only require a non-empty selection here (validated against the category).
   condition: yup
     .string()
-    .required('Please select the item condition')
-    .oneOf(PRODUCT_CONDITION_VALUES, 'Invalid condition selected'),
+    .required('Please select the item condition'),
 
   availability_count: yup
     .number()
@@ -98,6 +93,17 @@ export const productSchema = yup.object().shape({
   other_images: yup
     .array()
     .of(yup.string().defined())
+    .default([]),
+
+  // Snapshot of the selected category's checklist + what the seller confirmed.
+  checklist_confirmations: yup
+    .array()
+    .of(
+      yup.object({
+        label: yup.string().defined(),
+        checked: yup.boolean().defined(),
+      }),
+    )
     .default([]),
 });
 
