@@ -13,6 +13,36 @@ export const PRODUCT_CATEGORIES = [
   'Other',
 ] as const;
 
+// Product condition tiers - Thriftverse listing policy.
+// `description` is surfaced inside the Select modal so sellers know
+// exactly which tier to pick.
+export const PRODUCT_CONDITIONS = [
+  {
+    value: "excellent",
+    label: "Excellent Condition",
+    description: "No tags, but no visible signs of wear.",
+  },
+  {
+    value: "lightly_used",
+    label: "Lightly Used",
+    description: "Minor signs of use or wear.",
+  },
+  {
+    value: "brand_new",
+    label: "Brand New",
+    description: "Unused, with original tags attached.",
+  },
+  {
+    value: "vintage",
+    label: "Vintage Item",
+    description: "Noticeable character, aging, or vintage wear.",
+  },
+] as const;
+
+export const PRODUCT_CONDITION_VALUES = PRODUCT_CONDITIONS.map(
+  (c) => c.value,
+) as unknown as string[];
+
 // Product form schema - matches admin structure
 export const productSchema = yup.object().shape({
   title: yup
@@ -35,13 +65,17 @@ export const productSchema = yup.object().shape({
     .positive('Price must be greater than 0')
     .typeError('Price must be a valid number'),
 
+  // Categories are admin-managed and fetched at runtime, so we can't validate
+  // against a static list here — just require a non-empty selection.
   category: yup
     .string()
-    .required('Category is required')
-    .oneOf(
-      PRODUCT_CATEGORIES as unknown as string[],
-      'Invalid category selected'
-    ),
+    .required('Category is required'),
+
+  // Condition tiers are now category-defined and fetched at runtime, so we
+  // only require a non-empty selection here (validated against the category).
+  condition: yup
+    .string()
+    .required('Please select the item condition'),
 
   availability_count: yup
     .number()
@@ -59,6 +93,17 @@ export const productSchema = yup.object().shape({
   other_images: yup
     .array()
     .of(yup.string().defined())
+    .default([]),
+
+  // Snapshot of the selected category's checklist + what the seller confirmed.
+  checklist_confirmations: yup
+    .array()
+    .of(
+      yup.object({
+        label: yup.string().defined(),
+        checked: yup.boolean().defined(),
+      }),
+    )
     .default([]),
 });
 

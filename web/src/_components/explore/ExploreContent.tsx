@@ -1,5 +1,6 @@
 'use client'
 
+import { getCategories } from '@/actions'
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories'
 import { ProductWithStore, Profile } from '@/types/database'
 import {
@@ -46,6 +47,22 @@ export default function ExploreContent({
     }
     router.push(`?${params.toString()}`, { scroll: false })
   }
+
+  // Admin-managed categories, falling back to the static list until loaded
+  // (or if the fetch fails) so the filter is never empty.
+  const [categoryNames, setCategoryNames] = useState<string[]>([
+    ...PRODUCT_CATEGORIES,
+  ])
+
+  useEffect(() => {
+    getCategories()
+      .then((cats) => {
+        if (cats.length > 0) setCategoryNames(cats.map((c) => c.name))
+      })
+      .catch(() => {
+        /* keep fallback list */
+      })
+  }, [])
 
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
@@ -171,7 +188,7 @@ export default function ExploreContent({
           {/* Row 2: categories (products only) */}
           {activeTab === 'products' && (
             <div className="hide-scrollbar mt-3 flex items-center gap-2 overflow-x-auto pb-0.5">
-              {PRODUCT_CATEGORIES.map((category, i) => {
+              {categoryNames.map((category, i) => {
                 const isSelected = selectedCategories.includes(category)
                 return (
                   <button

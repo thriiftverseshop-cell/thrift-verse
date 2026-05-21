@@ -110,7 +110,7 @@ export default function ForgotPasswordChangeScreen() {
                 Secure Your Account
               </Typography>
               <Typography variation="body-sm" className="text-slate-600">
-                Update your password to keep your ThriftVerse profile safe.
+                Update your password to keep your Thriftverse profile safe.
               </Typography>
             </View>
 

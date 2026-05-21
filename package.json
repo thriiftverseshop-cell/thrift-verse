@@ -1,7 +1,7 @@
 {
   "name": "thriftverse",
   "main": "expo-router/entry",
-  "version": "1.1.8",
+  "version": "1.1.9",
   "scripts": {
     "start": "expo start --go",
     "android": "expo run:android",
@@ -47,6 +47,7 @@
     "expo-linking": "~8.0.10",
     "expo-localization": "~17.0.8",
     "expo-notifications": "~0.32.16",
+    "expo-print": "~15.0.8",
     "expo-router": "~6.0.17",
     "expo-sharing": "~14.0.8",
     "expo-splash-screen": "~31.0.12",
