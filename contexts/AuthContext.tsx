@@ -85,6 +85,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       dispatch(setSession(session));
       dispatch(setUser(session?.user ?? null));
 
+      if (event === "PASSWORD_RECOVERY") {
+        // Recovery session — user verified OTP but hasn't set password yet.
+        // Persist a flag so initializeApp can detect this on app re-open and
+        // route back to forgot-password-change instead of home.
+        AsyncStorage.setItem("@thriftverse:recovery_pending", "true").catch(console.error);
+        console.log("🔑 [auth] PASSWORD_RECOVERY — awaiting password change");
+      }
+
       if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session) {
         // TODO: these three dispatches are duplicated inside signIn() and the
         // OAuth flows — on every fresh sign-in they fire twice. Remove them
@@ -99,6 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (event === "SIGNED_OUT") {
         console.warn("🚪 [auth] SIGNED_OUT received — session ended (could be manual signOut, token revoked, or refresh failed)");
+        AsyncStorage.removeItem("@thriftverse:recovery_pending").catch(console.error);
         dispatch(clearAuth());
         dispatch(clearProfile());
         dispatch(clearNotifications());
@@ -176,30 +185,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: { message: "Sign in was cancelled" } };
       }
 
-      // Extract tokens from the redirect URL hash fragment
-      const url = result.url;
-      const hashParams = new URLSearchParams(url.split("#")[1] || "");
-      const accessToken = hashParams.get("access_token");
-      const refreshToken = hashParams.get("refresh_token");
+      // Parse the redirect URL manually to avoid new URL() crashing on custom
+      // app schemes (e.g. thriftverse://) in React Native's Hermes URL polyfill.
+      // PKCE flow (Supabase v2 default): code is in the query string.
+      // Implicit flow (legacy): tokens are in the hash fragment.
+      const redirectUrl = result.url;
+      const queryPart = redirectUrl.split("?")[1]?.split("#")[0] ?? "";
+      const code = new URLSearchParams(queryPart).get("code");
 
-      if (!accessToken || !refreshToken) {
-        return {
-          error: {
-            message: "Failed to complete sign in. Please try again.",
-          },
-        };
-      }
+      let sessionError;
+      if (code) {
+        // PKCE: pass only the code string, not the full URL
+        ({ error: sessionError } =
+          await supabase.auth.exchangeCodeForSession(code));
+      } else {
+        const hashParams = new URLSearchParams(
+          redirectUrl.split("#")[1] ?? "",
+        );
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
 
-      // setSession triggers onAuthStateChange which handles Redux updates
-      const { error: sessionError, data: sessionData } =
-        await supabase.auth.setSession({
+        if (!accessToken || !refreshToken) {
+          return {
+            error: {
+              message: "Failed to complete sign in. Please try again.",
+            },
+          };
+        }
+
+        ({ error: sessionError } = await supabase.auth.setSession({
           access_token: accessToken,
           refresh_token: refreshToken,
-        });
+        }));
+      }
 
-      // Check for email conflict error
       if (sessionError) {
-        // Supabase returns specific errors for email conflicts
         if (
           sessionError.message &&
           (sessionError.message.toLowerCase().includes("email") ||
@@ -347,30 +367,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: { message: "Sign in was cancelled" } };
       }
 
-      // Extract tokens from the redirect URL hash fragment
-      const url = result.url;
-      const hashParams = new URLSearchParams(url.split("#")[1] || "");
-      const accessToken = hashParams.get("access_token");
-      const refreshToken = hashParams.get("refresh_token");
+      const redirectUrl = result.url;
+      const queryPart = redirectUrl.split("?")[1]?.split("#")[0] ?? "";
+      const code = new URLSearchParams(queryPart).get("code");
 
-      if (!accessToken || !refreshToken) {
-        return {
-          error: {
-            message: "Failed to complete sign in. Please try again.",
-          },
-        };
-      }
+      let sessionError;
+      if (code) {
+        ({ error: sessionError } =
+          await supabase.auth.exchangeCodeForSession(code));
+      } else {
+        const hashParams = new URLSearchParams(
+          redirectUrl.split("#")[1] ?? "",
+        );
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
 
-      // setSession triggers onAuthStateChange which handles Redux updates
-      const { error: sessionError, data: sessionData } =
-        await supabase.auth.setSession({
+        if (!accessToken || !refreshToken) {
+          return {
+            error: {
+              message: "Failed to complete sign in. Please try again.",
+            },
+          };
+        }
+
+        ({ error: sessionError } = await supabase.auth.setSession({
           access_token: accessToken,
           refresh_token: refreshToken,
-        });
+        }));
+      }
 
-      // Check for email conflict error
       if (sessionError) {
-        // Supabase returns specific errors for email conflicts
         if (
           sessionError.message &&
           (sessionError.message.toLowerCase().includes("email") ||

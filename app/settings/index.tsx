@@ -1,3 +1,4 @@
+import { DoorInIcon } from "@/components/icons";
 import { ScreenLayout } from "@/components/layouts";
 import {
   FounderCard,
@@ -12,13 +13,13 @@ import {
 import { ActionModal } from "@/components/ui/ActionModal";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
+import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { clearAuth, signOutUser } from "@/store/authSlice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { clearProfile } from "@/store/profileSlice";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { View } from "react-native";
-import { DoorInIcon } from "@/components/icons";
 
 export default function SettingsScreen() {
   const dispatch = useAppDispatch();
@@ -33,10 +34,18 @@ export default function SettingsScreen() {
   const canChangePassword = hasPasswordAuth();
   const authProvider = getAuthProvider();
 
+  const showFounderCircle = useFeatureFlag(FeatureFlags.FOUNDER_CIRCLE);
+  const showReferralCode = useFeatureFlag(FeatureFlags.REFERRAL_CODE);
+
+  console.log({ showFounderCircle, showReferralCode });
+
   async function handleSignOut() {
     await dispatch(signOutUser());
     dispatch(clearAuth());
     dispatch(clearProfile());
+    if (router?.canDismiss()) {
+      router?.dismissAll();
+    }
     router.replace("/(auth)/signin" as any);
   }
 
@@ -61,24 +70,30 @@ export default function SettingsScreen() {
             label="Payment Method"
             onPress={() => router.push("/settings/payment-method" as any)}
           />
-          <SettingsDivider />
-          <SettingsRow
-            icon="qrcode"
-            label="Referral Code"
-            onPress={() => router.push("/settings/referral-code" as any)}
-            showChevron={false}
-            rightContent={<ReferralCodeBadge code={referralCode} />}
-          />
+          {showReferralCode && (
+            <>
+              <SettingsDivider />
+              <SettingsRow
+                icon="qrcode"
+                label="Referral Code"
+                onPress={() => router.push("/settings/referral-code" as any)}
+                showChevron={false}
+                rightContent={<ReferralCodeBadge code={referralCode} />}
+              />
+            </>
+          )}
         </SettingsCard>
       </View>
 
       {/* Founder Dashboard */}
-      <FounderCard
-        onViewBenefits={() => router.push("/settings/founder-circle" as any)}
-      />
+      {showFounderCircle && (
+        <FounderCard
+          onViewBenefits={() => router.push("/settings/founder-circle" as any)}
+        />
+      )}
 
       {/* Sales */}
-      <View className="gap-2 mt-6">
+      <View className={`gap-2 ${showFounderCircle ? "mt-6" : "mt-0"}`}>
         <SettingsSectionHeader title="Sales" />
         <OfferCodeCard
           code={profile?.offer_code_object?.code ?? "No code set"}
@@ -199,9 +214,7 @@ export default function SettingsScreen() {
       {/* Sign Out Modal */}
       <ActionModal
         visible={showSignOutModal}
-        icon={
-          <DoorInIcon width={24} height={24} color="#3B3030" />
-        }
+        icon={<DoorInIcon width={24} height={24} color="#3B3030" />}
         title="Sign Out?"
         description="Are you sure you want to sign out of Thriftverse? You'll need to log back in to access your saved items. You can always log back in later."
         primaryLabel={authLoading ? "Signing out…" : "Sign Out"}

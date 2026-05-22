@@ -1,5 +1,34 @@
 import { supabase } from './supabase';
-import { PaginatedResponse, ProductWithStore, Profile } from './types/database';
+import { Category, PaginatedResponse, ProductWithStore, Profile } from './types/database';
+
+/**
+ * Get all active categories (with their quality checklists), ordered the same
+ * way the admin panel orders them. RLS only exposes active rows to the app.
+ */
+export const getCategories = async (): Promise<Category[]> => {
+  try {
+    const { data, error } = await supabase
+      .from('categories')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .order('name', { ascending: true });
+
+    if (error) {
+      if (error.code === 'PGRST205') {
+        console.warn('⚠️  categories table not found. Please run SQL migration.');
+        return [];
+      }
+      console.error('Error fetching categories:', error);
+      return [];
+    }
+
+    return (data as Category[]) || [];
+  } catch (error) {
+    console.error('Failed to fetch categories:', error);
+    return [];
+  }
+};
 
 /**
  * Get all available products with store information
@@ -65,6 +94,7 @@ export const getAllStores = async (limit = 15, offset = 0): Promise<PaginatedRes
       .from('profiles')
       .select('*', { count: 'exact' })
       .eq('role', 'USER')
+      .eq('is_verified', true)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
 

@@ -1,4 +1,10 @@
-import { initializeApp, loadFromProfile, setProfile, setUser } from "@/store";
+import {
+  fetchCategories,
+  initializeApp,
+  loadFromProfile,
+  setProfile,
+  setUser,
+} from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { router } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -10,6 +16,7 @@ type AppStatus =
   | "oauth_profile_setup"
   | "signup_incomplete"
   | "profile_incomplete"
+  | "password_recovery"
   | "ready"
   | "unauthenticated";
 
@@ -27,6 +34,10 @@ export default function Index() {
   useEffect(() => {
     const initApp = async () => {
       try {
+        // Load product categories in the background (non-blocking) so the
+        // seller form and category filters have them ready.
+        dispatch(fetchCategories());
+
         // Dispatch the initialization thunk which fetches user and profile
         const result = await dispatch(initializeApp()).unwrap();
 
@@ -75,6 +86,9 @@ export default function Index() {
       } else if (appStatus === "profile_incomplete") {
         await SplashScreen.hideAsync();
         router.replace("/(auth)/google-profile-setup");
+      } else if (appStatus === "password_recovery") {
+        await SplashScreen.hideAsync();
+        router.replace("/(auth)/forgot-password-change");
       } else if (appStatus === "ready") {
         await SplashScreen.hideAsync();
         router.replace("/(tabs)/home");

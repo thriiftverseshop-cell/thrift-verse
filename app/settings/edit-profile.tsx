@@ -20,7 +20,8 @@ import { fetchUserProfile } from "@/store/profileSlice";
 import React, { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 
-const USERNAME_REGEX = /^[a-z0-9_]{3,30}$/;
+// DNS label rules: lowercase alphanumerics and hyphens, no leading/trailing hyphen, max 63 chars
+const USERNAME_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const BIO_MAX = 500;
 
 const SELLER_TYPE_INFO = {
@@ -80,8 +81,8 @@ export default function EditProfileScreen() {
     setBio(profile.bio ?? "");
     setStoreName(sd.store_name ?? "");
     setInstagramHandle(sd.instagram_handle ?? "");
-    setDistrict(profile.address ?? ""); // profile.address holds the district
-    setAddress(sd.address ?? "");
+    setDistrict(sd.district ?? "");
+    setAddress(profile.address ?? "");
   }, [profile]);
 
   // ── Dirty detection ───────────────────────────────────────────────
@@ -94,8 +95,8 @@ export default function EditProfileScreen() {
     bio !== (profile?.bio ?? "") ||
     storeName !== (sd.store_name ?? "") ||
     instagramHandle !== (sd.instagram_handle ?? "") ||
-    district !== (profile?.address ?? "") ||
-    address !== (sd.address ?? "");
+    district !== (sd.district ?? "") ||
+    address !== (profile?.address ?? "");
 
   // ── Save handler ──────────────────────────────────────────────────
   const handleSave = async () => {
@@ -112,7 +113,7 @@ export default function EditProfileScreen() {
 
     const normalizedUsername = username.trim().toLowerCase();
     if (!USERNAME_REGEX.test(normalizedUsername)) {
-      setUsernameError("3–30 characters: letters, numbers, or underscores.");
+      setUsernameError("3–63 characters: lowercase letters, numbers, and hyphens only. No underscores or dots.");
       hasError = true;
     } else {
       setUsernameError("");
@@ -171,7 +172,6 @@ export default function EditProfileScreen() {
       const updatedSellerData = {
         ...(profile?.seller_data ?? {}),
         district,
-        address: address.trim(),
         store_image: finalStoreImage,
         ...(isStore && { store_name: storeName.trim() }),
         ...(isCloset && { instagram_handle: instagramHandle.trim() }),
@@ -182,7 +182,7 @@ export default function EditProfileScreen() {
         name: name.trim(),
         store_username: normalizedUsername,
         bio: bio.trim(),
-        address: district, // profile.address = district (mirrors signup)
+        address: address.trim(),
         seller_data: updatedSellerData,
         ...(finalImage !== profile?.profile_image && {
           profile_image: finalImage ?? undefined,

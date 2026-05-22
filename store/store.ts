@@ -1,19 +1,25 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './authSlice';
+import categoriesReducer from './categoriesSlice';
+import checkoutReducer from './checkoutSlice';
 import notificationsReducer from './notificationsSlice';
 import productsReducer from './productsSlice';
 import profileReducer from './profileSlice';
 import reportIssueReducer from './reportIssueSlice';
 import signupReducer from './signupSlice';
+import uiReducer from './uiSlice';
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
     profile: profileReducer,
     signup: signupReducer,
+    checkout: checkoutReducer,
+    categories: categoriesReducer,
     products: productsReducer,
     notifications: notificationsReducer,
     reportIssue: reportIssueReducer,
+    ui: uiReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

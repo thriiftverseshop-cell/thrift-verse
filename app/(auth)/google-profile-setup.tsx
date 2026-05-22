@@ -148,7 +148,7 @@ export default function GoogleProfileSetupScreen() {
             {/* Header */}
             <View className="mb-6">
               <Typography variation="h1" className="text-center py-2">
-                Welcome to ThriftVerse
+                Welcome to Thriftverse
               </Typography>
               <Typography
                 variation="body"
@@ -234,7 +234,7 @@ export default function GoogleProfileSetupScreen() {
             disabled={loading}
             fullWidth
             iconPosition="right"
-            icon={<ForwardIcon width={20} height={20} />}
+            icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
           />
         </View>
       </View>

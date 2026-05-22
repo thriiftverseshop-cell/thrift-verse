@@ -7,16 +7,18 @@ import { CompleteProfileModal } from "@/components/molecules/CompleteProfileModa
 import { ProductSuccessModal } from "@/components/molecules/ProductSuccessModal";
 import { TabHeader } from "@/components/navigation/TabHeader";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input/Input";
+import { Textarea } from "@/components/ui/TextareaInput/TextareaInput";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { uploadImageToStorage } from "@/lib/upload-helpers";
 import {
-  PRODUCT_CATEGORIES,
+  PRODUCT_CONDITIONS,
   ProductFormData,
   productSchema,
 } from "@/lib/validations/product";
-import { fetchUserProfile } from "@/store";
+import { fetchCategories, fetchUserProfile } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { createProduct as createProductAction } from "@/store/productsSlice";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -44,6 +46,7 @@ export function AddProductForm() {
   const dispatch = useAppDispatch();
   const { user } = useAuth();
   const profile = useAppSelector((state) => state.profile.profile);
+  const categories = useAppSelector((state) => state.categories.categories);
 
   const scrollViewRef = useRef<ScrollView>(null);
   const formViewY = useRef(0);
@@ -57,6 +60,7 @@ export function AddProductForm() {
         "cover_image",
         "title",
         "category",
+        "condition",
         "price",
         "availability_count",
         "description",
@@ -73,6 +77,27 @@ export function AddProductForm() {
     },
     [],
   );
+
+  // Yup only validates the static fields. We also need to flag any empty
+  // required category fields so the seller sees ALL missing fields at once,
+  // even when the Yup gate is blocking submit.
+  const validateCategoryFields = (): boolean => {
+    if (!selectedCategory) return true;
+    const nextErrors: Record<string, string> = {};
+    for (const f of selectedCategory.fields) {
+      if (f.required && !String(details[f.key] ?? "").trim()) {
+        nextErrors[f.key] = `${f.label} is required`;
+      }
+    }
+    setFieldErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  // Called when Yup blocks submit — still flag any empty category fields.
+  const onInvalid = (errs: FieldErrors<ProductFormData>) => {
+    scrollToFirstError(errs);
+    validateCategoryFields();
+  };
 
   const onFieldLayout =
     (field: keyof ProductFormData) => (e: LayoutChangeEvent) => {
@@ -92,9 +117,17 @@ export function AddProductForm() {
     cover_image: string;
   } | null>(null);
 
+  // Category-driven structured field values (field key -> value)
+  const [details, setDetails] = useState<Record<string, string>>({});
+  // Inline error message per field key (cleared as the user fixes them)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
   useFocusEffect(
     useCallback(() => {
       if (user?.id) dispatch(fetchUserProfile(user.id));
+      // Always refetch so admin-side edits to category fields/conditions
+      // appear immediately the next time the seller opens this screen.
+      dispatch(fetchCategories());
     }, [user?.id, dispatch]),
   );
 
@@ -104,6 +137,7 @@ export function AddProductForm() {
     formState: { errors },
     reset,
     setValue,
+    watch,
   } = useForm<ProductFormData>({
     resolver: yupResolver(productSchema),
     defaultValues: {
@@ -111,15 +145,35 @@ export function AddProductForm() {
       description: "",
       price: undefined,
       category: "",
+      condition: "",
       availability_count: undefined,
       cover_image: "",
       other_images: [],
     },
   });
 
-  const categoryOptions = PRODUCT_CATEGORIES.map((cat) => ({
-    label: cat,
-    value: cat,
+  const categoryOptions = categories.map((cat) => ({
+    label: cat.name,
+    value: cat.name,
+  }));
+
+  const selectedCategoryName = watch("category");
+  const selectedCategory = categories.find(
+    (c) => c.name === selectedCategoryName,
+  );
+
+  // Reset dynamic category-field values whenever the category changes.
+  // Condition is a static global list, so it isn't reset here.
+  React.useEffect(() => {
+    setDetails({});
+    setFieldErrors({});
+  }, [selectedCategoryName]);
+
+  // Condition is a static 4-tier list (not per-category).
+  const conditionOptions = PRODUCT_CONDITIONS.map((c) => ({
+    label: c.label,
+    value: c.label,
+    description: c.description,
   }));
 
   const pickCoverImage = async () => {
@@ -204,6 +258,27 @@ export function AddProductForm() {
       Alert.alert("Cover Image Required", "Please upload a cover image.");
       return;
     }
+    if (selectedCategory) {
+      const totalPhotos =
+        (data.cover_image ? 1 : 0) + (data.other_images?.length ?? 0);
+      if (totalPhotos < selectedCategory.min_photos) {
+        Alert.alert(
+          "More Photos Needed",
+          `${selectedCategory.name} listings need at least ${selectedCategory.min_photos} photos.` +
+            (selectedCategory.photo_guidance
+              ? `\n\n${selectedCategory.photo_guidance}`
+              : ""),
+        );
+        return;
+      }
+      if (!validateCategoryFields()) {
+        Alert.alert(
+          "Missing Information",
+          "Please fill in the required fields highlighted in red.",
+        );
+        return;
+      }
+    }
     if (!hasPaymentDetails()) {
       setShowCompleteProfileModal(true);
       return;
@@ -228,17 +303,25 @@ export function AddProductForm() {
         const res = await uploadImageToStorage(uri, "products", "products");
         if (res.success && res.url) uploadedOthers.push(res.url);
       }
+      // Only persist values for fields the selected category actually defines.
+      const cleanDetails: Record<string, string> = {};
+      for (const f of selectedCategory?.fields ?? []) {
+        const v = String(details[f.key] ?? "").trim();
+        if (v) cleanDetails[f.key] = v;
+      }
+
       const result = await dispatch(
         createProductAction({
           title: data.title,
           description: data.description,
           price: data.price,
           category: data.category,
+          condition: data.condition,
           availability_count: data.availability_count,
           store_id: user.id,
           cover_image: coverUpload.url,
           other_images: uploadedOthers,
-
+          details: cleanDetails,
         }),
       ).unwrap();
 
@@ -299,7 +382,7 @@ export function AddProductForm() {
 
             {/* Form fields */}
             <View
-              className="px-8 gap-4"
+              className="px-6 gap-4"
               onLayout={(e) => {
                 formViewY.current = e.nativeEvent.layout.y;
               }}
@@ -338,12 +421,65 @@ export function AddProductForm() {
                 />
               </View>
 
+              {selectedCategory && selectedCategory.fields.length > 0 && (
+                <View style={{ gap: 12 }}>
+                  {selectedCategory.fields.map((f) => {
+                    const value = details[f.key] ?? "";
+                    const err = fieldErrors[f.key];
+                    const onChange = (t: string) => {
+                      setDetails((prev) => ({ ...prev, [f.key]: t }));
+                      if (err) {
+                        setFieldErrors((prev) => {
+                          const next = { ...prev };
+                          delete next[f.key];
+                          return next;
+                        });
+                      }
+                    };
+                    return f.type === "textarea" ? (
+                      <Textarea
+                        key={f.id}
+                        label={f.label}
+                        value={value}
+                        onChangeText={onChange}
+                        placeholder={f.label}
+                        errorMessage={err}
+                      />
+                    ) : (
+                      <Input
+                        key={f.id}
+                        label={f.label}
+                        value={value}
+                        onChangeText={onChange}
+                        placeholder={f.label}
+                        keyboardType={
+                          f.type === "number" ? "decimal-pad" : "default"
+                        }
+                        errorMessage={err}
+                      />
+                    );
+                  })}
+                </View>
+              )}
+
+              <View onLayout={onFieldLayout("condition")}>
+                <RHFSelect
+                  control={control}
+                  name="condition"
+                  label="Condition"
+                  placeholder="Select item condition"
+                  options={conditionOptions}
+                  modalTitle="How worn is this item?"
+                  searchable={false}
+                />
+              </View>
+
               <View>
                 <Button
                   label="Post Product"
                   variant="primary"
                   fullWidth
-                  onPress={handleSubmit(onSubmit, scrollToFirstError)}
+                  onPress={handleSubmit(onSubmit, onInvalid)}
                   isLoading={loading}
                   disabled={loading}
                 />

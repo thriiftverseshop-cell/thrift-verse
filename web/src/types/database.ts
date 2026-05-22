@@ -103,6 +103,52 @@ export interface PaginatedResponse<T> {
 export type ProductStatus = 'available' | 'out_of_stock';
 export type ProductVerificationStatus = 'pending' | 'verified' | 'rejected';
 
+// A single quality statement an admin defines on a category.
+export interface CategoryChecklistItem {
+  id: string;
+  label: string;
+}
+
+// Snapshot of one checklist item the seller saw at listing time + whether
+// they confirmed it. Stored on the product, never re-derived from the
+// category, so later edits to a category don't rewrite past listings.
+export interface ChecklistConfirmation {
+  label: string;
+  checked: boolean;
+}
+
+export type CategoryFieldType = 'text' | 'number' | 'textarea';
+
+export interface CategoryField {
+  id: string;
+  key: string;
+  label: string;
+  type: CategoryFieldType;
+  required: boolean;
+}
+
+export interface CategoryCondition {
+  value: string;
+  label: string;
+  description: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  checklist: CategoryChecklistItem[];
+  fields: CategoryField[];
+  conditions: CategoryCondition[];
+  min_photos: number;
+  photo_guidance: string | null;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Product {
   id: string;
   store_id: string;
@@ -117,6 +163,9 @@ export interface Product {
   shipping_fee: number;
   verification_status: ProductVerificationStatus;
   rejected_reason: string | null;
+  condition: string | null;
+  checklist_confirmations: ChecklistConfirmation[];
+  details: Record<string, string | number | null>;
   created_at: string;
   updated_at: string;
 }
