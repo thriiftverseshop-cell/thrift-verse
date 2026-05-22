@@ -88,6 +88,7 @@ export interface Profile {
   } | null;
   payment_username: string | null;
   payment_qr_image: string | null;
+  phone_number: string | null;
   revenue: ProfileRevenue | null;
   expo_push_tokens: string[];
   offer_code_object: ProfileOfferCodeObject | null;

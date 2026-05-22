@@ -350,6 +350,7 @@ interface UpdateProfileData {
   profile_image?: string;
   payment_username?: string;
   payment_qr_image?: string;
+  phone_number?: string;
   seller_data?: Record<string, any>;
 }
 
@@ -367,6 +368,8 @@ export const updateUserProfile = async (data: UpdateProfileData) => {
       updateData.payment_username = data.payment_username;
     if (data.payment_qr_image !== undefined)
       updateData.payment_qr_image = data.payment_qr_image;
+    if (data.phone_number !== undefined)
+      updateData.phone_number = data.phone_number;
     if (data.seller_data !== undefined)
       updateData.seller_data = data.seller_data;
 
