@@ -2,7 +2,7 @@
   "expo": {
     "name": "thriftverse",
     "slug": "thrift-verse",
-    "version": "1.1.7",
+    "version": "1.1.9",
     "orientation": "portrait",
     "icon": "./assets/logo/fav-icon.png",
     "scheme": "thriftverse",
@@ -12,6 +12,8 @@
       "bundleIdentifier": "com.thriftverse.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
         "NSCameraUsageDescription": "We need access to your camera to capture photos of vehicles you want to sell on Thriftverse. For example, when you list a used car or motorcycle, you can take photos directly from your camera to upload to your product listing.",
         "NSPhotoLibraryUsageDescription": "We need access to your photo library to select and upload photos of vehicles for sale. For example, you can choose existing photos from your gallery when creating or editing a vehicle listing, allowing you to show multiple angles of your car, bike, or e-bike.",
         "NSPhotoLibraryAddOnlyUsageDescription": "We need permission to save photos to your photo library from vehicle listings. For example, you can download photos of vehicles you're interested in buying to your gallery for later reference."
@@ -36,7 +38,7 @@
     },
     "updates": {
       "enabled": true,
-      "checkAutomatically": "ON_ERROR_RECOVERY",
+      "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0,
       "url": "https://u.expo.dev/6c1851d4-a94c-42f6-942c-c2d2f223aaa8"
     },
@@ -92,7 +94,8 @@
             }
           }
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,

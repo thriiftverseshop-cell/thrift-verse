@@ -1,4 +1,4 @@
-import { FormButton } from "@/components/atoms/FormButton";
+import { Button } from "@/components/ui/Button";
 import { FormInput } from "@/components/atoms/FormInput";
 import { Typography } from "@/components/ui/Typography";
 
@@ -7,6 +7,7 @@ import { fetchUserProfile } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import React, { useEffect, useState } from "react";
 import { CheckmarkSealFillIcon, CrownFillIcon, IIcon, WarningFillIcon, XIcon } from "@/components/icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -30,6 +31,7 @@ export function VerifyFounderModal({
 }: VerifyFounderModalProps) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const insets = useSafeAreaInsets();
 
   const [accessCode, setAccessCode] = useState("");
   const [email, setEmail] = useState("");
@@ -123,7 +125,7 @@ export function VerifyFounderModal({
               backgroundColor: "#FFFFFF",
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
-              paddingBottom: 40,
+              paddingBottom: insets.bottom + 16,
             }}
           >
             <ScrollView
@@ -299,9 +301,11 @@ export function VerifyFounderModal({
                       <ActivityIndicator color="#3B2F2F" />
                     </View>
                   ) : (
-                    <FormButton
-                      title="Verify & Activate"
+                    <Button
+                      label="Verify & Activate"
                       onPress={handleVerify}
+                      variant="primary"
+                      fullWidth
                       style={{ marginTop: 8 }}
                     />
                   )}

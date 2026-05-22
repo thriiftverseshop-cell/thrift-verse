@@ -17,6 +17,8 @@ export {
   getProductsCountByStore,
 } from './products'
 
+export { getCategories } from './categories'
+
 export {
   initiateEsewaPayment,
   verifyEsewaPayment,

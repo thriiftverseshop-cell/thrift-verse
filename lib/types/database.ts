@@ -156,12 +156,62 @@ export interface OfferCodeUsage {
 
 export type ProductVerificationStatus = 'pending' | 'verified' | 'rejected';
 
+export type ProductCondition =
+  | 'brand_new'
+  | 'like_new'
+  | 'gently_used'
+  | 'thrifted_chic';
+
+// A single quality statement an admin defines on a category.
+export interface CategoryChecklistItem {
+  id: string;
+  label: string;
+}
+
+// Snapshot of one checklist item the seller saw at listing time + whether
+// they confirmed it. Stored on the product, never re-derived from the
+// category, so later edits to a category don't rewrite past listings.
+export interface ChecklistConfirmation {
+  label: string;
+  checked: boolean;
+}
+
+export type CategoryFieldType = 'text' | 'number' | 'textarea';
+
+// A structured input the seller must fill when listing in this category.
+export interface CategoryField {
+  id: string;
+  key: string;
+  label: string;
+  type: CategoryFieldType;
+  required: boolean;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  // Legacy generic confirm-checklist (kept for backward compatibility).
+  checklist: CategoryChecklistItem[];
+  // Structured listing requirements (per standards doc).
+  fields: CategoryField[];
+  min_photos: number;
+  photo_guidance: string | null;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Product {
   id: string;
   store_id: string;
   title: string;
   description: string | null;
   category: string;
+  // Category-defined condition (snapshot of the chosen tier's label).
+  condition: string | null;
   price: number;
   cover_image: string;
   other_images: string[];
@@ -169,6 +219,9 @@ export interface Product {
   status: ProductStatus;
   verification_status: ProductVerificationStatus;
   rejected_reason: string | null;
+  checklist_confirmations: ChecklistConfirmation[];
+  // Snapshot of the category's structured-field values, keyed by field key.
+  details: Record<string, string | number | null>;
   created_at: string;
   updated_at: string;
   // AI semantic search fields
@@ -178,7 +231,7 @@ export interface Product {
 }
 
 export interface ProductWithStore extends Product {
-  store: Pick<Profile, "id" | "name" | "store_username" | "currency"> | null;
+  store: Pick<Profile, "id" | "name" | "store_username" | "currency" | "profile_image"> | null;
 }
 
 export interface PaginatedResponse<T> {

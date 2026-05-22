@@ -148,7 +148,7 @@ export default function GoogleProfileSetupScreen() {
             {/* Header */}
             <View className="mb-6">
               <Typography variation="h1" className="text-center py-2">
-                Welcome to ThriftVerse
+                Welcome to Thriftverse
               </Typography>
               <Typography
                 variation="body"

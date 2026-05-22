@@ -41,11 +41,7 @@ export function ForceUpdateModal({
   }));
 
   return (
-    <BlurModal
-      visible={visible}
-      onDismiss={() => {}}
-      showCloseButton={false}
-    >
+    <BlurModal visible={visible} onDismiss={() => {}} showCloseButton={false}>
       <Animated.View style={[cardStyle, { width: "100%" }]}>
         <View className="bg-white rounded-3xl p-8 gap-5 w-full">
           {/* Icon badge */}
@@ -69,7 +65,7 @@ export function ForceUpdateModal({
               variation="body-sm"
               className="text-slate-400 text-center"
             >
-              ThriftVerse
+              Thriftverse
             </Typography>
           </View>
 
@@ -103,8 +99,11 @@ export function ForceUpdateModal({
           </View>
 
           {/* Notice */}
-          <Typography variation="body-sm" className="text-slate-400 text-center">
-            Please update to continue using ThriftVerse. This ensures you have
+          <Typography
+            variation="body-sm"
+            className="text-slate-400 text-center"
+          >
+            Please update to continue using Thriftverse. This ensures you have
             the latest features and security fixes.
           </Typography>
 
