@@ -3,7 +3,6 @@
 import { Product, ProductWithStore } from '@/types/database'
 import { ShoppingCart, Heart } from 'lucide-react'
 import Image from 'next/image'
-import { safeImageSrc } from '@/lib/utils/image'
 import Link from 'next/link'
 import { formatProductPrice } from '@/utils/formatPrice'
 
@@ -23,9 +22,9 @@ const ProductCardHorizontal = ({ product, currency = 'USD' }: ProductCardHorizon
       {/* Product Image */}
       <Link href={`/product/${product.id}`} className="relative h-40 w-40 shrink-0">
         <div className="relative h-full w-full overflow-hidden rounded-xl bg-gray-50">
-          {safeImageSrc(product.cover_image) ? (
+          {product.cover_image ? (
             <Image
-              src={safeImageSrc(product.cover_image)!}
+              src={product.cover_image}
               alt={product.title}
               fill
               className="object-cover transition-transform duration-300 group-hover:scale-105"
