@@ -1,7 +1,7 @@
 'use client';
 
 import { appConfig } from '@/config/appConfig';
-import { Facebook, Heart, Instagram, Twitter } from 'lucide-react';
+import { Facebook, Heart, Instagram } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Footer() {
@@ -23,7 +23,7 @@ export default function Footer() {
             {/* Social Links */}
             <div className="flex gap-4">
               <a
-                href="https://instagram.com/thriftverse"
+                href="https://www.instagram.com/thriftverse.shop/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-primary/5 text-primary hover:bg-secondary hover:text-surface flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300 hover:scale-110"
@@ -32,7 +32,7 @@ export default function Footer() {
                 <Instagram className="h-5 w-5" />
               </a>
               <a
-                href="https://facebook.com/thriftverse"
+                href="https://www.facebook.com/profile.php?id=61576514767983"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-primary/5 text-primary hover:bg-secondary hover:text-surface flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300 hover:scale-110"
@@ -41,13 +41,20 @@ export default function Footer() {
                 <Facebook className="h-5 w-5" />
               </a>
               <a
-                href="https://twitter.com/thriftverse"
+                href="https://www.tiktok.com/@thriftverse.shop"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-primary/5 text-primary hover:bg-secondary hover:text-surface flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300 hover:scale-110"
-                aria-label="Twitter"
+                aria-label="TikTok"
               >
-                <Twitter className="h-5 w-5" />
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.1a6.34 6.34 0 0 0 10.86-4.43V8.86a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.84-.29Z" />
+                </svg>
               </a>
             </div>
           </div>
