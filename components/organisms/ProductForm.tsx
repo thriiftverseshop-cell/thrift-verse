@@ -534,7 +534,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
               label="Condition"
               placeholder="Select item condition"
               options={conditionOptions}
-              modalTitle="How worn is this item?"
+              modalTitle="What condition is this item in?"
               searchable={false}
             />
 

@@ -8,10 +8,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { getAllAvailableProducts } from "@/lib/api-helpers";
 import {
-  filterProductsByAvailability,
   filterProductsByCategory,
   filterProductsBySearch,
-  filterProductsByVerification,
   ProductSortOption,
   sortProducts,
 } from "@/lib/explore-helpers";
@@ -31,7 +29,7 @@ import {
   View,
 } from "react-native";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 interface HeaderProps {
   selectedCategories: string[];
@@ -163,9 +161,10 @@ export function ExploreProductsTab() {
   }, [fetchPage]);
 
   const handleEndReached = useCallback(() => {
-    // Use ref for hasMore to avoid stale closure
-    if (loadingMore || !hasMoreRef.current || loading || fetchingRef.current)
-      return;
+    // Guards are ref-based to avoid stale-closure bugs: this callback is
+    // memoized on [fetchPage] and would otherwise capture `loading`/`loadingMore`
+    // from the first render and early-return forever.
+    if (!hasMoreRef.current || fetchingRef.current) return;
     const nextPage = pageRef.current + 1;
     pageRef.current = nextPage;
     setLoadingMore(true);
@@ -182,8 +181,6 @@ export function ExploreProductsTab() {
   const filteredProducts = useMemo(() => {
     let r = filterProductsBySearch(products, searchQuery);
     r = filterProductsByCategory(r, selectedCategories);
-    r = filterProductsByAvailability(r, true);
-    r = filterProductsByVerification(r, true);
     return sortProducts(r, sortBy);
   }, [products, searchQuery, selectedCategories, sortBy]);
 

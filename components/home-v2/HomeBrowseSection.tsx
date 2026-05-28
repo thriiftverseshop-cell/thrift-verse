@@ -4,7 +4,6 @@ import { ProductCardGridSkeleton } from "@/components/molecules/ProductCardSkele
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { getAllAvailableProducts } from "@/lib/api-helpers";
-import { filterProductsByAvailability, filterProductsByVerification } from "@/lib/explore-helpers";
 import { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
 
@@ -29,9 +28,7 @@ export const HomeBrowseSection: React.FC = () => {
       const ownFiltered = user
         ? result.data.filter((p) => p.store_id !== user.id)
         : result.data;
-      const verified = filterProductsByVerification(ownFiltered, true);
-      const inStock = filterProductsByAvailability(verified, true);
-      setProducts(inStock.slice(0, PREVIEW_COUNT));
+      setProducts(ownFiltered.slice(0, PREVIEW_COUNT));
     } catch {
       // silent fail — section simply won't show products
     } finally {

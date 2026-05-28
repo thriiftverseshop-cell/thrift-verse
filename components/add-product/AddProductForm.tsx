@@ -410,16 +410,6 @@ export function AddProductForm() {
               <View onLayout={onFieldLayout("price")}>
                 <PriceStockRow control={control} />
               </View>
-              <View onLayout={onFieldLayout("description")}>
-                <RHFTextarea
-                  control={control}
-                  name="description"
-                  label="Description"
-                  placeholder="Describe the item condition, size, material..."
-                  maxLength={500}
-                  numberOfLines={4}
-                />
-              </View>
 
               {selectedCategory && selectedCategory.fields.length > 0 && (
                 <View style={{ gap: 12 }}>
@@ -444,6 +434,7 @@ export function AddProductForm() {
                         onChangeText={onChange}
                         placeholder={f.label}
                         errorMessage={err}
+                        numberOfLines={4}
                       />
                     ) : (
                       <Input
@@ -461,7 +452,16 @@ export function AddProductForm() {
                   })}
                 </View>
               )}
-
+              <View onLayout={onFieldLayout("description")}>
+                <RHFTextarea
+                  control={control}
+                  name="description"
+                  label="Product Description"
+                  placeholder="Describe the item condition, size, material..."
+                  maxLength={500}
+                  numberOfLines={4}
+                />
+              </View>
               <View onLayout={onFieldLayout("condition")}>
                 <RHFSelect
                   control={control}
@@ -469,7 +469,7 @@ export function AddProductForm() {
                   label="Condition"
                   placeholder="Select item condition"
                   options={conditionOptions}
-                  modalTitle="How worn is this item?"
+                  modalTitle="What condition is this item in?"
                   searchable={false}
                 />
               </View>
