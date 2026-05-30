@@ -10,6 +10,8 @@ import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
 import {
   createBuyerCodOrder,
+  createBuyerCoinOrder,
+  getThriftcoinSettings,
   validateCheckoutOfferCode,
 } from "@/lib/database-helpers";
 import {
@@ -27,7 +29,7 @@ import {
 import { useAppDispatch } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FormProvider } from "react-hook-form";
 import { ScrollView, View } from "react-native";
 
@@ -41,21 +43,42 @@ export default function CheckoutStep3() {
   const [submitting, setSubmitting] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
   const [offerLoading, setOfferLoading] = useState(false);
+  const [coinsPerNpr, setCoinsPerNpr] = useState(100);
+
+  useEffect(() => {
+    getThriftcoinSettings().then((s) => setCoinsPerNpr(s.coinsPerNpr));
+  }, []);
 
   const shipping = form.watch("shipping") as ShippingOption | undefined;
   const payment = form.watch("payment") as PaymentMethod | undefined;
 
   if (!product) return null;
 
+  const payingWithCoins = payment === "thriftcoin";
+
   const unitPrice = product.price;
   const subtotal = unitPrice * quantity;
   const appliedOffer = checkout.appliedOffer;
+  // Offer codes never apply to coin payments.
   const discount =
-    appliedOffer && appliedOffer.itemsSubtotal === subtotal
+    !payingWithCoins &&
+    appliedOffer &&
+    appliedOffer.itemsSubtotal === subtotal
       ? appliedOffer.discountAmount
       : 0;
   const shippingFee = shipping ? SHIPPING_FEES[shipping] : 0;
   const total = subtotal - discount + shippingFee;
+  // Coins that will be deducted if paying with ThriftCoin (no discount applies).
+  const coinCost = Math.round(total * coinsPerNpr);
+
+  // Clear any applied offer the moment ThriftCoin is chosen — coins can't be
+  // combined with offers, and the total must reflect the undiscounted price.
+  useEffect(() => {
+    if (payingWithCoins && appliedOffer) {
+      dispatch(setAppliedOffer(null));
+      dispatch(setCheckoutOfferInput(""));
+    }
+  }, [payingWithCoins, appliedOffer, dispatch]);
 
   const handleApplyOffer = async () => {
     const code = checkout.offerInput.trim();
@@ -106,7 +129,7 @@ export default function CheckoutStep3() {
 
     setSubmitting(true);
     try {
-      const result = await createBuyerCodOrder({
+      const baseParams = {
         productId: product.id,
         sellerId: product.store_id,
         productName: product.title,
@@ -121,15 +144,27 @@ export default function CheckoutStep3() {
         shippingOption: finalShipping,
         shippingFee: SHIPPING_FEES[finalShipping],
         buyerNotes: data.buyerNotes ?? "",
-        offer: discount > 0 ? appliedOffer : null,
-      });
+      };
+
+      // Coins deduct atomically server-side; offers never apply to coin orders.
+      const result =
+        finalPayment === "thriftcoin"
+          ? await createBuyerCoinOrder(baseParams)
+          : await createBuyerCodOrder({
+              ...baseParams,
+              offer: discount > 0 ? appliedOffer : null,
+            });
 
       if (!result.success || !result.orderId) {
         toast.error(result.error ?? "Failed to place order");
         return;
       }
 
-      toast.success("Order placed successfully!");
+      toast.success(
+        finalPayment === "thriftcoin"
+          ? "Order placed with ThriftCoin!"
+          : "Order placed successfully!",
+      );
       dispatch(resetCheckout());
       // Order is done — wipe the checkout funnel (step3 → step2 → Details)
       // from history so Back can't re-enter it. dismissTo pops back to the
@@ -177,6 +212,8 @@ export default function CheckoutStep3() {
                 quantity={quantity}
                 shippingFee={shippingFee}
                 total={total}
+                allowOffer={!payingWithCoins}
+                coinCost={payingWithCoins ? coinCost : 0}
                 offerInput={checkout.offerInput}
                 onOfferInputChange={(v) =>
                   dispatch(setCheckoutOfferInput(v))

@@ -6,20 +6,29 @@ export type HomeMode = "buyer" | "seller";
 const HOME_MODE_STORAGE_KEY = "@thriftverse/homeMode";
 
 interface UiState {
-  homeMode: HomeMode;
+  // null = we don't know the user's preference yet (storage not read, no manual choice)
+  homeMode: HomeMode | null;
+  // true once hydrateHomeMode has finished, regardless of whether storage had a value
   hydrated: boolean;
+  // true once the user has explicitly picked a mode (and we've persisted it)
+  userOverride: boolean;
 }
 
 const initialState: UiState = {
-  homeMode: "seller",
+  homeMode: null,
   hydrated: false,
+  userOverride: false,
 };
 
-export const hydrateHomeMode = createAsyncThunk<HomeMode>(
+// Reads the persisted preference (if any). Returns null when the user has
+// never explicitly chosen — in that case home.tsx will fall back to deriving
+// the default from profile.seller_type via applyDefaultFromSellerType.
+export const hydrateHomeMode = createAsyncThunk<HomeMode | null>(
   "ui/hydrateHomeMode",
   async () => {
     const stored = await AsyncStorage.getItem(HOME_MODE_STORAGE_KEY);
-    return stored === "buyer" ? "buyer" : "seller";
+    if (stored === "buyer" || stored === "seller") return stored;
+    return null;
   },
 );
 
@@ -35,26 +44,40 @@ const uiSlice = createSlice({
   name: "ui",
   initialState,
   reducers: {
-    setHomeModeLocal: (state, action: PayloadAction<HomeMode>) => {
-      state.homeMode = action.payload;
+    // Called after the profile loads — assigns a default mode based on the
+    // user's seller_type, but ONLY if the user hasn't explicitly chosen one
+    // already (so we never override a deliberate toggle).
+    applyDefaultFromSellerType: (
+      state,
+      action: PayloadAction<"store" | "closet" | "" | null | undefined>,
+    ) => {
+      if (state.userOverride) return;
+      const sellerType = action.payload;
+      // store → seller, closet → buyer, anything else → seller (safe default)
+      state.homeMode = sellerType === "closet" ? "buyer" : "seller";
     },
   },
   extraReducers: (builder) => {
     builder.addCase(hydrateHomeMode.fulfilled, (state, action) => {
-      state.homeMode = action.payload;
       state.hydrated = true;
+      if (action.payload) {
+        state.homeMode = action.payload;
+        state.userOverride = true;
+      }
     });
     builder.addCase(hydrateHomeMode.rejected, (state) => {
       state.hydrated = true;
     });
     builder.addCase(setHomeMode.pending, (state, action) => {
       state.homeMode = action.meta.arg;
+      state.userOverride = true;
     });
     builder.addCase(setHomeMode.fulfilled, (state, action) => {
       state.homeMode = action.payload;
+      state.userOverride = true;
     });
   },
 });
 
-export const { setHomeModeLocal } = uiSlice.actions;
+export const { applyDefaultFromSellerType } = uiSlice.actions;
 export default uiSlice.reducer;

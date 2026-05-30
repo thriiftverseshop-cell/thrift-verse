@@ -96,6 +96,8 @@ export function mapOrderResponse(o: any, orderItems: any[]): OrderDetail {
           storeUsername: o.seller.store_username ?? null,
         }
       : null,
+    paidWithThriftcoin: o.paid_with_thriftcoin ?? false,
+    thriftcoinSpent: o.thriftcoin_spent ?? 0,
     createdAt: o.created_at,
     updatedAt: o.updated_at,
   };
@@ -111,6 +113,6 @@ export function mapProductFallback(p: Product): OrderDetail {
     buyer: { name: "Customer", email: "Not available", phone: "Not available" },
     shipping: { method: "N/A", fee: 0, address: null },
     payment: { method: "Direct Sale", transactionCode: "N/A", subtotal: p.price, discountedSubtotal: p.price, offerCode: null, offerDiscountPercent: null, offerDiscountAmount: 0, total: p.price, sellersEarning: p.price },
-    ncm: null, sellerId: p.store_id, seller: null, createdAt: p.created_at, updatedAt: p.updated_at,
+    ncm: null, sellerId: p.store_id, seller: null, paidWithThriftcoin: false, thriftcoinSpent: 0, createdAt: p.created_at, updatedAt: p.updated_at,
   };
 }

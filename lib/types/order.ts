@@ -67,6 +67,14 @@ export interface OrderDetail {
     name: string | null;
     storeUsername: string | null;
   } | null;
+  /**
+   * Internal: order was paid with ThriftCoin (prepaid). Not surfaced to the
+   * seller in the UI — used only to force a prepaid (0 COD) NCM shipment and to
+   * show the buyer their coin spend on the purchase screen.
+   */
+  paidWithThriftcoin: boolean;
+  /** Coins the buyer spent on this order (0 for money orders). */
+  thriftcoinSpent: number;
   createdAt: string;
   updatedAt: string;
 }

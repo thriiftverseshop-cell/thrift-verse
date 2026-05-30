@@ -350,6 +350,7 @@ interface UpdateProfileData {
   profile_image?: string;
   payment_username?: string;
   payment_qr_image?: string;
+  phone_number?: string;
   seller_data?: Record<string, any>;
 }
 
@@ -367,6 +368,8 @@ export const updateUserProfile = async (data: UpdateProfileData) => {
       updateData.payment_username = data.payment_username;
     if (data.payment_qr_image !== undefined)
       updateData.payment_qr_image = data.payment_qr_image;
+    if (data.phone_number !== undefined)
+      updateData.phone_number = data.phone_number;
     if (data.seller_data !== undefined)
       updateData.seller_data = data.seller_data;
 
@@ -995,10 +998,68 @@ export const updateOrderStatus = async (
       return { success: false, error };
     }
 
+    // Buyer earns ThriftCoin once the order completes (idempotent server-side).
+    if (status === "completed") {
+      await awardThriftcoinForOrder(orderId);
+    }
+
     return { success: true };
   } catch (error) {
     console.error("💥 Error in updateOrderStatus:", error);
     return { success: false, error };
+  }
+};
+
+/**
+ * Credit the buyer's ThriftCoin balance for a completed order.
+ *
+ * Thin wrapper over the `award_thriftcoin_for_order` SECURITY DEFINER RPC
+ * (migration 018), which resolves the buyer by email, applies the admin's
+ * reward percentage to the order total, and is idempotent (awards once).
+ * Best-effort: a failure here must never break the order-completion flow.
+ */
+/**
+ * Read the global ThriftCoin economy settings (single admin-managed row).
+ * Anyone may read it (RLS), so the client can compute the coin price of an
+ * order. Falls back to the DB defaults if the row can't be read.
+ */
+export const getThriftcoinSettings = async (): Promise<{
+  coinsPerNpr: number;
+  codRewardPercent: number;
+  esewaRewardPercent: number;
+}> => {
+  try {
+    const { data, error } = await supabase
+      .from("thriftcoin_settings")
+      .select("coins_per_npr, cod_reward_percent, esewa_reward_percent")
+      .eq("id", 1)
+      .single();
+    if (error || !data) {
+      return { coinsPerNpr: 100, codRewardPercent: 0, esewaRewardPercent: 0 };
+    }
+    return {
+      coinsPerNpr: data.coins_per_npr ?? 100,
+      codRewardPercent: data.cod_reward_percent ?? 0,
+      esewaRewardPercent: data.esewa_reward_percent ?? 0,
+    };
+  } catch {
+    return { coinsPerNpr: 100, codRewardPercent: 0, esewaRewardPercent: 0 };
+  }
+};
+
+export const awardThriftcoinForOrder = async (orderId: string) => {
+  try {
+    const { data, error } = await supabase.rpc("award_thriftcoin_for_order", {
+      p_order_id: orderId,
+    });
+    if (error) {
+      console.warn("⚠️ ThriftCoin award failed:", error.message);
+      return { success: false, coins: 0, error };
+    }
+    return { success: true, coins: (data as number) ?? 0 };
+  } catch (error) {
+    console.warn("⚠️ ThriftCoin award threw:", error);
+    return { success: false, coins: 0, error };
   }
 };
 
@@ -1615,6 +1676,12 @@ export const syncNCMOrderStatus = async (
     if (error) {
       console.error("❌ Error updating order with NCM sync data:", error);
       return { success: false, error };
+    }
+
+    // Order just reached "completed" via delivery — credit the buyer's
+    // ThriftCoin. Idempotent server-side, so repeated syncs never double-award.
+    if (isDelivered) {
+      await awardThriftcoinForOrder(orderId);
     }
 
     return {
@@ -2990,6 +3057,95 @@ export const createBuyerCodOrder = async (
     return { success: true, orderId: order.id, orderCode: order.order_code };
   } catch (error: any) {
     console.error("💥 Error in createBuyerCodOrder:", error);
+    return { success: false, error: error?.message ?? "Unexpected error" };
+  }
+};
+
+export interface CreateBuyerCoinOrderParams {
+  productId: string;
+  sellerId: string;
+  productName: string;
+  productPrice: number;
+  quantity: number;
+  buyerName: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  street: string;
+  city: string;
+  district: string;
+  shippingOption: "home" | "branch";
+  shippingFee: number;
+  buyerNotes?: string;
+}
+
+/**
+ * Place an order paid entirely with ThriftCoin.
+ *
+ * Mirrors createBuyerCodOrder but routes through the `create_buyer_coin_order`
+ * SECURITY DEFINER RPC (migration 019), which recomputes the total, deducts the
+ * coin cost atomically from the authenticated buyer, and records the order as
+ * coin-paid. No offer codes apply. The order looks like a normal COD order to
+ * the seller. Surfaces a friendly message when the balance is short.
+ */
+export const createBuyerCoinOrder = async (
+  params: CreateBuyerCoinOrderParams,
+): Promise<{ success: boolean; orderId?: string; orderCode?: string; error?: string }> => {
+  try {
+    const now = new Date();
+    const timestamp = Date.now();
+    const year = now.getFullYear().toString().substring(2);
+    const month = (now.getMonth() + 1).toString().padStart(2, "0");
+    const day = now.getDate().toString().padStart(2, "0");
+    const hours = now.getHours().toString().padStart(2, "0");
+    const minutes = now.getMinutes().toString().padStart(2, "0");
+    const seconds = now.getSeconds().toString().padStart(2, "0");
+    const randomStr = Math.random().toString(36).substring(2, 9);
+    const hash = Math.abs(
+      `${timestamp}-${randomStr}`.split("").reduce((acc, char) => {
+        return (acc << 5) - acc + char.charCodeAt(0);
+      }, 0),
+    );
+    const code = hash.toString(36).toUpperCase().substring(0, 4).padStart(4, "0");
+    const orderCode = `#TV-${year}${month}${day}-${hours}${minutes}${seconds}-${code}`;
+
+    const { data: rpcRows, error: rpcError } = await supabase.rpc(
+      "create_buyer_coin_order",
+      {
+        p_product_id: params.productId,
+        p_seller_id: params.sellerId,
+        p_quantity: params.quantity,
+        p_buyer_name: params.buyerName,
+        p_buyer_email: params.buyerEmail,
+        p_buyer_phone: params.buyerPhone,
+        p_street: params.street,
+        p_city: params.city,
+        p_district: params.district,
+        p_shipping_option: params.shippingOption,
+        p_shipping_fee: params.shippingFee,
+        p_order_code: orderCode,
+        p_buyer_notes: params.buyerNotes ?? null,
+      },
+    );
+
+    const order = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
+
+    if (rpcError || !order) {
+      const raw = rpcError?.message ?? "";
+      const friendly = raw.includes("insufficient_thriftcoin")
+        ? "You don't have enough ThriftCoin for this order."
+        : (raw || "Failed to place order (no row returned from RPC)");
+      console.error("🛑 createBuyerCoinOrder RPC failed", {
+        message: rpcError?.message,
+        code: (rpcError as any)?.code,
+        details: (rpcError as any)?.details,
+        hint: (rpcError as any)?.hint,
+      });
+      return { success: false, error: friendly };
+    }
+
+    return { success: true, orderId: order.id, orderCode: order.order_code };
+  } catch (error: any) {
+    console.error("💥 Error in createBuyerCoinOrder:", error);
     return { success: false, error: error?.message ?? "Unexpected error" };
   }
 };

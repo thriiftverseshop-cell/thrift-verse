@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button/Button";
 import { SelectOption } from "@/components/ui/Select/Select";
 import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { PhoneCountryPrefix } from "@/components/atoms/PhoneCountryPrefix";
 import { INPUT_COLORS } from "@/constants/theme";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
 import { districtsOfNepal } from "@/lib/constants/districts";
@@ -94,6 +95,7 @@ export default function SignupStep4Screen() {
         instagramHandle: signupState.formData.instagramHandle || "",
         storeName: signupState.formData.storeName || "",
         address: signupState.formData.address || "",
+        phoneNumber: signupState.formData.phoneNumber || "",
       },
     });
 
@@ -168,6 +170,13 @@ export default function SignupStep4Screen() {
         updateData.address = newAddress;
       }
 
+      // Phone — stored as 10 digits, +977 is display-only
+      const newPhone = data.phoneNumber.trim();
+      const oldPhone = signupState.formData.phoneNumber;
+      if (newPhone !== oldPhone) {
+        updateData.phone_number = newPhone;
+      }
+
       // Build seller_data — always write all fields together to avoid partial
       // overwrites of the JSONB column (a replace, not a merge).
       const newStoreName = data.storeName?.trim() || "";
@@ -215,6 +224,7 @@ export default function SignupStep4Screen() {
           address: data.address.trim(),
           instagramHandle: data.instagramHandle?.trim() || "",
           storeName: data.storeName?.trim() || "",
+          phoneNumber: data.phoneNumber.trim(),
         }),
       );
 
@@ -344,6 +354,20 @@ export default function SignupStep4Screen() {
             placeholder="E.g. Tilottama-3, Drivertole"
             autoCapitalize="words"
           />
+
+          {/* Phone Number */}
+          <View className="mt-4">
+            <RHFInput
+              control={control}
+              name="phoneNumber"
+              label="PHONE NUMBER"
+              placeholder="98XXXXXXXX"
+              keyboardType="phone-pad"
+              maxLength={10}
+              autoComplete="tel"
+              leftIcon={<PhoneCountryPrefix />}
+            />
+          </View>
         </View>
         <View className="px-6 py-10">
           <Button

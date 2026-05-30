@@ -15,6 +15,9 @@ const RESERVED_USERNAMES = new Set([
 // - Max 63 characters
 const DNS_LABEL_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
+// Phone: exactly 10 digits. +977 prefix is added in UI, not stored.
+export const NEPAL_PHONE_REGEX = /^[0-9]{10}$/;
+
 /**
  * Validation schema for Step 4: Store/Creator Profile Details
  * Fields: username, bio, district, instagramHandle (optional username only), storeName, address
@@ -70,6 +73,12 @@ export const signupStep4Schema = yup.object({
     .min(5, "Address must be at least 5 characters")
     .max(255, "Address must be less than 255 characters")
     .required("Please enter your address"),
+
+  phoneNumber: yup
+    .string()
+    .trim()
+    .matches(NEPAL_PHONE_REGEX, "Phone number must be exactly 10 digits")
+    .required("Phone number is required"),
 });
 
 // TypeScript type from schema

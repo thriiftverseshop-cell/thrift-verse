@@ -216,6 +216,7 @@ export default function SignupStep1Screen() {
           instagramHandle: "",
           storeName: "",
           referralCode: "",
+          phoneNumber: "",
         };
 
         dispatch(setFormData(formData));

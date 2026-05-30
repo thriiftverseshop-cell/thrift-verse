@@ -4,7 +4,7 @@ import { cleanNepaliPhone, isValidNepaliPhone } from "./create-order";
 export const SHIPPING_FEES = { home: 170, branch: 120 } as const;
 
 export type ShippingOption = keyof typeof SHIPPING_FEES;
-export type PaymentMethod = "cod" | "esewa" | "fonepay";
+export type PaymentMethod = "cod" | "esewa" | "fonepay" | "thriftcoin";
 
 export const STEPS = [
   { id: 1, label: "Details" },
@@ -45,7 +45,10 @@ export const checkoutSchema = yup.object({
     .required("Please select a delivery method"),
   payment: yup
     .string()
-    .oneOf(["cod", "esewa", "fonepay"], "Please select a payment method")
+    .oneOf(
+      ["cod", "esewa", "fonepay", "thriftcoin"],
+      "Please select a payment method",
+    )
     .required("Please select a payment method"),
   buyerNotes: yup.string().optional().default(""),
 });

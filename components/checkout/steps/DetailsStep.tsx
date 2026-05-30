@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import type { Control } from "react-hook-form";
+import { PhoneCountryPrefix } from "@/components/atoms/PhoneCountryPrefix";
 import {
   RHFInput,
   RHFSelect,
@@ -42,6 +43,8 @@ export function DetailsStep({ control }: Props) {
           label="Phone Number"
           placeholder="98XXXXXXXX"
           keyboardType="phone-pad"
+          maxLength={10}
+          leftIcon={<PhoneCountryPrefix />}
         />
       </View>
 

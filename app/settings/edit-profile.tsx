@@ -1,3 +1,4 @@
+import { PhoneCountryPrefix } from "@/components/atoms/PhoneCountryPrefix";
 import { ProfileImagePicker } from "@/components/atoms/ProfileImagePicker";
 import { LockIcon } from "@/components/icons";
 import AtSignIcon from "@/components/icons/AtSignIcon";
@@ -22,6 +23,8 @@ import { View } from "react-native";
 
 // DNS label rules: lowercase alphanumerics and hyphens, no leading/trailing hyphen, max 63 chars
 const USERNAME_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+// Phone: exactly 10 digits. +977 is display-only.
+const PHONE_REGEX = /^[0-9]{10}$/;
 const BIO_MAX = 500;
 
 const SELLER_TYPE_INFO = {
@@ -53,10 +56,12 @@ export default function EditProfileScreen() {
   const [instagramHandle, setInstagramHandle] = useState("");
   const [district, setDistrict] = useState("");
   const [address, setAddress] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
 
   // ── Error state ──────────────────────────────────────────────────
   const [nameError, setNameError] = useState("");
   const [usernameError, setUsernameError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
 
   const [saving, setSaving] = useState(false);
 
@@ -83,6 +88,7 @@ export default function EditProfileScreen() {
     setInstagramHandle(sd.instagram_handle ?? "");
     setDistrict(sd.district ?? "");
     setAddress(profile.address ?? "");
+    setPhoneNumber(profile.phone_number ?? "");
   }, [profile]);
 
   // ── Dirty detection ───────────────────────────────────────────────
@@ -96,7 +102,8 @@ export default function EditProfileScreen() {
     storeName !== (sd.store_name ?? "") ||
     instagramHandle !== (sd.instagram_handle ?? "") ||
     district !== (sd.district ?? "") ||
-    address !== (profile?.address ?? "");
+    address !== (profile?.address ?? "") ||
+    phoneNumber !== (profile?.phone_number ?? "");
 
   // ── Save handler ──────────────────────────────────────────────────
   const handleSave = async () => {
@@ -117,6 +124,14 @@ export default function EditProfileScreen() {
       hasError = true;
     } else {
       setUsernameError("");
+    }
+
+    const trimmedPhone = phoneNumber.trim();
+    if (!PHONE_REGEX.test(trimmedPhone)) {
+      setPhoneError("Phone number must be exactly 10 digits.");
+      hasError = true;
+    } else {
+      setPhoneError("");
     }
 
     if (hasError) return;
@@ -183,6 +198,7 @@ export default function EditProfileScreen() {
         store_username: normalizedUsername,
         bio: bio.trim(),
         address: address.trim(),
+        phone_number: trimmedPhone,
         seller_data: updatedSellerData,
         ...(finalImage !== profile?.profile_image && {
           profile_image: finalImage ?? undefined,
@@ -428,6 +444,22 @@ export default function EditProfileScreen() {
                 onChangeText={setAddress}
                 autoCapitalize="words"
                 placeholder="e.g. Tilottama-3, Drivertole"
+              />
+
+              <Input
+                label="Phone Number"
+                value={phoneNumber}
+                onChangeText={(text) => {
+                  // Keep digits only so users can't accidentally type "+977"
+                  setPhoneNumber(text.replace(/[^0-9]/g, "").slice(0, 10));
+                  if (phoneError) setPhoneError("");
+                }}
+                keyboardType="phone-pad"
+                placeholder="98XXXXXXXX"
+                maxLength={10}
+                leftIcon={<PhoneCountryPrefix />}
+                errorMessage={phoneError}
+                variant={phoneError ? "error" : "default"}
               />
             </View>
           </Card>
