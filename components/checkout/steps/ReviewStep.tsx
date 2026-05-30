@@ -15,6 +15,10 @@ interface Props {
   quantity: number;
   shippingFee: number;
   total: number;
+  /** Whether the offer-code section is shown (hidden for coin payments). */
+  allowOffer?: boolean;
+  /** Coins to be deducted when paying with ThriftCoin (0 = money payment). */
+  coinCost?: number;
   offerInput: string;
   onOfferInputChange: (v: string) => void;
   appliedOffer: AppliedCheckoutOffer | null;
@@ -34,13 +38,17 @@ const paymentLabel = (p: PaymentMethod | undefined) =>
       ? "eSewa"
       : p === "fonepay"
         ? "FonePay"
-        : "—";
+        : p === "thriftcoin"
+          ? "ThriftCoin"
+          : "—";
 
 export function ReviewStep({
   unitPrice,
   quantity,
   shippingFee,
   total,
+  allowOffer = true,
+  coinCost = 0,
   offerInput,
   onOfferInputChange,
   appliedOffer,
@@ -115,10 +123,16 @@ export function ReviewStep({
           >
             {paymentLabel(v.payment as PaymentMethod | undefined)}
           </Typography>
+          {coinCost > 0 && (
+            <Typography variation="caption" className="text-brand-tan">
+              {coinCost.toLocaleString()} coins
+            </Typography>
+          )}
         </View>
       </View>
 
-      {/* Offer code */}
+      {/* Offer code — hidden when paying with ThriftCoin */}
+      {allowOffer && (
       <View className="bg-white rounded-2xl p-4 border border-slate-100 gap-2">
         <Typography
           variation="caption"
@@ -209,6 +223,7 @@ export function ReviewStep({
           </>
         )}
       </View>
+      )}
 
       <View className="bg-white rounded-2xl p-4 border border-slate-100 gap-2">
         <View className="flex-row justify-between">
@@ -246,6 +261,20 @@ export function ReviewStep({
             {formatPrice(total)}
           </Typography>
         </View>
+
+        {coinCost > 0 && (
+          <View className="flex-row justify-between items-center mt-1 bg-brand-beige/40 rounded-xl px-3 py-2">
+            <Typography variation="body-sm" className="text-brand-espresso">
+              Paid with ThriftCoin
+            </Typography>
+            <Typography
+              variation="label"
+              className="text-brand-tan font-semibold"
+            >
+              {coinCost.toLocaleString()} coins
+            </Typography>
+          </View>
+        )}
       </View>
     </View>
   );

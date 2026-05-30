@@ -32,7 +32,7 @@ export function useCheckoutForm() {
     defaultValues: {
       buyerName: f.buyerName || profile?.name || "",
       buyerEmail: f.buyerEmail || user?.email || "",
-      buyerPhone: f.buyerPhone || "",
+      buyerPhone: f.buyerPhone || profile?.phone_number || "",
       street: f.street || profile?.address || "",
       city: f.city || "",
       district: f.district || profile?.seller_data?.district || "",

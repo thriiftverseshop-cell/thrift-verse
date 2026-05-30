@@ -50,6 +50,8 @@ interface NCMOrderModalProps {
     shippingFee: number;
     notes?: string;
     vref_id?: string;
+    /** Prepaid (coin-paid) order — default the COD amount to 0, nothing to collect. */
+    paidWithThriftcoin?: boolean;
   };
 }
 
@@ -96,7 +98,10 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
   const [deliveryType, setDeliveryType] = useState<string>("Door2Door");
   const [weight, setWeight] = useState("1");
   const [instruction, setInstruction] = useState(orderData.notes || "");
-  const [codCharge, setCodCharge] = useState(orderData.totalAmount.toString());
+  // Coin-paid orders are prepaid — nothing to collect on delivery.
+  const [codCharge, setCodCharge] = useState(
+    orderData.paidWithThriftcoin ? "0" : orderData.totalAmount.toString(),
+  );
 
   useEffect(() => {
     if (visible) {

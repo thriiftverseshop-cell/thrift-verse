@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
+import { ViewSwitcher } from "./ViewSwitcher";
 
 interface HomeGreetingHeaderProps {
   name: string;
@@ -59,44 +60,50 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
         </View>
       </View>
 
-      <TouchableOpacity
-        onPress={() => router.push("/notifications" as never)}
-        activeOpacity={0.8}
-        className="relative p-2.5 rounded-2xl bg-white"
-        style={{
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.05,
-          shadowRadius: 6,
-          elevation: 2,
-          borderWidth: 1,
-          borderColor: "rgba(59,47,47,0.05)",
-        }}
-      >
-        <NotificationIcon width={22} height={22} fill="#3B2F2F" />
-        {unreadCount > 0 && (
-          <View
-            style={{
-              position: "absolute",
-              top: 6,
-              right: 6,
-              minWidth: 16,
-              height: 16,
-              borderRadius: 8,
-              backgroundColor: "#EF4444",
-              borderWidth: 1.5,
-              borderColor: "#FFFFFF",
-              alignItems: "center",
-              justifyContent: "center",
-              paddingHorizontal: 3,
-            }}
-          >
-            <Typography variation="body-xs" style={{ color: "#FFFFFF", fontSize: 9, lineHeight: 12 }}>
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </Typography>
-          </View>
-        )}
-      </TouchableOpacity>
+      <View className="flex-row items-center">
+        <ViewSwitcher />
+        <TouchableOpacity
+          onPress={() => router.push("/notifications" as never)}
+          activeOpacity={0.8}
+          className="relative p-2.5 rounded-2xl bg-white"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 6,
+            elevation: 2,
+            borderWidth: 1,
+            borderColor: "rgba(59,47,47,0.05)",
+          }}
+        >
+          <NotificationIcon width={22} height={22} fill="#3B2F2F" />
+          {unreadCount > 0 && (
+            <View
+              style={{
+                position: "absolute",
+                top: 6,
+                right: 6,
+                minWidth: 16,
+                height: 16,
+                borderRadius: 8,
+                backgroundColor: "#EF4444",
+                borderWidth: 1.5,
+                borderColor: "#FFFFFF",
+                alignItems: "center",
+                justifyContent: "center",
+                paddingHorizontal: 3,
+              }}
+            >
+              <Typography
+                variation="body-xs"
+                style={{ color: "#FFFFFF", fontSize: 9, lineHeight: 12 }}
+              >
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </Typography>
+            </View>
+          )}
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };

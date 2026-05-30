@@ -1,8 +1,9 @@
-import { ReceiptIcon, ShareIcon } from "@/components/icons";
+import { HomeIcon, ReceiptIcon, ShareIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import { downloadReceipt, shareReceipt, type ReceiptData } from "@/lib/receipt";
 import { OrderDetail } from "@/lib/types/order";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 
@@ -30,7 +31,12 @@ function toReceiptData(order: OrderDetail): ReceiptData {
 
 export function PurchaseReceiptActions({ order }: { order: OrderDetail }) {
   const toast = useToast();
+  const router = useRouter();
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
+
+  const handleGoHome = () => {
+    router.replace("/(tabs)/home");
+  };
 
   const handleDownload = async () => {
     if (busy) return;
@@ -67,7 +73,6 @@ export function PurchaseReceiptActions({ order }: { order: OrderDetail }) {
   return (
     <View
       style={{
-        flexDirection: "row",
         gap: 12,
         paddingHorizontal: 16,
         paddingTop: 12,
@@ -77,6 +82,7 @@ export function PurchaseReceiptActions({ order }: { order: OrderDetail }) {
         borderTopColor: "rgba(59,48,48,0.08)",
       }}
     >
+      <View style={{ flexDirection: "row", gap: 12 }}>
       <TouchableOpacity
         onPress={handleDownload}
         activeOpacity={0.8}
@@ -132,6 +138,31 @@ export function PurchaseReceiptActions({ order }: { order: OrderDetail }) {
           style={{ fontSize: 14, color: "#3B2F2F" }}
         >
           Share
+        </Typography>
+      </TouchableOpacity>
+      </View>
+
+      <TouchableOpacity
+        onPress={handleGoHome}
+        activeOpacity={0.8}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+          paddingVertical: 14,
+          borderRadius: 14,
+          borderWidth: 1.5,
+          borderColor: "rgba(59,48,48,0.18)",
+          backgroundColor: "#FFFFFF",
+        }}
+      >
+        <HomeIcon width={18} height={18} color="#3B2F2F" />
+        <Typography
+          variation="label"
+          style={{ fontSize: 14, color: "#3B2F2F" }}
+        >
+          Back to Home
         </Typography>
       </TouchableOpacity>
     </View>
