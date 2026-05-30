@@ -114,6 +114,7 @@ export default function SingleOrderScreen() {
                 productTitle: order.product.title,
                 totalAmount: order.payment.total,
                 shippingFee: order.shipping.fee,
+                paidWithThriftcoin: order.paidWithThriftcoin,
               }}
             />
           )}

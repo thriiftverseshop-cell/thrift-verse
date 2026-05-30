@@ -20,6 +20,9 @@ interface PurchasePaymentSummaryProps {
   total: number;
   /** Per-item breakdown for multi-product orders */
   items?: { title: string; quantity: number; price: number }[];
+  /** Order was paid in ThriftCoin — show the coin spend instead of cash. */
+  paidWithThriftcoin?: boolean;
+  thriftcoinSpent?: number;
 }
 
 function SummaryRow({
@@ -72,6 +75,8 @@ export function PurchasePaymentSummary({
   shippingFee,
   total,
   items,
+  paidWithThriftcoin = false,
+  thriftcoinSpent = 0,
 }: PurchasePaymentSummaryProps) {
   const hasOffer = !!(
     offerCode ||
@@ -195,12 +200,34 @@ export function PurchasePaymentSummary({
             variation="label"
             style={{ fontSize: 14, color: "#3B2F2F" }}
           >
-            Total Paid
+            {paidWithThriftcoin ? "Paid with ThriftCoin" : "Total Paid"}
           </Typography>
         </View>
-        <Typography variation="h2" style={{ fontSize: 20, color: "#D4A373" }}>
-          Rs. {Math.round(total).toLocaleString()}
-        </Typography>
+        <View style={{ alignItems: "flex-end" }}>
+          {paidWithThriftcoin ? (
+            <>
+              <Typography
+                variation="h2"
+                style={{ fontSize: 20, color: "#D4A373" }}
+              >
+                {thriftcoinSpent.toLocaleString()} coins
+              </Typography>
+              <Typography
+                variation="caption"
+                style={{ fontSize: 12, color: "rgba(59,48,48,0.5)" }}
+              >
+                worth Rs. {Math.round(total).toLocaleString()}
+              </Typography>
+            </>
+          ) : (
+            <Typography
+              variation="h2"
+              style={{ fontSize: 20, color: "#D4A373" }}
+            >
+              Rs. {Math.round(total).toLocaleString()}
+            </Typography>
+          )}
+        </View>
       </View>
     </View>
   );

@@ -90,6 +90,9 @@ export interface Profile {
   payment_qr_image: string | null;
   phone_number: string | null;
   revenue: ProfileRevenue | null;
+  // ThriftCoin reward balance. Owner-only in the UI (shown on the private
+  // Profile tab, never on the public store view). See migration 017.
+  thriftcoin: number;
   expo_push_tokens: string[];
   offer_code_object: ProfileOfferCodeObject | null;
   // Signup progress — persisted in DB so progress survives reinstalls / device switches

@@ -117,6 +117,38 @@ async function processOrderUpdate(
     `Order ${order.id} (NCM #${ncmOrderId}): "${order.status}" → "${displayStatus}" [NCM: ${status}]`
   );
 
+  // 4a. ThriftCoin side-effects. Both RPCs are idempotent (migrations 018/019)
+  // and best-effort — never let them break the webhook.
+  if (newOrderStatus === 'completed') {
+    // Buyer earns ThriftCoin once delivered (skipped for coin-paid orders).
+    const { data: coins, error: coinError } = await supabase.rpc(
+      'award_thriftcoin_for_order',
+      { p_order_id: order.id }
+    );
+    if (coinError) {
+      console.error(
+        `ThriftCoin award failed for order ${order.id}:`,
+        coinError.message
+      );
+    } else {
+      console.log(`ThriftCoin awarded for order ${order.id}: ${coins}`);
+    }
+  } else if (newOrderStatus === 'cancelled' || newOrderStatus === 'refunded') {
+    // Refund spent coins to the buyer if this was a coin-paid order.
+    const { data: refunded, error: refundError } = await supabase.rpc(
+      'refund_thriftcoin_for_order',
+      { p_order_id: order.id }
+    );
+    if (refundError) {
+      console.error(
+        `ThriftCoin refund failed for order ${order.id}:`,
+        refundError.message
+      );
+    } else if (refunded) {
+      console.log(`ThriftCoin refunded for order ${order.id}: ${refunded}`);
+    }
+  }
+
   // 4b. Update seller revenue on terminal statuses
   if (newOrderStatus && order.sellers_earning) {
     const { data: profile } = await supabase

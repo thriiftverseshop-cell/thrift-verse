@@ -52,7 +52,9 @@ export function PurchaseDetailBody({
         orderCode={order.orderCode}
         itemsCount={itemsCount}
         totalAmount={order.payment.total}
-        paymentMethod={order.payment.method}
+        paymentMethod={
+          order.paidWithThriftcoin ? "ThriftCoin" : order.payment.method
+        }
         ncmDeliveryStatus={order.ncm?.deliveryStatus}
       />
 
@@ -157,7 +159,9 @@ export function PurchaseDetailBody({
         Payment Summary
       </Typography>
       <PurchasePaymentSummary
-        method={order.payment.method}
+        method={order.paidWithThriftcoin ? "ThriftCoin" : order.payment.method}
+        paidWithThriftcoin={order.paidWithThriftcoin}
+        thriftcoinSpent={order.thriftcoinSpent}
         transactionCode={order.payment.transactionCode}
         subtotal={order.payment.subtotal}
         discountedSubtotal={order.payment.discountedSubtotal}

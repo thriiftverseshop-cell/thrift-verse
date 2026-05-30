@@ -12,6 +12,7 @@ import {
 } from "@/components/icons";
 import { TabScreenLayout } from "@/components/layouts/TabScreenLayout";
 import { EsewaPaymentForm } from "@/components/payment/EsewaPaymentForm";
+import { ThriftCoinCard } from "@/components/thriftcoin";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -70,6 +71,7 @@ export default function EarningsScreen() {
     payment_qr_image: null,
   });
   const [hasPaymentDetails, setHasPaymentDetails] = useState(false);
+  const [thriftcoin, setThriftcoin] = useState(0);
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([]);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
 
@@ -82,7 +84,7 @@ export default function EarningsScreen() {
     try {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("revenue, payment_username, payment_qr_image")
+        .select("revenue, payment_username, payment_qr_image, thriftcoin")
         .eq("id", user.id)
         .single();
 
@@ -92,6 +94,7 @@ export default function EarningsScreen() {
             ? (profile.revenue as RevenueData)
             : null,
         );
+        setThriftcoin(profile.thriftcoin ?? 0);
         setPaymentData({
           payment_username: profile.payment_username || "",
           payment_qr_image: profile.payment_qr_image || null,
@@ -235,7 +238,11 @@ export default function EarningsScreen() {
   }
 
   // ── Main earnings view ──
+  const pendingAmount = revenue?.pendingAmount ?? 0;
   const confirmedBalance = revenue?.confirmedAmount ?? 0;
+  const withdrawnAmount = revenue?.withdrawnAmount ?? 0;
+  // Lifetime earnings = everything the seller has ever made on Thriftverse.
+  const totalEarned = pendingAmount + confirmedBalance + withdrawnAmount;
   const previewRequests = paymentRequests.slice(0, PREVIEW_COUNT);
   const hasMoreRequests = paymentRequests.length > PREVIEW_COUNT;
 
@@ -246,32 +253,53 @@ export default function EarningsScreen() {
       onRefresh={loadData}
       contentContainerStyle={{ padding: 16, gap: 16 }}
     >
-      {/* ── Revenue stat cards ── */}
+      {/* ── ThriftCoin reward balance ── */}
+      <ThriftCoinCard balance={thriftcoin} />
+
+      {/* ── Earnings overview (4 sections) ── */}
+      <Typography
+        variation="caption"
+        style={{
+          color: "rgba(59,47,47,0.5)",
+          letterSpacing: 1,
+          textTransform: "uppercase",
+          fontSize: 11,
+          marginTop: 4,
+          marginLeft: 2,
+        }}
+      >
+        Earnings Overview
+      </Typography>
       <View ref={earningsOverviewRef} collapsable={false} style={{ gap: 12 }}>
-        <EarningsStatCard
-          label="Pending"
-          amount={revenue?.pendingAmount ?? 0}
-          description="Will be confirmed after order completion"
-          backgroundColor="#FDF2B3"
-          iconName="clock.fill"
-          iconColor="#3B2F2F"
-        />
-        <EarningsStatCard
-          label="Confirmed"
-          amount={confirmedBalance}
-          description="Available for withdrawal"
-          backgroundColor="#D1E7D1"
-          iconName="checkmark.circle.fill"
-          iconColor="#3B2F2F"
-        />
-        <EarningsStatCard
-          label="Withdrawn"
-          amount={revenue?.withdrawnAmount ?? 0}
-          description="Total amount cashed out"
-          backgroundColor="#E5E1DA"
-          iconName="payments"
-          iconColor="#3B2F2F"
-        />
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <EarningsStatCard
+            variant="emphasis"
+            label="Total Earned"
+            amount={totalEarned}
+            iconName="chart.line.uptrend.xyaxis"
+            accentColor="#D4A373"
+          />
+          <EarningsStatCard
+            label="Pending"
+            amount={pendingAmount}
+            iconName="clock.fill"
+            accentColor="#D97706"
+          />
+        </View>
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <EarningsStatCard
+            label="Confirmed"
+            amount={confirmedBalance}
+            iconName="checkmark.circle.fill"
+            accentColor="#059669"
+          />
+          <EarningsStatCard
+            label="Withdrawn"
+            amount={withdrawnAmount}
+            iconName="arrow.up.right"
+            accentColor="#6B7280"
+          />
+        </View>
       </View>
 
       {/* ── Withdraw CTA ── */}
