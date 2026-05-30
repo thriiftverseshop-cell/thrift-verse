@@ -4,7 +4,6 @@ import {
   HomeBrowseSection,
   HomeExploreSearchBar,
   HomeGreetingHeader,
-  HomeModeToggle,
   HomeRecentOrders,
   RevenueOverview,
   StorefrontCard,
@@ -18,6 +17,7 @@ import {
   getProductsByStoreId,
 } from "@/lib/database-helpers";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
+import { applyDefaultFromSellerType } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
 import dayjs from "dayjs";
@@ -82,6 +82,15 @@ export default function HomeScreen() {
   );
   const homeMode = useAppSelector((state) => state.ui.homeMode);
   const uiHydrated = useAppSelector((state) => state.ui.hydrated);
+  const userOverride = useAppSelector((state) => state.ui.userOverride);
+
+  // If the user has never explicitly toggled, derive the default view from
+  // their seller_type once the profile loads: closet → buyer, store → seller.
+  useEffect(() => {
+    if (!uiHydrated || userOverride) return;
+    if (!profile) return;
+    dispatch(applyDefaultFromSellerType(profile.seller_type));
+  }, [uiHydrated, userOverride, profile, dispatch]);
 
   const [recentOrders, setRecentOrders] = useState<OrderData[]>([]);
   const [weeklyData, setWeeklyData] = useState<WeeklyData>(initialWeekly);
@@ -200,8 +209,9 @@ export default function HomeScreen() {
 
   // Only block the very first paint until we know which mode to render. After
   // that, data fetches happen silently and the UI stays responsive — toggling
-  // modes never shows a full-screen loader.
-  if (!uiHydrated) {
+  // modes never shows a full-screen loader. homeMode can briefly be null after
+  // hydrate while we wait for the profile to load the seller_type default.
+  if (!uiHydrated || !homeMode) {
     return (
       <SafeAreaView
         className="flex-1"
@@ -227,8 +237,6 @@ export default function HomeScreen() {
           avatarUrl={avatarUrl}
           unreadCount={unreadCount}
         />
-
-        <HomeModeToggle />
 
         {homeMode === "buyer" ? (
           <BuyerHomeView />

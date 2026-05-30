@@ -9,6 +9,7 @@ interface Props {
   title: string;
   subtitle?: string;
   trailingText?: string;
+  disabled?: boolean;
 }
 
 function RadioDot({ selected }: { selected: boolean }) {
@@ -34,13 +35,16 @@ export function SelectionCard({
   title,
   subtitle,
   trailingText,
+  disabled = false,
 }: Props) {
   return (
     <TouchableOpacity
       onPress={onPress}
+      disabled={disabled}
       activeOpacity={0.8}
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      style={disabled ? { opacity: 0.5 } : undefined}
       className={`bg-white rounded-2xl p-4 border-2 flex-row items-center gap-3 ${
         selected ? "border-brand-espresso" : "border-slate-100"
       }`}

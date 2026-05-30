@@ -13,6 +13,7 @@ export interface SignupFormData {
   instagramHandle: string;
   storeName: string;
   referralCode: string;
+  phoneNumber: string;
 }
 
 export interface SignupPaymentData {
@@ -38,6 +39,7 @@ const initialFormData: SignupFormData = {
   instagramHandle: "",
   storeName: "",
   referralCode: "",
+  phoneNumber: "",
 };
 
 const initialPaymentData: SignupPaymentData = {
@@ -76,6 +78,7 @@ const signupSlice = createSlice({
           address: profile.address || state.formData.address,
           sellerType: profile.seller_type || state.formData.sellerType,
           referralCode: profile.referral_code || state.formData.referralCode,
+          phoneNumber: profile.phone_number || state.formData.phoneNumber,
         };
 
         // Parse seller_data JSONB if it exists - reads seller fields from seller_data

@@ -69,8 +69,8 @@ export { initializeApp } from "./initializationThunk";
 
 // Export UI slice
 export {
+  applyDefaultFromSellerType,
   hydrateHomeMode,
   setHomeMode,
-  setHomeModeLocal,
 } from "./uiSlice";
 export type { HomeMode } from "./uiSlice";

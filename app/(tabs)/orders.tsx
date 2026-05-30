@@ -12,13 +12,21 @@ import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTour } from "@/contexts/TourContext";
 import { getOrdersByBuyer, getOrdersBySeller } from "@/lib/database-helpers";
+import { useAppSelector } from "@/store/hooks";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
 type OrderMode = "selling" | "buying";
 
-// ─────────────── Selling / Buying toggle ───────────────
+// ─────────────── Order / Purchase toggle ───────────────
+// "selling" = orders the user received as a seller → labelled "Order"
+// "buying"  = orders the user placed as a buyer    → labelled "Purchase"
+const MODE_LABEL: Record<OrderMode, string> = {
+  selling: "Order",
+  buying: "Purchase",
+};
+
 function OrderModeToggle({
   mode,
   onChange,
@@ -60,7 +68,7 @@ function OrderModeToggle({
                 color: active ? "#FFFFFF" : "rgba(59,47,47,0.7)",
               }}
             >
-              {m === "selling" ? "Selling" : "Buying"}
+              {MODE_LABEL[m]}
             </Typography>
           </Pressable>
         );
@@ -140,9 +148,14 @@ export default function OrdersScreen() {
   } = useTour();
   const ordersListRef = useRef<View>(null);
 
+  // Default the initial Orders tab view to match the dashboard mode so a
+  // buyer-view user lands on "Purchase" and a seller-view user lands on "Order".
+  const homeMode = useAppSelector((state) => state.ui.homeMode);
   const [items, setItems] = useState<OrderItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [mode, setMode] = useState<OrderMode>("selling");
+  const [mode, setMode] = useState<OrderMode>(
+    homeMode === "buyer" ? "buying" : "selling",
+  );
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   // const [showGuideBanner, setShowGuideBanner] = useState(false);
 

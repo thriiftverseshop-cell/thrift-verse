@@ -10,5 +10,6 @@ export { RevenueStatCard } from "./RevenueStatCard";
 export { StoreQRCode } from "./StoreQRCode";
 export { StoreQRModal } from "./StoreQRModal";
 export { StorefrontCard } from "./StorefrontCard";
+export { ViewSwitcher } from "./ViewSwitcher";
 export { WeeklyBarChart } from "./WeeklyBarChart";
 export { WeeklyPerformanceCard } from "./WeeklyPerformanceCard";
