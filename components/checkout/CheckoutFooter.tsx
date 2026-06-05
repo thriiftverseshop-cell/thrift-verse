@@ -26,7 +26,7 @@ const submitLabel = (
   submitting: boolean,
 ) => {
   if (submitting) return "Placing Order…";
-  if (payment === "thriftcoin") return "Place Order with ThriftCoin";
+  if (payment === "thriftcoin") return "Place Order with Thrift coin";
   if (payment === "esewa" || payment === "fonepay")
     return `Pay ${formatPrice(total)}`;
   return `Place Order — ${formatPrice(total)}`;
