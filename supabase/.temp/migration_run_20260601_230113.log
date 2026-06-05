@@ -1,0 +1,28 @@
+
+=== Migration run started at Mon Jun  1 23:02:02 +0545 2026 ===
+--- 002_add_vector_search.sql ---
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/002_add_vector_search.sql:2: NOTICE:  extension "vector" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/002_add_vector_search.sql:16: NOTICE:  column "embedding" of relation "products" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/002_add_vector_search.sql:16: NOTICE:  column "embedding_model" of relation "products" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/002_add_vector_search.sql:16: NOTICE:  column "embedding_generated_at" of relation "products" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/002_add_vector_search.sql:23: NOTICE:  relation "products_embedding_idx" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/002_add_vector_search.sql:27: NOTICE:  function semantic_product_search(vector,pg_catalog.float8,pg_catalog.int4) does not exist, skipping
+--- 003_referrals_core.sql ---
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/003_referrals_core.sql:14: NOTICE:  relation "referrals" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/003_referrals_core.sql:24: NOTICE:  relation "referral_users" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/003_referrals_core.sql:26: NOTICE:  relation "idx_referrals_code" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/003_referrals_core.sql:27: NOTICE:  relation "idx_referrals_referrer" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/003_referrals_core.sql:29: NOTICE:  relation "idx_referral_users_referral_id_created_at" already exists, skipping
+--- 004_referral_atomic_rpcs.sql ---
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/004_referral_atomic_rpcs.sql:10: NOTICE:  relation "referral_events" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/004_referral_atomic_rpcs.sql:19: NOTICE:  relation "referral_apply_attempts" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/004_referral_atomic_rpcs.sql:22: NOTICE:  relation "idx_referral_events_referral_created" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/004_referral_atomic_rpcs.sql:24: NOTICE:  relation "idx_referral_apply_attempts_user_time" already exists, skipping
+--- 005_add_is_verified_to_profiles.sql ---
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/005_add_is_verified_to_profiles.sql:7: NOTICE:  column "is_verified" of relation "profiles" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/005_add_is_verified_to_profiles.sql:7: NOTICE:  column "verified_at" of relation "profiles" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/005_add_is_verified_to_profiles.sql:7: NOTICE:  column "verified_by" of relation "profiles" already exists, skipping
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/005_add_is_verified_to_profiles.sql:12: NOTICE:  relation "idx_profiles_is_verified" already exists, skipping
+--- 006_buyer_order_insert_policy.sql ---
+--- 007_guest_order_insert_policy.sql ---
+psql:/Users/nikhilpantha/Desktop/ThriftverseOffice/thriftverse/supabase/migrations/007_guest_order_insert_policy.sql:13: ERROR:  policy "anonymous users can place orders" for table "orders" already exists

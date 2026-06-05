@@ -254,7 +254,26 @@ export default function EarningsScreen() {
       contentContainerStyle={{ padding: 16, gap: 16 }}
     >
       {/* ── ThriftCoin reward balance ── */}
-      <ThriftCoinCard balance={thriftcoin} />
+      <View style={{ gap: 10 }}>
+        <ThriftCoinCard balance={thriftcoin} />
+        <TouchableOpacity
+          onPress={() => router.push("/thriftcoin/buy")}
+          activeOpacity={0.85}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            paddingVertical: 12,
+            borderRadius: 12,
+            backgroundColor: "#D4A373",
+          }}
+        >
+          <Typography variation="button" style={{ color: "#3B2F2F" }}>
+            + Buy ThriftCoin
+          </Typography>
+        </TouchableOpacity>
+      </View>
 
       {/* ── Earnings overview (4 sections) ── */}
       <Typography

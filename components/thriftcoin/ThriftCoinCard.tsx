@@ -68,7 +68,7 @@ export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
             variation="caption"
             className="text-brand-tan font-sans-bold uppercase tracking-widest"
           >
-            ThriftCoin
+            Thrift coin
           </Typography>
 
           <View className="flex-row items-end gap-1.5 mt-1.5">
@@ -84,7 +84,7 @@ export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
               className="text-brand-off-white/55 font-sans-semibold"
               style={{ marginBottom: 5 }}
             >
-              ThriftCoin
+              Thrift coin
             </Typography>
           </View>
 

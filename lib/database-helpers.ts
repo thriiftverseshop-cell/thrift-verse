@@ -1027,23 +1027,33 @@ export const getThriftcoinSettings = async (): Promise<{
   coinsPerNpr: number;
   codRewardPercent: number;
   esewaRewardPercent: number;
+  gatewayFeePercent: number;
 }> => {
+  const fallback = {
+    coinsPerNpr: 100,
+    codRewardPercent: 0,
+    esewaRewardPercent: 0,
+    gatewayFeePercent: 2,
+  };
   try {
     const { data, error } = await supabase
       .from("thriftcoin_settings")
-      .select("coins_per_npr, cod_reward_percent, esewa_reward_percent")
+      .select(
+        "coins_per_npr, cod_reward_percent, esewa_reward_percent, gateway_fee_percent",
+      )
       .eq("id", 1)
       .single();
     if (error || !data) {
-      return { coinsPerNpr: 100, codRewardPercent: 0, esewaRewardPercent: 0 };
+      return fallback;
     }
     return {
       coinsPerNpr: data.coins_per_npr ?? 100,
       codRewardPercent: data.cod_reward_percent ?? 0,
       esewaRewardPercent: data.esewa_reward_percent ?? 0,
+      gatewayFeePercent: data.gateway_fee_percent ?? 2,
     };
   } catch {
-    return { coinsPerNpr: 100, codRewardPercent: 0, esewaRewardPercent: 0 };
+    return fallback;
   }
 };
 
