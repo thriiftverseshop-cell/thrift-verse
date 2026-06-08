@@ -226,6 +226,28 @@ export default Sentry.wrap(function RootLayout() {
                       options={{ presentation: "modal", title: "Modal" }}
                     />
                     <Stack.Screen
+                      name="checkout/esewa-payment"
+                      options={{
+                        // fullScreenModal slides up AND gives a bounded
+                        // full-screen height so the WebView's flex:1 fills.
+                        presentation: "fullScreenModal",
+                        headerShown: false,
+                        gestureEnabled: true,
+                      }}
+                    />
+                    <Stack.Screen
+                      name="payment/callback"
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="thriftcoin/buy"
+                      options={{
+                        presentation: "fullScreenModal",
+                        headerShown: false,
+                        gestureEnabled: true,
+                      }}
+                    />
+                    <Stack.Screen
                       name="sold-item/[id]"
                       options={{ headerShown: false }}
                     />

@@ -21,9 +21,7 @@ import { SelectionCard } from "../SelectionCard";
 
 const PAYMENT_OPTIONS: { value: PaymentMethod; title: string; sub: string }[] = [
   { value: "cod", title: "Cash on Delivery", sub: "Pay when your order arrives" },
-  // TODO: Temporarily disabled — re-enable eSewa & FonePay after integration work.
-  // { value: "esewa", title: "eSewa", sub: "Pay via eSewa digital wallet" },
-  // { value: "fonepay", title: "FonePay", sub: "Pay via FonePay" },
+  { value: "esewa", title: "eSewa", sub: "Pay via eSewa digital wallet" },
 ];
 
 export function DeliveryPaymentStep() {
@@ -120,11 +118,11 @@ export function DeliveryPaymentStep() {
           disabled={!canAffordCoins}
           onPress={() => selectPayment("thriftcoin")}
           icon={<SparklesIcon width={20} height={20} color="#3B3030" />}
-          title="Pay with ThriftCoin"
+          title="Pay with Thrift coin"
           subtitle={
             canAffordCoins
               ? `${coinCost.toLocaleString()} coins · Balance ${balance.toLocaleString()}`
-              : `Not enough ThriftCoin · ${coinCost.toLocaleString()} needed, balance ${balance.toLocaleString()}`
+              : `Not enough Thrift coin · ${coinCost.toLocaleString()} needed, balance ${balance.toLocaleString()}`
           }
         />
 
@@ -137,7 +135,7 @@ export function DeliveryPaymentStep() {
         {payment === "thriftcoin" && (
           <View className="bg-brand-beige/40 rounded-2xl p-3 border border-brand-beige">
             <Typography variation="caption" className="text-brand-espresso">
-              {coinCost.toLocaleString()} ThriftCoin will be deducted when you
+              {coinCost.toLocaleString()} Thrift coin will be deducted when you
               place the order. Offer codes don&apos;t apply to coin payments.
             </Typography>
           </View>

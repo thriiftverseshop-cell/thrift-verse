@@ -124,7 +124,14 @@ function amountsMatch(left: number, right: number) {
  * Initiate eSewa payment - generates HTML form that auto-submits to eSewa
  */
 export async function initiateEsewaPayment(
-  params: EsewaPaymentParams & { offerCode?: string | null }
+  params: EsewaPaymentParams & {
+    offerCode?: string | null;
+    // Optional overrides so the mobile app can route eSewa back to its own
+    // bridge pages (/payment/app-success → /payment/app-return) instead of the
+    // web's default success/failed pages.
+    successUrl?: string;
+    failureUrl?: string;
+  }
 ): Promise<InitiatePaymentResult> {
   try {
     const config = getEsewaConfig();
@@ -277,8 +284,8 @@ export async function initiateEsewaPayment(
             <input type="hidden" name="product_code" value="${config.merchantCode}" />
             <input type="hidden" name="product_service_charge" value="${deliveryCharge}" />
             <input type="hidden" name="product_delivery_charge" value="0" />
-            <input type="hidden" name="success_url" value="${baseUrl}/payment/success" />
-            <input type="hidden" name="failure_url" value="${baseUrl}/payment/failed" />
+            <input type="hidden" name="success_url" value="${params.successUrl ?? `${baseUrl}/payment/success`}" />
+            <input type="hidden" name="failure_url" value="${params.failureUrl ?? `${baseUrl}/payment/failed`}" />
             <input type="hidden" name="signed_field_names" value="total_amount,transaction_uuid,product_code" />
             <input type="hidden" name="signature" value="${signature}" />
           </form>

@@ -28,7 +28,6 @@ import {
 } from "@/store";
 import { useAppDispatch } from "@/store/hooks";
 import { useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import React, { useEffect, useState } from "react";
 import { FormProvider } from "react-hook-form";
 import { ScrollView, View } from "react-native";
@@ -114,16 +113,32 @@ export default function CheckoutStep3() {
     const finalShipping = data.shipping as ShippingOption;
     const finalPayment = (data.payment as PaymentMethod) ?? "cod";
 
-    if (finalPayment === "esewa" || finalPayment === "fonepay") {
-      const currency = product.store?.currency ?? "NPR";
-      const url =
-        `https://thriftverse.shop/checkout` +
-        `?productId=${encodeURIComponent(product.id)}` +
-        `&productName=${encodeURIComponent(product.title)}` +
-        `&price=${product.price}` +
-        `&currency=${encodeURIComponent(currency)}` +
-        `&quantity=${quantity}`;
-      await WebBrowser.openBrowserAsync(url);
+    // eSewa: open the in-app WebView modal (app/checkout/esewa-payment.tsx),
+    // which loads the web's server-signed /api/esewa/initiate endpoint and goes
+    // straight to eSewa's gateway. All checkout data is collected natively here
+    // and passed through, so the user never re-enters anything — the only
+    // non-native screen is eSewa's own login/MPIN page. Signing, verification,
+    // and order creation stay server-side. WebView runs in Expo Go — no native
+    // build needed.
+    if (finalPayment === "esewa") {
+      router.push({
+        pathname: "/checkout/esewa-payment",
+        params: {
+          productId: product.id,
+          quantity: String(quantity),
+          shippingOption: finalShipping,
+          buyerName: data.buyerName,
+          buyerEmail: data.buyerEmail,
+          buyerPhone: cleanNepaliPhone(data.buyerPhone),
+          street: data.street,
+          city: data.city,
+          district: data.district,
+          ...(data.buyerNotes ? { buyerNotes: data.buyerNotes } : {}),
+          ...(discount > 0 && appliedOffer?.code
+            ? { offerCode: appliedOffer.code }
+            : {}),
+        },
+      });
       return;
     }
 
@@ -162,7 +177,7 @@ export default function CheckoutStep3() {
 
       toast.success(
         finalPayment === "thriftcoin"
-          ? "Order placed with ThriftCoin!"
+          ? "Order placed with Thrift coin!"
           : "Order placed successfully!",
       );
       dispatch(resetCheckout());

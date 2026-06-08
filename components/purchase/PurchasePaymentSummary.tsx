@@ -200,7 +200,7 @@ export function PurchasePaymentSummary({
             variation="label"
             style={{ fontSize: 14, color: "#3B2F2F" }}
           >
-            {paidWithThriftcoin ? "Paid with ThriftCoin" : "Total Paid"}
+            {paidWithThriftcoin ? "Paid with Thrift coin" : "Total Paid"}
           </Typography>
         </View>
         <View style={{ alignItems: "flex-end" }}>
