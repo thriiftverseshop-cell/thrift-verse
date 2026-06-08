@@ -20,22 +20,22 @@ export const PRODUCT_CONDITIONS = [
   {
     value: "excellent",
     label: "Excellent Condition",
-    description: "No tags, but no visible signs of wear.",
+    description: "Like new, with no visible flaws.",
   },
   {
     value: "lightly_used",
     label: "Lightly Used",
-    description: "Minor signs of use or wear.",
+    description: "Minor signs of use.",
   },
   {
     value: "brand_new",
     label: "Brand New",
-    description: "Unused, with original tags attached.",
+    description: "Unused, in original packaging or with tags.",
   },
   {
     value: "vintage",
     label: "Vintage Item",
-    description: "Noticeable character, aging, or vintage wear.",
+    description: "Older item with character or age.",
   },
 ] as const;
 

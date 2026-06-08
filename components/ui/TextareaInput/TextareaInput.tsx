@@ -72,30 +72,19 @@ export function Textarea({
     characterCount >= (maxLength || 500) ? "#DC2626" : "#9CA3AF";
 
   // Line height 22 per line + internal padding
-  const inputMinHeight = numberOfLines * 22 + 16;
+  const inputHeight = numberOfLines * 22 + 16;
 
   return (
     <View>
-      {/* Label + character counter */}
-      <View className="flex-row items-center justify-between mb-2">
-        {label && (
-          <Typography
-            variation="body"
-            className={labelClassName || "text-input-label font-sans-semibold"}
-          >
-            {label}
-          </Typography>
-        )}
-        {maxLength && (
-          <Typography
-            variation="caption"
-            className="font-sans-regular"
-            style={{ color: charCounterColor }}
-          >
-            {characterCount} / {maxLength}
-          </Typography>
-        )}
-      </View>
+      {/* Label */}
+      {label && (
+        <Typography
+          variation="body"
+          className={`mb-2 ${labelClassName || "text-input-label font-sans-semibold"}`}
+        >
+          {label}
+        </Typography>
+      )}
 
       {/* Textarea container */}
       <View
@@ -108,13 +97,13 @@ export function Textarea({
             fontSize: Platform.OS === "ios" ? 20 : 16,
             lineHeight: 22,
             textAlignVertical: "top",
-            minHeight: inputMinHeight,
+            height: inputHeight,
           }}
           className={inputClassName || "font-sans-regular text-input-text"}
           placeholder={placeholder}
           placeholderTextColor={INPUT_COLORS.placeholder}
           editable={!isDisabled}
-          scrollEnabled={false}
+          scrollEnabled
           multiline
           maxLength={maxLength}
           value={value}
@@ -122,6 +111,17 @@ export function Textarea({
           onBlur={() => setIsFocused(false)}
           {...props}
         />
+
+        {/* Character counter — inside the frame, bottom-right */}
+        {maxLength && (
+          <Typography
+            variation="caption"
+            className={`font-sans-regular self-end mt-1 ${Platform.OS === "android" ? "pb-2" : ""}`}
+            style={{ color: charCounterColor }}
+          >
+            {characterCount} / {maxLength}
+          </Typography>
+        )}
       </View>
 
       {/* Error message */}
