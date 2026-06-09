@@ -169,7 +169,7 @@ export function ExploreProductsTab() {
     pageRef.current = nextPage;
     setLoadingMore(true);
     fetchPage(nextPage).finally(() => setLoadingMore(false));
-  }, [fetchPage]);
+  }, [fetchPage, loading, loadingMore]);
 
   const hasActiveFilters = selectedCategories.length > 0 || sortBy !== "newest";
 
