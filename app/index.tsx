@@ -2,10 +2,12 @@ import {
   fetchCategories,
   initializeApp,
   loadFromProfile,
+  setGuestMode,
   setProfile,
   setUser,
 } from "@/store";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { consumeReturnTo } from "@/lib/auth-return";
+import { useAppDispatch } from "@/store/hooks";
 import { router } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
@@ -23,10 +25,8 @@ type AppStatus =
 export default function Index() {
   const dispatch = useAppDispatch();
   const [appStatus, setAppStatus] = useState<AppStatus>("initializing");
+  const [resumeStep, setResumeStep] = useState<number | undefined>(undefined);
   const [initialized, setInitialized] = useState(false);
-
-  // Keep profile reference for routing
-  const profile = useAppSelector((state) => state.profile.profile);
 
   // ──────────────────────────────────────────────────────────────
   // INITIALIZE APP ON MOUNT
@@ -44,6 +44,10 @@ export default function Index() {
         // Store user and profile in Redux for app-wide access
         if (result.user) {
           dispatch(setUser(result.user));
+        } else if (result.status === "unauthenticated") {
+          // No session — let the user browse the marketplace as a guest
+          // instead of forcing them onto the sign-in screen.
+          dispatch(setGuestMode(true));
         }
         if (result.profile) {
           dispatch(setProfile(result.profile));
@@ -52,6 +56,7 @@ export default function Index() {
         }
 
         setAppStatus(result.status as AppStatus);
+        setResumeStep(result.resumeStep);
         setInitialized(true);
       } catch (error) {
         console.error("❌ Initialization failed:", error);
@@ -71,16 +76,16 @@ export default function Index() {
 
     const navigate = async () => {
       if (appStatus === "unauthenticated") {
+        // Guest mode: drop the user into the public marketplace. Account-gated
+        // actions (buy, sell, wishlist, profile) prompt sign-in on demand.
         await SplashScreen.hideAsync();
-        router.replace("/(auth)/signin");
+        router.replace("/(tabs)/home");
       } else if (appStatus === "oauth_profile_setup") {
         await SplashScreen.hideAsync();
         router.replace("/(auth)/google-profile-setup");
-      } else if (appStatus === "signup_incomplete" && profile) {
-        const nextStep = Math.min(
-          6,
-          Math.max(2, (profile.signup_step ?? 1) + 1),
-        );
+      } else if (appStatus === "signup_incomplete") {
+        // resumeStep comes from the onboarding resolver (single source of truth).
+        const nextStep = resumeStep ?? 2;
         await SplashScreen.hideAsync();
         router.replace(`/(auth)/signup-step${nextStep}` as any);
       } else if (appStatus === "profile_incomplete") {
@@ -92,11 +97,15 @@ export default function Index() {
       } else if (appStatus === "ready") {
         await SplashScreen.hideAsync();
         router.replace("/(tabs)/home");
+        // If a guest hit a gated action and just signed in (e.g. via OAuth,
+        // which routes back through here), continue to where they were headed.
+        const returnTo = await consumeReturnTo();
+        if (returnTo) router.push(returnTo as any);
       }
     };
 
     navigate();
-  }, [appStatus, initialized, profile]);
+  }, [appStatus, initialized, resumeStep]);
 
   // Native splash screen is visible while loading — no custom UI needed
   return <View />;

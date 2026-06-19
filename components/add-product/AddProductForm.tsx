@@ -286,11 +286,15 @@ export function AddProductForm() {
     Keyboard.dismiss();
     setLoading(true);
     try {
-      const coverUpload = await uploadImageToStorage(
-        data.cover_image,
-        "products",
-        "products",
-      );
+      // Upload cover + all additional images concurrently instead of one at a
+      // time — this is the main thing that made submit slow. Promise.all keeps
+      // the original order, so other_images stays in the order the user picked.
+      const [coverUpload, ...otherUploads] = await Promise.all([
+        uploadImageToStorage(data.cover_image, "products", "products"),
+        ...(data.other_images ?? []).map((uri) =>
+          uploadImageToStorage(uri, "products", "products"),
+        ),
+      ]);
       if (!coverUpload.success || !coverUpload.url) {
         Alert.alert(
           "Upload Error",
@@ -298,11 +302,9 @@ export function AddProductForm() {
         );
         return;
       }
-      const uploadedOthers: string[] = [];
-      for (const uri of data.other_images ?? []) {
-        const res = await uploadImageToStorage(uri, "products", "products");
-        if (res.success && res.url) uploadedOthers.push(res.url);
-      }
+      const uploadedOthers: string[] = otherUploads
+        .filter((res) => res.success && res.url)
+        .map((res) => res.url!);
       // Only persist values for fields the selected category actually defines.
       const cleanDetails: Record<string, string> = {};
       for (const f of selectedCategory?.fields ?? []) {

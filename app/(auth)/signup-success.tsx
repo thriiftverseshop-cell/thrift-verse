@@ -3,6 +3,8 @@ import ShopIcon from "@/components/icons/ShopIcon";
 import { Button } from "@/components/ui/Button/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useTour } from "@/contexts/TourContext";
+import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
+import { useAppSelector } from "@/store/hooks";
 import { CommonActions, useNavigation } from "@react-navigation/native";
 import React from "react";
 import { ScrollView, View } from "react-native";
@@ -10,6 +12,13 @@ import { ScrollView, View } from "react-native";
 export default function SignupSuccessScreen() {
   const navigation = useNavigation();
   const { startTour } = useTour();
+  const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
+  const referralCode = useAppSelector(
+    (state) => state.signup.formData.referralCode,
+  );
+  // Only show the referral bonus when the feature is on AND a code was actually
+  // applied. Closet/flag-off signups never see it.
+  const showReferralBonus = referralFlag === true && !!referralCode?.trim();
 
   const handleGoToDashboard = async () => {
     await startTour();
@@ -59,16 +68,18 @@ export default function SignupSuccessScreen() {
               </View>
             </View>
 
-            {/* Referral Bonus Badge */}
-            <View className="flex-row items-center justify-center px-6 border border-brand-tan py-3 bg-brand-surface rounded-full mx-4 gap-2">
-              <ThreeStarsIcon width={20} height={20} color="#D4A373" />
-              <Typography
-                variation="body-sm"
-                className="text-brand-tan text-center font-sans-bold"
-              >
-                REFERRAL BONUS APPLIED: +50 POINTS
-              </Typography>
-            </View>
+            {/* Referral Bonus Badge — only when a referral code was applied */}
+            {showReferralBonus && (
+              <View className="flex-row items-center justify-center px-6 border border-brand-tan py-3 bg-brand-surface rounded-full mx-4 gap-2">
+                <ThreeStarsIcon width={20} height={20} color="#D4A373" />
+                <Typography
+                  variation="body-sm"
+                  className="text-brand-tan text-center font-sans-bold"
+                >
+                  REFERRAL BONUS APPLIED: +50 POINTS
+                </Typography>
+              </View>
+            )}
 
             {/* Welcome Message */}
             <View className="mx-6">

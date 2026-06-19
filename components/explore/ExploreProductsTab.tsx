@@ -5,7 +5,7 @@ import { ProductCardGridSkeleton } from "@/components/molecules/ProductCardSkele
 import { ExploreSearchBar } from "@/components/explore/ExploreSearchBar";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { getAllAvailableProducts } from "@/lib/api-helpers";
 import {
   filterProductsByCategory,
@@ -94,7 +94,6 @@ function ProductsEmptyState() {
 
 export function ExploreProductsTab() {
   const { user } = useAuth();
-  const router = useRouter();
   const params = useLocalSearchParams<{ category?: string }>();
   // Use stable primitive (string) so fetchPage doesn't recreate on every render
   const userId = user?.id;
@@ -135,7 +134,18 @@ export function ExploreProductsTab() {
           ? result.data.filter((p) => p.store_id !== userId)
           : result.data;
         hasMoreRef.current = result.data.length === PAGE_SIZE;
-        setProducts((prev) => (reset ? fetched : [...prev, ...fetched]));
+        setProducts((prev) => {
+          const merged = reset ? fetched : [...prev, ...fetched];
+          // Offset pagination + inserts can return the same product on a
+          // later page. De-dupe by id so FlatList never gets two cells with
+          // the same key (which makes them render stacked on each other).
+          const seen = new Set<string>();
+          return merged.filter((p) => {
+            if (seen.has(p.id)) return false;
+            seen.add(p.id);
+            return true;
+          });
+        });
       } catch {
         // silently fail
       } finally {
@@ -169,7 +179,7 @@ export function ExploreProductsTab() {
     pageRef.current = nextPage;
     setLoadingMore(true);
     fetchPage(nextPage).finally(() => setLoadingMore(false));
-  }, [fetchPage, loading, loadingMore]);
+  }, [fetchPage]);
 
   const hasActiveFilters = selectedCategories.length > 0 || sortBy !== "newest";
 
@@ -225,18 +235,20 @@ export function ExploreProductsTab() {
     [loadingMore],
   );
 
+  // No onPress: ProductCard navigates to /product/:id itself, keeping props
+  // stable per item so React.memo can skip re-renders during pagination.
   const renderItem = useCallback(
     ({ item }: { item: ProductWithStore }) => (
       <View style={{ width: "48%" }}>
-        <ProductCard
-          product={item}
-          variant="grid"
-          onPress={() => router.push(`/product/${item.id}` as any)}
-        />
+        <ProductCard product={item} variant="grid" />
       </View>
     ),
-    [router],
+    [],
   );
+
+  // Stable extra-data signature so memoized rows still re-render when the
+  // underlying list identity changes (refresh / filter), but not per-keystroke.
+  const listExtraData = filteredProducts.length;
 
   return (
     <View style={{ flex: 1 }}>
@@ -256,18 +268,22 @@ export function ExploreProductsTab() {
       </View>
       <FlatList
         data={filteredProducts}
+        extraData={listExtraData}
         keyExtractor={(item) => item.id}
         numColumns={2}
         ListHeaderComponent={renderListHeader}
         ListEmptyComponent={renderListEmpty}
         ListFooterComponent={renderListFooter}
-        columnWrapperStyle={{ gap: 10, paddingHorizontal: 16 }}
-        ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+        columnWrapperStyle={{
+          justifyContent: "space-between",
+          paddingHorizontal: 16,
+        }}
+        ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
         contentContainerStyle={{ paddingBottom: 130 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         onEndReached={handleEndReached}
-        onEndReachedThreshold={0.4}
+        onEndReachedThreshold={0.2}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -276,7 +292,14 @@ export function ExploreProductsTab() {
             colors={["#3B2F2F"]}
           />
         }
+        // Keep false: with numColumns + images, clipping recycled subviews
+        // leaves ghost slivers of other cells bleeding through after a few
+        // pages of infinite scroll.
         removeClippedSubviews={false}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        updateCellsBatchingPeriod={50}
         scrollEventThrottle={16}
         renderItem={renderItem}
       />

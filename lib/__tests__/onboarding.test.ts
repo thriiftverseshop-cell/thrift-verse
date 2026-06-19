@@ -1,0 +1,119 @@
+import {
+  isOnboardingComplete,
+  isSellerOnboardingComplete,
+  resolveOnboardingRoute,
+} from "../onboarding";
+
+// Minimal profile factory — only the fields the resolver/helpers read.
+const profile = (over: Record<string, any> = {}): any => ({
+  auth_completed: false,
+  name: "Jane",
+  store_username: "jane",
+  signup_step: 2,
+  seller_onboarding_completed: false,
+  seller_data: null,
+  phone_number: null,
+  payment_username: null,
+  payment_qr_image: null,
+  ...over,
+});
+
+const emailUser = { app_metadata: { provider: "email" } };
+const oauthUser = { app_metadata: { provider: "google" } };
+
+describe("isOnboardingComplete", () => {
+  it("false until auth_completed + name + store_username all present", () => {
+    expect(isOnboardingComplete(null)).toBe(false);
+    expect(isOnboardingComplete(profile({ auth_completed: false }))).toBe(false);
+    expect(
+      isOnboardingComplete(profile({ auth_completed: true, store_username: "" })),
+    ).toBe(false);
+    expect(isOnboardingComplete(profile({ auth_completed: true }))).toBe(true);
+  });
+});
+
+describe("isSellerOnboardingComplete", () => {
+  it("true when the explicit flag is set", () => {
+    expect(
+      isSellerOnboardingComplete(profile({ seller_onboarding_completed: true })),
+    ).toBe(true);
+  });
+
+  it("derived fallback requires the full seller dataset", () => {
+    expect(
+      isSellerOnboardingComplete(
+        profile({
+          seller_data: { district: "Kathmandu" },
+          phone_number: "9800000000",
+          payment_username: "jane@esewa",
+          payment_qr_image: "https://x/qr.png",
+        }),
+      ),
+    ).toBe(true);
+    // Missing payment QR → not complete.
+    expect(
+      isSellerOnboardingComplete(
+        profile({
+          seller_data: { district: "Kathmandu" },
+          phone_number: "9800000000",
+          payment_username: "jane@esewa",
+        }),
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("resolveOnboardingRoute", () => {
+  it("unauthenticated when no user", () => {
+    expect(resolveOnboardingRoute(null, null).status).toBe("unauthenticated");
+  });
+
+  it("password_recovery wins when recovery pending", () => {
+    expect(
+      resolveOnboardingRoute(profile(), emailUser, { recoveryPending: true })
+        .status,
+    ).toBe("password_recovery");
+  });
+
+  it("profile_incomplete when authed but no profile row", () => {
+    expect(resolveOnboardingRoute(null, emailUser).status).toBe(
+      "profile_incomplete",
+    );
+  });
+
+  it("oauth_profile_setup for OAuth user at step <= 1", () => {
+    expect(
+      resolveOnboardingRoute(
+        profile({ auth_completed: false, signup_step: 1 }),
+        oauthUser,
+      ).status,
+    ).toBe("oauth_profile_setup");
+  });
+
+  it("signup_incomplete resumes at signup_step + 1 for email user mid-flow", () => {
+    const r = resolveOnboardingRoute(
+      profile({ auth_completed: false, signup_step: 3 }),
+      emailUser,
+    );
+    expect(r.status).toBe("signup_incomplete");
+    expect(r.resumeStep).toBe(4);
+  });
+
+  it("ready for a completed closet user (auth_completed at step 3, not 6)", () => {
+    expect(
+      resolveOnboardingRoute(
+        profile({ auth_completed: true, signup_step: 6 }),
+        emailUser,
+      ).status,
+    ).toBe("ready");
+  });
+
+  it("ready does NOT require seller onboarding", () => {
+    const closet = profile({
+      auth_completed: true,
+      seller_onboarding_completed: false,
+    });
+    expect(resolveOnboardingRoute(closet, emailUser).status).toBe("ready");
+    expect(isSellerOnboardingComplete(closet)).toBe(false);
+  });
+});

@@ -6,16 +6,16 @@ import {
   HomeGreetingHeader,
   HomeRecentOrders,
   RevenueOverview,
+  SellerSetupBanner,
   StorefrontCard,
+  ThriftCoinBanner,
   WeeklyPerformanceCard,
 } from "@/components/home-v2";
+import { isSellerOnboardingComplete } from "@/lib/onboarding";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTour } from "@/contexts/TourContext";
 import { useRefresh } from "@/hooks/useRefresh";
-import {
-  getOrdersBySeller,
-  getProductsByStoreId,
-} from "@/lib/database-helpers";
+import { getOrdersBySeller } from "@/lib/database-helpers";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import { applyDefaultFromSellerType } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -69,7 +69,7 @@ const initialWeekly: WeeklyData = {
 };
 
 export default function HomeScreen() {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const dispatch = useAppDispatch();
   const profile = useAppSelector((state) => state.profile.profile);
   const { isActive, isTransitioning, currentStep, registerTarget, measureAndSetSpotlight } =
@@ -111,54 +111,24 @@ export default function HomeScreen() {
       const ordersResult = await getOrdersBySeller(user.id);
       const realOrders = ordersResult.success ? ordersResult.data : [];
 
-      let orderItems: OrderData[] = [];
-
-      if (realOrders.length > 0) {
-        orderItems = realOrders.map((order: any) => {
-          const shippingFee = order.shipping_fee || 0;
-          const earnings = (order.amount || 0) - shippingFee;
-          return {
-            id: order.id,
-            short_id: order.short_id,
-            buyer_name: order.buyer_name,
-            amount: order.amount || 0,
-            earnings,
-            shipping_fee: shippingFee,
-            status: order.status,
-            created_at: order.created_at,
-            product: order.product,
-          };
-        });
-      } else {
-        const { data: soldProducts } = await getProductsByStoreId({
-          storeId: user.id,
-          status: "out_of_stock",
-          limit: 100,
-        });
-
-        if (soldProducts && soldProducts.length > 0) {
-          orderItems = soldProducts.map((product: any) => ({
-            id: product.id,
-            buyer_name: "Customer",
-            amount: product.price,
-            earnings: product.price,
-            shipping_fee: 0,
-            status:
-              dayjs().diff(
-                dayjs(product.updated_at || product.created_at),
-                "day",
-              ) > 7
-                ? "completed"
-                : "pending",
-            created_at: product.updated_at || product.created_at,
-            product: {
-              id: product.id,
-              title: product.title,
-              cover_image: product.cover_image,
-            },
-          }));
-        }
-      }
+      // Recent orders + the weekly chart reflect real orders only. (We used to
+      // fall back to showing out_of_stock products as fake "orders" when a seller
+      // had none — that surfaced sold-out items as orders in the dashboard.)
+      const orderItems: OrderData[] = realOrders.map((order: any) => {
+        const shippingFee = order.shipping_fee || 0;
+        const earnings = (order.amount || 0) - shippingFee;
+        return {
+          id: order.id,
+          short_id: order.short_id,
+          buyer_name: order.buyer_name,
+          amount: order.amount || 0,
+          earnings,
+          shipping_fee: shippingFee,
+          status: order.status,
+          created_at: order.created_at,
+          product: order.product,
+        };
+      });
 
       setRecentOrders(orderItems.slice(0, 3));
       setWeeklyData(calculateWeeklyData(orderItems));
@@ -207,11 +177,13 @@ export default function HomeScreen() {
     ? getProfileImageUrl(profile.profile_image)
     : null;
 
+  // Guests have no profile/seller_type to derive a mode from — they always see
+  // the buyer marketplace, so skip the homeMode gate entirely for them.
   // Only block the very first paint until we know which mode to render. After
   // that, data fetches happen silently and the UI stays responsive — toggling
   // modes never shows a full-screen loader. homeMode can briefly be null after
   // hydrate while we wait for the profile to load the seller_type default.
-  if (!uiHydrated || !homeMode) {
+  if (!isGuest && (!uiHydrated || !homeMode)) {
     return (
       <SafeAreaView
         className="flex-1"
@@ -238,7 +210,9 @@ export default function HomeScreen() {
           unreadCount={unreadCount}
         />
 
-        {homeMode === "buyer" ? (
+        <ThriftCoinBanner />
+
+        {isGuest || homeMode === "buyer" ? (
           <BuyerHomeView />
         ) : (
           <>
@@ -246,7 +220,11 @@ export default function HomeScreen() {
               <HomeExploreSearchBar />
             </View>
 
-            {profile?.store_username && (
+            {/* Closet/buyer user in seller view who hasn't set up selling yet. */}
+            {!isSellerOnboardingComplete(profile) && <SellerSetupBanner />}
+
+            {/* Only surface the public storefront link once selling is set up. */}
+            {profile?.store_username && isSellerOnboardingComplete(profile) && (
               <StorefrontCard
                 storeUsername={profile.store_username}
                 storeName={profile.name || profile.store_username}

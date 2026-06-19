@@ -955,7 +955,12 @@ export const getOrderById = async (orderId: string) => {
         return { success: true, data: orderOnly, order_items: items || [] };
       }
 
-      console.error("❌ Error fetching order:", error);
+      // PGRST116 = 0 rows: the order isn't visible to this client (e.g. a guest
+      // blocked by RLS, who has no JWT to match buyer_email). Not a real error —
+      // callers fall back to getOrderReceipt. Don't spam the console.
+      if (error.code !== "PGRST116") {
+        console.error("❌ Error fetching order:", error);
+      }
       return { success: false, data: null, order_items: [], error };
     }
 
@@ -976,6 +981,35 @@ export const getOrderById = async (orderId: string) => {
     return { success: true, data, order_items: items || [] };
   } catch (error) {
     console.error("💥 Error in getOrderById:", error);
+    return { success: false, data: null, order_items: [], error };
+  }
+};
+
+/**
+ * Public receipt fetch for guests, who have no JWT and so can't read their order
+ * through RLS (the buyer SELECT policy matches buyer_email = auth email, see
+ * migration 011). Routes through the `get_order_receipt` SECURITY DEFINER RPC
+ * (migration 023) and returns the SAME shape as getOrderById so mapOrderResponse
+ * can be reused unchanged. The order id is the unguessable UUID the buyer just
+ * received; the payload omits seller earnings/platform fee.
+ */
+export const getOrderReceipt = async (orderId: string) => {
+  try {
+    const { data, error } = await supabase.rpc("get_order_receipt", {
+      p_order_id: orderId,
+    });
+
+    if (error || !data || !data.order) {
+      return { success: false, data: null, order_items: [], error };
+    }
+
+    return {
+      success: true,
+      data: { ...data.order, product: data.product, seller: data.seller },
+      order_items: data.order_items || [],
+    };
+  } catch (error) {
+    console.error("💥 Error in getOrderReceipt:", error);
     return { success: false, data: null, order_items: [], error };
   }
 };

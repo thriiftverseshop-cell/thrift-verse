@@ -9,10 +9,28 @@ export const FeatureFlags = {
 
 export type FeatureFlagKey = (typeof FeatureFlags)[keyof typeof FeatureFlags];
 
+/**
+ * Local env override — forces a flag on/off without touching PostHog (and bypasses
+ * PostHog's on-device flag cache). Set in .env, e.g.:
+ *   EXPO_PUBLIC_FF_REFERRAL_CODE=false   # hide referral step everywhere
+ *   EXPO_PUBLIC_FF_REFERRAL_CODE=true    # force it on
+ * Leave unset to use the PostHog dashboard value.
+ */
+function envOverride(flag: FeatureFlagKey): boolean | undefined {
+  const raw: Record<FeatureFlagKey, string | undefined> = {
+    "founder-circle": process.env.EXPO_PUBLIC_FF_FOUNDER_CIRCLE,
+    "referral-code": process.env.EXPO_PUBLIC_FF_REFERRAL_CODE,
+  };
+  const v = raw[flag]?.toLowerCase();
+  if (v === "true") return true;
+  if (v === "false") return false;
+  return undefined;
+}
+
 /** Returns true if the flag is enabled, false if disabled, false if not yet loaded. */
 export function useFeatureFlag(flag: FeatureFlagKey): boolean {
   const posthog = usePostHog();
-  return posthog.isFeatureEnabled(flag) ?? false;
+  return envOverride(flag) ?? posthog.isFeatureEnabled(flag) ?? false;
 }
 
 /**
@@ -22,7 +40,7 @@ export function useFeatureFlag(flag: FeatureFlagKey): boolean {
  */
 export function useFeatureFlagRaw(flag: FeatureFlagKey): boolean | undefined {
   const posthog = usePostHog();
-  return posthog.isFeatureEnabled(flag);
+  return envOverride(flag) ?? posthog.isFeatureEnabled(flag);
 }
 
 /** Returns the variant key for a multivariate flag, or undefined if not matched. */

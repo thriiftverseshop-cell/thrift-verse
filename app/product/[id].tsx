@@ -111,7 +111,11 @@ export default function ProductDetailScreen() {
 
   const handleBuyNow = () => {
     if (!product) return;
-    router.push(`/checkout?productId=${product.id}&quantity=${quantity}` as any);
+    // Guest checkout is supported — guests enter their details in the funnel and
+    // place the order without an account (see app/checkout/*).
+    router.push(
+      `/checkout?productId=${product.id}&quantity=${quantity}` as any,
+    );
   };
 
   if (loading && !product) {

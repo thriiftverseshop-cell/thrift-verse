@@ -1,5 +1,6 @@
 import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
-import { PlusIcon } from "@/components/icons";
+import { GuestGate } from "@/components/guest/GuestGate";
+import { BagIcon, PlusIcon } from "@/components/icons";
 import { TabScreenLayout } from "@/components/layouts/TabScreenLayout";
 import type { OrderItem } from "@/components/orders";
 import {
@@ -136,7 +137,7 @@ function OrderModeToggle({
 
 // ─────────────── Screen ───────────────
 export default function OrdersScreen() {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const router = useRouter();
   const { filter: filterParam } = useLocalSearchParams<{ filter?: string }>();
   const {
@@ -394,6 +395,16 @@ export default function OrdersScreen() {
       <PlusIcon width={22} height={22} color="#3B2F2F" />
     </Pressable>
   ) : null;
+
+  if (isGuest) {
+    return (
+      <GuestGate
+        title="Sign in to see your orders"
+        description="Track your purchases and sales once you create an account or sign in."
+        icon={<BagIcon width={28} height={28} color="#3B2F2F" />}
+      />
+    );
+  }
 
   // ── Loading ──
   if (loading) {

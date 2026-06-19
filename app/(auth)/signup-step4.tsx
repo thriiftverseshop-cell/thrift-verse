@@ -28,11 +28,11 @@ import {
   SignupStep4FormData,
   signupStep4Schema,
 } from "@/lib/validations/signup-step4";
-import { fetchUserProfile, setFormData } from "@/store";
+import { fetchUserProfile, loadFromProfile, setFormData } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { View } from "react-native";
 
@@ -70,11 +70,31 @@ export default function SignupStep4Screen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const signupState = useAppSelector((state) => state.signup);
+  const profile = useAppSelector((state) => state.profile.profile);
   const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
 
+  // "seller-setup" = the deferred flow a closet user enters from the Add Product
+  // gate. Same form + write logic as signup, but it must NOT regress signup_step
+  // and it returns to the product screen instead of advancing the wizard.
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const isSellerSetup = mode === "seller-setup";
+
+  // In deferred setup the signup Redux draft is empty — seed it from the existing
+  // profile so prefill + change-detection work the same as in the wizard.
+  useEffect(() => {
+    if (isSellerSetup && profile) {
+      dispatch(loadFromProfile(profile));
+    }
+    // Only on entering setup; loadFromProfile is idempotent for our purposes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSellerSetup]);
+
   const handleBack = () => {
-    // Decrement step and navigate to previous step
-    router.push("/(auth)/signup-step3");
+    if (isSellerSetup) {
+      router.back();
+    } else {
+      router.push("/(auth)/signup-step3");
+    }
   };
   const sellerType = signupState.formData.sellerType || "closet";
   const content = CONTENT[sellerType as "store" | "closet"] || CONTENT.closet;
@@ -209,11 +229,14 @@ export default function SignupStep4Screen() {
         }
       }
 
-      // Advance signup progress in DB
-      await supabase
-        .from("profiles")
-        .update({ signup_step: 4 })
-        .eq("id", user.id);
+      // Advance signup progress in DB — but never regress an already-complete
+      // closet user in the deferred setup flow.
+      if (!isSellerSetup) {
+        await supabase
+          .from("profiles")
+          .update({ signup_step: 4 })
+          .eq("id", user.id);
+      }
 
       // Save to Redux
       dispatch(
@@ -230,7 +253,11 @@ export default function SignupStep4Screen() {
 
       await dispatch(fetchUserProfile(user.id));
 
-      router.push("/(auth)/signup-step5");
+      router.push(
+        isSellerSetup
+          ? "/(auth)/signup-step5?mode=seller-setup"
+          : "/(auth)/signup-step5",
+      );
     } catch (error) {
       console.error("Error in signup-step4:", error);
       setGeneralError("An unexpected error occurred. Please try again.");
@@ -245,7 +272,15 @@ export default function SignupStep4Screen() {
       headerTitle="Store Details"
       onBack={handleBack}
     >
-      <Stepper title={content.stepTitle} currentStep={4} totalSteps={referralFlag === true ? 6 : 5} />
+      {isSellerSetup ? (
+        <Stepper title="Seller Details" currentStep={1} totalSteps={2} />
+      ) : (
+        <Stepper
+          title={content.stepTitle}
+          currentStep={4}
+          totalSteps={referralFlag === true ? 6 : 5}
+        />
+      )}
 
       <View className="flex-1">
         <View className="px-6">

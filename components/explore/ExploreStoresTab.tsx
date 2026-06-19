@@ -46,7 +46,18 @@ export function ExploreStoresTab() {
           ? result.data.filter((s) => s.id !== userId)
           : result.data;
         hasMoreRef.current = result.data.length === PAGE_SIZE;
-        setStores((prev) => (reset ? fetched : [...prev, ...fetched]));
+        setStores((prev) => {
+          const merged = reset ? fetched : [...prev, ...fetched];
+          // De-dupe by id: offset pagination can return the same store on a
+          // later page, which would give FlatList duplicate keys and stack
+          // cells on top of each other.
+          const seen = new Set<string>();
+          return merged.filter((s) => {
+            if (seen.has(s.id)) return false;
+            seen.add(s.id);
+            return true;
+          });
+        });
       } catch {
         // silently fail
       } finally {
@@ -147,7 +158,14 @@ export function ExploreStoresTab() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         onEndReached={handleEndReached}
-        onEndReachedThreshold={0.4}
+        onEndReachedThreshold={0.2}
+        // Keep false: clipping recycled image subviews leaves ghost slivers
+        // of other cells bleeding through after a few pages of infinite scroll.
+        removeClippedSubviews={false}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        updateCellsBatchingPeriod={50}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
