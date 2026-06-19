@@ -10,6 +10,7 @@ import {
   CreditCardFillIcon,
   GearIcon,
 } from "@/components/icons";
+import { GuestGate } from "@/components/guest/GuestGate";
 import { TabScreenLayout } from "@/components/layouts/TabScreenLayout";
 import { EsewaPaymentForm } from "@/components/payment/EsewaPaymentForm";
 import { ThriftCoinCard } from "@/components/thriftcoin";
@@ -58,7 +59,7 @@ const PREVIEW_COUNT = 3;
 
 // ─────────────── Screen ───────────────
 export default function EarningsScreen() {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const toast = useToast();
   const { isActive, isTransitioning, currentStep, registerTarget, measureAndSetSpotlight } =
     useTour();
@@ -200,6 +201,16 @@ export default function EarningsScreen() {
     await loadData();
   };
 
+  if (isGuest) {
+    return (
+      <GuestGate
+        title="Sign in to view earnings"
+        description="Sign in or create an account to track your sales, payouts, and ThriftCoin."
+        icon={<CreditCardFillIcon width={28} height={28} color="#3B2F2F" />}
+      />
+    );
+  }
+
   // ── Loading state ──
   if (loading) {
     return (
@@ -297,12 +308,14 @@ export default function EarningsScreen() {
             amount={totalEarned}
             iconName="chart.line.uptrend.xyaxis"
             accentColor="#D4A373"
+            tooltip="Your total lifetime earnings from sales and referrals on Thriftverse."
           />
           <EarningsStatCard
             label="Pending"
             amount={pendingAmount}
             iconName="clock.fill"
             accentColor="#D97706"
+            tooltip="Earnings from orders currently in transit or awaiting delivery confirmation."
           />
         </View>
         <View style={{ flexDirection: "row", gap: 12 }}>
@@ -311,12 +324,14 @@ export default function EarningsScreen() {
             amount={confirmedBalance}
             iconName="checkmark.circle.fill"
             accentColor="#059669"
+            tooltip="Cleared funds available for immediate withdrawal."
           />
           <EarningsStatCard
             label="Withdrawn"
             amount={withdrawnAmount}
             iconName="arrow.up.right"
             accentColor="#6B7280"
+            tooltip="Total earnings payouts transferred to your personal account."
           />
         </View>
       </View>

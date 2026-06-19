@@ -1,15 +1,16 @@
 import { ChevronRightIcon } from "@/components/icons";
 import { Profile } from "@/lib/types/database";
 import { useRouter } from "expo-router";
+import { Image } from "expo-image";
 import React from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface StoreCardProps {
   store: Profile;
   onPress?: () => void;
 }
 
-export default function StoreCard({ store, onPress }: StoreCardProps) {
+function StoreCardBase({ store, onPress }: StoreCardProps) {
   const router = useRouter();
 
   const handlePress = () => {
@@ -32,8 +33,13 @@ export default function StoreCard({ store, onPress }: StoreCardProps) {
           {store.profile_image ? (
             <Image
               source={{ uri: store.profile_image }}
+              // Reset view content on list recycling so a previous store's
+              // image never lingers/stacks behind the new one.
+              recyclingKey={store.profile_image}
               style={styles.image}
-              resizeMode="cover"
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={150}
             />
           ) : (
             <View style={styles.placeholderImage}>
@@ -67,6 +73,10 @@ export default function StoreCard({ store, onPress }: StoreCardProps) {
     </TouchableOpacity>
   );
 }
+
+const StoreCard = React.memo(StoreCardBase);
+
+export default StoreCard;
 
 const styles = StyleSheet.create({
   card: {

@@ -1,3 +1,4 @@
+import { clearSignupDraft } from "@/lib/auth/signupDraft";
 import {
   savePushTokenToProfile,
   unregisterPushToken,
@@ -29,6 +30,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  isGuest: boolean;
   signIn: (
     email: string,
     password: string,
@@ -62,6 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const user = useAppSelector((state) => state.auth.user);
   const session = useAppSelector((state) => state.auth.session);
   const loading = useAppSelector((state) => state.auth.loading);
+  const isGuest = useAppSelector((state) => state.auth.isGuest);
 
   useEffect(() => {
     // Do NOT call getSession()/getUser() here — that would race with
@@ -94,6 +97,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session) {
+        // Once authenticated, any pending signup draft is meaningless — drop it
+        // so it can't prefill the signup screen later (e.g. after signing in).
+        clearSignupDraft().catch(console.error);
         // TODO: these three dispatches are duplicated inside signIn() and the
         // OAuth flows — on every fresh sign-in they fire twice. Remove them
         // from signIn/signInWithGoogle/signInWithApple now that the listener
@@ -108,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (event === "SIGNED_OUT") {
         console.warn("🚪 [auth] SIGNED_OUT received — session ended (could be manual signOut, token revoked, or refresh failed)");
         AsyncStorage.removeItem("@thriftverse:recovery_pending").catch(console.error);
+        clearSignupDraft().catch(console.error);
         dispatch(clearAuth());
         dispatch(clearProfile());
         dispatch(clearNotifications());
@@ -592,6 +599,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         session,
         loading,
+        isGuest,
         signIn,
         signInWithGoogle,
         signInWithApple,

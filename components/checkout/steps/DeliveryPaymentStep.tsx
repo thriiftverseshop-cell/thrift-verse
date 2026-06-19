@@ -7,7 +7,10 @@ import {
   SparklesIcon,
   StoreIcon,
 } from "@/components/icons";
+import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
+import { useAuth } from "@/contexts/AuthContext";
+import { setReturnTo } from "@/lib/auth-return";
 import { getThriftcoinSettings } from "@/lib/database-helpers";
 import {
   CheckoutForm,
@@ -17,6 +20,7 @@ import {
   formatPrice,
 } from "@/lib/validations/checkout";
 import { useAppSelector } from "@/store/hooks";
+import { useRouter } from "expo-router";
 import { SelectionCard } from "../SelectionCard";
 
 const PAYMENT_OPTIONS: { value: PaymentMethod; title: string; sub: string }[] = [
@@ -32,13 +36,21 @@ export function DeliveryPaymentStep() {
   const paymentError = formState.errors.payment?.message;
 
   // ── ThriftCoin payment data ──
+  // ThriftCoin needs a signed-in balance, so it's hidden for guests — instead
+  // they see a nudge to sign in and start earning coins.
+  const { isGuest } = useAuth();
+  const router = useRouter();
   const product = useAppSelector((s) => s.products.selectedProduct);
   const quantity = useAppSelector((s) => s.checkout?.quantity ?? 1);
   const balance = useAppSelector((s) => s.profile.profile?.thriftcoin ?? 0);
   const [coinsPerNpr, setCoinsPerNpr] = useState(100);
+  const [rewardPercent, setRewardPercent] = useState({ cod: 0, esewa: 0 });
 
   useEffect(() => {
-    getThriftcoinSettings().then((s) => setCoinsPerNpr(s.coinsPerNpr));
+    getThriftcoinSettings().then((s) => {
+      setCoinsPerNpr(s.coinsPerNpr);
+      setRewardPercent({ cod: s.codRewardPercent, esewa: s.esewaRewardPercent });
+    });
   }, []);
 
   // Coin cost = (items + shipping) × coins_per_npr. No offer codes on coins.
@@ -46,6 +58,18 @@ export function DeliveryPaymentStep() {
   const shippingFee = shipping ? SHIPPING_FEES[shipping as ShippingOption] : 0;
   const coinCost = Math.round((itemsSubtotal + shippingFee) * coinsPerNpr);
   const canAffordCoins = balance >= coinCost && coinCost > 0;
+
+  // Coins a buyer earns once this order completes (reward % by payment method,
+  // applied to the order total incl. shipping) — shown to guests as a reason to
+  // sign in. Defaults to the COD rate until a method is chosen.
+  const earnPercent = payment === "esewa" ? rewardPercent.esewa : rewardPercent.cod;
+  const earnCoins = Math.floor(((itemsSubtotal + shippingFee) * earnPercent) / 100);
+
+  const handleSignInToEarn = () => {
+    // Bring them back to the product after sign-in so they can buy and earn.
+    if (product?.id) setReturnTo(`/product/${product.id}`);
+    router.push("/(auth)/signin?reason=guest");
+  };
 
   const selectShipping = (value: ShippingOption) => {
     setValue("shipping", value, { shouldValidate: true, shouldDirty: true });
@@ -112,19 +136,45 @@ export function DeliveryPaymentStep() {
           />
         ))}
 
-        {/* Pay with ThriftCoin */}
-        <SelectionCard
-          selected={payment === "thriftcoin"}
-          disabled={!canAffordCoins}
-          onPress={() => selectPayment("thriftcoin")}
-          icon={<SparklesIcon width={20} height={20} color="#3B3030" />}
-          title="Pay with Thrift coin"
-          subtitle={
-            canAffordCoins
-              ? `${coinCost.toLocaleString()} coins · Balance ${balance.toLocaleString()}`
-              : `Not enough Thrift coin · ${coinCost.toLocaleString()} needed, balance ${balance.toLocaleString()}`
-          }
-        />
+        {/* Pay with ThriftCoin — signed-in users only. Guests instead get a
+            nudge to sign in and start earning coins. */}
+        {isGuest ? (
+          <View className="rounded-2xl p-4 border border-brand-tan/40 bg-brand-tan/5 gap-3">
+            <View className="flex-row items-center gap-2">
+              <SparklesIcon width={20} height={20} color="#D4A373" />
+              <Typography
+                variation="label"
+                className="text-brand-espresso font-sans-semibold"
+              >
+                Earn Thrift coin on this order
+              </Typography>
+            </View>
+            <Typography variation="body-sm" className="text-ui-secondary">
+              {earnCoins > 0
+                ? `Sign in before you buy and you'll earn ${earnCoins.toLocaleString()} Thrift coin on this order — then spend coins for discounts on your next purchases.`
+                : "Sign in before you buy to earn Thrift coin on your orders — then spend coins for discounts on future purchases."}
+            </Typography>
+            <Button
+              label="Sign in to earn coins"
+              variant="primary"
+              size="compact"
+              onPress={handleSignInToEarn}
+            />
+          </View>
+        ) : (
+          <SelectionCard
+            selected={payment === "thriftcoin"}
+            disabled={!canAffordCoins}
+            onPress={() => selectPayment("thriftcoin")}
+            icon={<SparklesIcon width={20} height={20} color="#3B3030" />}
+            title="Pay with Thrift coin"
+            subtitle={
+              canAffordCoins
+                ? `${coinCost.toLocaleString()} coins · Balance ${balance.toLocaleString()}`
+                : `Not enough Thrift coin · ${coinCost.toLocaleString()} needed, balance ${balance.toLocaleString()}`
+            }
+          />
+        )}
 
         {paymentError && (
           <Typography variation="caption" className="text-red-500 px-1">

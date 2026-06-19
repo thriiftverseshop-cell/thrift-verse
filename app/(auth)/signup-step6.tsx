@@ -41,7 +41,13 @@ export default function SignupStep6Screen() {
   const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
 
   const handleBack = () => {
-    router.push("/(auth)/signup-step5");
+    // Closet users reach the referral step directly from role selection (step 3),
+    // skipping the seller-detail steps. Store users come from step 5.
+    if (signupState.formData.sellerType === "closet") {
+      router.push("/(auth)/signup-step3");
+    } else {
+      router.push("/(auth)/signup-step5");
+    }
   };
 
   const [loading, setLoading] = useState(false);

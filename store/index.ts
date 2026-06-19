@@ -11,6 +11,7 @@ export {
   fetchCurrentSession,
   fetchCurrentUser,
   setError as setAuthError,
+  setGuestMode,
   setSession,
   setUser,
   signInWithPassword,

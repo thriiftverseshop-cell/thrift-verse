@@ -7,21 +7,42 @@ import { Button } from "@/components/ui/Button";
 import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useToast } from "@/contexts/ToastContext";
+import { clearSignupDraft } from "@/lib/auth/signupDraft";
+import { checkUsernameExists } from "@/lib/database-helpers";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { supabase } from "@/lib/supabase";
-import { useAppSelector } from "@/store/hooks";
+import { fetchUserProfile, setFormData } from "@/store";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 
+// Build a unique placeholder store_username from the user's name. Must satisfy
+// the DB constraint store_username ~ '^[a-z0-9]{1,63}$' (lowercase alphanumerics
+// only, NO hyphens/underscores) and avoid reserved subdomains. A trailing numeric
+// suffix keeps it unique AND ensures it's never a bare reserved word (those are
+// plain words). Users pick a real, prettier username later in seller setup.
+async function buildUniqueStoreUsername(name: string): Promise<string> {
+  const base =
+    name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40) || "user";
+  for (let i = 0; i < 25; i++) {
+    const suffix = Math.floor(1000 + Math.random() * 9000); // 4 digits
+    const candidate = `${base}${suffix}`.slice(0, 63);
+    if (!(await checkUsernameExists(candidate))) return candidate;
+  }
+  return `${base}${Date.now().toString().slice(-6)}`.slice(0, 63);
+}
+
 export default function SignupStep2Screen() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const signupState = useAppSelector((state) => state.signup);
   const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
 
   const toast = useToast();
-  // Use Redux draft email if available, otherwise fall back to the authenticated session
-  const [email, setEmail] = useState(signupState.formData.email || "");
+  // Verify-then-create: the draft (email/password/name) lives only in Redux until
+  // the code is verified. No account/session exists yet.
+  const [email] = useState(signupState.formData.email || "");
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
@@ -32,16 +53,12 @@ export default function SignupStep2Screen() {
 
   const inputRefs = useRef<(TextInput | null)[]>([]);
 
-  // Resolve email from the active session when Redux draft is empty
+  // No draft email means we lost the in-memory state (e.g. app was killed). Send
+  // the user back to step 1 to re-enter — nothing was committed server-side.
   useEffect(() => {
-    if (email) return;
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user?.email) {
-        setEmail(data.user.email);
-      } else {
-        router.replace("/(auth)/signin");
-      }
-    });
+    if (!email) {
+      router.replace("/(auth)/signup-step1");
+    }
   }, []);
 
   useEffect(() => {
@@ -92,41 +109,69 @@ export default function SignupStep2Screen() {
       return;
     }
 
+    const { password, name } = signupState.formData;
+    if (!password || !name) {
+      // Lost the in-memory draft — restart from step 1.
+      router.replace("/(auth)/signup-step1");
+      return;
+    }
+
     setLoading(true);
     setErrorMessage(null);
 
     try {
+      // Verify the emailed code. On success Supabase confirms the email AND
+      // returns a session (the user is now signed in).
       const { data, error } = await supabase.auth.verifyOtp({
         email,
         token: otpCode,
         type: "signup",
       });
 
-      if (error) {
-        const isExpiredError =
-          error.message?.toLowerCase().includes("expired") ||
-          error.message?.toLowerCase().includes("invalid");
+      if (error || !data.user) {
+        const isExpired =
+          error?.message?.toLowerCase().includes("expired") ||
+          error?.message?.toLowerCase().includes("invalid");
         setErrorMessage(
-          isExpiredError
+          isExpired
             ? "Your verification code has expired or is invalid. Please tap 'Resend Code' to get a new one."
-            : error.message || "Invalid or expired code. Please try again.",
+            : error?.message || "Verification failed. Please try again.",
         );
         setLoading(false);
         return;
       }
 
-      if (data.user) {
-        // Mark OTP step as complete in DB, then proceed to seller type selection
-        await supabase
-          .from("profiles")
-          .update({ signup_step: 2 })
-          .eq("id", data.user.id);
+      // Email is verified → NOW create the real account (the profile). This is
+      // the point at which the account "exists" for the app. Idempotent: if a
+      // profile somehow already exists we just continue.
+      const storeUsername = await buildUniqueStoreUsername(name);
+      const { error: profileError } = await supabase.from("profiles").insert({
+        id: data.user.id,
+        name,
+        store_username: storeUsername,
+        signup_step: 2,
+        auth_completed: false,
+        seller_onboarding_completed: false,
+        bio: "",
+        profile_image: signupState.formData.profileImage || null,
+        currency: "NPR",
+        address: "",
+      });
 
-        router.push("/(auth)/signup-step3");
-      } else {
-        setErrorMessage("Verification failed. Please try again.");
+      // 23505 = unique_violation → profile already created (resume); not fatal.
+      if (profileError && profileError.code !== "23505") {
+        console.error("Profile creation error:", profileError);
+        setErrorMessage("Failed to create your profile. Please try again.");
         setLoading(false);
+        return;
       }
+
+      // Draft is no longer needed; scrub the persisted draft + in-memory password.
+      await clearSignupDraft();
+      dispatch(setFormData({ password: "" }));
+      await dispatch(fetchUserProfile(data.user.id));
+
+      router.push("/(auth)/signup-step3");
     } catch (error) {
       console.error("Unexpected verification error:", error);
       setErrorMessage("An unexpected error occurred. Please try again.");
@@ -146,7 +191,7 @@ export default function SignupStep2Screen() {
     try {
       const { error } = await supabase.auth.resend({
         type: "signup",
-        email: email,
+        email,
       });
 
       if (error) {

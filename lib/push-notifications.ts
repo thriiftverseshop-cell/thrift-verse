@@ -163,7 +163,7 @@ export async function savePushTokenToProfile(
     .from("profiles")
     .select("expo_push_tokens")
     .eq("id", userId)
-    .single();
+    .maybeSingle();
 
   if (fetchError) {
     console.error("Failed to fetch profile for push token:", fetchError);
@@ -207,7 +207,7 @@ export async function unregisterPushToken(userId: string): Promise<void> {
     .from("profiles")
     .select("expo_push_tokens")
     .eq("id", userId)
-    .single();
+    .maybeSingle();
 
   if (fetchError) {
     console.error("Failed to fetch profile for token removal:", fetchError);

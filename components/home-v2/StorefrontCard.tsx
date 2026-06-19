@@ -1,6 +1,7 @@
 import CopyIcon from "@/components/icons/CopyIcon";
 import QRCodeIcon from "@/components/icons/QRCodeIcon";
 import StoreIcon from "@/components/icons/StoreIcon";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { Typography } from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import * as Clipboard from "expo-clipboard";
@@ -51,12 +52,20 @@ export const StorefrontCard: React.FC<StorefrontCardProps> = ({
         >
           <View className="flex-row items-start justify-between mb-4">
             <View className="flex-1 pr-3">
-              <Typography
-                variation="h4"
-                style={{ fontSize: 18, color: "#3B2F2F" }}
-              >
-                Your Storefront
-              </Typography>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Typography
+                  variation="h4"
+                  style={{ fontSize: 18, color: "#3B2F2F" }}
+                >
+                  Your Storefront
+                </Typography>
+                <InfoTooltip
+                  title="Storefront URL"
+                  description="Your unique store link. Add it to your social media bio for seamless, automated customer orders and real-time inventory checking."
+                  size={20}
+                  accessibilityLabel="About your storefront URL"
+                />
+              </View>
               <TouchableOpacity
                 onPress={handleCopyUrl}
                 activeOpacity={0.6}

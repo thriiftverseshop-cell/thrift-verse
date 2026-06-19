@@ -1,4 +1,5 @@
 import { getUserProfile } from "@/lib/database-helpers";
+import { resolveOnboardingRoute } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
 import { Profile } from "@/lib/types/database";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -8,7 +9,7 @@ type AppInitStatus =
   | "initializing"
   | "checking_profile"
   | "oauth_profile_setup" // OAuth user at step 1 — needs name/terms screen
-  | "signup_incomplete" // Email user mid-signup — resume at signup_step + 1
+  | "signup_incomplete" // Email user mid-signup — resume at resumeStep
   | "profile_incomplete" // Auth done but required profile fields missing
   | "password_recovery" // Recovery session active — must change password before entering app
   | "ready"
@@ -35,6 +36,8 @@ interface InitializationResult {
   status: AppInitStatus;
   user: any | null;
   profile: Profile | null;
+  /** For signup_incomplete — the seller-wizard screen to resume at. */
+  resumeStep?: number;
 }
 
 /**
@@ -150,62 +153,19 @@ export const initializeApp = createAsyncThunk(
       console.log(`   auth_completed: ${profile.auth_completed}\n`);
 
       // ──────────────────────────────────────────────────────────────
-      // STEP 3: Determine app status based on profile state
+      // STEP 3: Determine app status via the single onboarding resolver.
+      // Recovery was already handled above (async), so it's not re-checked here.
+      // This is the SAME function signin.tsx uses, so the two can't diverge.
       // ──────────────────────────────────────────────────────────────
-      console.log("🎯 [STEP 3] Determining app status based on profile...\n");
-
-      // Case 1: Profile has required fields but signup not completed
-      if (!profile.auth_completed) {
-        const provider = user.app_metadata?.provider;
-        const isOAuth = provider === "google" || provider === "apple";
-
-        // Case 1a: OAuth user at step 1 → needs name/terms screen
-        if (isOAuth && profile.signup_step <= 1) {
-          console.log(`   📌 OAuth user at step ${profile.signup_step}`);
-          console.log(
-            "➡️  Status: OAUTH_PROFILE_SETUP → Redirect to profile setup\n",
-          );
-          return {
-            status: "oauth_profile_setup",
-            user,
-            profile,
-          } as InitializationResult;
-        }
-
-        // Case 1b: Email/signup user mid-flow → resume at next step
-        const nextStep = Math.min(
-          6,
-          Math.max(2, (profile.signup_step ?? 1) + 1),
-        );
-        console.log(`   📌 Signup incomplete at step ${profile.signup_step}`);
-        console.log(
-          `➡️  Status: SIGNUP_INCOMPLETE → Resume at signup-step${nextStep}\n`,
-        );
-        return {
-          status: "signup_incomplete",
-          user,
-          profile,
-        } as InitializationResult;
-      }
-
-      // Case 2: auth_completed = true but missing required profile fields
-      if (!profile.name || !profile.store_username) {
-        console.log("   📌 auth_completed but missing required fields");
-        console.log(
-          "➡️  Status: PROFILE_INCOMPLETE → Redirect to complete profile\n",
-        );
-        return {
-          status: "profile_incomplete",
-          user,
-          profile,
-        } as InitializationResult;
-      }
-
-      // Case 3: Profile is complete and auth is complete → Ready for app
-      console.log("   ✅ All required fields present");
-      console.log("➡️  Status: READY → Redirect to home\n");
+      const route = resolveOnboardingRoute(profile, user);
+      console.log(
+        `🎯 [STEP 3] Onboarding route: ${route.status}` +
+          (route.resumeStep ? ` (resume step ${route.resumeStep})` : "") +
+          "\n",
+      );
       return {
-        status: "ready",
+        status: route.status,
+        resumeStep: route.resumeStep,
         user,
         profile,
       } as InitializationResult;
