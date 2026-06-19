@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/Button";
 import { Link } from "@/components/ui/Link/Link";
 import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { getSignupDraft, saveSignupDraft } from "@/lib/auth/signupDraft";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
+import { resolveOnboardingRoute } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
 import {
   UserDetailsFormData,
@@ -50,8 +52,25 @@ export default function SignupStep1Screen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const signupState = useAppSelector((state) => state.signup);
+  const authUser = useAppSelector((state) => state.auth.user);
+  const profile = useAppSelector((state) => state.profile.profile);
   const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
-  const profileState = useAppSelector((state) => state.profile);
+
+  // Once the email is verified the account exists (the user is signed in), so
+  // email/password can no longer be changed here. If they navigate back to
+  // step 1 (e.g. from the role screen), bounce them forward to where they left
+  // off instead of showing the fresh signup form.
+  useEffect(() => {
+    if (!authUser) return;
+    const route = resolveOnboardingRoute(profile, authUser);
+    if (route.status === "ready") {
+      router.replace("/(tabs)/home");
+    } else if (route.status === "signup_incomplete") {
+      router.replace(`/(auth)/signup-step${route.resumeStep ?? 3}` as any);
+    } else {
+      router.replace("/(auth)/signup-step3");
+    }
+  }, [authUser, profile, router]);
 
   const handleBack = () => {
     // Go back to signin
@@ -65,14 +84,13 @@ export default function SignupStep1Screen() {
   const [profileImage, setProfileImage] = useState<string | null>(
     signupState.formData.profileImage || null,
   );
-  // Determine if resuming signup (has name in Redux) or starting fresh
-  const isResuming = !!signupState.formData.name;
 
-  // Email should be disabled if resuming OR if email already verified (signup_step >= 2)
-  const isEmailDisabled =
-    isResuming || (profileState.profile?.signup_step ?? 0) >= 2;
+  // Verify-then-create: no account exists until the emailed code is verified, so
+  // step 1 is always "fresh" — the email and password are fully editable. Going
+  // back from step 2 to fix a typo'd email just sends a new code, with nothing
+  // committed server-side to collide with.
 
-  const { control, handleSubmit, setError, clearErrors, watch, setValue } =
+  const { control, handleSubmit, clearErrors, watch, setValue } =
     useForm<SignupStep1FormData>({
       resolver: yupResolver(userDetailsSchema as any),
       mode: "onBlur",
@@ -88,19 +106,21 @@ export default function SignupStep1Screen() {
   const password = watch("password");
   const passwordStrength = getPasswordStrength(password);
 
-  // Fetch auth email if resuming signup
-  useEffect(() => {
-    if (isResuming) {
-      supabase.auth.getUser().then(({ data }) => {
-        if (data.user?.email) {
-          setValue("email", data.user.email, { shouldDirty: false });
-        }
-      });
-    }
-  }, [isResuming, setValue]);
-
   // Restore form data from Redux when navigating back (name only, not email/password)
   useSignupFormRestore(setValue, signupState.formData, "Step 1");
+
+  // Prefill name/email from the persisted draft on a fresh launch (Redux is
+  // in-memory only, so after an app restart it's the AsyncStorage draft that
+  // keeps the fields populated). Never prefill the password.
+  useEffect(() => {
+    if (signupState.formData.name || signupState.formData.email) return;
+    getSignupDraft().then((draft) => {
+      if (!draft) return;
+      if (draft.name) setValue("name", draft.name, { shouldDirty: false });
+      if (draft.email) setValue("email", draft.email, { shouldDirty: false });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (password) {
@@ -113,121 +133,54 @@ export default function SignupStep1Screen() {
     setErrorMessage(null);
 
     try {
-      // If resuming signup, skip auth creation and navigate intelligently
-      if (isResuming) {
-        // Validate name
-        if (!data.name?.trim()) {
-          setErrorMessage("Please enter your name");
-          setLoading(false);
-          return;
-        }
+      const email = data.email.trim().toLowerCase();
+      const name = data.name.trim();
 
-        // Update name if changed
-        if (data.name !== signupState.formData.name) {
-          const {
-            data: { user },
-          } = await supabase.auth.getUser();
-          if (user) {
-            await supabase
-              .from("profiles")
-              .update({ name: data.name })
-              .eq("id", user.id);
-          }
-        }
-
-        // Navigate to next incomplete step based on signup_step
-        const currentStep = profileState.profile?.signup_step ?? 1;
-
-        if (currentStep >= 3) {
-          // Email already verified, go directly to seller type (Step 3)
-          router.push("/(auth)/signup-step3");
-        } else {
-          // Still need email verification, go to Step 2
-          router.push("/(auth)/signup-step2");
-        }
-        return;
-      }
-
-      // NEW SIGNUP FLOW - Create auth account
-      // Create Supabase auth user
+      // Verify-then-create: signUp emails Supabase's own 6-digit code and creates
+      // an UNCONFIRMED auth user (no session yet). We do NOT create the profile
+      // here — that happens in step 2 after the code is verified, so the real
+      // account only exists post-verification. The email field is never locked,
+      // so a typo is fixed by going back and re-submitting a different email.
       const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: data.email,
+        email,
         password: data.password,
-        options: {
-          data: {
-            name: data.name,
-          },
-        },
+        options: { data: { name } },
       });
 
-      // Check for existing email
-      if (authData?.user && authData?.user?.identities?.length === 0) {
+      // Empty identities means this email already belongs to an account.
+      if (authData?.user && authData.user.identities?.length === 0) {
         setErrorMessage("This email is already registered. Please sign in.");
         return;
       }
 
       if (authError) {
-        console.error("Auth error:", authError);
-        const message = authError.message || "Failed to create account";
-
-        if (message.toLowerCase().includes("password")) {
-          setError("password", {
-            type: "server",
-            message,
-          });
-          setErrorMessage(null);
-        } else {
-          setErrorMessage(message);
-        }
+        const message = authError.message || "Failed to send verification code";
+        setErrorMessage(message);
         return;
       }
 
-      if (authData.user) {
-        // Create user profile in database with signup_step: 1
-        const { error: profileError } = await supabase.from("profiles").insert({
-          id: authData.user.id,
-          name: data.name,
-          store_username: data.name.toLowerCase().replace(/\s+/g, "_"),
-          signup_step: 1,
-          auth_completed: false,
-          bio: "",
-          profile_image: profileImage,
-          currency: "NPR",
-          address: "",
-        });
+      // Persist the draft so step 2 + back-navigation can prefill (name/email
+      // only; never the password). Also keep it in Redux for the wizard.
+      await saveSignupDraft({ name, email });
 
-        if (profileError) {
-          console.error("Profile creation error:", profileError);
-          setErrorMessage("Failed to create your profile. Please try again.");
-          return;
-        }
+      const formData: SignupFormData = {
+        name,
+        email,
+        password: data.password,
+        username: "",
+        address: "",
+        profileImage: profileImage,
+        sellerType: "",
+        bio: "",
+        district: "",
+        instagramHandle: "",
+        storeName: "",
+        referralCode: "",
+        phoneNumber: "",
+      };
+      dispatch(setFormData(formData));
 
-        // Save form data to Redux for later steps
-        const formData: SignupFormData = {
-          name: data.name,
-          email: data.email,
-          password: data.password,
-          username: "",
-          address: "",
-          profileImage: profileImage,
-          sellerType: "",
-          bio: "",
-          district: "",
-          instagramHandle: "",
-          storeName: "",
-          referralCode: "",
-          phoneNumber: "",
-        };
-
-        dispatch(setFormData(formData));
-
-        // Navigate to step 2
-        router.push("/(auth)/signup-step2");
-      } else {
-        setErrorMessage(
-          "We could not create your account right now. Please try again.",
-        );
-      }
+      router.push("/(auth)/signup-step2");
     } catch (error) {
       console.error("Unexpected signup error:", error);
       setErrorMessage("An unexpected error occurred. Please try again.");
@@ -280,17 +233,10 @@ export default function SignupStep1Screen() {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
-              editable={!isEmailDisabled}
-              variant={isEmailDisabled ? "disabled" : "default"}
-              helperText={
-                isEmailDisabled
-                  ? "Email cannot be changed after verification"
-                  : undefined
-              }
             />
 
-            {/* Password - Only show if starting fresh (not resuming) */}
-            {!isResuming && (
+            {/* Password */}
+            {(
               <View>
                 <RHFInput
                   control={control}
@@ -349,8 +295,8 @@ export default function SignupStep1Screen() {
               </View>
             )}
 
-            {/* Confirm Password - Only show if starting fresh */}
-            {!isResuming && (
+            {/* Confirm Password */}
+            {(
               <RHFInput
                 control={control}
                 name="confirmPassword"
@@ -374,8 +320,8 @@ export default function SignupStep1Screen() {
               />
             )}
 
-            {/* Terms & Conditions - Only show if starting fresh */}
-            {!isResuming && (
+            {/* Terms & Conditions */}
+            {(
               <RHFCheckbox
                 control={control}
                 name="acceptedTerms"
@@ -420,30 +366,9 @@ export default function SignupStep1Screen() {
             {/* Next Step Button */}
             <View className="mt-10">
               <Button
-                label={isResuming ? "Continue" : "Next Step"}
+                label="Next Step"
                 variant="primary"
-                onPress={() => {
-                  if (isResuming) {
-                    // When resuming, manually validate name and call onSubmit
-                    const nameValue = watch("name");
-                    if (!nameValue?.trim()) {
-                      setErrorMessage("Please enter your name");
-                      return;
-                    }
-                    // Call onSubmit directly with form values
-                    const formValues = {
-                      name: nameValue,
-                      email: watch("email"),
-                      password: "",
-                      confirmPassword: "",
-                      acceptedTerms: false,
-                    };
-                    onSubmit(formValues);
-                  } else {
-                    // When fresh signup, use full form validation
-                    handleSubmit(onSubmit)();
-                  }
-                }}
+                onPress={handleSubmit(onSubmit)}
                 isLoading={loading}
                 fullWidth
                 iconPosition="right"

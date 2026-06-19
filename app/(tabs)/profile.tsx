@@ -10,16 +10,18 @@ import {
   StoreTabBar,
 } from "@/components/store-profile";
 import { useAuth } from "@/contexts/AuthContext";
+import { GuestGate } from "@/components/guest/GuestGate";
 import { getProductsByStoreId } from "@/lib/database-helpers";
+import { isSellerOnboardingComplete } from "@/lib/onboarding";
 import { Product } from "@/lib/types/database";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
-import { Share, TouchableOpacity } from "react-native";
+import { Alert, Share, TouchableOpacity } from "react-native";
 
 export default function ProfileV2Screen() {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const profile = useAppSelector((state) => state.profile.profile);
@@ -64,6 +66,23 @@ export default function ProfileV2Screen() {
 
   const handleShare = async () => {
     if (!profile?.store_username) return;
+    // Don't expose a public store link until seller setup is done — a closet
+    // user's store would otherwise be empty and have no way to take payment.
+    if (!isSellerOnboardingComplete(profile)) {
+      Alert.alert(
+        "Set up selling first",
+        "Finish your seller setup to get a shareable store link.",
+        [
+          { text: "Not now", style: "cancel" },
+          {
+            text: "Set up selling",
+            onPress: () =>
+              router.push("/(auth)/signup-step4?mode=seller-setup" as any),
+          },
+        ],
+      );
+      return;
+    }
     await Share.share({
       message: `Check out ${profile.name}'s store on Thriftverse: https://thriftverse.shop/${profile.store_username}`,
     });
@@ -79,6 +98,15 @@ export default function ProfileV2Screen() {
       <GearIcon width={20} height={20} color="#3B2F2F" />
     </TouchableOpacity>
   );
+
+  if (isGuest) {
+    return (
+      <GuestGate
+        title="Sign in to your store"
+        description="Create an account or sign in to manage your profile, listings, and store settings."
+      />
+    );
+  }
 
   if (loading) {
     return <ProfileScreenSkeleton rightComponent={settingsButton} />;

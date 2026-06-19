@@ -84,6 +84,8 @@ export default function PaymentCallbackScreen() {
             // top — so Back from the receipt lands on the product, not checkout.
             if (res.orderId) {
               router.dismissTo(`/product/${booking.productId}` as any);
+              // Guests and signed-in buyers share the same receipt; guests load
+              // it via the public get_order_receipt RPC (see useOrderDetail).
               router.push(`/purchase/${res.orderId}` as any);
             } else {
               router.dismissTo("/(tabs)/orders" as any);

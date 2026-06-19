@@ -86,7 +86,7 @@ export function WithdrawModal({
             flexDirection: "row",
             alignItems: "center",
             paddingHorizontal: 24,
-            paddingTop: 16,
+            paddingTop: insets.top + 16,
             paddingBottom: 12,
             borderBottomWidth: 1,
             borderBottomColor: "#F3F4F6",

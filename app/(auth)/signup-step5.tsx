@@ -9,11 +9,11 @@ import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { uploadPaymentQRImage } from "@/lib/storage-helpers";
 import { supabase } from "@/lib/supabase";
-import { setPaymentData } from "@/store";
+import { fetchUserProfile, setPaymentData } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as ImagePicker from "expo-image-picker";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Pressable, ScrollView, View } from "react-native";
@@ -41,8 +41,17 @@ export default function SignupStep5Screen() {
   const signupState = useAppSelector((state) => state.signup);
   const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
 
+  // Deferred seller-setup flow (closet user from the Add Product gate). Payment
+  // is mandatory to sell, so Skip is hidden and we return to the product screen.
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const isSellerSetup = mode === "seller-setup";
+
   const handleBack = () => {
-    router.push("/(auth)/signup-step4");
+    router.push(
+      isSellerSetup
+        ? "/(auth)/signup-step4?mode=seller-setup"
+        : "/(auth)/signup-step4",
+    );
   };
 
   // QR code image state
@@ -117,10 +126,17 @@ export default function SignupStep5Screen() {
       // If the referral code flag is definitively OFF, complete signup here
       // and skip step 6 entirely (signup_step 6 = referral step done, auth_completed = true).
       const referralStepEnabled = referralFlag === true;
-      const updatePayload: Record<string, any> = {
-        signup_step: referralStepEnabled ? 5 : 6,
-        ...(referralStepEnabled ? {} : { auth_completed: true }),
-      };
+      // Reaching the submit path means payment details are provided, so seller
+      // onboarding is complete — the user can list products + get a store URL.
+      // In the deferred flow the account is already complete; only flip the
+      // seller flag (never touch signup_step / auth_completed).
+      const updatePayload: Record<string, any> = isSellerSetup
+        ? { seller_onboarding_completed: true }
+        : {
+            signup_step: referralStepEnabled ? 5 : 6,
+            ...(referralStepEnabled ? {} : { auth_completed: true }),
+            seller_onboarding_completed: true,
+          };
 
       const newPaymentUsername = data.paymentUsername.trim();
       const oldPaymentUsername = signupState.paymentData.paymentUsername;
@@ -154,7 +170,11 @@ export default function SignupStep5Screen() {
         }),
       );
 
-      if (referralStepEnabled) {
+      if (isSellerSetup) {
+        // Refresh so the Add Product gate sees seller_onboarding_completed=true.
+        await dispatch(fetchUserProfile(user.id));
+        router.replace("/(tabs)/product");
+      } else if (referralStepEnabled) {
         router.push("/(auth)/signup-step6");
       } else {
         router.replace("/(auth)/signup-success");
@@ -231,7 +251,15 @@ export default function SignupStep5Screen() {
       headerTitle="Payment Setup"
       onBack={handleBack}
     >
-      <Stepper title="Payout Info" currentStep={5} totalSteps={referralFlag === true ? 6 : 5} />
+      {isSellerSetup ? (
+        <Stepper title="Payout Info" currentStep={2} totalSteps={2} />
+      ) : (
+        <Stepper
+          title="Payout Info"
+          currentStep={5}
+          totalSteps={referralFlag === true ? 6 : 5}
+        />
+      )}
 
       <View className="flex-1">
         <ScrollView
@@ -278,19 +306,21 @@ export default function SignupStep5Screen() {
 
         {/* Bottom Buttons */}
         <View className="px-6 py-6 flex-row gap-3">
-          {/* Skip Button */}
-          <Pressable
-            onPress={handleSkip}
-            disabled={loading || isSkipping}
-            className=""
-          >
-            <Typography
-              variation="body"
-              className="text-center text-slate-600 font-sans-bold text-xl px-10 py-4"
+          {/* Skip Button — hidden in deferred setup (payment is required to sell) */}
+          {!isSellerSetup && (
+            <Pressable
+              onPress={handleSkip}
+              disabled={loading || isSkipping}
+              className=""
             >
-              Skip
-            </Typography>
-          </Pressable>
+              <Typography
+                variation="body"
+                className="text-center text-slate-600 font-sans-bold text-xl px-10 py-4"
+              >
+                Skip
+              </Typography>
+            </Pressable>
+          )}
 
           {/* Complete Signup Button */}
           <View className="flex-1">

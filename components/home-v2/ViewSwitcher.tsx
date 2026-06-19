@@ -1,7 +1,11 @@
+import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
+import { SellerSetupPromptModal } from "@/components/guest/SellerSetupPromptModal";
 import CheckIcon from "@/components/icons/CheckIcon";
 import HangerIcon from "@/components/icons/ClosetIcon";
 import ShopIcon from "@/components/icons/StoreIcon";
 import { Typography } from "@/components/ui/Typography";
+import { useAuth } from "@/contexts/AuthContext";
+import { isSellerOnboardingComplete } from "@/lib/onboarding";
 import { setHomeMode, type HomeMode } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import * as Haptics from "expo-haptics";
@@ -41,14 +45,36 @@ const OPTIONS: {
  */
 export const ViewSwitcher: React.FC = () => {
   const dispatch = useAppDispatch();
+  const { user } = useAuth();
+  const profile = useAppSelector((state) => state.profile.profile);
   const homeMode = useAppSelector((state) => state.ui.homeMode);
   const [open, setOpen] = useState(false);
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+  const [showSellerSetup, setShowSellerSetup] = useState(false);
+
+  // Guests have no seller account — the only reason to use the switcher is to
+  // become a seller, so prompt them to sign in instead of opening the dropdown.
+  const handlePress = () => {
+    if (user) {
+      setOpen(true);
+    } else {
+      setShowAuthPrompt(true);
+    }
+  };
 
   const active = OPTIONS.find((o) => o.value === homeMode) ?? OPTIONS[1];
 
   const handleSelect = (mode: HomeMode) => {
     if (Platform.OS === "ios") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    // Switching to seller view requires a completed seller profile. Prompt the
+    // user to finish seller setup instead of dropping them into an empty/locked
+    // seller dashboard.
+    if (mode === "seller" && !isSellerOnboardingComplete(profile)) {
+      setOpen(false);
+      setShowSellerSetup(true);
+      return;
     }
     if (mode !== homeMode) {
       dispatch(setHomeMode(mode));
@@ -59,7 +85,7 @@ export const ViewSwitcher: React.FC = () => {
   return (
     <>
       <TouchableOpacity
-        onPress={() => setOpen(true)}
+        onPress={handlePress}
         activeOpacity={0.8}
         accessibilityRole="button"
         accessibilityLabel={`Switch view, currently ${active.label}`}
@@ -184,6 +210,19 @@ export const ViewSwitcher: React.FC = () => {
           </View>
         </Pressable>
       </Modal>
+
+      <AuthPromptModal
+        visible={showAuthPrompt}
+        title="Sign in to start selling"
+        description="Create an account or sign in to open your store and switch to seller view."
+        returnTo="/(tabs)/home"
+        onClose={() => setShowAuthPrompt(false)}
+      />
+
+      <SellerSetupPromptModal
+        visible={showSellerSetup}
+        onClose={() => setShowSellerSetup(false)}
+      />
     </>
   );
 };

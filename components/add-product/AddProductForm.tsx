@@ -286,11 +286,15 @@ export function AddProductForm() {
     Keyboard.dismiss();
     setLoading(true);
     try {
-      const coverUpload = await uploadImageToStorage(
-        data.cover_image,
-        "products",
-        "products",
-      );
+      // Upload cover + all additional images concurrently instead of one at a
+      // time — this is the main thing that made submit slow. Promise.all keeps
+      // the original order, so other_images stays in the order the user picked.
+      const [coverUpload, ...otherUploads] = await Promise.all([
+        uploadImageToStorage(data.cover_image, "products", "products"),
+        ...(data.other_images ?? []).map((uri) =>
+          uploadImageToStorage(uri, "products", "products"),
+        ),
+      ]);
       if (!coverUpload.success || !coverUpload.url) {
         Alert.alert(
           "Upload Error",
@@ -298,11 +302,9 @@ export function AddProductForm() {
         );
         return;
       }
-      const uploadedOthers: string[] = [];
-      for (const uri of data.other_images ?? []) {
-        const res = await uploadImageToStorage(uri, "products", "products");
-        if (res.success && res.url) uploadedOthers.push(res.url);
-      }
+      const uploadedOthers: string[] = otherUploads
+        .filter((res) => res.success && res.url)
+        .map((res) => res.url!);
       // Only persist values for fields the selected category actually defines.
       const cleanDetails: Record<string, string> = {};
       for (const f of selectedCategory?.fields ?? []) {
@@ -410,16 +412,6 @@ export function AddProductForm() {
               <View onLayout={onFieldLayout("price")}>
                 <PriceStockRow control={control} />
               </View>
-              <View onLayout={onFieldLayout("description")}>
-                <RHFTextarea
-                  control={control}
-                  name="description"
-                  label="Description"
-                  placeholder="Describe the item condition, size, material..."
-                  maxLength={500}
-                  numberOfLines={4}
-                />
-              </View>
 
               {selectedCategory && selectedCategory.fields.length > 0 && (
                 <View style={{ gap: 12 }}>
@@ -444,6 +436,7 @@ export function AddProductForm() {
                         onChangeText={onChange}
                         placeholder={f.label}
                         errorMessage={err}
+                        numberOfLines={4}
                       />
                     ) : (
                       <Input
@@ -461,7 +454,16 @@ export function AddProductForm() {
                   })}
                 </View>
               )}
-
+              <View onLayout={onFieldLayout("description")}>
+                <RHFTextarea
+                  control={control}
+                  name="description"
+                  label="Product Description"
+                  placeholder="Describe the item condition, size, material..."
+                  maxLength={500}
+                  numberOfLines={4}
+                />
+              </View>
               <View onLayout={onFieldLayout("condition")}>
                 <RHFSelect
                   control={control}
@@ -469,7 +471,7 @@ export function AddProductForm() {
                   label="Condition"
                   placeholder="Select item condition"
                   options={conditionOptions}
-                  modalTitle="How worn is this item?"
+                  modalTitle="What condition is this item in?"
                   searchable={false}
                 />
               </View>

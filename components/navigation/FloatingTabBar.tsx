@@ -178,8 +178,6 @@ export function FloatingTabBar({
   position,
 }: BottomTabBarProps & { position?: AnimatedPosition }) {
   const insets = useSafeAreaInsets();
-  const bottomPadding =
-    Platform.OS === "ios" ? insets.bottom : insets.bottom + 16;
 
   const visibleItems = state.routes
     .map((route, stateIndex) => ({ route, stateIndex }))
@@ -212,6 +210,91 @@ export function FloatingTabBar({
   const leftItems = visibleItems.slice(0, CENTER_TAB_INDEX);
   const rightItems = visibleItems.slice(CENTER_TAB_INDEX + 1);
 
+  const renderCenterButton = () => {
+    if (!centerItem) return null;
+    const { route, stateIndex } = centerItem;
+    const { options } = descriptors[route.key];
+    const { isFocused, onPress, onLongPress } = buildHandlers(
+      route,
+      stateIndex,
+    );
+    return (
+      <CenterTabButton
+        key={route.key}
+        isFocused={isFocused}
+        options={options}
+        onPress={onPress}
+        onLongPress={onLongPress}
+        stateIndex={stateIndex}
+        position={position}
+      />
+    );
+  };
+
+  const renderTabButton = ({
+    route,
+    stateIndex,
+  }: {
+    route: any;
+    stateIndex: number;
+  }) => {
+    const { options } = descriptors[route.key];
+    const { isFocused, onPress, onLongPress } = buildHandlers(
+      route,
+      stateIndex,
+    );
+    return (
+      <TabButton
+        key={route.key}
+        isFocused={isFocused}
+        options={options}
+        onPress={onPress}
+        onLongPress={onLongPress}
+        stateIndex={stateIndex}
+        position={position}
+      />
+    );
+  };
+
+  // Android: flat full-width bar attached to the system navigation.
+  // The white background extends behind the system nav (edge-to-edge),
+  // so the tab bar and system nav read as one continuous surface.
+  if (Platform.OS === "android") {
+    return (
+      <View
+        style={{
+          position: "absolute",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          backgroundColor: "#FFFFFF",
+          paddingBottom: insets.bottom,
+          borderTopColor: "rgba(59, 47, 47, 0.06)",
+          shadowColor: "#3B2F2F",
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.06,
+          shadowRadius: 8,
+          elevation: 12,
+          zIndex: 50,
+        }}
+      >
+        {renderCenterButton()}
+        <View
+          style={{
+            height: BAR_HEIGHT,
+            flexDirection: "row",
+            backgroundColor: "#FFFFFF",
+          }}
+        >
+          {leftItems.map(renderTabButton)}
+          <View style={{ flex: 1 }} />
+          {rightItems.map(renderTabButton)}
+        </View>
+      </View>
+    );
+  }
+
+  // iOS: floating translucent pill with the elevated center button.
   return (
     <View
       style={{
@@ -220,7 +303,7 @@ export function FloatingTabBar({
         left: 0,
         right: 0,
         alignItems: "center",
-        paddingBottom: bottomPadding,
+        paddingBottom: insets.bottom,
         zIndex: 50,
       }}
     >
@@ -231,151 +314,35 @@ export function FloatingTabBar({
           paddingTop: CENTER_BUTTON_OVERFLOW,
         }}
       >
-        {/* Center button rendered above the bar */}
-        {centerItem &&
-          (() => {
-            const { route, stateIndex } = centerItem;
-            const { options } = descriptors[route.key];
-            const { isFocused, onPress, onLongPress } = buildHandlers(
-              route,
-              stateIndex,
-            );
-            return (
-              <CenterTabButton
-                key={route.key}
-                isFocused={isFocused}
-                options={options}
-                onPress={onPress}
-                onLongPress={onLongPress}
-                stateIndex={stateIndex}
-                position={position}
-              />
-            );
-          })()}
-
-        {/* The pill bar */}
-        {Platform.OS === "android" ? (
+        {renderCenterButton()}
+        <BlurView
+          intensity={55}
+          tint="light"
+          style={{
+            height: BAR_HEIGHT,
+            borderRadius: BAR_HEIGHT / 2,
+            overflow: "hidden",
+            borderWidth: 1,
+            borderColor: "rgba(255, 255, 255, 0.4)",
+            shadowColor: "#3B2F2F",
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: 0.1,
+            shadowRadius: 30,
+            elevation: 10,
+          }}
+        >
           <View
             style={{
-              height: BAR_HEIGHT,
-              borderRadius: BAR_HEIGHT / 2,
-              overflow: "hidden",
-              borderWidth: 1,
-              borderColor: "rgba(59, 47, 47, 0.08)",
-              shadowColor: "#3B2F2F",
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.12,
-              shadowRadius: 30,
-              elevation: 10,
-              backgroundColor: "#FFFFFF",
+              flex: 1,
               flexDirection: "row",
+              backgroundColor: "rgba(255, 255, 255, 0.25)",
             }}
           >
-            {leftItems.map(({ route, stateIndex }) => {
-              const { options } = descriptors[route.key];
-              const { isFocused, onPress, onLongPress } = buildHandlers(
-                route,
-                stateIndex,
-              );
-              return (
-                <TabButton
-                  key={route.key}
-                  isFocused={isFocused}
-                  options={options}
-                  onPress={onPress}
-                  onLongPress={onLongPress}
-                  stateIndex={stateIndex}
-                  position={position}
-                />
-              );
-            })}
+            {leftItems.map(renderTabButton)}
             <View style={{ flex: 1 }} />
-            {rightItems.map(({ route, stateIndex }) => {
-              const { options } = descriptors[route.key];
-              const { isFocused, onPress, onLongPress } = buildHandlers(
-                route,
-                stateIndex,
-              );
-              return (
-                <TabButton
-                  key={route.key}
-                  isFocused={isFocused}
-                  options={options}
-                  onPress={onPress}
-                  onLongPress={onLongPress}
-                  stateIndex={stateIndex}
-                  position={position}
-                />
-              );
-            })}
+            {rightItems.map(renderTabButton)}
           </View>
-        ) : (
-          <BlurView
-            intensity={55}
-            tint="light"
-            style={{
-              height: BAR_HEIGHT,
-              borderRadius: BAR_HEIGHT / 2,
-              overflow: "hidden",
-              borderWidth: 1,
-              borderColor: "rgba(255, 255, 255, 0.4)",
-              shadowColor: "#3B2F2F",
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.1,
-              shadowRadius: 30,
-              elevation: 10,
-            }}
-          >
-            <View
-              style={{
-                flex: 1,
-                flexDirection: "row",
-                backgroundColor: "rgba(255, 255, 255, 0.25)",
-              }}
-            >
-              {leftItems.map(({ route, stateIndex }) => {
-                const { options } = descriptors[route.key];
-                const { isFocused, onPress, onLongPress } = buildHandlers(
-                  route,
-                  stateIndex,
-                );
-                return (
-                  <TabButton
-                    key={route.key}
-                    isFocused={isFocused}
-                    options={options}
-                    onPress={onPress}
-                    onLongPress={onLongPress}
-                    stateIndex={stateIndex}
-                    position={position}
-                  />
-                );
-              })}
-
-              {/* Empty space for center button */}
-              <View style={{ flex: 1 }} />
-
-              {rightItems.map(({ route, stateIndex }) => {
-                const { options } = descriptors[route.key];
-                const { isFocused, onPress, onLongPress } = buildHandlers(
-                  route,
-                  stateIndex,
-                );
-                return (
-                  <TabButton
-                    key={route.key}
-                    isFocused={isFocused}
-                    options={options}
-                    onPress={onPress}
-                    onLongPress={onLongPress}
-                    stateIndex={stateIndex}
-                    position={position}
-                  />
-                );
-              })}
-            </View>
-          </BlurView>
-        )}
+        </BlurView>
       </View>
     </View>
   );

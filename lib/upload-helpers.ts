@@ -1,8 +1,7 @@
-import { decode } from "base64-arraybuffer";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Image } from "react-native";
-import { supabase } from "./supabase";
+import { uploadToS3 } from "./s3-upload";
 
 export interface UploadResult {
   success: boolean;
@@ -53,7 +52,7 @@ export async function compressImage(
 
 export async function uploadImageToStorage(
   imageUri: string,
-  bucket: string = "products",
+  _bucket: string = "products",
   folder: string = "products"
 ): Promise<UploadResult> {
   try {
@@ -70,45 +69,9 @@ export async function uploadImageToStorage(
       return { success: false, error: "File size must be less than 5MB" };
     }
 
-    const timestamp = Date.now();
-    const random = Math.random().toString(36).substring(2);
-    const filePath = `${folder}/${random}-${timestamp}.jpg`;
-
-    const base64Data = await compressedFile.base64();
-    const arrayBuffer = decode(base64Data);
-
-    const { error: uploadError, data } = await supabase.storage
-      .from(bucket)
-      .upload(filePath, arrayBuffer, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: "image/jpeg",
-      });
-
-    if (uploadError) {
-      if (uploadError.message?.includes("Bucket not found")) {
-        return {
-          success: false,
-          error: `Storage bucket "${bucket}" not configured. Please check Supabase Dashboard.`,
-        };
-      }
-      return {
-        success: false,
-        error: uploadError.message || "Failed to upload image",
-      };
-    }
-
-    const {
-      data: { publicUrl },
-    } = supabase.storage.from(bucket).getPublicUrl(filePath);
-
-    return {
-      success: true,
-      url: publicUrl,
-      publicUrl: publicUrl,
-      path: data?.path || filePath,
-      key: data?.path || filePath,
-    };
+    // Upload to S3 via presigned URL, serve via CloudFront.
+    const { key, url } = await uploadToS3(compressedUri, folder);
+    return { success: true, url, publicUrl: url, path: key, key };
   } catch (error) {
     console.error("Upload exception:", error);
     return {
@@ -119,7 +82,7 @@ export async function uploadImageToStorage(
 }
 
 /**
- * Uploads multiple images to Supabase Storage
+ * Uploads multiple images to S3 storage.
  * Returns array of results for each image
  */
 export async function uploadMultipleImages(

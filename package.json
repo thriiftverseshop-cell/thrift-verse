@@ -1,7 +1,7 @@
 {
   "name": "thriftverse",
   "main": "expo-router/entry",
-  "version": "1.1.9",
+  "version": "1.2.1",
   "scripts": {
     "start": "expo start --go",
     "android": "expo run:android",
@@ -80,6 +80,7 @@
     "yup": "^1.7.1"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1072.0",
     "@types/react": "~19.1.0",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
