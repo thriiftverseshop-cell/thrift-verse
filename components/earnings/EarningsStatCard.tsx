@@ -1,3 +1,4 @@
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { Typography } from "@/components/ui/Typography";
 import { renderSFSymbolIcon } from "@/lib/icon-mapper";
 import React from "react";
@@ -11,6 +12,8 @@ interface EarningsStatCardProps {
   accentColor: string;
   /** "emphasis" renders the dark espresso treatment (used for Total Earned). */
   variant?: "default" | "emphasis";
+  /** Optional explanatory copy surfaced via an info tooltip next to the label. */
+  tooltip?: string;
 }
 
 const formatAmount = (amount: number) =>
@@ -27,6 +30,7 @@ export function EarningsStatCard({
   iconName,
   accentColor,
   variant = "default",
+  tooltip,
 }: EarningsStatCardProps) {
   const isEmphasis = variant === "emphasis";
 
@@ -54,19 +58,37 @@ export function EarningsStatCard({
         elevation: isEmphasis ? 5 : 2,
       }}
     >
-      {/* Icon chip */}
+      {/* Icon chip + info trigger */}
       <View
         style={{
-          width: 38,
-          height: 38,
-          borderRadius: 12,
-          backgroundColor: chipBg,
-          alignItems: "center",
-          justifyContent: "center",
+          flexDirection: "row",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
           marginBottom: 14,
         }}
       >
-        {renderSFSymbolIcon(iconName, { size: 19, color: iconColor })}
+        <View
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 12,
+            backgroundColor: chipBg,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {renderSFSymbolIcon(iconName, { size: 19, color: iconColor })}
+        </View>
+        {tooltip && (
+          <InfoTooltip
+            description={tooltip}
+            title={label}
+            size={20}
+            iconColor={isEmphasis ? "rgba(250,247,242,0.8)" : "rgba(59,47,47,0.55)"}
+            chipBg={isEmphasis ? "rgba(250,247,242,0.14)" : "rgba(59,47,47,0.07)"}
+            accessibilityLabel={`What is ${label}?`}
+          />
+        )}
       </View>
 
       {/* Amount */}

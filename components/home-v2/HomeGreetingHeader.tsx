@@ -1,7 +1,9 @@
+import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import NotificationIcon from "@/components/icons/NotificationIcon";
 import { Typography } from "@/components/ui/Typography";
+import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import { Image, TouchableOpacity, View } from "react-native";
 import { ViewSwitcher } from "./ViewSwitcher";
 
@@ -17,6 +19,16 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
   unreadCount = 0,
 }) => {
   const router = useRouter();
+  const { user } = useAuth();
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+
+  const handleNotifications = () => {
+    if (user) {
+      router.push("/notifications" as never);
+    } else {
+      setShowAuthPrompt(true);
+    }
+  };
 
   return (
     <View className="flex-row items-center justify-between px-5 pt-5 pb-2">
@@ -63,7 +75,7 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
       <View className="flex-row items-center">
         <ViewSwitcher />
         <TouchableOpacity
-          onPress={() => router.push("/notifications" as never)}
+          onPress={handleNotifications}
           activeOpacity={0.8}
           className="relative p-2.5 rounded-2xl bg-white"
           style={{
@@ -104,6 +116,14 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
           )}
         </TouchableOpacity>
       </View>
+
+      <AuthPromptModal
+        visible={showAuthPrompt}
+        title="Sign in to continue"
+        description="Sign in to see your notifications and order updates."
+        returnTo="/notifications"
+        onClose={() => setShowAuthPrompt(false)}
+      />
     </View>
   );
 };

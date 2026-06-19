@@ -3,8 +3,9 @@ import { Typography } from "@/components/ui/Typography";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
+import { Image } from "expo-image";
 import React from "react";
-import { Image, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 
 interface ProductCardProps {
   product: ProductWithStore;
@@ -13,7 +14,7 @@ interface ProductCardProps {
   onPress?: () => void;
 }
 
-export default function ProductCard({
+function ProductCardBase({
   product,
   variant = "grid",
   aspectRatio = 4 / 5,
@@ -57,8 +58,10 @@ export default function ProductCard({
           {imageUrl ? (
             <Image
               source={{ uri: imageUrl }}
-              className="w-full h-full"
-              resizeMode="cover"
+              style={{ width: "100%", height: "100%" }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={150}
             />
           ) : (
             <View className="flex-1 items-center justify-center bg-gray-100">
@@ -130,8 +133,10 @@ export default function ProductCard({
         {imageUrl ? (
           <Image
             source={{ uri: imageUrl }}
-            className="w-full h-full"
-            resizeMode="cover"
+            style={{ width: "100%", height: "100%" }}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={150}
           />
         ) : (
           <View className="flex-1 items-center justify-center">
@@ -180,3 +185,7 @@ export default function ProductCard({
     </TouchableOpacity>
   );
 }
+
+const ProductCard = React.memo(ProductCardBase);
+
+export default ProductCard;

@@ -8,6 +8,9 @@ interface AuthState {
   session: Session | null;
   loading: boolean;
   error: string | null;
+  // true when the user chose to browse without an account. Lets the app render
+  // the public (buyer) experience while user/session stay null.
+  isGuest: boolean;
 }
 
 const initialState: AuthState = {
@@ -15,6 +18,7 @@ const initialState: AuthState = {
   session: null,
   loading: false,
   error: null,
+  isGuest: false,
 };
 
 // Async thunks for API calls
@@ -131,9 +135,14 @@ const authSlice = createSlice({
   reducers: {
     setUser: (state, action: PayloadAction<User | null>) => {
       state.user = action.payload;
+      // A real user means we're no longer in guest mode.
+      if (action.payload) state.isGuest = false;
     },
     setSession: (state, action: PayloadAction<Session | null>) => {
       state.session = action.payload;
+    },
+    setGuestMode: (state, action: PayloadAction<boolean>) => {
+      state.isGuest = action.payload;
     },
     clearAuth: (state) => {
       state.user = null;
@@ -234,5 +243,6 @@ const authSlice = createSlice({
   },
 });
 
-export const { setUser, setSession, clearAuth, setError } = authSlice.actions;
+export const { setUser, setSession, setGuestMode, clearAuth, setError } =
+  authSlice.actions;
 export default authSlice.reducer;

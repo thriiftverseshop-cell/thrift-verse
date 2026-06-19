@@ -2,6 +2,8 @@ import { decode } from "base64-arraybuffer";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Image } from "react-native";
+import { S3_ENABLED } from "./s3-config";
+import { uploadToS3 } from "./s3-upload";
 import { supabase } from "./supabase";
 
 export interface UploadResult {
@@ -68,6 +70,12 @@ export async function uploadImageToStorage(
     const compressedFile = new File(compressedUri);
     if (compressedFile.size > MAX_FILE_SIZE_BYTES) {
       return { success: false, error: "File size must be less than 5MB" };
+    }
+
+    // S3 path: upload to S3 via presigned URL, serve via CloudFront.
+    if (S3_ENABLED) {
+      const { key, url } = await uploadToS3(compressedUri, folder);
+      return { success: true, url, publicUrl: url, path: key, key };
     }
 
     const timestamp = Date.now();

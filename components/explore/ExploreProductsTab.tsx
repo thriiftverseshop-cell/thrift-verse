@@ -5,7 +5,7 @@ import { ProductCardGridSkeleton } from "@/components/molecules/ProductCardSkele
 import { ExploreSearchBar } from "@/components/explore/ExploreSearchBar";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { getAllAvailableProducts } from "@/lib/api-helpers";
 import {
   filterProductsByCategory,
@@ -94,7 +94,6 @@ function ProductsEmptyState() {
 
 export function ExploreProductsTab() {
   const { user } = useAuth();
-  const router = useRouter();
   const params = useLocalSearchParams<{ category?: string }>();
   // Use stable primitive (string) so fetchPage doesn't recreate on every render
   const userId = user?.id;
@@ -169,7 +168,7 @@ export function ExploreProductsTab() {
     pageRef.current = nextPage;
     setLoadingMore(true);
     fetchPage(nextPage).finally(() => setLoadingMore(false));
-  }, [fetchPage, loading, loadingMore]);
+  }, [fetchPage]);
 
   const hasActiveFilters = selectedCategories.length > 0 || sortBy !== "newest";
 
@@ -225,17 +224,15 @@ export function ExploreProductsTab() {
     [loadingMore],
   );
 
+  // No onPress: ProductCard navigates to /product/:id itself, keeping props
+  // stable per item so React.memo can skip re-renders during pagination.
   const renderItem = useCallback(
     ({ item }: { item: ProductWithStore }) => (
       <View style={{ width: "48%" }}>
-        <ProductCard
-          product={item}
-          variant="grid"
-          onPress={() => router.push(`/product/${item.id}` as any)}
-        />
+        <ProductCard product={item} variant="grid" />
       </View>
     ),
-    [router],
+    [],
   );
 
   return (
@@ -267,7 +264,7 @@ export function ExploreProductsTab() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         onEndReached={handleEndReached}
-        onEndReachedThreshold={0.4}
+        onEndReachedThreshold={0.2}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -276,7 +273,11 @@ export function ExploreProductsTab() {
             colors={["#3B2F2F"]}
           />
         }
-        removeClippedSubviews={false}
+        removeClippedSubviews={true}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        updateCellsBatchingPeriod={50}
         scrollEventThrottle={16}
         renderItem={renderItem}
       />

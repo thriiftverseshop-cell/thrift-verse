@@ -109,9 +109,13 @@ export default function CheckoutStep3() {
   };
 
   const onSubmit = async (data: CheckoutForm) => {
-    if (!product || !user) return;
+    if (!product) return;
     const finalShipping = data.shipping as ShippingOption;
     const finalPayment = (data.payment as PaymentMethod) ?? "cod";
+
+    // ThriftCoin deducts from a signed-in balance — guests can't use it (and the
+    // option is hidden for them, so this is just a defensive guard).
+    if (finalPayment === "thriftcoin" && !user) return;
 
     // eSewa: open the in-app WebView modal (app/checkout/esewa-payment.tsx),
     // which loads the web's server-signed /api/esewa/initiate endpoint and goes
@@ -186,6 +190,9 @@ export default function CheckoutStep3() {
       // product screen we came from; then show the receipt on top, so Back
       // from the receipt lands on the product, never the checkout steps.
       router.dismissTo(`/product/${product.id}` as any);
+      // Both guests and signed-in buyers see the same receipt. Guests can't read
+      // the order via RLS, so the receipt screen falls back to the public
+      // get_order_receipt RPC (see useOrderDetail).
       router.push(`/purchase/${result.orderId}` as any);
     } catch (e: any) {
       console.error("🛑 Place order threw", {

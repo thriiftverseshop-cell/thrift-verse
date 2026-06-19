@@ -95,9 +95,16 @@ export interface Profile {
   thriftcoin: number;
   expo_push_tokens: string[];
   offer_code_object: ProfileOfferCodeObject | null;
-  // Signup progress — persisted in DB so progress survives reinstalls / device switches
+  // Signup progress — persisted in DB so progress survives reinstalls / device switches.
+  // auth_completed = account onboarding done (may enter app). Set early for "closet"
+  // users at role selection; at end-of-flow for "store" users.
   auth_completed: boolean;
-  signup_step: number; // last completed step (1–6); auth_completed=true once step 6 done
+  // Resume cursor ONLY — never read as a completion gate (see lib/onboarding.ts).
+  // Used to decide which seller-wizard screen to resume for store users mid-flow.
+  signup_step: number;
+  // seller_onboarding_completed = seller details done → may LIST products + get a
+  // public store URL. False for closet users until they finish deferred seller setup.
+  seller_onboarding_completed: boolean;
   // Verification
   is_verified: boolean;
   verified_at: string | null;

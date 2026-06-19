@@ -1,5 +1,7 @@
 import { readAsStringAsync } from "expo-file-system/legacy";
 import { decode } from "base64-arraybuffer";
+import { S3_ENABLED } from "./s3-config";
+import { uploadToS3 } from "./s3-upload";
 import { supabase } from "./supabase";
 import { compressImage } from "./upload-helpers";
 
@@ -156,6 +158,12 @@ export const uploadImageFromUri = async (
 ): Promise<{ success: boolean; url?: string; error?: any }> => {
   try {
     const compressedUri = await compressImage(localUri);
+
+    // S3 path: upload to S3 via presigned URL, serve via CloudFront.
+    if (S3_ENABLED) {
+      const { url } = await uploadToS3(compressedUri, folder);
+      return { success: true, url };
+    }
 
     const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.jpg`;
     const filePath = `${folder}/${fileName}`;

@@ -8,7 +8,7 @@ import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { supabase } from "@/lib/supabase";
-import { setFormData } from "@/store";
+import { fetchUserProfile, setFormData } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -25,10 +25,6 @@ export default function SignupStep3Screen() {
   );
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const handleBack = () => {
-    router.push("/(auth)/signup-step1");
-  };
 
   const handleContinue = async () => {
     if (!selectedType) {
@@ -50,9 +46,29 @@ export default function SignupStep3Screen() {
         return;
       }
 
+      const referralEnabled = referralFlag === true;
+
+      // Role-aware completion:
+      //  - store  → continue the full seller wizard (step 4 onward).
+      //  - closet → this IS the buyer path; account onboarding is DONE here.
+      //             Seller details are deferred until they first try to list.
+      //             If the referral step is on, do it; otherwise finish now.
+      const isCloset = selectedType === "closet";
+      const completeClosetNow = isCloset && !referralEnabled;
+
+      const updatePayload: Record<string, any> = {
+        seller_type: selectedType,
+        // For a closet user finishing now, mark account onboarding complete and
+        // park signup_step at 6 (the "done" cursor). seller_onboarding_completed
+        // stays false — they gate into seller setup when they list.
+        ...(completeClosetNow
+          ? { signup_step: 6, auth_completed: true }
+          : { signup_step: 3 }),
+      };
+
       const { error } = await supabase
         .from("profiles")
-        .update({ seller_type: selectedType, signup_step: 3 })
+        .update(updatePayload)
         .eq("id", user.id);
 
       if (error) {
@@ -64,7 +80,19 @@ export default function SignupStep3Screen() {
 
       dispatch(setFormData({ sellerType: selectedType }));
 
-      router.push("/(auth)/signup-step4");
+      if (isCloset) {
+        // Refresh the profile so routing + home view reflect the new state.
+        await dispatch(fetchUserProfile(user.id));
+        if (completeClosetNow) {
+          router.replace("/(auth)/signup-success");
+        } else {
+          // Referral step still applies before finishing.
+          router.push("/(auth)/signup-step6");
+        }
+      } else {
+        // Store: keep the full flow.
+        router.push("/(auth)/signup-step4");
+      }
     } catch (error) {
       console.error("Error in signup-step3:", error);
       setErrorMessage("An unexpected error occurred. Please try again.");
@@ -77,7 +105,6 @@ export default function SignupStep3Screen() {
       showHeader
       headerTitle="Seller Type"
       showScrollView={false}
-      onBack={handleBack}
     >
       <Stepper title="Seller Type" currentStep={3} totalSteps={referralFlag === true ? 6 : 5} />
 
@@ -90,13 +117,13 @@ export default function SignupStep3Screen() {
           <View className="px-6">
             <View className="mb-8">
               <Typography variation="h1" className="text-center py-4">
-                How do you want to sell?
+                How will you use Thriftverse?
               </Typography>
               <Typography
                 variation="body"
                 className="text-slate-500 text-center"
               >
-                Choose the seller profile that fits your goals.
+                Pick what fits you. You can always start selling later.
               </Typography>
             </View>
 
@@ -109,8 +136,8 @@ export default function SignupStep3Screen() {
                   setErrorMessage(null);
                 }}
                 icon={<ShopIcon />}
-                title="Open a Store"
-                description="Best for professional sellers and curators offering a wide variety of thrifted items in bulk."
+                title="Own Your Store"
+                description="For professional sellers and curators running a dedicated storefront with a wide variety of items."
               />
 
               <SellerTypeCard
@@ -120,8 +147,8 @@ export default function SignupStep3Screen() {
                   setErrorMessage(null);
                 }}
                 icon={<HangerIcon />}
-                title="Sell Your Items"
-                description="Perfect for individuals clearing out and selling their personal thrifted collection."
+                title="Buy & Sell Personal Items"
+                description="Browse and buy freely. Sell your own pre-loved pieces whenever you like — set up selling later in seconds."
               />
             </View>
 

@@ -8,12 +8,21 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { useTour } from "@/contexts/TourContext";
 import { useAppleSignIn } from "@/hooks/useAppleSignIn";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
+import { consumeReturnTo } from "@/lib/auth-return";
+import { isOnboardingComplete } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
+import { setGuestMode } from "@/store";
+import { useAppDispatch } from "@/store/hooks";
 import { CommonActions, useNavigation } from "@react-navigation/native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import React, { useEffect, useState } from "react";
-import { ImageSourcePropType, Platform, View } from "react-native";
+import {
+  ImageSourcePropType,
+  Platform,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -55,6 +64,18 @@ const CAROUSEL_SLIDES: CarouselSlide[] = [
 export default function SignInScreen() {
   const router = useRouter();
   const navigation = useNavigation();
+  const dispatch = useAppDispatch();
+  const { reason } = useLocalSearchParams<{ reason?: string }>();
+  const fromGuest = reason === "guest";
+
+  // Let the user skip auth and browse the public marketplace. Account-gated
+  // actions (buy, sell, notifications) prompt sign-in on demand.
+  const handleContinueAsGuest = () => {
+    dispatch(setGuestMode(true));
+    navigation.dispatch(
+      CommonActions.reset({ index: 0, routes: [{ name: "(tabs)" }] }),
+    );
+  };
 
   // Pre-warm Chrome Custom Tabs on Android so the first OAuth call doesn't fail.
   // warmUpAsync is optional — swallow errors on devices without Google Play Services.
@@ -96,7 +117,7 @@ export default function SignInScreen() {
         // Fetch user's profile to check signup progress
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
-          .select("signup_step, auth_completed")
+          .select("signup_step, auth_completed, name, store_username")
           .eq("id", user.id)
           .single();
 
@@ -107,11 +128,9 @@ export default function SignInScreen() {
           return;
         }
 
-        // Check if signup is complete
-        const isSignupComplete =
-          (profile.signup_step ?? 0) >= 6 && profile.auth_completed === true;
-
-        if (!isSignupComplete) {
+        // Single source of truth — same check the app boot resolver uses, so a
+        // freshly-onboarded closet user is never bounced back into the wizard.
+        if (!isOnboardingComplete(profile)) {
           // Show "Complete Your Profile" modal
           const nextStep = Math.min(
             6,
@@ -127,6 +146,9 @@ export default function SignInScreen() {
         navigation.dispatch(
           CommonActions.reset({ index: 0, routes: [{ name: "(tabs)" }] }),
         );
+        // Resume a gated action the user came from (e.g. Buy Now → checkout).
+        const returnTo = await consumeReturnTo();
+        if (returnTo) router.push(returnTo as any);
       }
     } catch (error) {
       console.error("[SignIn] Error checking signup status:", error);
@@ -156,13 +178,15 @@ export default function SignInScreen() {
           ============================================ */}
       <View className="px-6 mt-8 mb-8 items-center gap-2">
         <Typography variation="h1" className="text-brand-espresso text-center">
-          Welcome Back
+          {fromGuest ? "Sign in to continue" : "Welcome Back"}
         </Typography>
         <Typography
           variation="body-sm"
           className="text-slate-500 dark:text-slate-400 text-center"
         >
-          Sign in to explore curated thrift finds
+          {fromGuest
+            ? "Create an account or sign in to finish what you started"
+            : "Sign in to explore curated thrift finds"}
         </Typography>
       </View>
 
@@ -226,7 +250,7 @@ export default function SignInScreen() {
       {/* ============================================
           SIGN UP LINK
           ============================================ */}
-      <View className="flex-row items-center justify-center px-6 py-8 gap-1">
+      <View className="flex-row items-center justify-center px-6 pt-8 pb-2 gap-1">
         <Typography
           variation="body"
           className="text-slate-600 dark:text-slate-400"
@@ -240,6 +264,26 @@ export default function SignInScreen() {
           underline={false}
           className="font-sans-bold text-brand-tan"
         />
+      </View>
+
+      {/* ============================================
+          CONTINUE AS GUEST
+          ============================================ */}
+      <View className="flex-row items-center justify-center px-6 pb-8 gap-1">
+        <Typography
+          variation="body"
+          className="text-slate-600 dark:text-slate-400"
+        >
+          Just browsing?
+        </Typography>
+        <TouchableOpacity onPress={handleContinueAsGuest} activeOpacity={0.7}>
+          <Typography
+            variation="body-sm"
+            className="font-sans-bold text-brand-tan"
+          >
+            Browse products as a guest
+          </Typography>
+        </TouchableOpacity>
       </View>
 
       {/* ============================================
