@@ -33,6 +33,9 @@ function StoreCardBase({ store, onPress }: StoreCardProps) {
           {store.profile_image ? (
             <Image
               source={{ uri: store.profile_image }}
+              // Reset view content on list recycling so a previous store's
+              // image never lingers/stacks behind the new one.
+              recyclingKey={store.profile_image}
               style={styles.image}
               contentFit="cover"
               cachePolicy="memory-disk"

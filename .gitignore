@@ -33,6 +33,7 @@ yarn-error.*
 # local env files
 .env
 .env*.local
+.env.migrate
 
 # Google / Firebase credentials (private keys - never commit)
 google-service-account.json

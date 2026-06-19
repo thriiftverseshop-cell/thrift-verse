@@ -5,7 +5,7 @@ import { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
 import React from "react";
-import { TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 
 interface ProductCardProps {
   product: ProductWithStore;
@@ -58,6 +58,9 @@ function ProductCardBase({
           {imageUrl ? (
             <Image
               source={{ uri: imageUrl }}
+              // Reset view content on list recycling so a previous product's
+              // image never lingers/stacks behind the new one.
+              recyclingKey={imageUrl}
               style={{ width: "100%", height: "100%" }}
               contentFit="cover"
               cachePolicy="memory-disk"
@@ -118,34 +121,34 @@ function ProductCardBase({
     );
   }
 
-  // grid variant
+  // grid variant — styled with explicit inline styles (no NativeWind) so the
+  // image is guaranteed to clip and reset, never stacking recycled images.
   return (
     <TouchableOpacity
       onPress={handlePress}
       activeOpacity={0.9}
-      className="flex-1"
+      style={styles.gridRoot}
     >
       {/* Image */}
-      <View
-        className="overflow-hidden rounded-2xl bg-[#eeecec]"
-        style={{ aspectRatio }}
-      >
+      <View style={[styles.gridImageWrap, { aspectRatio }]}>
         {imageUrl ? (
           <Image
             source={{ uri: imageUrl }}
-            style={{ width: "100%", height: "100%" }}
+            // recyclingKey resets the view when this cell is reused for a
+            // different product, so a previous image can never linger behind.
+            recyclingKey={imageUrl}
+            style={styles.gridImage}
             contentFit="cover"
             cachePolicy="memory-disk"
-            transition={150}
           />
         ) : (
-          <View className="flex-1 items-center justify-center">
+          <View style={styles.gridPlaceholder}>
             <AddPhotoIcon width={36} height={36} color="#C4C4C4" />
           </View>
         )}
         {isSoldOut && (
-          <View className="absolute inset-0 bg-black/30 items-center justify-center">
-            <View className="bg-red-600 px-3 py-1 rounded-md">
+          <View style={styles.soldOutOverlay}>
+            <View style={styles.soldOutBadge}>
               <Typography
                 variation="caption"
                 style={{ color: "#FFFFFF", fontWeight: "700" }}
@@ -158,7 +161,7 @@ function ProductCardBase({
       </View>
 
       {/* Info */}
-      <View className="pt-2 px-0.5">
+      <View style={styles.gridInfo}>
         <Typography
           variation="body-sm"
           numberOfLines={1}
@@ -185,6 +188,43 @@ function ProductCardBase({
     </TouchableOpacity>
   );
 }
+
+const styles = StyleSheet.create({
+  gridRoot: {
+    flex: 1,
+  },
+  gridImageWrap: {
+    width: "100%",
+    borderRadius: 16,
+    overflow: "hidden",
+    backgroundColor: "#eeecec",
+  },
+  gridImage: {
+    width: "100%",
+    height: "100%",
+  },
+  gridPlaceholder: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  soldOutOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.3)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  soldOutBadge: {
+    backgroundColor: "#DC2626",
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  gridInfo: {
+    paddingTop: 8,
+    paddingHorizontal: 2,
+  },
+});
 
 const ProductCard = React.memo(ProductCardBase);
 

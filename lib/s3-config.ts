@@ -1,17 +1,13 @@
 /**
  * S3 / CloudFront image storage config.
  *
- * When EXPO_PUBLIC_USE_S3=true, new image uploads go to the S3 bucket and are
- * served via CloudFront. Reads of existing Supabase-hosted images keep working
- * because the URL helpers pass full https:// URLs through untouched.
+ * All image uploads go to the S3 bucket and are served via CloudFront. Reads of
+ * any older images keep working because the URL helpers pass full https:// URLs
+ * through untouched and resolve bare keys against CloudFront.
  *
  * Set in .env:
- *   EXPO_PUBLIC_USE_S3=true
  *   EXPO_PUBLIC_CLOUDFRONT_DOMAIN=d17gag7ihjnyia.cloudfront.net
  */
-export const S3_ENABLED =
-  process.env.EXPO_PUBLIC_USE_S3?.toLowerCase() === "true";
-
 export const CLOUDFRONT_DOMAIN =
   process.env.EXPO_PUBLIC_CLOUDFRONT_DOMAIN ?? "d17gag7ihjnyia.cloudfront.net";
 

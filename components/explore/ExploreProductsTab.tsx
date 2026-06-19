@@ -134,7 +134,18 @@ export function ExploreProductsTab() {
           ? result.data.filter((p) => p.store_id !== userId)
           : result.data;
         hasMoreRef.current = result.data.length === PAGE_SIZE;
-        setProducts((prev) => (reset ? fetched : [...prev, ...fetched]));
+        setProducts((prev) => {
+          const merged = reset ? fetched : [...prev, ...fetched];
+          // Offset pagination + inserts can return the same product on a
+          // later page. De-dupe by id so FlatList never gets two cells with
+          // the same key (which makes them render stacked on each other).
+          const seen = new Set<string>();
+          return merged.filter((p) => {
+            if (seen.has(p.id)) return false;
+            seen.add(p.id);
+            return true;
+          });
+        });
       } catch {
         // silently fail
       } finally {
@@ -235,6 +246,10 @@ export function ExploreProductsTab() {
     [],
   );
 
+  // Stable extra-data signature so memoized rows still re-render when the
+  // underlying list identity changes (refresh / filter), but not per-keystroke.
+  const listExtraData = filteredProducts.length;
+
   return (
     <View style={{ flex: 1 }}>
       {/* Search bar is outside FlatList so it never remounts on keystroke */}
@@ -253,13 +268,17 @@ export function ExploreProductsTab() {
       </View>
       <FlatList
         data={filteredProducts}
+        extraData={listExtraData}
         keyExtractor={(item) => item.id}
         numColumns={2}
         ListHeaderComponent={renderListHeader}
         ListEmptyComponent={renderListEmpty}
         ListFooterComponent={renderListFooter}
-        columnWrapperStyle={{ gap: 10, paddingHorizontal: 16 }}
-        ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+        columnWrapperStyle={{
+          justifyContent: "space-between",
+          paddingHorizontal: 16,
+        }}
+        ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
         contentContainerStyle={{ paddingBottom: 130 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -273,7 +292,10 @@ export function ExploreProductsTab() {
             colors={["#3B2F2F"]}
           />
         }
-        removeClippedSubviews={true}
+        // Keep false: with numColumns + images, clipping recycled subviews
+        // leaves ghost slivers of other cells bleeding through after a few
+        // pages of infinite scroll.
+        removeClippedSubviews={false}
         initialNumToRender={8}
         maxToRenderPerBatch={8}
         windowSize={7}
