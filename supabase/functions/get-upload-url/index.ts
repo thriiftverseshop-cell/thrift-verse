@@ -23,7 +23,16 @@ const AWS_REGION = Deno.env.get("AWS_REGION") ?? "ap-south-1";
 const S3_BUCKET = Deno.env.get("S3_BUCKET") ?? "thriftverse";
 
 // Only these top-level folders may be written to.
-const ALLOWED_FOLDERS = new Set(["products", "profiles", "payments", "qr-codes"]);
+// "categories" is used by the admin app for category cover images.
+// "seller-verification" holds store-verification document images (owner ID + PAN doc).
+const ALLOWED_FOLDERS = new Set([
+  "products",
+  "profiles",
+  "payments",
+  "qr-codes",
+  "categories",
+  "seller-verification",
+]);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

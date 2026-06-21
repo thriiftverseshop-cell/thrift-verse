@@ -12,9 +12,7 @@ interface Props {
 }
 
 function prettify(key: string) {
-  return key
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 /**
@@ -24,64 +22,51 @@ function prettify(key: string) {
  * nothing for legacy products with no condition or details.
  */
 export function ProductDetails({ condition, details, category }: Props) {
-  const entries: { label: string; value: string }[] = []
+  // Every field renders the same way — a small muted label on top, value below
+  // it, left-aligned — so short and long values share one consistent layout.
+  const entries: { label: string; value: string }[] = [];
 
-  const detailMap = details || {}
-  const usedKeys = new Set<string>()
+  // Condition is just the first entry, so it follows the same layout as the rest.
+  if (condition) entries.push({ label: "Condition", value: condition });
+
+  const detailMap = details || {};
+  const usedKeys = new Set<string>();
 
   if (category) {
     for (const f of category.fields) {
-      const v = detailMap[f.key]
+      const v = detailMap[f.key];
       if (v != null && String(v).trim()) {
-        entries.push({ label: f.label, value: String(v) })
-        usedKeys.add(f.key)
+        entries.push({ label: f.label, value: String(v) });
+        usedKeys.add(f.key);
       }
     }
   }
   // Any stored keys not covered by the current category (legacy/renamed).
   for (const [k, v] of Object.entries(detailMap)) {
-    if (usedKeys.has(k)) continue
+    if (usedKeys.has(k)) continue;
     if (v != null && String(v).trim()) {
-      entries.push({ label: prettify(k), value: String(v) })
+      entries.push({ label: prettify(k), value: String(v) });
     }
   }
 
-  if (!condition && entries.length === 0) return null
+  if (entries.length === 0) return null;
 
   return (
     <Card variant="outlined">
-      <Typography variation="h5" className="text-brand-espresso mb-2">
+      <Typography variation="h5" className="text-brand-espresso mb-3">
         Product details
       </Typography>
-      <View style={{ gap: 10 }}>
-        {condition ? (
-          <View
-            style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}
-          >
-            <Typography variation="body-sm" className="text-ui-secondary">
-              Condition
-            </Typography>
-            <Typography
-              variation="body-sm"
-              className="flex-1 text-right text-brand-espresso"
-              style={{ fontWeight: "600" }}
-            >
-              {condition}
-            </Typography>
-          </View>
-        ) : null}
+      <View style={{ gap: 14 }}>
         {entries.map((e) => (
-          <View
-            key={e.label}
-            style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}
-          >
-            <Typography variation="body-sm" className="text-ui-secondary">
+          <View key={e.label} style={{ gap: 3 }}>
+            <Typography
+              variation="caption"
+              className="text-ui-secondary"
+              style={{ textTransform: "uppercase", letterSpacing: 0.5 }}
+            >
               {e.label}
             </Typography>
-            <Typography
-              variation="body-sm"
-              className="flex-1 text-right text-brand-espresso"
-            >
+            <Typography variation="body-sm" className="text-brand-espresso">
               {e.value}
             </Typography>
           </View>
