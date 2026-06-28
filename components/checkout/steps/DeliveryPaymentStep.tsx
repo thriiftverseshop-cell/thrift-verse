@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useFormContext, useWatch } from "react-hook-form";
 import {
+  CoinsIcon,
   CreditCardIcon,
   HomeIcon,
-  SparklesIcon,
   StoreIcon,
 } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
@@ -141,18 +141,18 @@ export function DeliveryPaymentStep() {
         {isGuest ? (
           <View className="rounded-2xl p-4 border border-brand-tan/40 bg-brand-tan/5 gap-3">
             <View className="flex-row items-center gap-2">
-              <SparklesIcon width={20} height={20} color="#D4A373" />
+              <CoinsIcon width={20} height={20} color="#D4A373" />
               <Typography
                 variation="label"
                 className="text-brand-espresso font-sans-semibold"
               >
-                Earn Thrift coin on this order
+                Earn Thrift Coin on this order
               </Typography>
             </View>
             <Typography variation="body-sm" className="text-ui-secondary">
               {earnCoins > 0
-                ? `Sign in before you buy and you'll earn ${earnCoins.toLocaleString()} Thrift coin on this order — then spend coins for discounts on your next purchases.`
-                : "Sign in before you buy to earn Thrift coin on your orders — then spend coins for discounts on future purchases."}
+                ? `Sign in before you buy and you'll earn ${earnCoins.toLocaleString()} Thrift Coin on this order — then spend coins for discounts on your next purchases.`
+                : "Sign in before you buy to earn Thrift Coin on your orders — then spend coins for discounts on future purchases."}
             </Typography>
             <Button
               label="Sign in to earn coins"
@@ -166,12 +166,12 @@ export function DeliveryPaymentStep() {
             selected={payment === "thriftcoin"}
             disabled={!canAffordCoins}
             onPress={() => selectPayment("thriftcoin")}
-            icon={<SparklesIcon width={20} height={20} color="#3B3030" />}
-            title="Pay with Thrift coin"
+            icon={<CoinsIcon width={20} height={20} color="#3B3030" />}
+            title="Pay with Thrift Coin"
             subtitle={
               canAffordCoins
                 ? `${coinCost.toLocaleString()} coins · Balance ${balance.toLocaleString()}`
-                : `Not enough Thrift coin · ${coinCost.toLocaleString()} needed, balance ${balance.toLocaleString()}`
+                : `Not enough Thrift Coin · ${coinCost.toLocaleString()} needed, balance ${balance.toLocaleString()}`
             }
           />
         )}

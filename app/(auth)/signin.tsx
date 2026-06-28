@@ -3,6 +3,7 @@ import { LoginForm } from "@/components/forms/LoginForm";
 import { SocialAuthButton } from "@/components/forms/SocialAuthButton";
 import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
 import { CompleteYourProfileModal } from "@/components/modals/CompleteYourProfileModal";
+import { Button } from "@/components/ui/Button";
 import { Link } from "@/components/ui/Link";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useTour } from "@/contexts/TourContext";
@@ -20,7 +21,6 @@ import React, { useEffect, useState } from "react";
 import {
   ImageSourcePropType,
   Platform,
-  TouchableOpacity,
   View,
 } from "react-native";
 
@@ -195,6 +195,14 @@ export default function SignInScreen() {
           ============================================ */}
       <View className="px-6 flex-1 gap-4">
         <LoginForm onLoginSuccess={handleLoginSuccess} />
+
+        {/* Secondary action: skip auth and browse the public marketplace. */}
+        <Button
+          label="Explore Marketplace"
+          variant="secondary"
+          onPress={handleContinueAsGuest}
+          fullWidth
+        />
       </View>
 
       {/* ============================================
@@ -264,26 +272,6 @@ export default function SignInScreen() {
           underline={false}
           className="font-sans-bold text-brand-tan"
         />
-      </View>
-
-      {/* ============================================
-          CONTINUE AS GUEST
-          ============================================ */}
-      <View className="flex-row items-center justify-center px-6 pb-8 gap-1">
-        <Typography
-          variation="body"
-          className="text-slate-600 dark:text-slate-400"
-        >
-          Just browsing?
-        </Typography>
-        <TouchableOpacity onPress={handleContinueAsGuest} activeOpacity={0.7}>
-          <Typography
-            variation="body-sm"
-            className="font-sans-bold text-brand-tan"
-          >
-            Browse products as a guest
-          </Typography>
-        </TouchableOpacity>
       </View>
 
       {/* ============================================

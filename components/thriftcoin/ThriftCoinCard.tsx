@@ -1,4 +1,4 @@
-import { SparklesIcon } from "@/components/icons";
+import { CoinsIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
@@ -16,7 +16,7 @@ interface ThriftCoinCardProps {
  * Designed as a premium "membership card": a warm espresso gradient with a
  * tan coin medallion and a soft decorative ring, so the reward balance reads
  * as something earned and special rather than a plain stat. The balance is
- * branded as "ThriftCoin" — never labelled as generic points.
+ * branded as "Thrift Coin" — never labelled as generic points.
  */
 export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
   return (
@@ -68,7 +68,7 @@ export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
             variation="caption"
             className="text-brand-tan font-sans-bold uppercase tracking-widest"
           >
-            Thrift coin
+            Thrift Coin
           </Typography>
 
           <View className="flex-row items-end gap-1.5 mt-1.5">
@@ -84,7 +84,7 @@ export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
               className="text-brand-off-white/55 font-sans-semibold"
               style={{ marginBottom: 5 }}
             >
-              Thrift coin
+              Thrift Coin
             </Typography>
           </View>
 
@@ -112,7 +112,7 @@ export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
             shadowRadius: 6,
           }}
         >
-          <SparklesIcon width={28} height={28} color="#3B2F2F" />
+          <CoinsIcon width={28} height={28} color="#3B2F2F" />
         </View>
       </View>
     </LinearGradient>
