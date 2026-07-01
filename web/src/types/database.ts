@@ -1,5 +1,7 @@
 // Database types for Supabase tables
 
+import type { Tables } from './database.types';
+
 export type UserRole = 'ADMIN' | 'USER';
 export type SubscriptionPlan = 'BASIC' | 'SILVER' | 'GOLD';
 export type OrderStatus =
@@ -127,27 +129,17 @@ export interface CategoryField {
   required: boolean;
 }
 
-export interface CategoryCondition {
-  value: string;
-  label: string;
-  description: string;
-}
-
-export interface Category {
-  id: string;
-  name: string;
-  description: string | null;
-  image_url: string | null;
+/**
+ * Category row as it exists in Supabase (see the generated `database.types.ts`
+ * — table `categories`). We derive from the generated Row so columns like
+ * `is_active`, `sort_order`, `name`, `image_url` always track the real schema,
+ * and only narrow the two `Json` columns (`checklist`, `fields`) to their
+ * structured shapes for the admin/listing flows.
+ */
+export type Category = Omit<Tables<'categories'>, 'checklist' | 'fields'> & {
   checklist: CategoryChecklistItem[];
   fields: CategoryField[];
-  conditions: CategoryCondition[];
-  min_photos: number;
-  photo_guidance: string | null;
-  is_active: boolean;
-  sort_order: number;
-  created_at: string;
-  updated_at: string;
-}
+};
 
 export interface Product {
   id: string;

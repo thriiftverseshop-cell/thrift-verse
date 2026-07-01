@@ -434,8 +434,8 @@ def format_markdown(design_system: dict) -> str:
     # Anti-patterns section
     if anti_patterns:
         lines.append("### Avoid (Anti-patterns)")
-        nl = "\n- "
-        lines.append(f"- {anti_patterns.replace(' + ', nl)}")
+        newline = chr(10)
+        lines.append(f"- {anti_patterns.replace(' + ', newline + '- ')}")
         lines.append("")
 
     # Pre-Delivery Checklist section
