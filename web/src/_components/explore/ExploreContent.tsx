@@ -15,14 +15,21 @@ import ProductCard from '../ProductCard'
 import StoreCard from '../StoreCard'
 import type { ExploreTab } from './index'
 import {
+  // CategoryShowcase, // replaced by the DiscoverBanner + personalized flow
+  DiscoverBanner,
+  DiscoverModal,
   ExploreNavbar,
-  ExploreSellerCTA,
+  // ExploreSellerCTA, // temporarily replaced by ThriftCoinsPromo at the page end
   ExploreTabs,
+  HeroCarousel,
   PRODUCT_SORT_OPTIONS,
   SearchBar,
   SortSelect,
   STORE_SORT_OPTIONS,
+  ThriftCoinsPromo,
 } from './index'
+import type { ShowcaseCategory } from './index'
+import StoreMinimalFooter from '../store/StoreMinimalFooter'
 
 const PAGE_SIZE = 12
 
@@ -48,30 +55,97 @@ export default function ExploreContent({
     router.push(`?${params.toString()}`, { scroll: false })
   }
 
-  // Admin-managed categories, falling back to the static list until loaded
-  // (or if the fetch fails) so the filter is never empty.
-  const [categoryNames, setCategoryNames] = useState<string[]>([
-    ...PRODUCT_CATEGORIES,
-  ])
+  // Admin-managed categories (name + Supabase image/description), falling back
+  // to the static list until loaded (or if the fetch fails) so the filter and
+  // showcase are never empty.
+  const [categories, setCategories] = useState<ShowcaseCategory[]>(
+    PRODUCT_CATEGORIES.map((name) => ({ name }))
+  )
 
   useEffect(() => {
     getCategories()
       .then((cats) => {
-        if (cats.length > 0) setCategoryNames(cats.map((c) => c.name))
+        if (cats.length > 0) {
+          setCategories(
+            cats.map((c) => ({
+              name: c.name,
+              image: c.image_url,
+              tagline: c.description,
+            }))
+          )
+        }
       })
       .catch(() => {
         /* keep fallback list */
       })
   }, [])
 
+  const categoryNames = useMemo(
+    () => categories.map((c) => c.name),
+    [categories]
+  )
+
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [inStockOnly, setInStockOnly] = useState(false)
   const [productSortBy, setProductSortBy] = useState<ProductSortOption>('newest')
+
+  // On mobile, auto-hide the search bar + tabs while the shopper scrolls down
+  // through the grid (so more products are visible) and reveal them on scroll
+  // up. Desktop keeps them always visible via the `sm:` overrides.
+  const [topControlsCollapsed, setTopControlsCollapsed] = useState(false)
+
+  useEffect(() => {
+    let lastY = window.scrollY
+    let ticking = false
+    const TOP_GUARD = 120 // always show near the top of the page
+    const DELTA = 8 // ignore tiny scroll jitters
+    const update = () => {
+      const y = window.scrollY
+      if (y < TOP_GUARD) {
+        setTopControlsCollapsed(false)
+      } else {
+        const diff = y - lastY
+        if (diff > DELTA) setTopControlsCollapsed(true)
+        else if (diff < -DELTA) setTopControlsCollapsed(false)
+      }
+      lastY = y
+      ticking = false
+    }
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        window.requestAnimationFrame(update)
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   const [storeSortBy, setStoreSortBy] = useState<StoreSortOption>('newest')
 
   const productSentinelRef = useRef<HTMLDivElement>(null)
   const storeSentinelRef = useRef<HTMLDivElement>(null)
+  const resultsRef = useRef<HTMLDivElement>(null)
+
+  const scrollToResults = () => {
+    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  // Personalized "find my match" flow (DiscoverBanner → DiscoverModal → /discover).
+  const [discoverOpen, setDiscoverOpen] = useState(false)
+
+  // Distinct, non-empty product conditions to offer in the discover quiz.
+  const availableConditions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          initialProducts
+            .map((p) => p.condition)
+            .filter((c): c is string => Boolean(c))
+        )
+      ).sort(),
+    [initialProducts]
+  )
 
   const filteredProducts = useMemo(() => {
     let filtered = initialProducts
@@ -158,16 +232,46 @@ export default function ExploreContent({
 
   const totalForTab = activeTab === 'products' ? filteredProducts.length : filteredStores.length
 
+  // The hero + category showcase act as the products landing experience.
+  // They collapse the moment a shopper searches or filters so results stay
+  // front and center.
+  const showLanding = activeTab === 'products' && !hasActiveFilters
+
   return (
     <div className="bg-background min-h-screen">
       <ExploreNavbar />
 
-      {/* Sticky marketplace filter bar — soft shadow instead of hard border */}
-      <div className="bg-background/92 sticky top-14 z-40 shadow-[0_10px_24px_-20px_rgba(59,47,47,0.25)] backdrop-blur-md sm:top-16">
+      {showLanding && (
+        <>
+          <HeroCarousel onShopNow={scrollToResults} />
+          <DiscoverBanner onStart={() => setDiscoverOpen(true)} />
+        </>
+      )}
+
+      <DiscoverModal
+        key={discoverOpen ? 'discover-open' : 'discover-closed'}
+        open={discoverOpen}
+        onClose={() => setDiscoverOpen(false)}
+        categories={categoryNames}
+        conditions={availableConditions}
+      />
+
+      {/* Sticky marketplace filter bar — defined as one cohesive toolbar with a
+          hairline base edge so it reads as a single control surface. */}
+      <div
+        ref={resultsRef}
+        className="bg-background/85 border-border/45 sticky top-14 z-40 scroll-mt-14 border-b shadow-[0_14px_28px_-24px_rgba(59,47,47,0.35)] backdrop-blur-xl sm:top-16 sm:scroll-mt-16"
+      >
         <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
           {/* Row 1: search + tabs */}
-          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div className="w-full sm:max-w-md sm:flex-1">
+          <div className="flex flex-col items-stretch sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div
+              className={`w-full transition-all duration-300 ease-in-out motion-reduce:transition-none sm:mb-0! sm:max-h-none! sm:max-w-md sm:flex-1 sm:translate-y-0! sm:overflow-visible sm:opacity-100! sm:pointer-events-auto ${
+                topControlsCollapsed
+                  ? 'pointer-events-none mb-0 max-h-0 -translate-y-1 overflow-hidden opacity-0'
+                  : 'mb-3 max-h-20 translate-y-0 opacity-100'
+              }`}
+            >
               <SearchBar
                 placeholder={
                   activeTab === 'products'
@@ -177,17 +281,25 @@ export default function ExploreContent({
                 onSearch={setSearchQuery}
               />
             </div>
-            <ExploreTabs
-              activeTab={activeTab}
-              onTabChange={setActiveTab}
-              productsCount={filteredProducts.length}
-              storesCount={filteredStores.length}
-            />
+            <div
+              className={`w-full transition-all duration-300 ease-in-out motion-reduce:transition-none sm:max-h-none! sm:w-auto sm:translate-y-0! sm:overflow-visible sm:opacity-100! sm:pointer-events-auto ${
+                topControlsCollapsed
+                  ? 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden opacity-0'
+                  : 'max-h-20 translate-y-0 opacity-100'
+              }`}
+            >
+              <ExploreTabs
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                productsCount={filteredProducts.length}
+                storesCount={filteredStores.length}
+              />
+            </div>
           </div>
 
           {/* Row 2: categories (products only) */}
           {activeTab === 'products' && (
-            <div className="hide-scrollbar mt-3 flex items-center gap-2 overflow-x-auto pb-0.5">
+            <div className="hide-scrollbar mt-3 flex items-center gap-2 overflow-x-auto pb-0.5 mask-[linear-gradient(to_right,black_calc(100%-28px),transparent)] sm:mask-none">
               {categoryNames.map((category, i) => {
                 const isSelected = selectedCategories.includes(category)
                 return (
@@ -216,8 +328,8 @@ export default function ExploreContent({
             </div>
           )}
 
-          {/* Row 3: meta controls */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          {/* Row 3: meta controls — divided from the filters above */}
+          <div className="border-border/40 mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <span className="text-primary/60 font-sans text-xs font-semibold tabular-nums sm:text-sm">
                 <span className="text-primary">{totalForTab.toLocaleString()}</span>{' '}
@@ -294,7 +406,7 @@ export default function ExploreContent({
             <EmptyState
               icon={<Package className="h-8 w-8" strokeWidth={1.6} />}
               title="No products match your filters"
-              description="Try clearing a filter, widening your search, or browsing a different category — there's more to find."
+              description="Try clearing a filter, widening your search, or browsing a different category. There's more to find."
               onReset={hasActiveFilters ? resetFilters : undefined}
             />
           ) : (
@@ -328,7 +440,7 @@ export default function ExploreContent({
           <EmptyState
             icon={<Store className="h-8 w-8" strokeWidth={1.6} />}
             title="No stores match your search"
-            description="Try a different name or handle — more makers are joining Thriftverse every week."
+            description="Try a different name or handle. More makers are joining Thriftverse every week."
             onReset={hasActiveFilters ? resetFilters : undefined}
           />
         ) : (
@@ -359,7 +471,10 @@ export default function ExploreContent({
 
       <SectionOrnament />
 
-      <ExploreSellerCTA />
+      {/* Seller CTA temporarily replaced by the Thrift Coins promo — re-enable when ready.
+      <ExploreSellerCTA /> */}
+      <ThriftCoinsPromo />
+      <StoreMinimalFooter className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-10 sm:pb-16 lg:px-8" />
     </div>
   )
 }
@@ -395,7 +510,7 @@ function EmptyState({ icon, title, description, onReset }: EmptyStateProps) {
         {icon}
       </span>
       <p className="text-primary/60 mb-1.5 font-sans text-[10px] font-semibold tracking-[0.22em] uppercase sm:text-[11px]">
-        Nothing here — yet
+        Nothing here yet
       </p>
       <h3 className="font-heading text-primary mb-2 text-xl font-bold tracking-tight sm:text-2xl">
         {title}
