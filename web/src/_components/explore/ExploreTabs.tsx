@@ -25,13 +25,13 @@ export default function ExploreTabs({
     <div
       role="tablist"
       aria-label="Browse products or stores"
-      className={`border-border/70 bg-surface/80 relative flex w-full gap-1 rounded-full border p-1 shadow-[0_1px_2px_rgba(59,47,47,0.04)] backdrop-blur-sm sm:inline-flex sm:w-auto ${className}`}
+      className={`border-border/70 bg-surface/80 relative flex w-full gap-1 rounded-full border p-0.5 shadow-[0_1px_2px_rgba(59,47,47,0.04)] backdrop-blur-sm sm:inline-flex sm:w-auto sm:p-1 ${className}`}
     >
       {/* Sliding active pill */}
       <span
         aria-hidden
-        className={`bg-primary absolute inset-y-1 rounded-full shadow-sm transition-[left,right] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isProducts ? 'left-1 right-[calc(50%+2px)]' : 'left-[calc(50%+2px)] right-1'
+        className={`bg-primary absolute inset-y-0.5 rounded-full shadow-sm transition-[left,right] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isProducts ? 'left-0.5 right-[calc(50%+2px)]' : 'left-[calc(50%+2px)] right-0.5'
         } sm:hidden`}
       />
 
@@ -70,7 +70,7 @@ function TabButton({ icon, label, count, active, onClick, role }: TabButtonProps
       role={role}
       aria-selected={active}
       onClick={onClick}
-      className={`relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 font-sans text-sm font-semibold transition-colors duration-300 sm:flex-initial ${
+      className={`relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-1.5 font-sans text-[13px] font-semibold transition-colors duration-300 sm:gap-2 sm:px-4 sm:py-2 sm:text-sm sm:flex-initial ${
         active
           ? 'text-surface sm:bg-primary sm:shadow-sm'
           : 'text-primary/70 hover:text-primary sm:hover:bg-background/80'

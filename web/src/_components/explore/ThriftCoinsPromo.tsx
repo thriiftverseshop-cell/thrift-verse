@@ -1,5 +1,6 @@
 'use client'
 
+import { BLUR_DATA_URL } from '@/utils/imagePlaceholder'
 import { ArrowRight, BadgePercent, Coins, Smartphone } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -21,7 +22,7 @@ const perks = [
 export default function ThriftCoinsPromo() {
   return (
     <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14 lg:px-8">
-      <div className="from-primary via-primary to-primary/90 relative overflow-hidden rounded-3xl bg-linear-to-br shadow-[0_30px_60px_-30px_rgba(59,47,47,0.6)]">
+      <div className="from-primary via-primary to-primary/90 relative overflow-hidden rounded-3xl bg-linear-to-br">
         {/* Ambient glows + grain to match the seller CTA language */}
         <div
           aria-hidden
@@ -44,6 +45,9 @@ export default function ThriftCoinsPromo() {
               src={MODEL_IMAGE}
               alt="Thriftverse shopper styling a preloved denim jacket"
               fill
+              loading="lazy"
+              placeholder="blur"
+              blurDataURL={BLUR_DATA_URL}
               sizes="(max-width: 640px) 100vw, 40vw"
               className="object-cover object-top"
             />
