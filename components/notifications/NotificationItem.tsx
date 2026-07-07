@@ -68,6 +68,16 @@ const ICON_MAP: Record<
     bg: "#D1FAE5",
     icon: <CashIcon width={20} height={20} color="#059669" />,
   },
+  store_verification_approved: {
+    color: "#065F46",
+    bg: "#D1FAE5",
+    icon: <CheckmarkSealFillIcon width={20} height={20} color="#065F46" />,
+  },
+  store_verification_rejected: {
+    color: "#DC2626",
+    bg: "#FEE2E2",
+    icon: <WarningFillIcon width={20} height={20} color="#DC2626" />,
+  },
 };
 
 const DEFAULT_ICON = {

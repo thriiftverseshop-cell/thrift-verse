@@ -127,15 +127,18 @@ export default function SignupStep3Screen() {
               </Typography>
             </View>
 
-            {/* Seller Type Options */}
-            <View className="mb-8 gap-1">
+            {/* Seller Type Options — radio-style selectable form */}
+            <View
+              className="mb-8 gap-3"
+              accessibilityRole="radiogroup"
+            >
               <SellerTypeCard
                 isSelected={selectedType === "store"}
                 onPress={() => {
                   setSelectedType("store");
                   setErrorMessage(null);
                 }}
-                icon={<ShopIcon />}
+                icon={<ShopIcon width={24} height={24} color="#3B2F2F" />}
                 title="Own Your Store"
                 description="For professional sellers and curators running a dedicated storefront with a wide variety of items."
               />
@@ -146,7 +149,7 @@ export default function SignupStep3Screen() {
                   setSelectedType("closet");
                   setErrorMessage(null);
                 }}
-                icon={<HangerIcon />}
+                icon={<HangerIcon width={24} height={24} color="#3B2F2F" />}
                 title="Buy & Sell Personal Items"
                 description="Browse and buy freely. Sell your own pre-loved pieces whenever you like — set up selling later in seconds."
               />

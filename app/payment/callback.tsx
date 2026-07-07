@@ -69,8 +69,8 @@ export default function PaymentCallbackScreen() {
               const credited = res.coins ?? booking.coins ?? 0;
               toast.success(
                 credited
-                  ? `+${credited.toLocaleString()} ThriftCoin added!`
-                  : "ThriftCoin added!",
+                  ? `+${credited.toLocaleString()} Thrift Coin added!`
+                  : "Thrift Coin added!",
               );
               router.dismissTo("/(tabs)/earnings" as any);
               return;

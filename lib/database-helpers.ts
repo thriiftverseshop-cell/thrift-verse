@@ -398,6 +398,53 @@ export const updateUserProfile = async (data: UpdateProfileData) => {
   }
 };
 
+/**
+ * Submit (or re-submit) a store verification request.
+ *
+ * Sets the request to `pending` for an admin to review and stores the
+ * submitted PAN number + document images. A rejected store can call this
+ * again to resubmit — we clear the previous rejection reason so the store
+ * doesn't keep seeing a stale message while the new request is pending.
+ *
+ * Note: this never touches `is_verified` — only an admin approval flips that.
+ */
+interface SubmitStoreVerificationData {
+  userId: string;
+  panNumber: string;
+  ownerIdType: "citizenship" | "passport" | "national_id";
+  ownerIdImage: string; // S3 key / URL (already uploaded)
+  panDocImage: string; // S3 key / URL (already uploaded)
+}
+
+export const submitStoreVerification = async (
+  data: SubmitStoreVerificationData,
+) => {
+  try {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        verification_status: "pending",
+        pan_number: data.panNumber.trim(),
+        owner_id_type: data.ownerIdType,
+        owner_id_image: data.ownerIdImage,
+        pan_doc_image: data.panDocImage,
+        verification_submitted_at: new Date().toISOString(),
+        verification_rejection_reason: null,
+      })
+      .eq("id", data.userId);
+
+    if (error) {
+      console.error("❌ Error submitting store verification:", error);
+      return { success: false, error };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("💥 Error in submitStoreVerification:", error);
+    return { success: false, error };
+  }
+};
+
 interface UpsertOfferCodeData {
   code: string;
   discountPercent: number;

@@ -1,4 +1,4 @@
-import { SparklesIcon, XIcon } from "@/components/icons";
+import { CoinsIcon, XIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import { getCurrentSession, getThriftcoinSettings } from "@/lib/database-helpers";
@@ -35,7 +35,7 @@ const MAX_BASE_NPR = 50_000;
 type Phase = "input" | "booking" | "waiting" | "error";
 
 /**
- * Buy ThriftCoin with eSewa (top-up). The buyer enters a coin value in NPR; we
+ * Buy Thrift Coin with eSewa (top-up). The buyer enters a coin value in NPR; we
  * show the eSewa gateway fee added on top and the coins they'll get, then book
  * the payment server-side (bound to the signed-in user) and hand off to the
  * eSewa app. On return, `payment/callback` confirms the credit. Mirrors the
@@ -84,7 +84,7 @@ export default function BuyThriftCoinScreen() {
     try {
       const session = await getCurrentSession();
       if (!session.success || !session.data?.access_token) {
-        throw new Error("Please sign in to buy ThriftCoin.");
+        throw new Error("Please sign in to buy Thrift Coin.");
       }
 
       const booking = await bookEsewaCoinTopup({
@@ -102,7 +102,7 @@ export default function BuyThriftCoinScreen() {
       setPhase("waiting");
       await Linking.openURL(booking.deeplink);
     } catch (e: any) {
-      setErrorMsg(e?.message ?? "Couldn’t start ThriftCoin purchase.");
+      setErrorMsg(e?.message ?? "Couldn’t start Thrift Coin purchase.");
       setPhase("error");
     }
   }, [baseNpr, inRange, toast]);
@@ -154,10 +154,10 @@ export default function BuyThriftCoinScreen() {
               backgroundColor: TAN,
             }}
           >
-            <SparklesIcon width={14} height={14} color={ESPRESSO} />
+            <CoinsIcon width={14} height={14} color={ESPRESSO} />
           </View>
           <Typography variation="h4" style={{ color: ESPRESSO }}>
-            Buy ThriftCoin
+            Buy Thrift Coin
           </Typography>
         </View>
         <Pressable
@@ -225,7 +225,7 @@ export default function BuyThriftCoinScreen() {
             />
             <Row
               label="You'll get"
-              value={`${quote.coins.toLocaleString()} ThriftCoin`}
+              value={`${quote.coins.toLocaleString()} Thrift Coin`}
               accent
             />
           </View>

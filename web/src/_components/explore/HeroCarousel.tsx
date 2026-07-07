@@ -1,6 +1,5 @@
 'use client'
 
-import { BLUR_DATA_URL } from '@/utils/imagePlaceholder'
 import { ArrowRight, ChevronLeft, ChevronRight, Coins } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -24,7 +23,7 @@ const REGISTER_HREF = '/start-selling'
 const SLIDES: HeroSlide[] = [
   {
     image:
-      'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=1280&q=70&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=1600&q=80&auto=format&fit=crop',
     badge: '200 Thrift Coins on sign-up',
     eyebrow: 'Welcome gift',
     title: 'Join today, get',
@@ -36,7 +35,7 @@ const SLIDES: HeroSlide[] = [
   },
   {
     image:
-      'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1280&q=70&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1600&q=80&auto=format&fit=crop',
     eyebrow: 'Sell & earn',
     title: 'Turn your closet',
     highlight: 'into cash',
@@ -47,7 +46,7 @@ const SLIDES: HeroSlide[] = [
   },
   {
     image:
-      'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?w=1280&q=70&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?w=1600&q=80&auto=format&fit=crop',
     eyebrow: 'New finds, every day',
     title: 'Vintage finds,',
     highlight: 'thrift prices',
@@ -106,7 +105,7 @@ export default function HeroCarousel({ onShopNow }: HeroCarouselProps) {
       onMouseLeave={() => setPaused(false)}
     >
       <div
-        className="group relative h-[360px] overflow-hidden rounded-[26px] sm:h-[420px] lg:h-[480px]"
+        className="group relative h-[360px] overflow-hidden rounded-[26px] shadow-[0_30px_60px_-30px_rgba(59,47,47,0.55)] sm:h-[420px] lg:h-[480px]"
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
@@ -126,8 +125,6 @@ export default function HeroCarousel({ onShopNow }: HeroCarouselProps) {
                 alt={`${slide.title} ${slide.highlight}`}
                 fill
                 priority={i === 0}
-                placeholder="blur"
-                blurDataURL={BLUR_DATA_URL}
                 sizes="(max-width: 1024px) 100vw, 1152px"
                 className={`object-cover transition-transform duration-[6000ms] ease-out ${
                   isActive ? 'scale-110' : 'scale-100'
@@ -159,11 +156,9 @@ export default function HeroCarousel({ onShopNow }: HeroCarouselProps) {
                         {slide.badge}
                       </span>
                     )}
-                    {!slide.badge && (
-                      <span className="border-secondary/40 bg-white/10 text-secondary flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 font-sans text-[11px] font-semibold tracking-[0.18em] uppercase backdrop-blur-sm sm:text-xs">
-                        {slide.eyebrow}
-                      </span>
-                    )}
+                    <span className="border-secondary/40 bg-white/10 text-secondary flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 font-sans text-[11px] font-semibold tracking-[0.18em] uppercase backdrop-blur-sm sm:text-xs">
+                      {slide.eyebrow}
+                    </span>
                     <h1 className="font-heading mt-4 text-3xl leading-[1.05] font-black tracking-tight text-white sm:mt-5 sm:text-5xl lg:text-6xl">
                       {slide.title}{' '}
                       <span className="text-secondary block sm:inline">

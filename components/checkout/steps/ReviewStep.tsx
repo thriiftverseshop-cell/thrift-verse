@@ -39,7 +39,7 @@ const paymentLabel = (p: PaymentMethod | undefined) =>
       : p === "fonepay"
         ? "FonePay"
         : p === "thriftcoin"
-          ? "Thrift coin"
+          ? "Thrift Coin"
           : "—";
 
 export function ReviewStep({

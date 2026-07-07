@@ -14,6 +14,7 @@ export { default as CheckmarkIcon } from "./CheckmarkIcon";
 export { default as ChevronRightIcon } from "./ChevronRightIcons";
 export { default as ClockIcon } from "./ClockIcon";
 export { default as ClosetIcon } from "./ClosetIcon";
+export { default as CoinsIcon } from "./CoinsIcon";
 export { default as CopyIcon } from "./CopyIcon";
 export { default as DoorInIcon } from "./DoorInIcon";
 export { default as EyeCloseIcon } from "./EyeCloseIcon";

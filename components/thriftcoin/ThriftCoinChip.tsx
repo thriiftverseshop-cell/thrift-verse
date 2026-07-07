@@ -1,4 +1,4 @@
-import { SparklesIcon } from "@/components/icons";
+import { CoinsIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
@@ -23,7 +23,7 @@ export const ThriftCoinChip: React.FC = () => {
       onPress={() => router.push("/thriftcoin/buy" as never)}
       activeOpacity={0.8}
       accessibilityRole="button"
-      accessibilityLabel={`ThriftCoin balance ${balance}`}
+      accessibilityLabel={`Thrift Coin balance ${balance}`}
       className="flex-row items-center rounded-2xl bg-white mr-2"
       style={{
         paddingLeft: 5,
@@ -47,7 +47,7 @@ export const ThriftCoinChip: React.FC = () => {
           backgroundColor: "#D4A373",
         }}
       >
-        <SparklesIcon width={15} height={15} color="#3B2F2F" />
+        <CoinsIcon width={15} height={15} color="#3B2F2F" />
       </View>
       <Typography
         variation="label"

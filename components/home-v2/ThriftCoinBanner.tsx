@@ -1,4 +1,4 @@
-import { ChevronRightIcon, SparklesIcon } from "@/components/icons";
+import { ChevronRightIcon, CoinsIcon } from "@/components/icons";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { Typography } from "@/components/ui/Typography";
 import { useAppSelector } from "@/store/hooks";
@@ -10,10 +10,11 @@ import { TouchableOpacity, View } from "react-native";
 const THRIFTCOIN_LEARN_MORE_URL = "https://www.thriftverse.shop/blog/thrift-coin";
 
 /**
- * Dashboard ThriftCoin balance card, shown just below the greeting in both buyer
- * and seller views. Tapping opens the ThriftCoin top-up screen. Reads the
- * owner's balance from the profile; renders nothing for guests. The full premium
- * balance card (ThriftCoinCard) still lives on the Earnings tab.
+ * Dashboard Thrift Coin balance card, shown just below the greeting in buyer
+ * view only (it's a buyer-side perk; the home screen hides it in seller view).
+ * Tapping opens the Thrift Coin top-up screen. Reads the owner's balance from the
+ * profile; renders nothing for guests. The full premium balance card
+ * (ThriftCoinCard) still lives on the Earnings tab.
  */
 export const ThriftCoinBanner: React.FC = () => {
   const router = useRouter();
@@ -30,7 +31,7 @@ export const ThriftCoinBanner: React.FC = () => {
         onPress={() => router.push("/thriftcoin/buy" as never)}
         activeOpacity={0.85}
         accessibilityRole="button"
-        accessibilityLabel={`ThriftCoin balance ${balance}`}
+        accessibilityLabel={`Thrift Coin balance ${balance}`}
         className="flex-row items-center bg-white rounded-2xl px-4 py-3.5"
         style={{
           borderWidth: 1,
@@ -52,7 +53,7 @@ export const ThriftCoinBanner: React.FC = () => {
             backgroundColor: "#D4A373",
           }}
         >
-          <SparklesIcon width={22} height={22} color="#3B2F2F" />
+          <CoinsIcon width={22} height={22} color="#3B2F2F" />
         </View>
 
         <View className="flex-1">
@@ -62,7 +63,7 @@ export const ThriftCoinBanner: React.FC = () => {
               className="text-brand-tan font-sans-bold uppercase"
               style={{ letterSpacing: 1 }}
             >
-              Thrift coin
+              Thrift Coin
             </Typography>
             <InfoTooltip
               title="Thrift Coin"
