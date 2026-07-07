@@ -4,11 +4,10 @@ import { getCategories } from '@/actions'
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories'
 import { ProductWithStore, Profile } from '@/types/database'
 import {
-  filterProductsByAvailability, filterProductsByCategory, filterProductsBySearch,
-  filterStoresBySearch, ProductSortOption, sortProducts,
-  sortStores, StoreSortOption
+  filterProductsByCategory, filterProductsBySearch,
+  filterStoresBySearch, sortProducts, sortStores
 } from '@/utils/exploreHelpers'
-import { Package, RotateCcw, Sparkles, Store } from 'lucide-react'
+import { Package, SlidersHorizontal, Sparkles, Store } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import ProductCard from '../ProductCard'
@@ -22,10 +21,8 @@ import {
   // ExploreSellerCTA, // temporarily replaced by ThriftCoinsPromo at the page end
   ExploreTabs,
   HeroCarousel,
-  PRODUCT_SORT_OPTIONS,
+  MobileFilterModal,
   SearchBar,
-  SortSelect,
-  STORE_SORT_OPTIONS,
   ThriftCoinsPromo,
 } from './index'
 import type { ShowcaseCategory } from './index'
@@ -87,41 +84,9 @@ export default function ExploreContent({
 
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
-  const [inStockOnly, setInStockOnly] = useState(false)
-  const [productSortBy, setProductSortBy] = useState<ProductSortOption>('newest')
 
-  // On mobile, auto-hide the search bar + tabs while the shopper scrolls down
-  // through the grid (so more products are visible) and reveal them on scroll
-  // up. Desktop keeps them always visible via the `sm:` overrides.
-  const [topControlsCollapsed, setTopControlsCollapsed] = useState(false)
-
-  useEffect(() => {
-    let lastY = window.scrollY
-    let ticking = false
-    const TOP_GUARD = 120 // always show near the top of the page
-    const DELTA = 8 // ignore tiny scroll jitters
-    const update = () => {
-      const y = window.scrollY
-      if (y < TOP_GUARD) {
-        setTopControlsCollapsed(false)
-      } else {
-        const diff = y - lastY
-        if (diff > DELTA) setTopControlsCollapsed(true)
-        else if (diff < -DELTA) setTopControlsCollapsed(false)
-      }
-      lastY = y
-      ticking = false
-    }
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true
-        window.requestAnimationFrame(update)
-      }
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-  const [storeSortBy, setStoreSortBy] = useState<StoreSortOption>('newest')
+  // Mobile category filter sheet (categories live in the chip row on desktop).
+  const [filterOpen, setFilterOpen] = useState(false)
 
   const productSentinelRef = useRef<HTMLDivElement>(null)
   const storeSentinelRef = useRef<HTMLDivElement>(null)
@@ -151,20 +116,19 @@ export default function ExploreContent({
     let filtered = initialProducts
     filtered = filterProductsBySearch(filtered, searchQuery)
     filtered = filterProductsByCategory(filtered, selectedCategories)
-    filtered = filterProductsByAvailability(filtered, inStockOnly)
-    filtered = sortProducts(filtered, productSortBy)
+    filtered = sortProducts(filtered, 'newest')
     return filtered
-  }, [initialProducts, searchQuery, selectedCategories, inStockOnly, productSortBy])
+  }, [initialProducts, searchQuery, selectedCategories])
 
   const filteredStores = useMemo(() => {
     let filtered = initialStores
     filtered = filterStoresBySearch(filtered, searchQuery)
-    filtered = sortStores(filtered, storeSortBy)
+    filtered = sortStores(filtered, 'newest')
     return filtered
-  }, [initialStores, searchQuery, storeSortBy])
+  }, [initialStores, searchQuery])
 
-  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}|${inStockOnly}|${productSortBy}`
-  const storeFilterKey = `${searchQuery}|${storeSortBy}`
+  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}`
+  const storeFilterKey = `${searchQuery}`
   const [productScroll, setProductScroll] = useState({ key: productFilterKey, count: PAGE_SIZE })
   const [storeScroll, setStoreScroll] = useState({ key: storeFilterKey, count: PAGE_SIZE })
   const visibleProductCount = productScroll.key === productFilterKey ? productScroll.count : PAGE_SIZE
@@ -189,7 +153,12 @@ export default function ExploreContent({
     )
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [filteredProducts.length, activeTab, productFilterKey])
+    // visibleProductCount is a dep so the observer re-checks after each batch:
+    // if the sentinel is still on screen (e.g. after a back-nav with restored
+    // scroll, or a short list) it keeps loading instead of deadlocking on a
+    // spinner — IntersectionObserver only fires on *changes*, not while it
+    // stays continuously intersecting.
+  }, [filteredProducts.length, activeTab, productFilterKey, visibleProductCount])
 
   useEffect(() => {
     const sentinel = storeSentinelRef.current
@@ -210,27 +179,18 @@ export default function ExploreContent({
     )
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [filteredStores.length, activeTab, storeFilterKey])
+  }, [filteredStores.length, activeTab, storeFilterKey, visibleStoreCount])
 
   const resetFilters = () => {
     setSearchQuery('')
     setSelectedCategories([])
-    setInStockOnly(false)
-    setProductSortBy('newest')
-    setStoreSortBy('newest')
   }
 
   const hasActiveFilters =
-    Boolean(searchQuery) ||
-    selectedCategories.length > 0 ||
-    inStockOnly ||
-    productSortBy !== 'newest' ||
-    storeSortBy !== 'newest'
+    Boolean(searchQuery) || selectedCategories.length > 0
 
   const displayedProducts = filteredProducts.slice(0, visibleProductCount)
   const displayedStores = filteredStores.slice(0, visibleStoreCount)
-
-  const totalForTab = activeTab === 'products' ? filteredProducts.length : filteredStores.length
 
   // The hero + category showcase act as the products landing experience.
   // They collapse the moment a shopper searches or filters so results stay
@@ -256,50 +216,75 @@ export default function ExploreContent({
         conditions={availableConditions}
       />
 
+      <MobileFilterModal
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        categories={categoryNames}
+        selected={selectedCategories}
+        onSelectedChange={setSelectedCategories}
+        resultCount={filteredProducts.length}
+      />
+
       {/* Sticky marketplace filter bar — defined as one cohesive toolbar with a
           hairline base edge so it reads as a single control surface. */}
       <div
         ref={resultsRef}
         className="bg-background/85 border-border/45 sticky top-14 z-40 scroll-mt-14 border-b shadow-[0_14px_28px_-24px_rgba(59,47,47,0.35)] backdrop-blur-xl sm:top-16 sm:scroll-mt-16"
       >
-        <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
-          {/* Row 1: search + tabs */}
-          <div className="flex flex-col items-stretch sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div
-              className={`w-full transition-all duration-300 ease-in-out motion-reduce:transition-none sm:mb-0! sm:max-h-none! sm:max-w-md sm:flex-1 sm:translate-y-0! sm:overflow-visible sm:opacity-100! sm:pointer-events-auto ${
-                topControlsCollapsed
-                  ? 'pointer-events-none mb-0 max-h-0 -translate-y-1 overflow-hidden opacity-0'
-                  : 'mb-3 max-h-20 translate-y-0 opacity-100'
-              }`}
-            >
-              <SearchBar
-                placeholder={
-                  activeTab === 'products'
-                    ? 'Search products, styles, or stores…'
-                    : 'Search store names, handles…'
-                }
-                onSearch={setSearchQuery}
-              />
+        <div className="mx-auto max-w-6xl px-4 py-2.5 sm:px-6 sm:py-4 lg:px-8">
+          {/* Row 1: search (+ mobile filter button) + tabs */}
+          <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="flex w-full items-center gap-2 sm:max-w-md sm:flex-1">
+              <div className="min-w-0 flex-1">
+                <SearchBar
+                  placeholder={
+                    activeTab === 'products'
+                      ? 'Search products, styles, or stores…'
+                      : 'Search store names, handles…'
+                  }
+                  onSearch={setSearchQuery}
+                />
+              </div>
+              {/* Mobile-only filter trigger — categories live in a sheet on
+                  small screens; desktop shows the chip row below. */}
+              {activeTab === 'products' && (
+                <button
+                  type="button"
+                  onClick={() => setFilterOpen(true)}
+                  aria-label="Filter by category"
+                  className="border-border/70 bg-surface text-primary/70 hover:border-secondary/50 hover:text-primary relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors sm:hidden"
+                >
+                  <SlidersHorizontal className="h-4 w-4" strokeWidth={2.2} />
+                  {selectedCategories.length > 0 && (
+                    <span className="bg-primary text-surface absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-sans text-[10px] font-bold tabular-nums">
+                      {selectedCategories.length}
+                    </span>
+                  )}
+                </button>
+              )}
             </div>
-            <div
-              className={`w-full transition-all duration-300 ease-in-out motion-reduce:transition-none sm:max-h-none! sm:w-auto sm:translate-y-0! sm:overflow-visible sm:opacity-100! sm:pointer-events-auto ${
-                topControlsCollapsed
-                  ? 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden opacity-0'
-                  : 'max-h-20 translate-y-0 opacity-100'
-              }`}
-            >
-              <ExploreTabs
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                productsCount={filteredProducts.length}
-                storesCount={filteredStores.length}
-              />
-            </div>
+            <ExploreTabs
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+              productsCount={filteredProducts.length}
+              storesCount={filteredStores.length}
+            />
           </div>
 
-          {/* Row 2: categories (products only) */}
+          {/* Row 2: category chips (products only) — "All" chip clears the
+              selection and stands in for a separate clear/sort control. */}
           {activeTab === 'products' && (
-            <div className="hide-scrollbar mt-3 flex items-center gap-2 overflow-x-auto pb-0.5 mask-[linear-gradient(to_right,black_calc(100%-28px),transparent)] sm:mask-none">
+            <div className="hide-scrollbar mt-3 hidden items-center gap-2 overflow-x-auto pb-0.5 mask-[linear-gradient(to_right,black_calc(100%-28px),transparent)] sm:flex sm:mask-none">
+              <button
+                onClick={() => setSelectedCategories([])}
+                className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-semibold tracking-wide whitespace-nowrap transition-all duration-200 sm:text-[13px] ${
+                  selectedCategories.length === 0
+                    ? 'border-primary bg-primary text-surface shadow-sm'
+                    : 'border-border/70 bg-surface text-primary/75 hover:border-secondary/50 hover:bg-secondary/10 hover:text-primary'
+                }`}
+              >
+                All
+              </button>
               {categoryNames.map((category, i) => {
                 const isSelected = selectedCategories.includes(category)
                 return (
@@ -327,75 +312,6 @@ export default function ExploreContent({
               })}
             </div>
           )}
-
-          {/* Row 3: meta controls — divided from the filters above */}
-          <div className="border-border/40 mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-              <span className="text-primary/60 font-sans text-xs font-semibold tabular-nums sm:text-sm">
-                <span className="text-primary">{totalForTab.toLocaleString()}</span>{' '}
-                {activeTab === 'products'
-                  ? totalForTab === 1
-                    ? 'item'
-                    : 'items'
-                  : totalForTab === 1
-                    ? 'store'
-                    : 'stores'}
-              </span>
-
-              {activeTab === 'products' && (
-                <label className="group flex cursor-pointer items-center gap-2">
-                  <span className="relative inline-flex h-4 w-4 shrink-0">
-                    <input
-                      type="checkbox"
-                      checked={inStockOnly}
-                      onChange={(e) => setInStockOnly(e.target.checked)}
-                      className="peer border-border/80 checked:border-primary checked:bg-primary focus:ring-secondary/30 bg-surface h-4 w-4 cursor-pointer appearance-none rounded border transition-all duration-200 focus:ring-4 focus:outline-none"
-                    />
-                    <svg
-                      className="text-surface pointer-events-none absolute inset-0 m-auto hidden h-3 w-3 peer-checked:block"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </span>
-                  <span className="text-primary/75 group-hover:text-primary font-sans text-xs font-medium transition-colors sm:text-sm">
-                    In stock only
-                  </span>
-                </label>
-              )}
-
-              {hasActiveFilters && (
-                <button
-                  onClick={resetFilters}
-                  className="animate-fade-up text-primary/70 hover:text-primary inline-flex cursor-pointer items-center gap-1.5 font-sans text-xs font-semibold underline-offset-4 transition-colors hover:underline sm:text-sm"
-                >
-                  <RotateCcw className="h-3 w-3" strokeWidth={2.4} />
-                  Clear filters
-                </button>
-              )}
-            </div>
-
-            <div className="w-40 sm:w-44">
-              {activeTab === 'products' ? (
-                <SortSelect
-                  value={productSortBy}
-                  onChange={setProductSortBy}
-                  options={PRODUCT_SORT_OPTIONS}
-                />
-              ) : (
-                <SortSelect
-                  value={storeSortBy}
-                  onChange={setStoreSortBy}
-                  options={STORE_SORT_OPTIONS}
-                />
-              )}
-            </div>
-          </div>
         </div>
       </div>
 

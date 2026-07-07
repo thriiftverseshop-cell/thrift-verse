@@ -49,7 +49,7 @@ export default function SearchBar({
         }`}
       />
 
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-4">
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3.5 sm:pl-4">
         <Search
           className={`h-4 w-4 transition-all duration-300 ${
             focused ? 'text-secondary scale-110' : 'text-primary/45'
@@ -66,7 +66,7 @@ export default function SearchBar({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         placeholder={placeholder}
-        className="border-border/70 bg-surface text-primary placeholder:text-primary/40 focus:border-secondary/70 focus:ring-secondary/20 relative w-full rounded-full border py-2.5 pr-11 pl-10 font-sans text-sm transition-all duration-200 focus:ring-4 focus:outline-none"
+        className="border-border/70 bg-surface text-primary placeholder:text-primary/40 focus:border-secondary/70 focus:ring-secondary/20 relative w-full rounded-full border py-2 pr-10 pl-9 font-sans text-[13px] transition-all duration-200 focus:ring-4 focus:outline-none sm:py-2.5 sm:pr-11 sm:pl-10 sm:text-sm"
       />
 
       {value && (

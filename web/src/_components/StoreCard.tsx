@@ -2,6 +2,7 @@
 
 import { Profile } from '@/types/database'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
+import { BLUR_DATA_URL } from '@/utils/imagePlaceholder'
 import { BadgeCheck, Store } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -29,6 +30,9 @@ const StoreCard = ({ profile }: StoreCardProps) => {
               src={profile.profile_image}
               alt={profile.name}
               fill
+              loading="lazy"
+              placeholder="blur"
+              blurDataURL={BLUR_DATA_URL}
               className="object-cover transition-transform duration-500 group-hover:scale-105"
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             />

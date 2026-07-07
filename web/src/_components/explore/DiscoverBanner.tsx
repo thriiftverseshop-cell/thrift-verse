@@ -12,7 +12,7 @@ interface DiscoverBannerProps {
  */
 export default function DiscoverBanner({ onStart }: DiscoverBannerProps) {
   return (
-    <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14 lg:px-8">
+    <section className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-6 lg:px-8">
       <button
         type="button"
         onClick={onStart}
