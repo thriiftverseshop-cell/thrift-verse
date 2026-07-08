@@ -86,7 +86,9 @@ export default function PaymentCallbackScreen() {
               router.dismissTo(`/product/${booking.productId}` as any);
               // Guests and signed-in buyers share the same receipt; guests load
               // it via the public get_order_receipt RPC (see useOrderDetail).
-              router.push(`/purchase/${res.orderId}` as any);
+              // from=checkout switches the receipt into celebration mode
+              // (Back to Home, no Cancel Order).
+              router.push(`/purchase/${res.orderId}?from=checkout` as any);
             } else {
               router.dismissTo("/(tabs)/orders" as any);
             }

@@ -1,3 +1,4 @@
+import { XCircleFillIcon } from "@/components/icons";
 import { NCMCommentsSection, NCMTrackingSection } from "@/components/order";
 import Typography from "@/components/ui/Typography";
 import { OrderDetail } from "@/lib/types/order";
@@ -14,7 +15,7 @@ interface OrderDetailBodyProps {
   refreshTrigger: number;
   showBottomPadding: boolean;
   onRefresh: () => void;
-  onNCMSync: () => void;
+  onNCMSync: () => Promise<void>;
   onContact: (type: "email" | "phone") => void;
 }
 
@@ -48,6 +49,32 @@ export function OrderDetailBody({
         />
       }
     >
+      {order.status === "cancelled" &&
+      order.cancellation?.cancelledBy === "buyer" ? (
+        <View
+          style={{
+            backgroundColor: "#FEE2E2",
+            borderRadius: 16,
+            padding: 16,
+            gap: 4,
+            flexDirection: "row",
+            alignItems: "flex-start",
+          }}
+        >
+          <XCircleFillIcon width={18} height={18} color="#DC2626" />
+          <View style={{ flex: 1, marginLeft: 8, gap: 2 }}>
+            <Typography variation="label" style={{ fontSize: 14, color: "#B91C1C" }}>
+              Cancelled by buyer
+            </Typography>
+            {order.cancellation.reason ? (
+              <Typography variation="body-sm" style={{ color: "#7F1D1D" }}>
+                Reason: {order.cancellation.reason}
+              </Typography>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
       {order.ncm?.orderId ? (
         <View className="">
           <Typography variation="label" className="text-brand-espresso">

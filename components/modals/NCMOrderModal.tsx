@@ -8,6 +8,7 @@ import {
   NCMBranch,
   NCMCreateOrderParams,
 } from "@/lib/ncm-helpers";
+import { supabase } from "@/lib/supabase";
 import {
   cleanNepaliPhone,
   isValidNepaliPhone,
@@ -170,6 +171,26 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
     const cleanedPhone2 = phone2.trim() ? cleanNepaliPhone(phone2) : undefined;
 
     try {
+      // Re-check the order right before creating the NCM pickup: the buyer can
+      // cancel while this modal sits open, and NCM has no cancel API to undo a
+      // created pickup. (The DB update afterwards is guarded too — this just
+      // avoids creating an orphan pickup at NCM in the common case.)
+      const { data: freshOrder } = await supabase
+        .from("orders")
+        .select("status, ncm_order_id")
+        .eq("id", orderData.orderId)
+        .single();
+      if (freshOrder && (freshOrder.status !== "pending" || freshOrder.ncm_order_id)) {
+        Alert.alert(
+          freshOrder.status === "cancelled" ? "Order Cancelled" : "Order Updated",
+          freshOrder.status === "cancelled"
+            ? "This order was cancelled by the buyer and can no longer be shipped."
+            : "This order is no longer pending. Please refresh and try again.",
+        );
+        onClose();
+        return;
+      }
+
       const params: NCMCreateOrderParams = {
         name: name.trim(),
         phone: cleanedPhone,

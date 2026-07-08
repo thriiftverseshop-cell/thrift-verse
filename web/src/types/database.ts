@@ -204,6 +204,11 @@ export interface Order {
   offer_discount_amount: number | null;
   created_at: string;
   updated_at: string;
+  // Cancellation (migration 031)
+  cancelled_at: string | null;
+  cancelled_by: 'buyer' | 'seller' | 'admin' | 'ncm' | null;
+  cancellation_reason: string | null;
+  refund_due: boolean; // prepaid order cancelled — admin refunds manually
   // NCM tracking
   ncm_order_id: number | null;
   ncm_delivery_status: string | null;

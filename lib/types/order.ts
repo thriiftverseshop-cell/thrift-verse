@@ -60,6 +60,15 @@ export interface OrderDetail {
     lastSyncedAt: string | null;
   } | null;
 
+  /** Set once the order is cancelled (migration 031); null otherwise. */
+  cancellation: {
+    cancelledAt: string;
+    cancelledBy: string;
+    reason: string | null;
+    /** Prepaid order — money refund is processed manually by admin. */
+    refundDue: boolean;
+  } | null;
+
   sellerId: string;
   /** Store/seller the order was bought from. Present on buyer-side reads. */
   seller: {

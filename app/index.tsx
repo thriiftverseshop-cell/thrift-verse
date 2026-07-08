@@ -17,6 +17,7 @@ type AppStatus =
   | "initializing"
   | "oauth_profile_setup"
   | "signup_incomplete"
+  | "verification_pending"
   | "profile_incomplete"
   | "password_recovery"
   | "ready"
@@ -88,6 +89,11 @@ export default function Index() {
         const nextStep = resumeStep ?? 2;
         await SplashScreen.hideAsync();
         router.replace(`/(auth)/signup-step${nextStep}` as any);
+      } else if (appStatus === "verification_pending") {
+        // Unconfirmed signup (draft exists, no session) — resume the OTP screen so
+        // the user can finish verifying instead of being stranded in guest mode.
+        await SplashScreen.hideAsync();
+        router.replace("/(auth)/signup-step2");
       } else if (appStatus === "profile_incomplete") {
         await SplashScreen.hideAsync();
         router.replace("/(auth)/google-profile-setup");

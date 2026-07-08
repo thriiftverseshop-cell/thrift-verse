@@ -29,7 +29,25 @@ function toReceiptData(order: OrderDetail): ReceiptData {
   };
 }
 
-export function PurchaseReceiptActions({ order }: { order: OrderDetail }) {
+interface PurchaseReceiptActionsProps {
+  order: OrderDetail;
+  /**
+   * Show the Back to Home button — only for the checkout-completion
+   * (celebration) context. From the purchases list the normal back
+   * navigation applies, so the button is hidden.
+   */
+  showBackToHome?: boolean;
+  /** Show the Cancel Order button (pending order, not yet sent to NCM, owned by the logged-in buyer). */
+  canCancel?: boolean;
+  onCancelOrder?: () => void;
+}
+
+export function PurchaseReceiptActions({
+  order,
+  showBackToHome = false,
+  canCancel,
+  onCancelOrder,
+}: PurchaseReceiptActionsProps) {
   const toast = useToast();
   const router = useRouter();
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
@@ -142,29 +160,56 @@ export function PurchaseReceiptActions({ order }: { order: OrderDetail }) {
       </TouchableOpacity>
       </View>
 
-      <TouchableOpacity
-        onPress={handleGoHome}
-        activeOpacity={0.8}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-          paddingVertical: 14,
-          borderRadius: 14,
-          borderWidth: 1.5,
-          borderColor: "rgba(59,48,48,0.18)",
-          backgroundColor: "#FFFFFF",
-        }}
-      >
-        <HomeIcon width={18} height={18} color="#3B2F2F" />
-        <Typography
-          variation="label"
-          style={{ fontSize: 14, color: "#3B2F2F" }}
+      {showBackToHome ? (
+        <TouchableOpacity
+          onPress={handleGoHome}
+          activeOpacity={0.8}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            paddingVertical: 14,
+            borderRadius: 14,
+            borderWidth: 1.5,
+            borderColor: "rgba(59,48,48,0.18)",
+            backgroundColor: "#FFFFFF",
+          }}
         >
-          Back to Home
-        </Typography>
-      </TouchableOpacity>
+          <HomeIcon width={18} height={18} color="#3B2F2F" />
+          <Typography
+            variation="label"
+            style={{ fontSize: 14, color: "#3B2F2F" }}
+          >
+            Back to Home
+          </Typography>
+        </TouchableOpacity>
+      ) : null}
+
+      {canCancel && onCancelOrder ? (
+        <TouchableOpacity
+          onPress={onCancelOrder}
+          activeOpacity={0.8}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            paddingVertical: 14,
+            borderRadius: 14,
+            borderWidth: 1.5,
+            borderColor: "rgba(220,38,38,0.35)",
+            backgroundColor: "#FFFFFF",
+          }}
+        >
+          <Typography
+            variation="label"
+            style={{ fontSize: 14, color: "#DC2626" }}
+          >
+            Cancel Order
+          </Typography>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }

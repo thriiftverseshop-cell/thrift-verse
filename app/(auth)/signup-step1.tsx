@@ -11,7 +11,8 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { getSignupDraft, saveSignupDraft } from "@/lib/auth/signupDraft";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
-import { resolveOnboardingRoute } from "@/lib/onboarding";
+import { previousOnboardingRoute, resolveOnboardingRoute } from "@/lib/onboarding";
+import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { supabase } from "@/lib/supabase";
 import {
   UserDetailsFormData,
@@ -73,9 +74,11 @@ export default function SignupStep1Screen() {
   }, [authUser, profile, router]);
 
   const handleBack = () => {
-    // Go back to signin
-    router.back();
+    // Resume-safe: route explicitly to sign-in rather than router.back(), which is
+    // a no-op when step 1 was entered via router.replace (fresh launch / resume).
+    router.replace(previousOnboardingRoute(1));
   };
+  useOnboardingBack(handleBack);
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

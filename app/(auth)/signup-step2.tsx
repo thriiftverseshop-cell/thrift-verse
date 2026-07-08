@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/Button";
 import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useToast } from "@/contexts/ToastContext";
-import { clearSignupDraft } from "@/lib/auth/signupDraft";
+import { useOnboardingBack } from "@/hooks/useOnboardingBack";
+import { clearSignupDraft, getSignupDraft } from "@/lib/auth/signupDraft";
+import { previousOnboardingRoute } from "@/lib/onboarding";
 import { checkUsernameExists } from "@/lib/database-helpers";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { supabase } from "@/lib/supabase";
@@ -15,7 +17,7 @@ import { fetchUserProfile, setFormData } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
 
 // Build a unique placeholder store_username from the user's name. Must satisfy
 // the DB constraint store_username ~ '^[a-z0-9]{1,63}$' (lowercase alphanumerics
@@ -40,9 +42,13 @@ export default function SignupStep2Screen() {
   const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
 
   const toast = useToast();
-  // Verify-then-create: the draft (email/password/name) lives only in Redux until
-  // the code is verified. No account/session exists yet.
-  const [email] = useState(signupState.formData.email || "");
+  // Verify-then-create: no account/session exists until the code is verified. The
+  // email/name come from Redux during a normal flow, but Redux is in-memory only —
+  // after an app kill we rehydrate them from the persisted AsyncStorage draft so the
+  // user can resume verifying instead of being stranded. The password is never
+  // needed here (verifyOtp only needs email + token).
+  const [email, setEmail] = useState(signupState.formData.email || "");
+  const [name, setName] = useState(signupState.formData.name || "");
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
@@ -50,15 +56,76 @@ export default function SignupStep2Screen() {
   const [timer, setTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [hydrating, setHydrating] = useState(!signupState.formData.email);
 
   const inputRefs = useRef<(TextInput | null)[]>([]);
+  const autoResentRef = useRef(false);
+  // Guards against a double-submit racing the async `loading` state: a fast
+  // double-tap can re-enter handleVerifyOtp before the button visually disables,
+  // which would push signup-step3 onto the stack twice.
+  const verifyingRef = useRef(false);
 
-  // No draft email means we lost the in-memory state (e.g. app was killed). Send
-  // the user back to step 1 to re-enter — nothing was committed server-side.
-  useEffect(() => {
-    if (!email) {
-      router.replace("/(auth)/signup-step1");
+  // Auto-resend a code when resuming from a persisted draft. An unconfirmed user is
+  // purged after 30 min (migration 026); if that happened, drop the stale draft and
+  // restart cleanly rather than looping on a dead account.
+  const autoResendOnResume = async (emailToUse: string) => {
+    if (autoResentRef.current) return;
+    autoResentRef.current = true;
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: emailToUse,
+      });
+      if (error) {
+        const msg = error.message?.toLowerCase() || "";
+        const gone =
+          msg.includes("not found") ||
+          msg.includes("no user") ||
+          msg.includes("expired");
+        if (gone) {
+          await clearSignupDraft();
+          dispatch(setFormData({ email: "", password: "" }));
+          router.replace("/(auth)/signup-step1");
+          return;
+        }
+        // Rate-limited or transient: leave the screen up; the existing 60s timer
+        // lets the user request another code, and their prior code may still work.
+        return;
+      }
+      setTimer(60);
+      setCanResend(false);
+    } catch {
+      // Network hiccup — don't strand the user; they can tap Resend manually.
     }
+  };
+
+  // Resume-safe mount: if the in-memory email is gone (app was killed), rehydrate
+  // from the persisted draft and send a fresh code. If there's no draft at all,
+  // nothing was committed we can resume — go back to step 1.
+  useEffect(() => {
+    if (email) {
+      setHydrating(false);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const draft = await getSignupDraft();
+      if (cancelled) return;
+      if (!draft?.email) {
+        router.replace("/(auth)/signup-step1");
+        return;
+      }
+      setEmail(draft.email);
+      if (draft.name) setName(draft.name);
+      dispatch(setFormData({ email: draft.email, name: draft.name || name }));
+      setHydrating(false);
+      // Send one fresh code for the resumed session (guards purge/rate-limit).
+      autoResendOnResume(draft.email);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -92,7 +159,19 @@ export default function SignupStep2Screen() {
   };
 
   const handleBack = () => {
-    router.push("/(auth)/signup-step1");
+    // Resume-safe explicit route (back stack may be empty on a resumed session).
+    router.replace(previousOnboardingRoute(2));
+  };
+  useOnboardingBack(handleBack);
+
+  // Typo escape hatch: the user entered an address they don't own (e.g. ...208 vs
+  // ...207) and will never receive the code. Drop the draft + in-memory email and
+  // return to step 1 to re-enter. The abandoned unconfirmed account self-expires
+  // (migration 026), freeing the address for its real owner.
+  const handleChangeEmail = async () => {
+    await clearSignupDraft();
+    dispatch(setFormData({ email: "", password: "" }));
+    router.replace("/(auth)/signup-step1");
   };
 
   const handleVerifyOtp = async () => {
@@ -109,12 +188,9 @@ export default function SignupStep2Screen() {
       return;
     }
 
-    const { password, name } = signupState.formData;
-    if (!password || !name) {
-      // Lost the in-memory draft — restart from step 1.
-      router.replace("/(auth)/signup-step1");
-      return;
-    }
+    // Idempotency guard — ignore re-entrant taps while a verify is in flight.
+    if (verifyingRef.current) return;
+    verifyingRef.current = true;
 
     setLoading(true);
     setErrorMessage(null);
@@ -138,16 +214,21 @@ export default function SignupStep2Screen() {
             : error?.message || "Verification failed. Please try again.",
         );
         setLoading(false);
+        verifyingRef.current = false;
         return;
       }
 
       // Email is verified → NOW create the real account (the profile). This is
       // the point at which the account "exists" for the app. Idempotent: if a
       // profile somehow already exists we just continue.
-      const storeUsername = await buildUniqueStoreUsername(name);
+      // Prefer the name Supabase holds on the auth user (set at signUp) so this
+      // works even after an app kill wiped the in-memory/draft name.
+      const resolvedName =
+        data.user.user_metadata?.name || name || signupState.formData.name || "";
+      const storeUsername = await buildUniqueStoreUsername(resolvedName);
       const { error: profileError } = await supabase.from("profiles").insert({
         id: data.user.id,
-        name,
+        name: resolvedName,
         store_username: storeUsername,
         signup_step: 2,
         auth_completed: false,
@@ -163,6 +244,7 @@ export default function SignupStep2Screen() {
         console.error("Profile creation error:", profileError);
         setErrorMessage("Failed to create your profile. Please try again.");
         setLoading(false);
+        verifyingRef.current = false;
         return;
       }
 
@@ -171,11 +253,15 @@ export default function SignupStep2Screen() {
       dispatch(setFormData({ password: "" }));
       await dispatch(fetchUserProfile(data.user.id));
 
-      router.push("/(auth)/signup-step3");
+      // Replace (not push): the email is now confirmed, so the OTP screen must not
+      // remain in the back stack. Replacing also means a re-entrant call can't
+      // stack a second copy of step 3.
+      router.replace("/(auth)/signup-step3");
     } catch (error) {
       console.error("Unexpected verification error:", error);
       setErrorMessage("An unexpected error occurred. Please try again.");
       setLoading(false);
+      verifyingRef.current = false;
     }
   };
 
@@ -216,8 +302,17 @@ export default function SignupStep2Screen() {
     }
   };
 
+  // Rehydrating from the persisted draft after an app kill — show a brief loader
+  // instead of a blank screen. If there's no email and we're not hydrating, the
+  // mount effect has already redirected to step 1.
   if (!email) {
-    return null;
+    return (
+      <AuthScreenLayout showHeader headerTitle="Email Verification">
+        <View className="flex-1 items-center justify-center">
+          {hydrating && <ActivityIndicator size="large" color="#C08B7B" />}
+        </View>
+      </AuthScreenLayout>
+    );
   }
 
   return (
@@ -293,6 +388,29 @@ export default function SignupStep2Screen() {
                   isLoading={resendLoading}
                   onResendPress={handleResendCode}
                 />
+              </View>
+
+              {/* Wrong-email escape hatch — for typo'd addresses the user can't
+                  receive a code at (e.g. ...208 instead of ...207). */}
+              <View className="items-center mt-6">
+                <Pressable
+                  onPress={handleChangeEmail}
+                  disabled={loading}
+                  hitSlop={8}
+                >
+                  <Typography
+                    variation="body-sm"
+                    className="text-slate-600"
+                  >
+                    Wrong email?{" "}
+                    <Typography
+                      variation="body-sm"
+                      className="font-sans-semibold text-primary"
+                    >
+                      Change it
+                    </Typography>
+                  </Typography>
+                </Pressable>
               </View>
             </View>
           </View>
