@@ -181,7 +181,7 @@ export default function CheckoutStep3() {
 
       toast.success(
         finalPayment === "thriftcoin"
-          ? "Order placed with Thrift coin!"
+          ? "Order placed with Thrift Coin!"
           : "Order placed successfully!",
       );
       dispatch(resetCheckout());

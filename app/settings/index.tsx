@@ -37,6 +37,19 @@ export default function SettingsScreen() {
   const showFounderCircle = useFeatureFlag(FeatureFlags.FOUNDER_CIRCLE);
   const showReferralCode = useFeatureFlag(FeatureFlags.REFERRAL_CODE);
 
+  // Store verification entry — only meaningful for "store" seller accounts.
+  const isStore = profile?.seller_type === "store";
+  const verificationStatus = profile?.verification_status ?? "unverified";
+  const verificationBadge: Record<
+    string,
+    { text: string; className: string }
+  > = {
+    unverified: { text: "Not verified", className: "text-slate-400" },
+    pending: { text: "Under review", className: "text-amber-600" },
+    approved: { text: "Verified", className: "text-green-600" },
+    rejected: { text: "Action needed", className: "text-red-500" },
+  };
+
   console.log({ showFounderCircle, showReferralCode });
 
   async function handleSignOut() {
@@ -70,6 +83,24 @@ export default function SettingsScreen() {
             label="Payment Method"
             onPress={() => router.push("/settings/payment-method" as any)}
           />
+          {isStore && (
+            <>
+              <SettingsDivider />
+              <SettingsRow
+                icon="checkmark.seal.fill"
+                label="Store Verification"
+                onPress={() => router.push("/settings/verify-store" as any)}
+                rightContent={
+                  <Typography
+                    variation="caption"
+                    className={verificationBadge[verificationStatus].className}
+                  >
+                    {verificationBadge[verificationStatus].text}
+                  </Typography>
+                }
+              />
+            </>
+          )}
           {showReferralCode && (
             <>
               <SettingsDivider />

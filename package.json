@@ -1,7 +1,7 @@
 {
   "name": "thriftverse",
   "main": "expo-router/entry",
-  "version": "1.2.1",
+  "version": "1.2.3",
   "scripts": {
     "start": "expo start --go",
     "android": "expo run:android",

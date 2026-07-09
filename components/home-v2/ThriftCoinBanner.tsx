@@ -1,4 +1,4 @@
-import { ChevronRightIcon, SparklesIcon } from "@/components/icons";
+import { ChevronRightIcon, CoinsIcon } from "@/components/icons";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { Typography } from "@/components/ui/Typography";
 import { useAppSelector } from "@/store/hooks";
@@ -53,7 +53,7 @@ export const ThriftCoinBanner: React.FC = () => {
             backgroundColor: "#D4A373",
           }}
         >
-          <SparklesIcon width={22} height={22} color="#3B2F2F" />
+          <CoinsIcon width={22} height={22} color="#3B2F2F" />
         </View>
 
         <View className="flex-1">

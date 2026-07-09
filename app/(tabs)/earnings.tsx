@@ -7,6 +7,7 @@ import {
 } from "@/components/earnings";
 import {
   ClockArrowIcon,
+  CoinsIcon,
   CreditCardFillIcon,
   GearIcon,
 } from "@/components/icons";
@@ -205,7 +206,7 @@ export default function EarningsScreen() {
     return (
       <GuestGate
         title="Sign in to view earnings"
-        description="Sign in or create an account to track your sales, payouts, and ThriftCoin."
+        description="Sign in or create an account to track your sales, payouts, and Thrift Coin."
         icon={<CreditCardFillIcon width={28} height={28} color="#3B2F2F" />}
       />
     );
@@ -280,8 +281,9 @@ export default function EarningsScreen() {
             backgroundColor: "#D4A373",
           }}
         >
+          <CoinsIcon width={18} height={18} color="#3B2F2F" />
           <Typography variation="button" style={{ color: "#3B2F2F" }}>
-            + Buy ThriftCoin
+            Buy Thrift Coin
           </Typography>
         </TouchableOpacity>
       </View>

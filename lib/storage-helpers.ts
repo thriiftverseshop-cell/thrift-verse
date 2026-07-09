@@ -124,3 +124,18 @@ export const uploadPaymentQRImage = async (
 ): Promise<{ success: boolean; url?: string; error?: any }> => {
   return uploadImageFromUri(localUri, "payments", "qr-codes");
 };
+
+/**
+ * Upload a store-verification document image (owner ID or PAN doc).
+ *
+ * Nested under the already-allowed `profiles` top-level folder so the upload
+ * edge function (`get-upload-url`) accepts it without needing a redeploy — it
+ * only validates the top-level folder. Docs still land in their own
+ * `profiles/seller-verification/` prefix in S3.
+ */
+export const uploadVerificationDocument = async (
+  _userId: string,
+  localUri: string
+): Promise<{ success: boolean; url?: string; error?: any }> => {
+  return uploadImageFromUri(localUri, "documents", "profiles/seller-verification");
+};

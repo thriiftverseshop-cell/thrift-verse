@@ -6,6 +6,7 @@
 -- Postgres RLS combines multiple permissive policies with OR, so this addition
 -- does not affect or weaken the authenticated path — each role is gated by its
 -- own policy.
+DROP POLICY IF EXISTS "anonymous users can place orders" ON orders;
 CREATE POLICY "anonymous users can place orders"
   ON orders
   FOR INSERT
