@@ -65,7 +65,7 @@ function mapDbError(code: string, constraint?: string): string {
 }
 
 // ─────────────────────────────────────────────
-// Public — Submit Application
+// Public - Submit Application
 // ─────────────────────────────────────────────
 
 /**
@@ -133,7 +133,7 @@ export async function applyToFounderCircle(
 }
 
 // ─────────────────────────────────────────────
-// Admin — Read Applications
+// Admin - Read Applications
 // ─────────────────────────────────────────────
 
 export interface GetFounderCircleApplicationsParams {
@@ -143,7 +143,7 @@ export interface GetFounderCircleApplicationsParams {
 }
 
 /**
- * Fetch founder circle applications (admin use — service role only).
+ * Fetch founder circle applications (admin use - service role only).
  */
 export async function getFounderCircleApplications(
   params?: GetFounderCircleApplicationsParams
@@ -181,7 +181,7 @@ export async function getFounderCircleApplications(
 }
 
 // ─────────────────────────────────────────────
-// Admin — Approve Application
+// Admin - Approve Application
 // ─────────────────────────────────────────────
 
 export interface ApproveFounderCircleParams {
@@ -233,7 +233,7 @@ export async function approveFounderCircleApplication(
 }
 
 // ─────────────────────────────────────────────
-// Admin — Update Notes
+// Admin - Update Notes
 // ─────────────────────────────────────────────
 
 /**

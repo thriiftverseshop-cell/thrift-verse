@@ -131,7 +131,7 @@ export interface CategoryField {
 
 /**
  * Category row as it exists in Supabase (see the generated `database.types.ts`
- * — table `categories`). We derive from the generated Row so columns like
+ * - table `categories`). We derive from the generated Row so columns like
  * `is_active`, `sort_order`, `name`, `image_url` always track the real schema,
  * and only narrow the two `Json` columns (`checklist`, `fields`) to their
  * structured shapes for the admin/listing flows.
@@ -208,7 +208,7 @@ export interface Order {
   cancelled_at: string | null;
   cancelled_by: 'buyer' | 'seller' | 'admin' | 'ncm' | null;
   cancellation_reason: string | null;
-  refund_due: boolean; // prepaid order cancelled — admin refunds manually
+  refund_due: boolean; // prepaid order cancelled - admin refunds manually
   // NCM tracking
   ncm_order_id: number | null;
   ncm_delivery_status: string | null;
@@ -218,7 +218,7 @@ export interface Order {
   ncm_data: NCMCachedData | null;
 }
 
-/** Cached NCM data stored as JSONB — used by website to show tracking without hitting NCM API */
+/** Cached NCM data stored as JSONB - used by website to show tracking without hitting NCM API */
 export interface NCMCachedData {
   order_id: number;
   cod_charge: string;

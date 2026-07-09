@@ -50,7 +50,7 @@ const folito = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.thriftverse.shop"),
-  title: "Thriftverse — Your Finds. Your Store. Your Story.",
+  title: "Thriftverse - Your Finds. Your Store. Your Story.",
   description: "Create your own thrift store and give every item a second life. Thriftverse is the home of independent thrift sellers, preloved fashion, and sustainable shopping.",
   applicationName: "Thriftverse",
   keywords: [...SITE_KEYWORDS],
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Thriftverse — Your Finds. Your Store. Your Story.",
+    title: "Thriftverse - Your Finds. Your Store. Your Story.",
     description: "Create your own thrift store and give every item a second life. Independent thrift sellers, preloved fashion, sustainable shopping.",
     url: "https://www.thriftverse.shop",
     siteName: "Thriftverse",
@@ -77,18 +77,18 @@ export const metadata: Metadata = {
         url: "https://www.thriftverse.shop/images/cover-image.png",
         width: 1200,
         height: 630,
-        alt: "Thriftverse — Reuse. Resell. Renew."
+        alt: "Thriftverse - Reuse. Resell. Renew."
       }
     ]
   },
   twitter: {
     card: "summary_large_image",
-    title: "Thriftverse — Your Finds. Your Store. Your Story.",
+    title: "Thriftverse - Your Finds. Your Store. Your Story.",
     description: "Create your own thrift store and give every item a second life.",
     images: [
       {
         url: "https://www.thriftverse.shop/images/cover-image.png",
-        alt: "Thriftverse — Reuse. Resell. Renew."
+        alt: "Thriftverse - Reuse. Resell. Renew."
       }
     ]
   }

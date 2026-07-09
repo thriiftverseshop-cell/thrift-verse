@@ -5,7 +5,7 @@ const NEXT_STEPS = [
   { label: 'Our team personally reviews your application', sublabel: 'Usually within 24 hours' },
   { label: 'You receive a confirmation email', sublabel: 'Check your inbox & spam' },
   { label: 'Your exclusive Founder access code arrives', sublabel: 'Your key to unlock everything' },
-  { label: 'Benefits activate the moment you join', sublabel: 'Badge, perks & more — instantly' },
+  { label: 'Benefits activate the moment you join', sublabel: 'Badge, perks & more - instantly' },
 ];
 
 export default function SuccessStep() {
@@ -83,7 +83,7 @@ export default function SuccessStep() {
           You&apos;re in<br />the running!
         </h2>
         <p className="mb-8 text-base leading-relaxed text-white/50">
-          Your application is with our team. Spots are extremely limited —
+          Your application is with our team. Spots are extremely limited -
           the fact you applied early puts you right at the front of the line.
         </p>
 

@@ -3,13 +3,13 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 
 // ============================================================
-// NCM Webhook — handles all delivery status updates from NCM
+// NCM Webhook - handles all delivery status updates from NCM
 // ============================================================
 
 // Map NCM delivery status → our order status
 // Only terminal NCM statuses change our order status.
 // Intermediate statuses (Pickup Complete, Dispatched, Arrived, Sent for Delivery)
-// only update ncm_data — NCM handles those stages.
+// only update ncm_data - NCM handles those stages.
 const NCM_TO_ORDER_STATUS: Record<string, string | null> = {
   'Pickup Complete': null,
   Dispatched: null,
@@ -118,7 +118,7 @@ async function processOrderUpdate(
   );
 
   // 4a. ThriftCoin side-effects. Both RPCs are idempotent (migrations 018/019)
-  // and best-effort — never let them break the webhook.
+  // and best-effort - never let them break the webhook.
   if (newOrderStatus === 'completed') {
     // Buyer earns ThriftCoin once delivered (skipped for coin-paid orders).
     const { data: coins, error: coinError } = await supabase.rpc(
@@ -320,7 +320,7 @@ export async function POST(request: NextRequest) {
 
     // 2. Handle test webhooks from NCM portal
     if (payload.test) {
-      console.log('Test webhook received — responding OK');
+      console.log('Test webhook received - responding OK');
       return NextResponse.json({ status: 'success' });
     }
 

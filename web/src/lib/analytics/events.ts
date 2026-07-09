@@ -34,7 +34,7 @@ type EventParams = {
 };
 
 // ──────────────────────────────────────────────
-// Track function — type-safe wrapper around sendGAEvent
+// Track function - type-safe wrapper around sendGAEvent
 // ──────────────────────────────────────────────
 
 export function trackEvent<T extends EventName>(

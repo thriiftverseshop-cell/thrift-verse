@@ -38,7 +38,7 @@ export const metadata: Metadata = {
         url: 'https://www.thriftverse.shop/images/cover-image.png',
         width: 1200,
         height: 630,
-        alt: 'Thriftverse — explore thrift stores and preloved finds',
+        alt: 'Thriftverse - explore thrift stores and preloved finds',
       },
     ],
     type: 'website',

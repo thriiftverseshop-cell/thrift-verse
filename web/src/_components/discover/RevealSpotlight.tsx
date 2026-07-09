@@ -12,7 +12,7 @@ interface RevealSpotlightProps {
 }
 
 /**
- * Reveal Option C — spotlight the single best match as a hero, then show the
+ * Reveal Option C - spotlight the single best match as a hero, then show the
  * rest of the matches in a grid below.
  */
 export default function RevealSpotlight({ products }: RevealSpotlightProps) {

@@ -43,39 +43,39 @@ export default function TermsOfServicePage() {
           </p>
           <ul className="text-primary/80 mb-4 list-disc space-y-2 pl-6">
             <li>
-              <strong>Clothing</strong> — Apparel items including tops, bottoms,
+              <strong>Clothing</strong> - Apparel items including tops, bottoms,
               dresses, outerwear, and other wearable garments
             </li>
             <li>
-              <strong>Shoes</strong> — Footwear of all types including casual,
+              <strong>Shoes</strong> - Footwear of all types including casual,
               formal, athletic, and specialty shoes
             </li>
             <li>
-              <strong>Accessories</strong> — Fashion accessories such as belts,
+              <strong>Accessories</strong> - Fashion accessories such as belts,
               scarves, hats, sunglasses, and similar items
             </li>
             <li>
-              <strong>Bags</strong> — Handbags, backpacks, purses, wallets, and
+              <strong>Bags</strong> - Handbags, backpacks, purses, wallets, and
               other carrying accessories
             </li>
             <li>
-              <strong>Jewelry</strong> — Costume and fashion jewelry including
+              <strong>Jewelry</strong> - Costume and fashion jewelry including
               necklaces, bracelets, earrings, and rings
             </li>
             <li>
-              <strong>Home &amp; Decor</strong> — Household items, decorative
+              <strong>Home &amp; Decor</strong> - Household items, decorative
               pieces, furniture, and home accessories
             </li>
             <li>
-              <strong>Electronics</strong> — Consumer electronics, gadgets, and
+              <strong>Electronics</strong> - Consumer electronics, gadgets, and
               related accessories in working condition
             </li>
             <li>
-              <strong>Books</strong> — Printed books, textbooks, magazines, and
+              <strong>Books</strong> - Printed books, textbooks, magazines, and
               other reading materials
             </li>
             <li>
-              <strong>Other</strong> — Miscellaneous items that do not fall into
+              <strong>Other</strong> - Miscellaneous items that do not fall into
               the above categories but comply with our policies
             </li>
           </ul>

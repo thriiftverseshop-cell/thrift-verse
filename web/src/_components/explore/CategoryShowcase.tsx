@@ -81,7 +81,7 @@ export default function CategoryShowcase({
 }: CategoryShowcaseProps) {
   if (categories.length === 0) return null
 
-  // Keep the showcase tidy — feature up to 8 categories.
+  // Keep the showcase tidy - feature up to 8 categories.
   const featured = categories.slice(0, 8)
 
   return (

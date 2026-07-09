@@ -15,7 +15,7 @@ const perks = [
 ]
 
 /**
- * First-onboarding promotion — gives shoppers 200 Thrift Coins for signing up,
+ * First-onboarding promotion - gives shoppers 200 Thrift Coins for signing up,
  * and nudges sellers to register. The CTA points at /start-selling (the app
  * download + registration page).
  */

@@ -2,12 +2,12 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 
 // ============================================================
-// TEST-ONLY endpoint — force an order to "completed" and award ThriftCoin
+// TEST-ONLY endpoint - force an order to "completed" and award ThriftCoin
 // ============================================================
 // Lets you exercise the order-completion + ThriftCoin reward flow without
 // going through NCM delivery. It flips the order status to "completed" and
 // calls the award_thriftcoin_for_order RPC (migration 018), which is
-// idempotent — calling twice won't double-credit the buyer.
+// idempotent - calling twice won't double-credit the buyer.
 //
 // Secured with the same NCM_WEBHOOK_SECRET. Accepts the order identifier as
 // either our internal UUID (order_id) or the human order_code, via query
@@ -35,7 +35,7 @@ async function completeOrder(request: NextRequest) {
       orderId = body.order_id ?? undefined;
       orderCode = body.order_code ?? undefined;
     } catch {
-      // no/invalid body — fall through to the validation below
+      // no/invalid body - fall through to the validation below
     }
   }
 

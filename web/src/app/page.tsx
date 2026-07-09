@@ -50,10 +50,10 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   const storeUrl = getStorefrontUrl(profile.store_username);
-  const title = `${profile.name} — Thrift Store & Preloved Finds | Thriftverse`;
+  const title = `${profile.name} - Thrift Store & Preloved Finds | Thriftverse`;
   const description =
     profile.bio ||
-    `Shop ${profile.name}'s curated thrift finds and preloved fashion on Thriftverse — independent seller, secure checkout, tracked shipping.`;
+    `Shop ${profile.name}'s curated thrift finds and preloved fashion on Thriftverse - independent seller, secure checkout, tracked shipping.`;
 
   return {
     title,
