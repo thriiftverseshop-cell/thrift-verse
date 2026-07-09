@@ -88,6 +88,38 @@ export default function ExploreContent({
   // Mobile category filter sheet (categories live in the chip row on desktop).
   const [filterOpen, setFilterOpen] = useState(false)
 
+  // On mobile, auto-hide the tabs while the shopper scrolls down through the
+  // grid (so more products are visible) and reveal them on scroll up. Desktop
+  // keeps them always visible via the `sm:` overrides.
+  const [topControlsCollapsed, setTopControlsCollapsed] = useState(false)
+
+  useEffect(() => {
+    let lastY = window.scrollY
+    let ticking = false
+    const TOP_GUARD = 120 // always show near the top of the page
+    const DELTA = 8 // ignore tiny scroll jitters
+    const update = () => {
+      const y = window.scrollY
+      if (y < TOP_GUARD) {
+        setTopControlsCollapsed(false)
+      } else {
+        const diff = y - lastY
+        if (diff > DELTA) setTopControlsCollapsed(true)
+        else if (diff < -DELTA) setTopControlsCollapsed(false)
+      }
+      lastY = y
+      ticking = false
+    }
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        window.requestAnimationFrame(update)
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   const productSentinelRef = useRef<HTMLDivElement>(null)
   const storeSentinelRef = useRef<HTMLDivElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
@@ -191,11 +223,6 @@ export default function ExploreContent({
 
   const displayedProducts = filteredProducts.slice(0, visibleProductCount)
   const displayedStores = filteredStores.slice(0, visibleStoreCount)
-
-  // The hero + category showcase act as the products landing experience.
-  // They collapse the moment a shopper searches or filters so results stay
-  // front and center.
-  const showLanding = activeTab === 'products' && !hasActiveFilters
 
   // The hero + category showcase act as the products landing experience.
   // They collapse the moment a shopper searches or filters so results stay
