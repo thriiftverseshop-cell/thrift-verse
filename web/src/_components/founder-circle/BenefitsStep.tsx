@@ -16,15 +16,15 @@ interface BenefitsStepProps {
 }
 
 const CREATOR_BENEFITS = [
-  { icon: <BadgeCheck className="h-5 w-5" />, title: 'Permanent Founder Badge', desc: 'Exclusive badge on your profile — forever.' },
+  { icon: <BadgeCheck className="h-5 w-5" />, title: 'Permanent Founder Badge', desc: 'Exclusive badge on your profile - forever.' },
   { icon: <Star className="h-5 w-5" />, title: 'Rs. 50 per Sale Referral', desc: 'Earn Rs. 50 for every sale made by sellers you refer, for 6 months.' },
-  { icon: <Crown className="h-5 w-5" />, title: 'Unique Referral Code', desc: 'Share your code with up to 6 sellers — choose your circle wisely.' },
+  { icon: <Crown className="h-5 w-5" />, title: 'Unique Referral Code', desc: 'Share your code with up to 6 sellers - choose your circle wisely.' },
   { icon: <Trophy className="h-5 w-5" />, title: 'Monthly Cash Rewards', desc: 'Top 3 creators each month win cash or product prizes.' },
   { icon: <Sparkles className="h-5 w-5" />, title: 'Featured Visibility', desc: 'Get showcased on the leaderboard and featured creator section.' },
 ];
 
 const SELLER_BENEFITS = [
-  { icon: <BadgeCheck className="h-5 w-5" />, title: 'Permanent Founder Badge', desc: 'Exclusive Founder badge on your store — forever.' },
+  { icon: <BadgeCheck className="h-5 w-5" />, title: 'Permanent Founder Badge', desc: 'Exclusive Founder badge on your store - forever.' },
   { icon: <Star className="h-5 w-5" />, title: 'Extra 2% Commission Discount', desc: 'Reduced platform commission for your first 12 months.' },
   { icon: <Store className="h-5 w-5" />, title: 'Priority Marketplace Exposure', desc: 'Your verified store is shown first on the marketplace.' },
   { icon: <Crown className="h-5 w-5" />, title: 'Early Access to Campaigns', desc: 'Receive news about marketing campaigns 3 days before anyone else.' },

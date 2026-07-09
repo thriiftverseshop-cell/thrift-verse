@@ -38,7 +38,7 @@ const StoreShareActions = ({
   const handleShare = async () => {
     const shareData = {
       title: storeName,
-      text: bio ? `Shop ${storeName} on Thriftverse — ${bio}` : `Shop ${storeName} on Thriftverse`,
+      text: bio ? `Shop ${storeName} on Thriftverse - ${bio}` : `Shop ${storeName} on Thriftverse`,
       url: storeUrl,
     };
 

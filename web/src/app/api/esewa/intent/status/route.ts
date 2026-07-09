@@ -4,7 +4,7 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 
 // ============================================================
-// Mobile eSewa Intent — Status endpoint
+// Mobile eSewa Intent - Status endpoint
 // ============================================================
 // The app polls this after handing off to the eSewa app (e.g. when it returns
 // to the foreground). We ask eSewa for the booking status; when it reports
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   // Only a SUCCESS payment settles. (eSewa Intent status values:
   // BOOKED | SUCCESS | PENDING | FAILED | CANCELED | REVERTED.)
   // The same transaction_uuid is either a ThriftCoin top-up (coin_purchases) or
-  // a product order (payment_metadata) — settle whichever it is.
+  // a product order (payment_metadata) - settle whichever it is.
   if (result.status === 'SUCCESS' && result.transactionUuid) {
     const supabase = createServiceRoleClient();
     const { data: coinPurchase } = await supabase

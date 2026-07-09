@@ -146,7 +146,7 @@ export default function HeroCarousel({ onShopNow }: HeroCarouselProps) {
           )
         })}
 
-        {/* Copy — tied to active slide */}
+        {/* Copy - tied to active slide */}
         <div className="relative flex h-full items-center">
           <div className="max-w-xl px-6 sm:px-10 lg:px-14">
             {SLIDES.map(

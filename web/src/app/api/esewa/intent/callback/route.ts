@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 // ============================================================
-// Mobile eSewa Intent — Callback (server-to-server notification)
+// Mobile eSewa Intent - Callback (server-to-server notification)
 // ============================================================
 // eSewa POSTs here after an Intent transaction settles. Order creation is
 // currently driven by the app's status poll (/api/esewa/intent/status), which

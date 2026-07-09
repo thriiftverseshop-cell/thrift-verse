@@ -1,7 +1,7 @@
 /**
  * Warm-beige blur placeholder for next/image `placeholder="blur"`.
  * Images optimization is currently disabled (Vercel Hobby quota), so images
- * download at source size — this gives loading images a branded box that
+ * download at source size - this gives loading images a branded box that
  * fades into the real image instead of a blank gap.
  */
 export const BLUR_DATA_URL =

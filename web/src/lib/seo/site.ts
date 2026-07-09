@@ -11,7 +11,7 @@ export const SITE_DESCRIPTION =
   'Independent online thrift marketplace for preloved fashion and sustainable secondhand shopping.'
 
 export const SITE_KEYWORDS = [
-  // Generic — broad reach, low ranking odds, but cheap to include
+  // Generic - broad reach, low ranking odds, but cheap to include
   'thrift',
   'thrifting',
   'thrift store',
@@ -21,7 +21,7 @@ export const SITE_KEYWORDS = [
   'vintage clothing',
   'sustainable fashion',
   'Thriftverse',
-  // Nepal-specific — long-tail terms we can realistically rank for
+  // Nepal-specific - long-tail terms we can realistically rank for
   'thrift store nepal',
   'thrift shop nepal',
   'thrifting nepal',
@@ -33,7 +33,7 @@ export const SITE_KEYWORDS = [
   'sustainable fashion nepal',
   'online shopping nepal',
   'shop in nepal',
-  // City-level — Kathmandu is the biggest commerce hub
+  // City-level - Kathmandu is the biggest commerce hub
   'thrift kathmandu',
   'thrift store kathmandu',
   'preloved kathmandu',

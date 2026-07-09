@@ -60,10 +60,10 @@ export async function generateMetadata({
   const categoryLabel = product.category
     ? `${product.category} `
     : ''
-  const title = `${product.title} — ${categoryLabel}Buy ${formattedPrice} | ${storeName} on Thriftverse`
+  const title = `${product.title} - ${categoryLabel}Buy ${formattedPrice} | ${storeName} on Thriftverse`
   const description =
     product.description?.slice(0, 160) ||
-    `Shop ${product.title} for ${formattedPrice} at ${storeName} on Thriftverse — preloved ${product.category || 'thrift'} finds with secure checkout and tracked shipping.`
+    `Shop ${product.title} for ${formattedPrice} at ${storeName} on Thriftverse - preloved ${product.category || 'thrift'} finds with secure checkout and tracked shipping.`
   const canonicalUrl = `${SITE_URL}/product/${id}`
 
   return {

@@ -638,7 +638,7 @@ export default async function OrderDetailsPage({
               </div>
 
               <div className="relative">
-                {/* Vertical line — left-[11px] centers it under the w-6 dot wrapper */}
+                {/* Vertical line - left-[11px] centers it under the w-6 dot wrapper */}
                 <div className="bg-primary/15 absolute top-3 bottom-3 left-[11px] w-px" />
 
                 <div className="space-y-4">

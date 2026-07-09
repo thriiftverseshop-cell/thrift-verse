@@ -173,7 +173,51 @@ export default function Footer() {
                   Cookie Policy
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/business-info"
+                  className="text-primary/70 hover:text-secondary text-sm transition-colors duration-200"
+                >
+                  Business Information
+                </Link>
+              </li>
             </ul>
+          </div>
+        </div>
+
+        {/* Business / Registration Details */}
+        <div className="border-border mt-12 border-t pt-8">
+          <h4 className="font-heading text-primary mb-4 text-sm font-bold tracking-wider uppercase">
+            Business Information · व्यवसाय विवरण
+          </h4>
+          <div className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            <p className="text-primary/70">
+              <span className="text-primary/50">दर्ता नं. / Reg. No.:</span>{' '}
+              २६४८९.०८२.८३
+            </p>
+            <p className="text-primary/70">
+              <span className="text-primary/50">दर्ता निकाय / Authority:</span>{' '}
+              घरेलु तथा साना उद्योग कार्यालय, रुपन्देही
+            </p>
+            <p className="text-primary/70">
+              <span className="text-primary/50">PAN No.:</span> १३८३३४५८५
+            </p>
+            <p className="text-primary/70">
+              <span className="text-primary/50">ठेगाना / Address:</span>{' '}
+              बुटवल-११, देवीनगर
+            </p>
+            <p className="text-primary/70 sm:col-span-2 lg:col-span-2">
+              <span className="text-primary/50">
+                गुनासो सुनवाई / Grievance:
+              </span>{' '}
+              Binod Khatri -{' '}
+              <a
+                href="tel:+9779815438919"
+                className="hover:text-secondary transition-colors"
+              >
+                ९८१५४३८९१९
+              </a>
+            </p>
           </div>
         </div>
 

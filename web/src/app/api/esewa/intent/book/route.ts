@@ -5,7 +5,7 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 
 // ============================================================
-// Mobile eSewa Intent — Book endpoint
+// Mobile eSewa Intent - Book endpoint
 // ============================================================
 // The Expo app calls this with the natively-collected checkout data. We
 // recompute the amount server-side (never trusting the client), store payment

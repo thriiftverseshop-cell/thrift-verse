@@ -188,7 +188,7 @@ export default function ExploreContent({
     // visibleProductCount is a dep so the observer re-checks after each batch:
     // if the sentinel is still on screen (e.g. after a back-nav with restored
     // scroll, or a short list) it keeps loading instead of deadlocking on a
-    // spinner — IntersectionObserver only fires on *changes*, not while it
+    // spinner - IntersectionObserver only fires on *changes*, not while it
     // stays continuously intersecting.
   }, [filteredProducts.length, activeTab, productFilterKey, visibleProductCount])
 
@@ -257,7 +257,7 @@ export default function ExploreContent({
         resultCount={filteredProducts.length}
       />
 
-      {/* Sticky marketplace filter bar — defined as one cohesive toolbar with a
+      {/* Sticky marketplace filter bar - defined as one cohesive toolbar with a
           hairline base edge so it reads as a single control surface. */}
       <div
         ref={resultsRef}
@@ -277,7 +277,7 @@ export default function ExploreContent({
                   onSearch={setSearchQuery}
                 />
               </div>
-              {/* Mobile-only filter trigger — categories live in a sheet on
+              {/* Mobile-only filter trigger - categories live in a sheet on
                   small screens; desktop shows the chip row below. */}
               {activeTab === 'products' && (
                 <button
@@ -295,13 +295,7 @@ export default function ExploreContent({
                 </button>
               )}
             </div>
-            <div
-              className={`w-full transition-all duration-300 ease-in-out motion-reduce:transition-none sm:max-h-none! sm:w-auto sm:translate-y-0! sm:overflow-visible sm:opacity-100! sm:pointer-events-auto ${
-                topControlsCollapsed
-                  ? 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden opacity-0'
-                  : 'max-h-20 translate-y-0 opacity-100'
-              }`}
-            >
+            <div className="w-full sm:w-auto">
               <ExploreTabs
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
@@ -311,7 +305,7 @@ export default function ExploreContent({
             </div>
           </div>
 
-          {/* Row 2: category chips (products only) — "All" chip clears the
+          {/* Row 2: category chips (products only) - "All" chip clears the
               selection and stands in for a separate clear/sort control. */}
           {activeTab === 'products' && (
             <div className="hide-scrollbar mt-3 hidden items-center gap-2 overflow-x-auto pb-0.5 mask-[linear-gradient(to_right,black_calc(100%-28px),transparent)] sm:flex sm:mask-none">
@@ -427,7 +421,7 @@ export default function ExploreContent({
 
       <SectionOrnament />
 
-      {/* Seller CTA temporarily replaced by the Thrift Coins promo — re-enable when ready.
+      {/* Seller CTA temporarily replaced by the Thrift Coins promo - re-enable when ready.
       <ExploreSellerCTA /> */}
       <ThriftCoinsPromo />
       <StoreMinimalFooter className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-10 sm:pb-16 lg:px-8" />
