@@ -197,6 +197,11 @@ export default function ExploreContent({
   // front and center.
   const showLanding = activeTab === 'products' && !hasActiveFilters
 
+  // The hero + category showcase act as the products landing experience.
+  // They collapse the moment a shopper searches or filters so results stay
+  // front and center.
+  const showLanding = activeTab === 'products' && !hasActiveFilters
+
   return (
     <div className="bg-background min-h-screen">
       <ExploreNavbar />
@@ -263,12 +268,20 @@ export default function ExploreContent({
                 </button>
               )}
             </div>
-            <ExploreTabs
-              activeTab={activeTab}
-              onTabChange={setActiveTab}
-              productsCount={filteredProducts.length}
-              storesCount={filteredStores.length}
-            />
+            <div
+              className={`w-full transition-all duration-300 ease-in-out motion-reduce:transition-none sm:max-h-none! sm:w-auto sm:translate-y-0! sm:overflow-visible sm:opacity-100! sm:pointer-events-auto ${
+                topControlsCollapsed
+                  ? 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden opacity-0'
+                  : 'max-h-20 translate-y-0 opacity-100'
+              }`}
+            >
+              <ExploreTabs
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                productsCount={filteredProducts.length}
+                storesCount={filteredStores.length}
+              />
+            </div>
           </div>
 
           {/* Row 2: category chips (products only) — "All" chip clears the

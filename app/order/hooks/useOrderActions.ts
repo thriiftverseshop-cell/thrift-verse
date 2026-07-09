@@ -1,6 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { syncNCMOrderStatus, updateOrderWithNCM } from "@/lib/database-helpers";
+import { createNCMComment } from "@/lib/ncm-helpers";
 import { pickImage, takePhoto } from "@/lib/image-picker-helpers";
 import { supabase } from "@/lib/supabase";
 import { ProfileRevenue } from "@/lib/types/database";
@@ -43,10 +44,20 @@ export function useOrderActions(order: OrderDetail | null, loadOrder: () => void
     try {
       const upload = await uploadImageToStorage(billImageUri, "bill", "shipping-bills");
       if (!upload.success) { Alert.alert("Error", upload.error || "Failed to upload bill image."); return; }
-      const { error } = await supabase.from("orders")
+      // Conditional on status: the buyer can cancel a pending order at any
+      // moment, and a blind update here would resurrect it to "processing".
+      const { data: updatedRows, error } = await supabase.from("orders")
         .update({ shipping_id: shippingId.trim(), shipping_bill_image: upload.url, status: "processing", updated_at: new Date().toISOString() })
-        .eq("id", order.id);
+        .eq("id", order.id)
+        .eq("status", "pending")
+        .select("id");
       if (error) { Alert.alert("Error", "Failed to update order status."); return; }
+      if (!updatedRows?.length) {
+        setShowShippingModal(false);
+        Alert.alert("Order Cancelled", "This order was cancelled by the buyer and can no longer be shipped.");
+        loadOrder();
+        return;
+      }
       const { data: profile, error: profileErr } = await supabase.from("profiles").select("revenue").eq("id", order.sellerId).single();
       if (!profileErr && profile) {
         const current = (profile.revenue as ProfileRevenue) || { pendingAmount: 0, confirmedAmount: 0, withdrawnAmount: 0, withdrawalHistory: [] };
@@ -69,6 +80,20 @@ export function useOrderActions(order: OrderDetail | null, loadOrder: () => void
       setShowNCMModal(false);
       setNcmOrderId(incomingNcmOrderId);
       setShowSuccessModal(true);
+    } else if (result.error === "ORDER_NOT_PENDING") {
+      // The buyer cancelled while the NCM pickup was being created. NCM has no
+      // cancel API — flag the pickup with a comment and tell the seller to
+      // void it in the NCM portal.
+      createNCMComment(
+        incomingNcmOrderId,
+        `CANCELLED BY BUYER on Thriftverse — do not ship. Order ${order.orderCode}`,
+      ).catch((e) => console.warn("⚠️ Failed to flag cancelled order on NCM:", e));
+      setShowNCMModal(false);
+      Alert.alert(
+        "Order Cancelled",
+        `The buyer cancelled this order just now. NCM pickup #${incomingNcmOrderId} was already created — please void it in your NCM portal and do not ship.`,
+      );
+      loadOrder();
     } else {
       Alert.alert("Warning", "NCM order created but failed to update local record. Note the NCM Order ID: " + incomingNcmOrderId);
     }

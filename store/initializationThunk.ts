@@ -1,3 +1,4 @@
+import { getSignupDraft } from "@/lib/auth/signupDraft";
 import { getUserProfile } from "@/lib/database-helpers";
 import { resolveOnboardingRoute } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
@@ -10,10 +11,20 @@ type AppInitStatus =
   | "checking_profile"
   | "oauth_profile_setup" // OAuth user at step 1 — needs name/terms screen
   | "signup_incomplete" // Email user mid-signup — resume at resumeStep
+  | "verification_pending" // Unconfirmed signup (draft exists, no session) — resume at OTP
   | "profile_incomplete" // Auth done but required profile fields missing
   | "password_recovery" // Recovery session active — must change password before entering app
   | "ready"
   | "unauthenticated";
+
+// A signup draft in AsyncStorage with NO session means the user got an emailed
+// code (verify-then-create: signUp() made an unconfirmed auth user) but killed the
+// app before verifying. Route them back to the OTP screen to finish, instead of
+// dropping to guest mode where they'd hit "account not found" / "already registered".
+async function hasPendingVerification(): Promise<boolean> {
+  const draft = await getSignupDraft();
+  return !!draft?.email;
+}
 
 // Decode JWT AMR claim to detect recovery sessions without an extra network call.
 // Recovery sessions have amr: [{ method: "recovery" }] per the OIDC spec.
@@ -77,8 +88,18 @@ export const initializeApp = createAsyncThunk(
       if (userError) {
         console.warn(
           "⚠️  [STEP 1.1] Auth error (may be expected):",
-          userError.message,
+          userError instanceof Error ? userError.message : userError,
         );
+        // No session. But a pending signup draft means the user is mid-verification
+        // (killed the app before entering the OTP) — resume the OTP screen instead.
+        if (await hasPendingVerification()) {
+          console.log("➡️  Status: VERIFICATION_PENDING → Resume OTP screen\n");
+          return {
+            status: "verification_pending",
+            user: null,
+            profile: null,
+          } as InitializationResult;
+        }
         // Auth errors are expected when no session exists - treat as unauthenticated
         console.log("➡️  Status: UNAUTHENTICATED → Redirect to signin\n");
         return {
@@ -90,6 +111,15 @@ export const initializeApp = createAsyncThunk(
 
       if (!user) {
         console.log("⚠️  [STEP 1.2] No authenticated user found");
+        // No session but a pending signup draft → resume the OTP verification screen.
+        if (await hasPendingVerification()) {
+          console.log("➡️  Status: VERIFICATION_PENDING → Resume OTP screen\n");
+          return {
+            status: "verification_pending",
+            user: null,
+            profile: null,
+          } as InitializationResult;
+        }
         console.log("➡️  Status: UNAUTHENTICATED → Redirect to signin\n");
         return {
           status: "unauthenticated",

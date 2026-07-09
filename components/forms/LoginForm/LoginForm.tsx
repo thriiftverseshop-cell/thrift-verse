@@ -5,7 +5,9 @@ import { Link } from "@/components/ui/Link";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { INPUT_COLORS } from "@/constants/theme";
 import { useAuth } from "@/contexts/AuthContext";
+import { saveSignupDraft } from "@/lib/auth/signupDraft";
 import { LoginFormData, loginSchema } from "@/lib/validations/login";
+import { setFormData } from "@/store";
 import { useAppDispatch } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -110,15 +112,19 @@ export function LoginForm({
       if (error) {
         const errorMsg = error.message?.toLowerCase() || "";
 
-        // Check if email is not confirmed
+        // Email exists but was never verified (e.g. they abandoned signup before
+        // entering the OTP). Don't dead-end — route them into the verification
+        // screen, which resends a fresh code and completes profile creation on
+        // success. We stash the email in a draft and clear any stale in-memory
+        // signup email so step 2 takes the resume-and-resend path.
         if (
           errorMsg.includes("email not confirmed") ||
           errorMsg.includes("email_not_confirmed")
         ) {
-          setFormError(
-            "Please confirm your email before logging in. Check your email for the confirmation link.",
-          );
+          await saveSignupDraft({ name: "", email: data.email.trim().toLowerCase() });
+          dispatch(setFormData({ email: "", password: "" }));
           setLoading(false);
+          router.push("/(auth)/signup-step2");
           return;
         }
 

@@ -192,8 +192,9 @@ export default function CheckoutStep3() {
       router.dismissTo(`/product/${product.id}` as any);
       // Both guests and signed-in buyers see the same receipt. Guests can't read
       // the order via RLS, so the receipt screen falls back to the public
-      // get_order_receipt RPC (see useOrderDetail).
-      router.push(`/purchase/${result.orderId}` as any);
+      // get_order_receipt RPC (see useOrderDetail). from=checkout switches the
+      // receipt into celebration mode (Back to Home, no Cancel Order).
+      router.push(`/purchase/${result.orderId}?from=checkout` as any);
     } catch (e: any) {
       console.error("🛑 Place order threw", {
         message: e?.message,

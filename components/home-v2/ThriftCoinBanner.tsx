@@ -93,15 +93,15 @@ export const ThriftCoinBanner: React.FC = () => {
           </View>
         </View>
 
-        <View className="flex-row items-center">
-          <Typography
-            variation="body-sm"
-            className="text-brand-tan font-sans-semibold mr-1"
-          >
-            Top up
-          </Typography>
-          <ChevronRightIcon width={16} height={16} color="#D4A373" />
-        </View>
+          <View className="flex-row items-center">
+            <Typography
+              variation="body-sm"
+              className="text-brand-tan font-sans-semibold mr-1"
+            >
+              Top up
+            </Typography>
+            <ChevronRightIcon width={16} height={16} color="#D4A373" />
+          </View>
       </TouchableOpacity>
     </View>
   );

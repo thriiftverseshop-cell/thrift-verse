@@ -2,6 +2,7 @@ import { fetchNotifications, fetchUnreadCount } from '@/store';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { supabase } from '@/lib/supabase';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
 // Renders nothing — subscribes to Supabase Realtime so the unread badge
 // updates instantly when a notification is inserted, without relying on push.
@@ -32,6 +33,21 @@ export function NotificationSync() {
     return () => {
       supabase.removeChannel(channel);
     };
+  }, [userId, dispatch]);
+
+  // Recovery: the realtime socket is suspended while the app is backgrounded,
+  // so inserts can be missed — refetch once on return to foreground.
+  useEffect(() => {
+    if (!userId) return;
+
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        dispatch(fetchUnreadCount(userId));
+        dispatch(fetchNotifications(userId));
+      }
+    });
+
+    return () => sub.remove();
   }, [userId, dispatch]);
 
   return null;

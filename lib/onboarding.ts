@@ -125,3 +125,45 @@ export function resolveOnboardingRoute(
 
   return { status: "ready" };
 }
+
+/**
+ * Where "back" should go from a given onboarding step. Pure + resume-safe: it
+ * encodes the wizard's real sequence rather than relying on the navigation stack,
+ * which is empty after an app-kill resume (screens are entered via router.replace).
+ * Callers should `router.replace(previousOnboardingRoute(...))` so back behaves
+ * identically whether the user walked forward or was dropped straight onto a step.
+ *
+ * Sequence (mirrors the forward logic in step 3/5/6):
+ *   1 → signin           (first step; nothing before it in the wizard)
+ *   2 → step 1           (edit email/name, re-send code)
+ *   3 → EXIT to home     (first POST-verification step; going back to the OTP
+ *                         screen is nonsensical — the email is already confirmed.
+ *                         Progress persists server-side via signup_step, so the
+ *                         resolver resumes them here on next launch.)
+ *   4 → step 3
+ *   5 → step 4
+ *   6 → step 3 (closet)  |  step 5 (store)
+ */
+export function previousOnboardingRoute(
+  currentStep: number,
+  opts: { sellerType?: string | null } = {},
+) {
+  switch (currentStep) {
+    case 1:
+      return "/(auth)/signin";
+    case 2:
+      return "/(auth)/signup-step1";
+    case 3:
+      return "/(tabs)/home";
+    case 4:
+      return "/(auth)/signup-step3";
+    case 5:
+      return "/(auth)/signup-step4";
+    case 6:
+      return opts.sellerType === "closet"
+        ? "/(auth)/signup-step3"
+        : "/(auth)/signup-step5";
+    default:
+      return "/(auth)/signin";
+  }
+}

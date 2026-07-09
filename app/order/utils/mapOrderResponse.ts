@@ -88,6 +88,9 @@ export function mapOrderResponse(o: any, orderItems: any[]): OrderDetail {
       sellersEarning: o.sellers_earning || productPrice,
     },
     ncm: o.ncm_order_id ? { orderId: o.ncm_order_id, status: o.ncm_status || null, deliveryStatus: o.ncm_delivery_status || null, paymentStatus: o.ncm_payment_status || null, deliveryCharge: o.ncm_delivery_charge || null, lastSyncedAt: o.ncm_last_synced_at || null } : null,
+    cancellation: o.cancelled_at
+      ? { cancelledAt: o.cancelled_at, cancelledBy: o.cancelled_by ?? "unknown", reason: o.cancellation_reason ?? null, refundDue: o.refund_due ?? false }
+      : null,
     sellerId: o.seller_id,
     seller: o.seller
       ? {
@@ -113,6 +116,6 @@ export function mapProductFallback(p: Product): OrderDetail {
     buyer: { name: "Customer", email: "Not available", phone: "Not available" },
     shipping: { method: "N/A", fee: 0, address: null },
     payment: { method: "Direct Sale", transactionCode: "N/A", subtotal: p.price, discountedSubtotal: p.price, offerCode: null, offerDiscountPercent: null, offerDiscountAmount: 0, total: p.price, sellersEarning: p.price },
-    ncm: null, sellerId: p.store_id, seller: null, paidWithThriftcoin: false, thriftcoinSpent: 0, createdAt: p.created_at, updatedAt: p.updated_at,
+    ncm: null, cancellation: null, sellerId: p.store_id, seller: null, paidWithThriftcoin: false, thriftcoinSpent: 0, createdAt: p.created_at, updatedAt: p.updated_at,
   };
 }

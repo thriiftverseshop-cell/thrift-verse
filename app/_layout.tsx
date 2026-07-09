@@ -25,6 +25,7 @@ import { PostHogSync } from "@/components/analytics/PostHogSync";
 import { ForceUpdateModal } from "@/components/modals/ForceUpdateModal";
 import { PhoneRequiredGate } from "@/components/modals/PhoneRequiredGate";
 import { NotificationSync } from "@/components/notifications/NotificationSync";
+import { ProfileSync } from "@/components/profile/ProfileSync";
 import { TourOverlay } from "@/components/organisms/TourOverlay";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ToastProvider } from "@/contexts/ToastContext";
@@ -182,6 +183,7 @@ export default Sentry.wrap(function RootLayout() {
             <AuthProvider>
               <ToastProvider>
                 <NotificationSync />
+                <ProfileSync />
                 <PhoneRequiredGate />
               <TourProvider>
                 <ThemeProvider

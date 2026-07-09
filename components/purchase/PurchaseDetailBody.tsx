@@ -3,7 +3,7 @@ import { OrderItemsList } from "@/components/order-detail/OrderItemsList";
 import { OrderShippingSection } from "@/components/order-detail/OrderShippingSection";
 import { OrderStatusCard } from "@/components/order-detail/OrderStatusCard";
 import Typography from "@/components/ui/Typography";
-import { StoreIcon } from "@/components/icons";
+import { StoreIcon, XCircleFillIcon } from "@/components/icons";
 import { OrderDetail } from "@/lib/types/order";
 import React from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
@@ -57,6 +57,50 @@ export function PurchaseDetailBody({
         }
         ncmDeliveryStatus={order.ncm?.deliveryStatus}
       />
+
+      {/* Cancellation details */}
+      {order.status === "cancelled" && order.cancellation ? (
+        <View
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderRadius: 16,
+            padding: 16,
+            gap: 6,
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.06,
+            shadowRadius: 10,
+            elevation: 3,
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <XCircleFillIcon width={18} height={18} color="#DC2626" />
+            <Typography variation="label" style={{ fontSize: 14, color: "#DC2626" }}>
+              Order cancelled
+            </Typography>
+          </View>
+          <Typography
+            variation="caption"
+            style={{ fontSize: 12, color: "rgba(59,48,48,0.5)" }}
+          >
+            {new Date(order.cancellation.cancelledAt).toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })}
+          </Typography>
+          {order.cancellation.reason ? (
+            <Typography variation="body-sm" style={{ color: "#3B2F2F" }}>
+              Reason: {order.cancellation.reason}
+            </Typography>
+          ) : null}
+          {order.cancellation.refundDue ? (
+            <Typography variation="body-sm" style={{ color: "#B45309" }}>
+              Refund pending — our team will process it manually.
+            </Typography>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* Sold by */}
       {order.seller && (

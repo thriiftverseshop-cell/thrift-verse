@@ -5,7 +5,9 @@ import { EsewaPaymentFields } from "@/components/payment/EsewaPaymentFields";
 import { Button } from "@/components/ui/Button/Button";
 import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
+import { previousOnboardingRoute } from "@/lib/onboarding";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { uploadPaymentQRImage } from "@/lib/storage-helpers";
 import { supabase } from "@/lib/supabase";
@@ -47,12 +49,14 @@ export default function SignupStep5Screen() {
   const isSellerSetup = mode === "seller-setup";
 
   const handleBack = () => {
-    router.push(
-      isSellerSetup
-        ? "/(auth)/signup-step4?mode=seller-setup"
-        : "/(auth)/signup-step4",
-    );
+    if (isSellerSetup) {
+      router.push("/(auth)/signup-step4?mode=seller-setup");
+    } else {
+      // Wizard: resume-safe explicit route to the previous step.
+      router.replace(previousOnboardingRoute(5));
+    }
   };
+  useOnboardingBack(handleBack);
 
   // QR code image state
   const [qrImage, setQrImage] = useState<string | null>(

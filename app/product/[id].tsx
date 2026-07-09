@@ -6,6 +6,7 @@ import {
   BuyerActions,
   OwnerActions,
   ProductChecklist,
+  ProductComments,
   ProductDescription,
   ProductDetails,
   ProductImageGallery,
@@ -241,6 +242,11 @@ export default function ProductDetailScreen() {
           {/* Legacy products listed under the old confirm-checklist model */}
           <ProductChecklist
             confirmations={product.checklist_confirmations}
+          />
+
+          <ProductComments
+            productId={product.id}
+            sellerId={product.store_id}
           />
 
           {isOwner ? (

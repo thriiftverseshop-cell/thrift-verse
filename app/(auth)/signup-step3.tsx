@@ -6,13 +6,15 @@ import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
 import { Button } from "@/components/ui/Button";
 import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
+import { previousOnboardingRoute } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
 import { fetchUserProfile, setFormData } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Alert, ScrollView, View } from "react-native";
 
 export default function SignupStep3Screen() {
   const router = useRouter();
@@ -20,11 +22,34 @@ export default function SignupStep3Screen() {
   const signupState = useAppSelector((state) => state.signup);
   const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
 
+  // Default to "closet" (Buy & Sell Personal Items) — the path most users want and
+  // the lowest-friction start. Respects a previously chosen type on resume.
   const [selectedType, setSelectedType] = useState<"store" | "closet" | "">(
-    signupState.formData.sellerType || "",
+    signupState.formData.sellerType || "closet",
   );
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Step 3 is the first POST-verification step — going "back" to the OTP screen is
+  // nonsensical (the email is already confirmed). So back exits onboarding to the
+  // marketplace. Progress is persisted server-side (profiles.signup_step), so the
+  // resolver resumes the user right here on their next launch. Confirm first so an
+  // accidental back-press doesn't drop them out of setup.
+  const handleBack = () => {
+    Alert.alert(
+      "Exit setup?",
+      "You can finish setting up your account any time — we'll pick up where you left off.",
+      [
+        { text: "Keep setting up", style: "cancel" },
+        {
+          text: "Exit",
+          style: "destructive",
+          onPress: () => router.replace(previousOnboardingRoute(3)),
+        },
+      ],
+    );
+  };
+  useOnboardingBack(handleBack);
 
   const handleContinue = async () => {
     if (!selectedType) {
@@ -105,8 +130,13 @@ export default function SignupStep3Screen() {
       showHeader
       headerTitle="Seller Type"
       showScrollView={false}
+      onBack={handleBack}
     >
-      <Stepper title="Seller Type" currentStep={3} totalSteps={referralFlag === true ? 6 : 5} />
+      <Stepper
+        title="Seller Type"
+        currentStep={3}
+        totalSteps={referralFlag === true ? 6 : 5}
+      />
 
       <View className="flex-1">
         <ScrollView
@@ -133,9 +163,9 @@ export default function SignupStep3Screen() {
               accessibilityRole="radiogroup"
             >
               <SellerTypeCard
-                isSelected={selectedType === "store"}
+                isSelected={selectedType === "closet"}
                 onPress={() => {
-                  setSelectedType("store");
+                  setSelectedType("closet");
                   setErrorMessage(null);
                 }}
                 icon={<ShopIcon width={24} height={24} color="#3B2F2F" />}
@@ -144,9 +174,9 @@ export default function SignupStep3Screen() {
               />
 
               <SellerTypeCard
-                isSelected={selectedType === "closet"}
+                isSelected={selectedType === "store"}
                 onPress={() => {
-                  setSelectedType("closet");
+                  setSelectedType("store");
                   setErrorMessage(null);
                 }}
                 icon={<HangerIcon width={24} height={24} color="#3B2F2F" />}

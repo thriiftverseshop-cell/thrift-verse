@@ -14,7 +14,9 @@ import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { PhoneCountryPrefix } from "@/components/atoms/PhoneCountryPrefix";
 import { INPUT_COLORS } from "@/constants/theme";
+import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
+import { previousOnboardingRoute } from "@/lib/onboarding";
 import { districtsOfNepal } from "@/lib/constants/districts";
 import {
   checkUsernameExists,
@@ -91,11 +93,14 @@ export default function SignupStep4Screen() {
 
   const handleBack = () => {
     if (isSellerSetup) {
+      // Deferred setup entered from the product screen — return there.
       router.back();
     } else {
-      router.push("/(auth)/signup-step3");
+      // Wizard: resume-safe explicit route to the previous step.
+      router.replace(previousOnboardingRoute(4));
     }
   };
+  useOnboardingBack(handleBack);
   const sellerType = signupState.formData.sellerType || "closet";
   const content = CONTENT[sellerType as "store" | "closet"] || CONTENT.closet;
   const isStore = sellerType === "store";

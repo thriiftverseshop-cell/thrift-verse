@@ -288,6 +288,26 @@ export interface Review {
   created_at: string;
 }
 
+export interface ProductComment {
+  id: string;
+  product_id: string;
+  user_id: string;
+  /** null = top-level comment; set = a (seller) reply to that comment. */
+  parent_id: string | null;
+  body: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductCommentWithAuthor extends ProductComment {
+  author: Pick<
+    Profile,
+    "id" | "name" | "store_username" | "profile_image"
+  > | null;
+  /** One-level seller replies, present on top-level comments. */
+  replies?: ProductCommentWithAuthor[];
+}
+
 export interface Order {
   id: string;
   order_code: string | null;
@@ -314,6 +334,11 @@ export interface Order {
   offer_discount_amount: number | null;
   created_at: string;
   updated_at: string;
+  // Cancellation (migration 031)
+  cancelled_at: string | null;
+  cancelled_by: "buyer" | "seller" | "admin" | "ncm" | null;
+  cancellation_reason: string | null;
+  refund_due: boolean; // prepaid order cancelled — admin refunds manually
   // NCM (Nepal Can Move) tracking fields
   ncm_order_id: number | null;
   ncm_status: string | null; // "sent_to_ncm", etc.

@@ -4,6 +4,7 @@ import {
   OfferCode,
   PaginatedResponse,
   Product,
+  ProductCommentWithAuthor,
   ProductStatus,
   ProfileRevenue,
 } from "./types/database";
@@ -1211,7 +1212,9 @@ export const updateOrderDetails = async (params: UpdateOrderDetailsParams) => {
       phone: params.buyerPhone,
     };
 
-    // Update the order (note: phone is stored in shipping_address, not as separate column)
+    // Update the order (note: phone is stored in shipping_address, not as separate column).
+    // Re-checks status in the UPDATE itself: the pre-flight read above is racy
+    // against a buyer cancelling in between.
     const { error: updateError } = await supabase
       .from("orders")
       .update({
@@ -1220,7 +1223,8 @@ export const updateOrderDetails = async (params: UpdateOrderDetailsParams) => {
         shipping_address: shippingAddress,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", params.orderId);
+      .eq("id", params.orderId)
+      .eq("status", "pending");
 
     if (updateError) {
       console.error("❌ Error updating order details:", updateError);
@@ -1595,7 +1599,10 @@ export const updateOrderWithNCM = async (
       ...(deliveryType ? { delivery_type: deliveryType } : {}),
     };
 
-    const { error } = await supabase
+    // Conditional on status: a buyer can cancel while the NCM modal is open,
+    // and a blind update here would resurrect the cancelled order (and later
+    // webhook cancels would restock it a second time).
+    const { data: updatedRows, error } = await supabase
       .from("orders")
       .update({
         ncm_order_id: ncmOrderId,
@@ -1607,11 +1614,18 @@ export const updateOrderWithNCM = async (
         status: "processing",
         updated_at: now,
       })
-      .eq("id", orderId);
+      .eq("id", orderId)
+      .eq("status", "pending")
+      .select("id");
 
     if (error) {
       console.error("❌ Error updating order with NCM info:", error);
       return { success: false, error };
+    }
+
+    if (!updatedRows?.length) {
+      console.warn("⚠️ Order no longer pending — NCM update skipped:", orderId);
+      return { success: false, error: "ORDER_NOT_PENDING" };
     }
 
     // Update seller's pendingAmount in revenue
@@ -3240,3 +3254,184 @@ export const createBuyerCoinOrder = async (
     return { success: false, error: error?.message ?? "Unexpected error" };
   }
 };
+
+/** Stable error tokens raised by the cancel_order_by_buyer RPC (migration 031). */
+const CANCEL_ORDER_ERROR_MESSAGES: Record<string, string> = {
+  not_authenticated: "Please sign in to cancel this order.",
+  order_not_found: "We couldn't find this order.",
+  not_your_order: "You can only cancel your own orders.",
+  already_cancelled: "This order is already cancelled.",
+  cancel_locked: "This order is already on its way and can no longer be cancelled.",
+};
+
+/**
+ * Buyer-initiated order cancellation, via the `cancel_order_by_buyer`
+ * SECURITY DEFINER RPC (migration 031). Only the order's buyer (JWT email
+ * match) can cancel, and only while the order is pending and not yet sent to
+ * NCM. The RPC restocks stock, refunds ThriftCoin for coin orders, flags
+ * prepaid orders for a manual admin refund (refundDue), and notifies the
+ * seller in-app — all atomically.
+ */
+export const cancelOrderByBuyer = async (
+  orderId: string,
+  reason?: string | null,
+): Promise<{ success: boolean; refundDue?: boolean; error?: string }> => {
+  try {
+    const { data, error } = await supabase.rpc("cancel_order_by_buyer", {
+      p_order_id: orderId,
+      p_reason: reason?.trim() || null,
+    });
+
+    if (error || !data?.success) {
+      const raw = error?.message ?? "";
+      const token = Object.keys(CANCEL_ORDER_ERROR_MESSAGES).find((key) =>
+        raw.includes(key),
+      );
+      console.error("🛑 cancelOrderByBuyer RPC failed", {
+        message: raw,
+        code: (error as any)?.code,
+        details: (error as any)?.details,
+      });
+      return {
+        success: false,
+        error: token
+          ? CANCEL_ORDER_ERROR_MESSAGES[token]
+          : raw || "Failed to cancel order",
+      };
+    }
+
+    return { success: true, refundDue: !!data.refund_due };
+  } catch (error: any) {
+    console.error("💥 Error in cancelOrderByBuyer:", error);
+    return { success: false, error: error?.message ?? "Unexpected error" };
+  }
+};
+
+// =====================================================
+// Product comments (see supabase/migrations/030_product_comments.sql)
+// =====================================================
+
+/**
+ * Fetch top-level comments for a product with their seller replies + authors,
+ * newest first. Public read (RLS allows anon), so guests see comments too.
+ */
+export const getProductComments = async (
+  productId: string,
+  limit = 20,
+  offset = 0,
+): Promise<{
+  success: boolean;
+  data: ProductCommentWithAuthor[];
+  count: number;
+}> => {
+  try {
+    const { data, error, count } = await supabase
+      .from("product_comments")
+      .select(
+        "*, author:profiles!user_id(id, name, store_username, profile_image), replies:product_comments!parent_id(*, author:profiles!user_id(id, name, store_username, profile_image))",
+        { count: "exact" },
+      )
+      .eq("product_id", productId)
+      .is("parent_id", null)
+      .order("created_at", { ascending: false })
+      .order("created_at", { foreignTable: "replies", ascending: true })
+      .range(offset, offset + limit - 1);
+
+    if (error) {
+      console.error("Error fetching product comments:", JSON.stringify(error));
+      return { success: false, data: [], count: 0 };
+    }
+    return {
+      success: true,
+      data: (data as ProductCommentWithAuthor[]) || [],
+      count: count || 0,
+    };
+  } catch (error) {
+    console.error("Error in getProductComments:", error);
+    return { success: false, data: [], count: 0 };
+  }
+};
+
+/**
+ * Post a comment (or a seller reply when parentId is set). The author is taken
+ * from the active session — never trusted from the client. Fires a best-effort
+ * in-app notification to the seller (new comment) or the original commenter
+ * (seller reply); notification failures never fail the comment.
+ */
+export const addProductComment = async (params: {
+  productId: string;
+  body: string;
+  parentId?: string | null;
+}): Promise<{
+  success: boolean;
+  error?: string;
+  data?: ProductCommentWithAuthor;
+}> => {
+  const body = params.body.trim();
+  if (!body) return { success: false, error: "Comment cannot be empty" };
+  if (body.length > 500)
+    return { success: false, error: "Comment must be 500 characters or less" };
+
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.user) {
+      return { success: false, error: "You must be signed in to comment" };
+    }
+
+    const { data, error } = await supabase
+      .from("product_comments")
+      .insert({
+        product_id: params.productId,
+        user_id: session.user.id,
+        parent_id: params.parentId ?? null,
+        body,
+      })
+      .select(
+        "*, author:profiles!user_id(id, name, store_username, profile_image)",
+      )
+      .single();
+
+    if (error) {
+      console.error("Error adding product comment:", JSON.stringify(error));
+      return { success: false, error: error.message };
+    }
+
+    const comment = data as ProductCommentWithAuthor;
+    // The recipient notification (seller for a comment, original commenter for a
+    // seller reply) is created by the notify_product_comment DB trigger — see
+    // supabase/migrations/031_product_comment_notifications.sql. It runs
+    // SECURITY DEFINER so it works for any recipient, unlike a client-side
+    // insert which RLS blocks when notifying a non-seller (i.e. a buyer).
+
+    return { success: true, data: comment };
+  } catch (error: any) {
+    console.error("Error in addProductComment:", error);
+    return {
+      success: false,
+      error: error?.message ?? "Failed to post comment",
+    };
+  }
+};
+
+/** Delete a comment. RLS restricts this to the author or the product's seller. */
+export const deleteProductComment = async (
+  commentId: string,
+): Promise<boolean> => {
+  try {
+    const { error } = await supabase
+      .from("product_comments")
+      .delete()
+      .eq("id", commentId);
+    if (error) {
+      console.error("Error deleting product comment:", JSON.stringify(error));
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("Error in deleteProductComment:", error);
+    return false;
+  }
+};
+

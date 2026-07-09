@@ -2,6 +2,8 @@ import { InfoBox } from "@/components/atoms/InfoBox";
 import { ReferralCodeInput } from "@/components/atoms/ReferralCodeInput";
 import { CheckmarkIcon, ForwardIcon, GiftIcon } from "@/components/icons";
 import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
+import { useOnboardingBack } from "@/hooks/useOnboardingBack";
+import { previousOnboardingRoute } from "@/lib/onboarding";
 import { Button } from "@/components/ui/Button/Button";
 import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
@@ -42,13 +44,15 @@ export default function SignupStep6Screen() {
 
   const handleBack = () => {
     // Closet users reach the referral step directly from role selection (step 3),
-    // skipping the seller-detail steps. Store users come from step 5.
-    if (signupState.formData.sellerType === "closet") {
-      router.push("/(auth)/signup-step3");
-    } else {
-      router.push("/(auth)/signup-step5");
-    }
+    // skipping the seller-detail steps. Store users come from step 5. Resume-safe
+    // explicit route (the back stack may be empty on a resumed session).
+    router.replace(
+      previousOnboardingRoute(6, {
+        sellerType: signupState.formData.sellerType,
+      }),
+    );
   };
+  useOnboardingBack(handleBack);
 
   const [loading, setLoading] = useState(false);
   const [isSkipping, setIsSkipping] = useState(false);

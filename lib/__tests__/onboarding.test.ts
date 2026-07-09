@@ -1,6 +1,7 @@
 import {
   isOnboardingComplete,
   isSellerOnboardingComplete,
+  previousOnboardingRoute,
   resolveOnboardingRoute,
 } from "../onboarding";
 
@@ -115,5 +116,37 @@ describe("resolveOnboardingRoute", () => {
     });
     expect(resolveOnboardingRoute(closet, emailUser).status).toBe("ready");
     expect(isSellerOnboardingComplete(closet)).toBe(false);
+  });
+});
+
+describe("previousOnboardingRoute", () => {
+  it("step 1 → sign-in (nothing before the first step)", () => {
+    expect(previousOnboardingRoute(1)).toBe("/(auth)/signin");
+  });
+
+  it("step 2 → step 1 (edit email / re-send code)", () => {
+    expect(previousOnboardingRoute(2)).toBe("/(auth)/signup-step1");
+  });
+
+  it("step 3 → exits to home (first post-verification step, no back to OTP)", () => {
+    expect(previousOnboardingRoute(3)).toBe("/(tabs)/home");
+  });
+
+  it("step 4 → step 3 and step 5 → step 4", () => {
+    expect(previousOnboardingRoute(4)).toBe("/(auth)/signup-step3");
+    expect(previousOnboardingRoute(5)).toBe("/(auth)/signup-step4");
+  });
+
+  it("step 6 → step 5 for store, step 3 for closet", () => {
+    expect(previousOnboardingRoute(6, { sellerType: "store" })).toBe(
+      "/(auth)/signup-step5",
+    );
+    expect(previousOnboardingRoute(6, { sellerType: "closet" })).toBe(
+      "/(auth)/signup-step3",
+    );
+  });
+
+  it("unknown step falls back to sign-in", () => {
+    expect(previousOnboardingRoute(99)).toBe("/(auth)/signin");
   });
 });
