@@ -2,11 +2,12 @@ import { NCMCommentsSection, NCMTrackingSection } from "@/components/order";
 import { OrderItemsList } from "@/components/order-detail/OrderItemsList";
 import { OrderShippingSection } from "@/components/order-detail/OrderShippingSection";
 import { OrderStatusCard } from "@/components/order-detail/OrderStatusCard";
+import { RefundStatusCard } from "@/components/order-detail/RefundStatusCard";
 import Typography from "@/components/ui/Typography";
 import { StoreIcon, XCircleFillIcon } from "@/components/icons";
 import { OrderDetail } from "@/lib/types/order";
 import React from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, TouchableOpacity, View } from "react-native";
 import { PurchasePaymentSummary } from "./PurchasePaymentSummary";
 
 interface PurchaseDetailBodyProps {
@@ -14,6 +15,12 @@ interface PurchaseDetailBodyProps {
   refreshing: boolean;
   refreshTrigger: number;
   onRefresh: () => void;
+  /**
+   * Show the low-emphasis "Report an issue" refund link beneath the payment
+   * summary (completed NCM order within the refund window, owned by the buyer).
+   */
+  canRequestRefund?: boolean;
+  onRequestRefund?: () => void;
 }
 
 /**
@@ -27,6 +34,8 @@ export function PurchaseDetailBody({
   refreshing,
   refreshTrigger,
   onRefresh,
+  canRequestRefund,
+  onRequestRefund,
 }: PurchaseDetailBodyProps) {
   const itemsCount =
     order.items.length > 1 ? order.items.length : order.quantity;
@@ -57,6 +66,9 @@ export function PurchaseDetailBody({
         }
         ncmDeliveryStatus={order.ncm?.deliveryStatus}
       />
+
+      {/* Refund case (032) */}
+      {order.refund ? <RefundStatusCard refund={order.refund} /> : null}
 
       {/* Cancellation details */}
       {order.status === "cancelled" && order.cancellation ? (
@@ -224,6 +236,41 @@ export function PurchaseDetailBody({
             : undefined
         }
       />
+
+      {/*
+        Refund entry point — intentionally low-emphasis and framed around the
+        problem, not the remedy (Vinted's "I have an issue" / Depop's "Need
+        Help?" pattern). It sits quietly below the payment summary and links to
+        the dedicated /refund flow, using the brand espresso rather than a loud
+        CTA colour so a happy buyer never reads it as a prompt to refund.
+      */}
+      {canRequestRefund && onRequestRefund ? (
+        <View style={{ alignItems: "center", paddingTop: 2, paddingBottom: 4 }}>
+          <Typography
+            variation="body"
+            style={{ fontSize: 14, color: "#3B2F2F" }}
+          >
+            Something wrong with this order?
+          </Typography>
+          <TouchableOpacity
+            onPress={onRequestRefund}
+            activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
+            style={{ paddingVertical: 6 }}
+          >
+            <Typography
+              variation="label"
+              style={{
+                fontSize: 15,
+                color: "#3B2F2F",
+                textDecorationLine: "underline",
+              }}
+            >
+              Report an issue
+            </Typography>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </ScrollView>
   );
 }

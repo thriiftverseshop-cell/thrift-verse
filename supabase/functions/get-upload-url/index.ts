@@ -32,6 +32,8 @@ const ALLOWED_FOLDERS = new Set([
   "qr-codes",
   "categories",
   "seller-verification",
+  // "refund-requests" holds buyer refund evidence photos (migration 032).
+  "refund-requests",
 ]);
 
 const corsHeaders = {

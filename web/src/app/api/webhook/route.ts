@@ -52,7 +52,7 @@ const STATUS_NOTIF: Record<
  * ncmOrderId: NCM's order ID (number)
  * status: NCM delivery status string
  */
-async function processOrderUpdate(
+export async function processOrderUpdate(
   supabase: ReturnType<typeof createServiceRoleClient>,
   ncmOrderId: string,
   status: string,
@@ -99,6 +99,11 @@ async function processOrderUpdate(
 
   if (newOrderStatus) {
     updateData.status = newOrderStatus;
+    // Stamp the delivery/completion time — basis for the 24h refund window
+    // (migration 032). Only set it the first time we reach 'completed'.
+    if (newOrderStatus === 'completed') {
+      updateData.completed_at = now;
+    }
   }
 
   // 4. Update order

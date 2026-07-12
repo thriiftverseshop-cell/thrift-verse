@@ -38,6 +38,11 @@ const ICON_MAP: Record<
     bg: "#E9D5FF",
     icon: <RefundIcon width={20} height={20} color="#7C3AED" />,
   },
+  refund_requested: {
+    color: "#D97706",
+    bg: "#FEF3C7",
+    icon: <RefundIcon width={20} height={20} color="#D97706" />,
+  },
   product_approved: {
     color: "#065F46",
     bg: "#D1FAE5",

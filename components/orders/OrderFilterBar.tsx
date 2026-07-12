@@ -7,6 +7,7 @@ export type StatusFilter =
   | "pending"
   | "processing"
   | "completed"
+  | "refund_requested"
   | "cancelled"
   | "refunded";
 
@@ -20,6 +21,7 @@ const FILTER_OPTIONS: FilterOption[] = [
   { key: "pending", label: "Pending" },
   { key: "processing", label: "Processing" },
   { key: "completed", label: "Completed" },
+  { key: "refund_requested", label: "Refund Requested" },
   { key: "cancelled", label: "Cancelled" },
   { key: "refunded", label: "Refunded" },
 ];

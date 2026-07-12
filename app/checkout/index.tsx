@@ -57,6 +57,7 @@ export default function CheckoutIndex() {
           city: v.city,
           district: v.district,
           buyerNotes: v.buyerNotes ?? "",
+          acceptedTerms: v.acceptedTerms,
         }),
       );
       router.push("/checkout/step2");

@@ -67,6 +67,12 @@ const STATUS_CONFIG: Record<
     label: "Completed",
     iconKey: "checkmark.circle.fill",
   },
+  refund_requested: {
+    bg: "#FEF3C7",
+    text: "#D97706",
+    label: "Refund Requested",
+    iconKey: "arrow.uturn.left.circle.fill",
+  },
   cancelled: {
     bg: "#FEE2E2",
     text: "#DC2626",
@@ -100,7 +106,14 @@ export function OrderStatusCard({
 }: OrderStatusCardProps) {
   const cfg = STATUS_CONFIG[status] ?? DEFAULT_STATUS;
 
-  const displayLabel = ncmDeliveryStatus || cfg.label;
+  // For refund/cancelled states show the order-status label, not the (now
+  // stale) NCM delivery status like "Delivered".
+  const isRefundOrCancel =
+    status === "refund_requested" ||
+    status === "refunded" ||
+    status === "cancelled";
+  const displayLabel =
+    !isRefundOrCancel && ncmDeliveryStatus ? ncmDeliveryStatus : cfg.label;
 
   return (
     <View

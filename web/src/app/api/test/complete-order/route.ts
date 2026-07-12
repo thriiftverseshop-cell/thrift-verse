@@ -65,10 +65,20 @@ async function completeOrder(request: NextRequest) {
     );
   }
 
-  // 4. Mark it completed (no-op if already completed)
+  // 4. Mark it completed (no-op if already completed). Stamp completed_at —
+  // basis for the 24h refund window (migration 032) — only on the first
+  // transition into 'completed'.
+  const nowIso = new Date().toISOString();
+  const completedUpdate: Record<string, unknown> = {
+    status: 'completed',
+    updated_at: nowIso,
+  };
+  if (order.status !== 'completed') {
+    completedUpdate.completed_at = nowIso;
+  }
   const { error: updateError } = await supabase
     .from('orders')
-    .update({ status: 'completed', updated_at: new Date().toISOString() })
+    .update(completedUpdate)
     .eq('id', order.id);
 
   if (updateError) {
