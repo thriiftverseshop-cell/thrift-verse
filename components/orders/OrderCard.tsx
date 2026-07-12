@@ -10,6 +10,7 @@ export type OrderStatus =
   | "pending"
   | "processing"
   | "completed"
+  | "refund_requested"
   | "cancelled"
   | "refunded";
 
@@ -43,6 +44,7 @@ const STATUS_CONFIG: Record<
   pending:    { bg: "#FEF3C7", text: "#D97706", label: "Pending" },
   processing: { bg: "#DBEAFE", text: "#2563EB", label: "Processing" },
   completed:  { bg: "#D1FAE5", text: "#059669", label: "Completed" },
+  refund_requested: { bg: "#FEF3C7", text: "#D97706", label: "Refund Requested" },
   cancelled:  { bg: "#FEE2E2", text: "#E11D48", label: "Cancelled" },
   refunded:   { bg: "#EDE9FE", text: "#7C3AED", label: "Refunded" },
 };
@@ -57,6 +59,7 @@ const ACTION_CONFIG: Record<
   pending:    { label: "Manage",  dark: true  },
   processing: { label: "Details", dark: true  },
   completed:  { label: "Details", dark: false },
+  refund_requested: { label: "Details", dark: true },
   cancelled:  { label: "Support", dark: false },
   refunded:   { label: "Receipt", dark: false },
 };

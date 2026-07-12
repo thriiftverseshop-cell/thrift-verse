@@ -1765,6 +1765,8 @@ export const syncNCMOrderStatus = async (
     // Update main order status based on NCM delivery status
     if (isDelivered) {
       updateData.status = "completed";
+      // Stamp the completion time — basis for the 2-day refund window (032).
+      updateData.completed_at = now;
     } else if (isCancelled) {
       updateData.status = "cancelled";
     } else if (isReturned) {
@@ -3304,6 +3306,109 @@ export const cancelOrderByBuyer = async (
   } catch (error: any) {
     console.error("💥 Error in cancelOrderByBuyer:", error);
     return { success: false, error: error?.message ?? "Unexpected error" };
+  }
+};
+
+// =====================================================
+// Refund requests (see supabase/migrations/032_refund_requests.sql)
+// =====================================================
+
+/** A buyer's refund request row, as stored in `refund_requests`. */
+export interface RefundRequest {
+  id: string;
+  order_id: string;
+  buyer_email: string;
+  reason: string | null;
+  photos: string[];
+  status: "pending" | "approved" | "rejected";
+  admin_note: string | null;
+  resolved_by: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Stable error tokens raised by the request_refund_by_buyer RPC (migration 032). */
+const REQUEST_REFUND_ERROR_MESSAGES: Record<string, string> = {
+  not_authenticated: "Please sign in to request a refund.",
+  order_not_found: "We couldn't find this order.",
+  not_your_order: "You can only request a refund on your own orders.",
+  not_completed: "Only delivered orders can be refunded.",
+  refund_window_closed:
+    "The 2-day refund window for this order has closed.",
+  already_requested: "You already have a refund request on this order.",
+};
+
+/**
+ * Buyer-initiated refund request on a delivered (completed) order, via the
+ * `request_refund_by_buyer` SECURITY DEFINER RPC (migration 032). Only the
+ * order's buyer (JWT email match) can request, only while the order is
+ * completed and within 2 days of delivery, and only once per order. The RPC moves
+ * the order to `refund_requested`, records the request, and notifies the seller
+ * in-app — all atomically. An admin then approves/rejects it in the portal.
+ */
+export const requestRefundByBuyer = async (
+  orderId: string,
+  reason?: string | null,
+  photos: string[] = [],
+): Promise<{ success: boolean; requestId?: string; error?: string }> => {
+  try {
+    const { data, error } = await supabase.rpc("request_refund_by_buyer", {
+      p_order_id: orderId,
+      p_reason: reason?.trim() || null,
+      p_photos: photos,
+    });
+
+    if (error || !data?.success) {
+      const raw = error?.message ?? "";
+      const token = Object.keys(REQUEST_REFUND_ERROR_MESSAGES).find((key) =>
+        raw.includes(key),
+      );
+      console.error("🛑 requestRefundByBuyer RPC failed", {
+        message: raw,
+        code: (error as any)?.code,
+        details: (error as any)?.details,
+      });
+      return {
+        success: false,
+        error: token
+          ? REQUEST_REFUND_ERROR_MESSAGES[token]
+          : raw || "Failed to request a refund",
+      };
+    }
+
+    return { success: true, requestId: data.refund_request_id };
+  } catch (error: any) {
+    console.error("💥 Error in requestRefundByBuyer:", error);
+    return { success: false, error: error?.message ?? "Unexpected error" };
+  }
+};
+
+/**
+ * Fetch the latest refund request for an order (if any). Readable by the
+ * order's buyer and seller via RLS (migration 032). Used to render the refund
+ * case card on both order-detail screens.
+ */
+export const getRefundRequestForOrder = async (
+  orderId: string,
+): Promise<RefundRequest | null> => {
+  try {
+    const { data, error } = await supabase
+      .from("refund_requests")
+      .select("*")
+      .eq("order_id", orderId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Error fetching refund request:", JSON.stringify(error));
+      return null;
+    }
+    return (data as RefundRequest) || null;
+  } catch (error) {
+    console.error("Error in getRefundRequestForOrder:", error);
+    return null;
   }
 };
 

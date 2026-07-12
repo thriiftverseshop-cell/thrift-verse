@@ -8,6 +8,7 @@ import { OrderBuyerSection } from "./OrderBuyerSection";
 import { OrderItemsList } from "./OrderItemsList";
 import { OrderPaymentSummary } from "./OrderPaymentSummary";
 import { OrderShippingSection } from "./OrderShippingSection";
+import { RefundStatusCard } from "./RefundStatusCard";
 
 interface OrderDetailBodyProps {
   order: OrderDetail;
@@ -74,6 +75,9 @@ export function OrderDetailBody({
           </View>
         </View>
       ) : null}
+
+      {/* Refund case (032) — read-only for the seller */}
+      {order.refund ? <RefundStatusCard refund={order.refund} /> : null}
 
       {order.ncm?.orderId ? (
         <View className="">

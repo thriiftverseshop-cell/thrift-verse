@@ -39,6 +39,9 @@ export function useCheckoutForm() {
       shipping: (f.shipping || undefined) as CheckoutForm["shipping"],
       payment: (f.payment || undefined) as CheckoutForm["payment"],
       buyerNotes: f.buyerNotes || "",
+      // Collected on the Details step; hydrated on later steps so the final
+      // Review-step submit still sees the buyer's acceptance.
+      acceptedTerms: !!f.acceptedTerms,
     },
   });
 

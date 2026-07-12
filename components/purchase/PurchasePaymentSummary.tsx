@@ -191,7 +191,7 @@ export function PurchasePaymentSummary({
           borderTopWidth: 1,
           borderTopColor: "rgba(59,48,48,0.08)",
           borderStyle: "dashed",
-          backgroundColor: "#FBF8F4",
+          backgroundColor: "#FFFFFF",
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

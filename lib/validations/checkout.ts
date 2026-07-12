@@ -51,12 +51,24 @@ export const checkoutSchema = yup.object({
     )
     .required("Please select a payment method"),
   buyerNotes: yup.string().optional().default(""),
+  acceptedTerms: yup
+    .boolean()
+    .oneOf([true], "You must accept the Terms & Conditions to place your order")
+    .required("You must accept the Terms & Conditions to place your order"),
 });
 
 export type CheckoutForm = yup.InferType<typeof checkoutSchema>;
 
 export const STEP_FIELDS: Record<StepId, (keyof CheckoutForm)[]> = {
-  1: ["buyerName", "buyerEmail", "buyerPhone", "street", "city", "district"],
+  1: [
+    "buyerName",
+    "buyerEmail",
+    "buyerPhone",
+    "street",
+    "city",
+    "district",
+    "acceptedTerms",
+  ],
   2: ["shipping", "payment"],
   3: [],
 };

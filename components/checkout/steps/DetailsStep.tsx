@@ -3,10 +3,12 @@ import { View } from "react-native";
 import type { Control } from "react-hook-form";
 import { PhoneCountryPrefix } from "@/components/atoms/PhoneCountryPrefix";
 import {
+  RHFCheckbox,
   RHFInput,
   RHFSelect,
   RHFTextarea,
 } from "@/components/forms/ReactHookForm";
+import { Link } from "@/components/ui/Link/Link";
 import { Typography } from "@/components/ui/Typography";
 import { districtsOfNepal } from "@/lib/constants/districts";
 import { CheckoutForm } from "@/lib/validations/checkout";
@@ -88,6 +90,38 @@ export function DetailsStep({ control }: Props) {
           placeholder="E.g. preferred delivery time, gift wrap…"
         />
       </View>
+
+      {/* Terms & Conditions — required to continue */}
+      <RHFCheckbox
+        control={control}
+        name="acceptedTerms"
+        label={
+          <View className="flex-row flex-wrap gap-1">
+            <Typography variation="body" className="text-slate-600">
+              I accept the
+            </Typography>
+            <Link
+              label="Terms & Conditions"
+              href="/policies/terms"
+              type="internal"
+              underline
+              variant="primary"
+              typographyVariation="body-sm"
+            />
+            <Typography variation="body" className="text-slate-600">
+              and
+            </Typography>
+            <Link
+              label="Privacy Policy"
+              href="/policies/privacy"
+              type="internal"
+              underline
+              variant="primary"
+              typographyVariation="body-sm"
+            />
+          </View>
+        }
+      />
     </View>
   );
 }

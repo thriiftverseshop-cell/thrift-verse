@@ -122,6 +122,7 @@ export default function OrdersScreen() {
       "pending",
       "processing",
       "completed",
+      "refund_requested",
       "cancelled",
       "refunded",
     ];
@@ -306,6 +307,8 @@ export default function OrdersScreen() {
     pending: items.filter((i) => i.status === "pending").length,
     processing: items.filter((i) => i.status === "processing").length,
     completed: items.filter((i) => i.status === "completed").length,
+    refund_requested: items.filter((i) => i.status === "refund_requested")
+      .length,
     cancelled: items.filter((i) => i.status === "cancelled").length,
     refunded: items.filter((i) => i.status === "refunded").length,
   };

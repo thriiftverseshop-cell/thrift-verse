@@ -289,6 +289,14 @@ export default Sentry.wrap(function RootLayout() {
                       name="performance"
                       options={{ headerShown: false }}
                     />
+                    <Stack.Screen
+                      name="purchase/[id]"
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="refund/[id]"
+                      options={{ headerShown: false }}
+                    />
                   </Stack>
                   <ForceUpdateModal
                     visible={appUpdate.isVisible}

@@ -69,6 +69,23 @@ export interface OrderDetail {
     refundDue: boolean;
   } | null;
 
+  /** When was the order delivered/completed (migration 032; 24h refund window). */
+  completedAt: string | null;
+
+  /**
+   * The buyer's post-delivery refund request, if any (migration 032). Populated
+   * from `refund_requests` and shown on both order-detail screens.
+   */
+  refund: {
+    id: string;
+    status: "pending" | "approved" | "rejected";
+    reason: string | null;
+    photos: string[];
+    adminNote: string | null;
+    createdAt: string;
+    resolvedAt: string | null;
+  } | null;
+
   sellerId: string;
   /** Store/seller the order was bought from. Present on buyer-side reads. */
   seller: {

@@ -17,6 +17,9 @@ export interface CheckoutFormData {
   shipping: "" | "home" | "branch";
   payment: "" | "cod" | "esewa" | "fonepay";
   buyerNotes: string;
+  // Buyer's acceptance of the Terms & Conditions / Privacy Policy, collected on
+  // the Details step and persisted so the final Review-step submit still passes.
+  acceptedTerms: boolean;
 }
 
 interface CheckoutState {
@@ -36,6 +39,7 @@ const initialFormData: CheckoutFormData = {
   shipping: "",
   payment: "",
   buyerNotes: "",
+  acceptedTerms: false,
 };
 
 const initialState: CheckoutState = {
