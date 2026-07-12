@@ -91,6 +91,9 @@ export function mapOrderResponse(o: any, orderItems: any[]): OrderDetail {
     cancellation: o.cancelled_at
       ? { cancelledAt: o.cancelled_at, cancelledBy: o.cancelled_by ?? "unknown", reason: o.cancellation_reason ?? null, refundDue: o.refund_due ?? false }
       : null,
+    completedAt: o.completed_at ?? null,
+    // Populated separately by useOrderDetail from refund_requests (032).
+    refund: null,
     sellerId: o.seller_id,
     seller: o.seller
       ? {
@@ -116,6 +119,6 @@ export function mapProductFallback(p: Product): OrderDetail {
     buyer: { name: "Customer", email: "Not available", phone: "Not available" },
     shipping: { method: "N/A", fee: 0, address: null },
     payment: { method: "Direct Sale", transactionCode: "N/A", subtotal: p.price, discountedSubtotal: p.price, offerCode: null, offerDiscountPercent: null, offerDiscountAmount: 0, total: p.price, sellersEarning: p.price },
-    ncm: null, cancellation: null, sellerId: p.store_id, seller: null, paidWithThriftcoin: false, thriftcoinSpent: 0, createdAt: p.created_at, updatedAt: p.updated_at,
+    ncm: null, cancellation: null, completedAt: null, refund: null, sellerId: p.store_id, seller: null, paidWithThriftcoin: false, thriftcoinSpent: 0, createdAt: p.created_at, updatedAt: p.updated_at,
   };
 }

@@ -7,7 +7,9 @@ import { CompleteProfileModal } from "@/components/molecules/CompleteProfileModa
 import { ProductSuccessModal } from "@/components/molecules/ProductSuccessModal";
 import { TabHeader } from "@/components/navigation/TabHeader";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox/Checkbox";
 import { Input } from "@/components/ui/Input/Input";
+import { Link } from "@/components/ui/Link/Link";
 import { Textarea } from "@/components/ui/TextareaInput/TextareaInput";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
@@ -97,6 +99,18 @@ export function AddProductForm() {
   const onInvalid = (errs: FieldErrors<ProductFormData>) => {
     scrollToFirstError(errs);
     validateCategoryFields();
+    validateTerms();
+  };
+
+  // Terms acceptance lives outside Yup, so flag it alongside the other
+  // manually-validated fields whenever the seller tries to submit.
+  const validateTerms = (): boolean => {
+    if (acceptedTerms) {
+      setTermsError(undefined);
+      return true;
+    }
+    setTermsError("You must accept the Terms & Conditions to post");
+    return false;
   };
 
   const onFieldLayout =
@@ -121,6 +135,10 @@ export function AddProductForm() {
   const [details, setDetails] = useState<Record<string, string>>({});
   // Inline error message per field key (cleared as the user fixes them)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // Terms & Conditions acceptance — required to post. Validated manually
+  // (like the cover image and category fields) rather than through Yup.
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsError, setTermsError] = useState<string | undefined>(undefined);
 
   useFocusEffect(
     useCallback(() => {
@@ -258,6 +276,9 @@ export function AddProductForm() {
       Alert.alert("Cover Image Required", "Please upload a cover image.");
       return;
     }
+    if (!validateTerms()) {
+      return;
+    }
     if (selectedCategory) {
       const totalPhotos =
         (data.cover_image ? 1 : 0) + (data.other_images?.length ?? 0);
@@ -349,6 +370,8 @@ export function AddProductForm() {
     setCoverUri(null);
     setAdditionalUris([]);
     setCreatedProduct(null);
+    setAcceptedTerms(false);
+    setTermsError(undefined);
   };
 
   return (
@@ -476,6 +499,42 @@ export function AddProductForm() {
                 />
               </View>
 
+              {/* Terms & Conditions — required to post a listing */}
+              <Checkbox
+                checked={acceptedTerms}
+                onPress={(checked) => {
+                  setAcceptedTerms(checked);
+                  if (checked) setTermsError(undefined);
+                }}
+                errorMessage={termsError}
+                label={
+                  <View className="flex-row flex-wrap gap-1">
+                    <Typography variation="body" className="text-slate-600">
+                      I accept the
+                    </Typography>
+                    <Link
+                      label="Terms & Conditions"
+                      href="/policies/terms"
+                      type="internal"
+                      underline
+                      variant="primary"
+                      typographyVariation="body-sm"
+                    />
+                    <Typography variation="body" className="text-slate-600">
+                      and
+                    </Typography>
+                    <Link
+                      label="Privacy Policy"
+                      href="/policies/privacy"
+                      type="internal"
+                      underline
+                      variant="primary"
+                      typographyVariation="body-sm"
+                    />
+                  </View>
+                }
+              />
+
               <View>
                 <Button
                   label="Post Product"
@@ -486,13 +545,6 @@ export function AddProductForm() {
                   disabled={loading}
                 />
               </View>
-
-              <Typography
-                variation="caption"
-                style={{ color: "#94a3b8", textAlign: "center", marginTop: 12 }}
-              >
-                By posting, you agree to Thriftverse Community Guidelines.
-              </Typography>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>

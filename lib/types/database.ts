@@ -7,6 +7,7 @@ export type OrderStatus =
   | "pending"
   | "processing"
   | "completed"
+  | "refund_requested"
   | "cancelled"
   | "refunded";
 export type ProductStatus = "available" | "out_of_stock";
@@ -20,6 +21,7 @@ export type NotificationType =
   | "new_order"
   | "order_cancelled"
   | "order_refunded"
+  | "refund_requested"
   | "product_rejected"
   | "product_approved"
   | "product_comment_added"
@@ -313,6 +315,7 @@ export interface Order {
   offer_discount_amount: number | null;
   created_at: string;
   updated_at: string;
+  completed_at: string | null; // when the order was delivered/completed (migration 032; basis for 24h refund window)
   // Cancellation (migration 031)
   cancelled_at: string | null;
   cancelled_by: "buyer" | "seller" | "admin" | "ncm" | null;

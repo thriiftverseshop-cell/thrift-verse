@@ -9,8 +9,9 @@ import { PurchaseReceiptActions } from "@/components/purchase/PurchaseReceiptAct
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { cancelOrderByBuyer } from "@/lib/database-helpers";
-import { useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import dayjs from "dayjs";
+import React, { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 import { useOrderDetail } from "../order/hooks/useOrderDetail";
 
@@ -32,8 +33,24 @@ export default function PurchaseDetailScreen() {
   const fromCheckout = from === "checkout";
   const { user, isGuest } = useAuth();
   const toast = useToast();
+  const router = useRouter();
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+
+  // Reload the order when returning to this screen (e.g. after submitting a
+  // refund request on the dedicated /refund screen) so the status + refund
+  // case reflect immediately. Skip the first focus — useOrderDetail already
+  // loads on mount.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      loadOrder();
+    }, [loadOrder]),
+  );
 
   // Cancellable = the logged-in buyer's own real order, still pending and not
   // yet sent to NCM. The cancel_order_by_buyer RPC re-enforces all of this
@@ -51,6 +68,23 @@ export default function PurchaseDetailScreen() {
     !!order &&
     !order.paidWithThriftcoin &&
     !/cod|cash/i.test(order.payment.method || "");
+
+  // Refundable = the logged-in buyer's own completed NCM order, within 2 days
+  // of delivery, with no refund request yet. The request_refund_by_buyer RPC
+  // re-enforces all of this server-side — this only decides button visibility.
+  const withinRefundWindow =
+    !!order &&
+    dayjs().diff(dayjs(order.completedAt || order.updatedAt), "hour") < 48;
+  const canRequestRefund =
+    !!order &&
+    !isGuest &&
+    !!user?.email &&
+    order.type === "order" &&
+    order.status === "completed" &&
+    !!order.ncm?.orderId &&
+    !order.refund &&
+    withinRefundWindow &&
+    user.email.toLowerCase() === order.buyer.email?.toLowerCase();
 
   const handleConfirmCancel = async (reason: string | null) => {
     if (!order || cancelling) return;
@@ -91,6 +125,10 @@ export default function PurchaseDetailScreen() {
             refreshing={refreshing}
             refreshTrigger={refreshTrigger}
             onRefresh={onRefresh}
+            canRequestRefund={canRequestRefund && !fromCheckout}
+            onRequestRefund={() =>
+              order && router.push(`/refund/${order.id}` as never)
+            }
           />
           <PurchaseReceiptActions
             order={order}
