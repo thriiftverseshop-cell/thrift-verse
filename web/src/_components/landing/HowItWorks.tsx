@@ -12,7 +12,7 @@ const steps = [
     icon: Download,
     tag: 'Day 1 · 2 min',
     title: 'Grab the seller app.',
-    body: 'Download Thriftverse for iOS or Android. Pick a username — that becomes your store URL.',
+    body: 'Download Thriftverse for iOS or Android. Pick a username - that becomes your store URL.',
   },
   {
     number: '02',
@@ -33,7 +33,7 @@ const steps = [
     icon: Truck,
     tag: 'Next day',
     title: 'Drop at NCM.',
-    body: 'We generate the shipping label for you. Print it, tape it, hand the parcel to Nepal Can Move — we track the rest.',
+    body: 'We generate the shipping label for you. Print it, tape it, hand the parcel to Nepal Can Move - we track the rest.',
   },
 ];
 
@@ -52,7 +52,7 @@ export default function HowItWorks() {
 
       {/* Card rail with dotted connector */}
       <div className="relative">
-        {/* Dotted connector line — desktop only */}
+        {/* Dotted connector line - desktop only */}
         <div
           aria-hidden
           className="pointer-events-none absolute top-24 left-0 right-0 hidden lg:block"
@@ -83,7 +83,7 @@ export default function HowItWorks() {
                 className="animate-fade-up group relative"
                 style={{ animationDelay: `${i * 120}ms` }}
               >
-                {/* Step-number chip — floats above card */}
+                {/* Step-number chip - floats above card */}
                 <div className="relative z-10 mx-auto flex h-12 w-12 items-center justify-center rounded-full border-4 border-background bg-secondary shadow-lg shadow-secondary/30 transition-all duration-500 group-hover:scale-110 group-hover:shadow-secondary/50">
                   <span className="font-heading text-sm font-bold text-surface">
                     {step.number}

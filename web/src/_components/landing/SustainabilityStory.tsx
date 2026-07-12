@@ -4,7 +4,7 @@ import { Leaf, Recycle, Sprout } from 'lucide-react';
 import Image from 'next/image';
 
 /**
- * PLACEHOLDER IMAGERY — editorial "why thrift" image.
+ * PLACEHOLDER IMAGERY - editorial "why thrift" image.
  * Replace with: warm, documentary-style photo of clothing being sorted,
  * folded, or tagged. Natural light. Hands in frame > faces.
  */
@@ -79,7 +79,7 @@ export default function SustainabilityStory() {
           </h2>
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-primary/70">
             Fashion is the second-most polluting industry on earth. We think the antidote
-            isn&apos;t guilt — it&apos;s better storefronts for the people who already rescue, style,
+            isn&apos;t guilt - it&apos;s better storefronts for the people who already rescue, style,
             and resell the pieces others overlook.
           </p>
           <p className="mt-4 max-w-lg text-base leading-relaxed text-primary/65">

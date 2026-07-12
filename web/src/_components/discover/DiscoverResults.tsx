@@ -83,7 +83,7 @@ export default function DiscoverResults({
     if (intent === 'newest') return sortProducts(list, 'newest');
     if (intent === 'value') return sortProducts(list, 'price-low');
 
-    // surprise — seed from the criteria so it's deterministic per query
+    // surprise - seed from the criteria so it's deterministic per query
     const seed = `${category}|${min}|${max}|${condition}`
       .split('')
       .reduce((acc, c) => acc + c.charCodeAt(0), 7);

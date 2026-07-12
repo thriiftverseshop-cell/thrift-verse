@@ -31,7 +31,7 @@ export default function ExploreNavbar() {
             : 'bg-background/60 backdrop-blur-md'
         }`}
       >
-        {/* Warm ambient glows — most visible before scroll */}
+        {/* Warm ambient glows - most visible before scroll */}
         <div
           aria-hidden
           className={`from-secondary/25 pointer-events-none absolute top-1/2 -left-20 h-40 w-40 -translate-y-1/2 rounded-full bg-linear-to-br to-transparent blur-3xl transition-opacity duration-500 ${
@@ -96,7 +96,7 @@ export default function ExploreNavbar() {
                 </Link>
               )}
 
-              {/* Primary CTA — rich 3-color gradient with animated position */}
+              {/* Primary CTA - rich 3-color gradient with animated position */}
               <Link
                 href="/start-selling"
                 className="group relative inline-flex cursor-pointer items-center gap-1.5 overflow-hidden rounded-full px-4 py-2 font-sans text-xs font-semibold tracking-wide text-white shadow-[0_6px_20px_-8px_rgba(212,163,115,0.6)] transition-all duration-300 hover:shadow-[0_10px_28px_-8px_rgba(203,153,126,0.75)] sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"

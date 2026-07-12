@@ -1,6 +1,7 @@
 import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
 import { GuestGate } from "@/components/guest/GuestGate";
 import { BagIcon, PlusIcon } from "@/components/icons";
+import { ViewSwitcher } from "@/components/home-v2";
 import { TabScreenLayout } from "@/components/layouts/TabScreenLayout";
 import type { OrderItem } from "@/components/orders";
 import {
@@ -9,7 +10,6 @@ import {
   OrderFilterBar,
   StatusFilter,
 } from "@/components/orders";
-import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTour } from "@/contexts/TourContext";
 import { getOrdersByBuyer, getOrdersBySeller } from "@/lib/database-helpers";
@@ -18,65 +18,11 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
+// "selling" = orders the user received as a seller → screen shows "Orders"
+// "buying"  = orders the user placed as a buyer    → screen shows "Purchases"
+// The view follows the global buyer/seller role (no in-page tab); the role is
+// changed from the ViewSwitcher in the header, the same modal used on Home.
 type OrderMode = "selling" | "buying";
-
-// ─────────────── Order / Purchase toggle ───────────────
-// "selling" = orders the user received as a seller → labelled "Order"
-// "buying"  = orders the user placed as a buyer    → labelled "Purchase"
-const MODE_LABEL: Record<OrderMode, string> = {
-  selling: "Order",
-  buying: "Purchase",
-};
-
-function OrderModeToggle({
-  mode,
-  onChange,
-}: {
-  mode: OrderMode;
-  onChange: (m: OrderMode) => void;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        backgroundColor: "rgba(59,47,47,0.06)",
-        borderRadius: 999,
-        padding: 4,
-        marginHorizontal: 16,
-        marginTop: 10,
-        marginBottom: 4,
-      }}
-    >
-      {(["selling", "buying"] as OrderMode[]).map((m) => {
-        const active = mode === m;
-        return (
-          <Pressable
-            key={m}
-            onPress={() => onChange(m)}
-            style={{
-              flex: 1,
-              alignItems: "center",
-              justifyContent: "center",
-              paddingVertical: 9,
-              borderRadius: 999,
-              backgroundColor: active ? "#3B2F2F" : "transparent",
-            }}
-          >
-            <Typography
-              variation="label"
-              style={{
-                fontSize: 13,
-                color: active ? "#FFFFFF" : "rgba(59,47,47,0.7)",
-              }}
-            >
-              {MODE_LABEL[m]}
-            </Typography>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 
 // // ─────────────── Guide banner ───────────────
 // function GuideBanner({ onDismiss }: { onDismiss: () => void }) {
@@ -149,14 +95,13 @@ export default function OrdersScreen() {
   } = useTour();
   const ordersListRef = useRef<View>(null);
 
-  // Default the initial Orders tab view to match the dashboard mode so a
-  // buyer-view user lands on "Purchase" and a seller-view user lands on "Order".
   const homeMode = useAppSelector((state) => state.ui.homeMode);
   const [items, setItems] = useState<OrderItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [mode, setMode] = useState<OrderMode>(
-    homeMode === "buyer" ? "buying" : "selling",
-  );
+  // The Orders/Purchases view is driven entirely by the global buyer/seller
+  // role — buyer → Purchases, seller (or unset) → Orders. Users flip it via the
+  // ViewSwitcher in the header, so there's no separate in-page toggle.
+  const mode: OrderMode = homeMode === "buyer" ? "buying" : "selling";
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   // const [showGuideBanner, setShowGuideBanner] = useState(false);
 
@@ -378,26 +323,35 @@ export default function OrdersScreen() {
       ? "All"
       : statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1);
 
+  const screenTitle = mode === "buying" ? "Purchases" : "Orders";
+
   const stickyHeader = (
-    <View>
-      <OrderModeToggle mode={mode} onChange={setMode} />
-      <OrderFilterBar
-        active={statusFilter}
-        counts={counts}
-        onChange={setStatusFilter}
-      />
-    </View>
+    <OrderFilterBar
+      active={statusFilter}
+      counts={counts}
+      onChange={setStatusFilter}
+    />
   );
 
-  const createOrderButton = __DEV__ && mode === "selling" ? (
-    <Pressable
-      onPress={() => router.push("/order/custom-order")}
-      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      className="p-1"
-    >
-      <PlusIcon width={22} height={22} color="#3B2F2F" />
-    </Pressable>
-  ) : null;
+  const createOrderButton =
+    __DEV__ && mode === "selling" ? (
+      <Pressable
+        onPress={() => router.push("/order/custom-order")}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        className="p-1"
+      >
+        <PlusIcon width={22} height={22} color="#3B2F2F" />
+      </Pressable>
+    ) : null;
+
+  // Buyer/seller role switch lives in the header (same modal as Home); flipping
+  // it swaps this screen between Orders and Purchases.
+  const headerActions = (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <ViewSwitcher />
+      {createOrderButton}
+    </View>
+  );
 
   if (isGuest) {
     return (
@@ -413,11 +367,11 @@ export default function OrdersScreen() {
   if (loading) {
     return (
       <TabScreenLayout
-        title="Orders"
+        title={screenTitle}
         headerVariant="light"
         stickyComponent={stickyHeader}
         scrollable={false}
-        rightComponent={createOrderButton}
+        rightComponent={headerActions}
       >
         <FullScreenLoader message="Loading orders..." />
       </TabScreenLayout>
@@ -426,11 +380,11 @@ export default function OrdersScreen() {
 
   return (
     <TabScreenLayout
-      title="Orders"
+      title={screenTitle}
       headerVariant="light"
       stickyComponent={stickyHeader}
       onRefresh={loadData}
-      rightComponent={createOrderButton}
+      rightComponent={headerActions}
       contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, gap: 12 }}
     >
       {/* {showGuideBanner && <GuideBanner onDismiss={dismissGuideBanner} />} */}

@@ -49,7 +49,7 @@ export const OtpVerificationEmail = ({
         </Section>
 
         <Text style={text}>
-          If you didn't request this code, you can safely ignore this email —
+          If you didn't request this code, you can safely ignore this email -
           someone may have entered your address by mistake.
         </Text>
 

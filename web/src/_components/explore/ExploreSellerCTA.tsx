@@ -50,7 +50,7 @@ const ExploreSellerCTA = () => (
             </h3>
             <p className="text-surface/75 mt-4 max-w-lg font-sans text-sm leading-relaxed sm:text-base">
               Sign up on the Thriftverse app and your handle becomes your
-              subdomain — drop it in your bio, start selling in minutes. We handle
+              subdomain - drop it in your bio, start selling in minutes. We handle
               eSewa payouts, NCM shipping, and order notifications so you can focus
               on curating.
             </p>

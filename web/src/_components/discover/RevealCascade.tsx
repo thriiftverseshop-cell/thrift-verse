@@ -10,7 +10,7 @@ interface RevealCascadeProps {
 }
 
 /**
- * Reveal Option A — a brief "finding your matches…" beat, then the count and a
+ * Reveal Option A - a brief "finding your matches…" beat, then the count and a
  * cascading grid of matched products.
  */
 export default function RevealCascade({ products }: RevealCascadeProps) {

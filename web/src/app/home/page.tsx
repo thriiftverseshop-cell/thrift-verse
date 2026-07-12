@@ -5,7 +5,7 @@ import { Metadata } from 'next';
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Thriftverse — Your Finds. Your Store. Your Story.',
+  title: 'Thriftverse - Your Finds. Your Store. Your Story.',
   description:
     'Create your own thrift store and give every item a second life. Thriftverse is the home of independent online thrift sellers, preloved fashion, and sustainable shopping.',
   keywords: [
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     canonical: 'https://www.thriftverse.shop/home',
   },
   openGraph: {
-    title: 'Thriftverse — Your Finds. Your Store. Your Story.',
+    title: 'Thriftverse - Your Finds. Your Store. Your Story.',
     description:
       'Create your own thrift store and give every item a second life.',
     url: 'https://www.thriftverse.shop/home',
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Thriftverse — Your Finds. Your Store. Your Story.',
+    title: 'Thriftverse - Your Finds. Your Store. Your Story.',
     description:
       'Create your own thrift store and give every item a second life.',
     images: ['https://www.thriftverse.shop/images/cover-image.png'],

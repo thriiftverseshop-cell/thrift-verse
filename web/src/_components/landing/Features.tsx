@@ -12,7 +12,7 @@ import {
 
 /**
  * Bento-style feature grid.
- * Tile sizing tuned so the grid feels editorial, not uniform — the "your subdomain"
+ * Tile sizing tuned so the grid feels editorial, not uniform - the "your subdomain"
  * and "shipping" tiles are the hero stories and get larger canvases.
  */
 export default function Features() {
@@ -27,14 +27,14 @@ export default function Features() {
           A boutique storefront, <span className="italic font-medium">without the boutique overhead.</span>
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-primary/70 sm:text-lg">
-          Everything a modern thrift seller needs — your own address on the internet,
-          checkout, and shipping — handled. You curate. We carry the rest.
+          Everything a modern thrift seller needs - your own address on the internet,
+          checkout, and shipping - handled. You curate. We carry the rest.
         </p>
       </div>
 
       {/* Bento grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-6 sm:gap-5 lg:grid-cols-12">
-        {/* Tile 1 — Your Subdomain (large) */}
+        {/* Tile 1 - Your Subdomain (large) */}
         <FeatureTile
           className="sm:col-span-6 lg:col-span-7 lg:row-span-2"
           icon={Globe}
@@ -44,7 +44,7 @@ export default function Features() {
           <FeatureCopy
             tag="Your address"
             title="Your name, on the internet."
-            body="Pick a username in our mobile app and you instantly own yourname.thriftverse.shop — paste it in your Instagram or TikTok bio and start selling that same afternoon."
+            body="Pick a username in our mobile app and you instantly own yourname.thriftverse.shop - paste it in your Instagram or TikTok bio and start selling that same afternoon."
           />
           {/* Browser-frame preview */}
           <div className="relative mt-6 overflow-hidden rounded-2xl border border-border/60 bg-background shadow-[0_20px_40px_-24px_rgba(59,47,47,0.3)]">
@@ -73,7 +73,7 @@ export default function Features() {
           </div>
         </FeatureTile>
 
-        {/* Tile 2 — Mobile seller app */}
+        {/* Tile 2 - Mobile seller app */}
         <FeatureTile
           className="sm:col-span-3 lg:col-span-5"
           icon={Smartphone}
@@ -83,7 +83,7 @@ export default function Features() {
           <FeatureCopy
             tag="Seller app"
             title="Run it from your pocket."
-            body="Sign up, list, price, and restock from our iOS & Android app. Web is for shoppers — sellers get a tool built for one-handed use."
+            body="Sign up, list, price, and restock from our iOS & Android app. Web is for shoppers - sellers get a tool built for one-handed use."
           />
           <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-primary/70">
             <span className="rounded-full border border-border/60 bg-surface px-2.5 py-1">iOS</span>
@@ -92,7 +92,7 @@ export default function Features() {
           </div>
         </FeatureTile>
 
-        {/* Tile 3 — NCM Shipping */}
+        {/* Tile 3 - NCM Shipping */}
         <FeatureTile
           className="sm:col-span-3 lg:col-span-5"
           icon={Truck}
@@ -102,7 +102,7 @@ export default function Features() {
           <FeatureCopy
             tag="Door to door"
             title="NCM moves every order."
-            body="When an order drops, we generate the label. You drop at the nearest Nepal Can Move branch — we track and notify the buyer until it lands."
+            body="When an order drops, we generate the label. You drop at the nearest Nepal Can Move branch - we track and notify the buyer until it lands."
           />
           <div className="mt-5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-primary/60">
             <span className="flex items-center gap-1">
@@ -122,7 +122,7 @@ export default function Features() {
           </div>
         </FeatureTile>
 
-        {/* Tile 4 — eSewa */}
+        {/* Tile 4 - eSewa */}
         <FeatureTile
           className="sm:col-span-3 lg:col-span-4"
           icon={CreditCard}
@@ -136,7 +136,7 @@ export default function Features() {
           />
         </FeatureTile>
 
-        {/* Tile 5 — Commission */}
+        {/* Tile 5 - Commission */}
         <FeatureTile
           className="sm:col-span-3 lg:col-span-4"
           icon={PercentSquare}
@@ -146,11 +146,11 @@ export default function Features() {
           <FeatureCopy
             tag="Pricing"
             title="Zero to start."
-            body="No listing fees, no monthly subscription. A small commission only when you earn — we win when you win."
+            body="No listing fees, no monthly subscription. A small commission only when you earn - we win when you win."
           />
         </FeatureTile>
 
-        {/* Tile 6 — Shipping label */}
+        {/* Tile 6 - Shipping label */}
         <FeatureTile
           className="sm:col-span-6 lg:col-span-4"
           icon={Printer}
@@ -160,7 +160,7 @@ export default function Features() {
           <FeatureCopy
             tag="One-tap label"
             title="We print, you tape."
-            body="Every order ships with a ready-to-print label that carries everything NCM needs — recipient, order ref, branch. Optional, but most sellers use it."
+            body="Every order ships with a ready-to-print label that carries everything NCM needs - recipient, order ref, branch. Optional, but most sellers use it."
           />
           <div className="mt-5 flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-primary/60">
             <span className="rounded-full border border-border/60 bg-surface px-2.5 py-1">Order info</span>

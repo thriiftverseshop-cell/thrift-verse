@@ -37,14 +37,14 @@ export default function CTA() {
             Pick a side <span className="italic font-medium text-secondary">(or both).</span>
           </h2>
           <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-surface/70 sm:text-lg">
-            Discover curators you&apos;ll actually follow — or open your own store and start earning
+            Discover curators you&apos;ll actually follow - or open your own store and start earning
             from your taste this week.
           </p>
         </div>
 
-        {/* Twin cards — Shop vs Sell */}
+        {/* Twin cards - Shop vs Sell */}
         <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-2 lg:mt-16 lg:gap-6">
-          {/* Card A — Shop */}
+          {/* Card A - Shop */}
           <Link
             href="/explore"
             className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-surface/10 bg-surface/[0.06] p-7 backdrop-blur-md transition-all duration-500 hover:-translate-y-1 hover:border-surface/25 hover:bg-surface/[0.1] sm:p-9"
@@ -78,7 +78,7 @@ export default function CTA() {
             </div>
           </Link>
 
-          {/* Card B — Sell */}
+          {/* Card B - Sell */}
           <Link
             href="/start-selling"
             className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-secondary/30 p-7 transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-20px_rgba(203,153,126,0.45)] sm:p-9"
@@ -109,7 +109,7 @@ export default function CTA() {
                 For sellers
               </p>
               <h3 className="font-heading mt-2 text-2xl font-bold leading-tight text-surface sm:text-3xl">
-                Open your store — free.
+                Open your store - free.
               </h3>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-surface/85 sm:text-base">
                 Download the app, claim a username, and be live by the end of the day.

@@ -10,6 +10,11 @@ interface SellerTypeCardProps {
   description: string;
 }
 
+/**
+ * Selectable option row for the "How will you use Thriftverse?" step. Styled as
+ * a form control (radio group) rather than a marketing card: a leading icon, a
+ * title + description, and a radio indicator that fills when the row is picked.
+ */
 export const SellerTypeCard: React.FC<SellerTypeCardProps> = ({
   isSelected,
   onPress,
@@ -20,32 +25,41 @@ export const SellerTypeCard: React.FC<SellerTypeCardProps> = ({
   return (
     <TouchableOpacity
       onPress={onPress}
-      activeOpacity={0.7}
-      className={`rounded-3xl py-8 pl-6 pr-20 mb-4 ${
+      activeOpacity={0.8}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: isSelected }}
+      className={`flex-row items-center rounded-2xl px-4 py-4 ${
         isSelected
-          ? "bg-white border-2 border-brand-tan"
+          ? "bg-brand-tan/10 border-2 border-brand-tan"
           : "bg-white border border-slate-200"
       }`}
     >
-      {/* Icon - Top left */}
-      <View className="p-4 bg-gray-100 rounded-full items-center justify-center mb-6 w-16 h-16">
+      {/* Leading icon */}
+      <View
+        className={`items-center justify-center rounded-xl w-12 h-12 mr-4 ${
+          isSelected ? "bg-brand-tan/20" : "bg-slate-100"
+        }`}
+      >
         {icon}
       </View>
 
-      {/* Content - Below icon */}
-      <View>
-        {/* Title */}
-        <Typography
-          variation="h3"
-          className="font-sans-extrabold text-slate-900 mb-4"
-        >
+      {/* Title + description */}
+      <View className="flex-1 pr-3">
+        <Typography variation="label" className="font-sans-bold text-slate-900">
           {title}
         </Typography>
-
-        {/* Description */}
-        <Typography variation="body" className="text-slate-500 leading-relaxed">
+        <Typography variation="body-sm" className="text-slate-500 mt-0.5">
           {description}
         </Typography>
+      </View>
+
+      {/* Radio indicator */}
+      <View
+        className={`items-center justify-center rounded-full w-6 h-6 border-2 ${
+          isSelected ? "border-brand-tan" : "border-slate-300"
+        }`}
+      >
+        {isSelected && <View className="w-3 h-3 rounded-full bg-brand-tan" />}
       </View>
     </TouchableOpacity>
   );

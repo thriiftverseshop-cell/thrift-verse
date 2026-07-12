@@ -38,7 +38,7 @@ export default function Header() {
 
   return (
     <>
-      {/* Warm animated hairline — draws the eye to the top of the page */}
+      {/* Warm animated hairline - draws the eye to the top of the page */}
       <div
         aria-hidden
         className="fixed top-0 right-0 left-0 z-[60] h-[2px] bg-[linear-gradient(90deg,transparent,#D4A373_20%,#CB997E_50%,#6B705C_70%,#D4A373_90%,transparent)] bg-[length:200%_100%]"
@@ -72,7 +72,7 @@ export default function Header() {
                 priority
                 className="relative object-contain p-1 transition-transform duration-500 group-hover:scale-[1.03]"
               />
-              {/* Tiny localized pill — "Made in Nepal" adds warmth + specificity */}
+              {/* Tiny localized pill - "Made in Nepal" adds warmth + specificity */}
               <span
                 aria-hidden
                 className="ml-2 hidden items-center gap-1 rounded-full border border-border/60 bg-surface/70 px-2 py-0.5 text-[10px] font-semibold tracking-[0.18em] text-primary/70 uppercase backdrop-blur-sm md:inline-flex"
@@ -123,7 +123,7 @@ export default function Header() {
                 <ShoppingBag className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5" strokeWidth={2.2} />
               </Link>
 
-              {/* Primary CTA — warm gradient with animated sheen sweep */}
+              {/* Primary CTA - warm gradient with animated sheen sweep */}
               <Link
                 href="/start-selling"
                 className="group relative ml-1 inline-flex cursor-pointer items-center gap-2 overflow-hidden rounded-full px-5 py-2.5 font-sans text-sm font-semibold tracking-wide text-surface shadow-[0_10px_28px_-12px_rgba(59,47,47,0.45)] transition-all duration-300 hover:shadow-[0_14px_36px_-12px_rgba(203,153,126,0.6)]"

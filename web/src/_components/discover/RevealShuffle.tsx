@@ -14,7 +14,7 @@ const TICK_MS = 90
 const MAX_SPIN_TILES = 12
 
 /**
- * Reveal Option B — a slot-machine shuffle. Tiles rapidly cycle through the
+ * Reveal Option B - a slot-machine shuffle. Tiles rapidly cycle through the
  * matched cover images, then lock onto the real product cards.
  */
 export default function RevealShuffle({ products }: RevealShuffleProps) {

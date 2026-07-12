@@ -120,7 +120,7 @@ export default async function BlogDetailPage({ params }: Props) {
                 </h2>
               </div>
 
-              {/* Description — handle newlines */}
+              {/* Description - handle newlines */}
               <div className="pl-14 space-y-2">
                 {step.description.split('\n\n').map((para, i) => {
                   if (para.startsWith('•')) {

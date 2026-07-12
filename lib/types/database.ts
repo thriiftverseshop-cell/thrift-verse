@@ -27,7 +27,20 @@ export type NotificationType =
   | "product_comment_added"
   | "payment_approved"
   | "payment_rejected"
-  | "payment_released";
+  | "payment_released"
+  | "store_verification_approved"
+  | "store_verification_rejected";
+
+// Store verification request state. `unverified` = never submitted,
+// `pending` = awaiting admin review, `approved`/`rejected` = admin decision.
+// On approval, `is_verified` is also set true so the store shows on explore.
+export type VerificationStatus =
+  | "unverified"
+  | "pending"
+  | "approved"
+  | "rejected";
+
+export type OwnerIdType = "citizenship" | "passport" | "national_id";
 
 export interface AppNotification {
   id: string;
@@ -107,10 +120,18 @@ export interface Profile {
   // seller_onboarding_completed = seller details done → may LIST products + get a
   // public store URL. False for closet users until they finish deferred seller setup.
   seller_onboarding_completed: boolean;
-  // Verification
+  // Verification — `is_verified` (set on admin approval) is the gate for the
+  // public explore page. The fields below back the submission/review flow.
   is_verified: boolean;
   verified_at: string | null;
   verified_by: string | null;
+  verification_status: VerificationStatus;
+  pan_number: string | null;
+  owner_id_type: OwnerIdType | null;
+  owner_id_image: string | null;
+  pan_doc_image: string | null;
+  verification_submitted_at: string | null;
+  verification_rejection_reason: string | null;
   // Founder Circle
   is_founder: boolean;
   is_founder_creator: boolean;

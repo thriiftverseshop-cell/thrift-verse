@@ -3,7 +3,7 @@
 // ============================================================
 // Terminal URL for the app's eSewa flow. The Expo app's in-app WebView watches
 // for "/payment/app-return", reads the status/orderId/reason from the query, and
-// closes the payment modal — so this page barely renders. We keep it minimal and
+// closes the payment modal - so this page barely renders. We keep it minimal and
 // self-contained (no app chrome) and show a brief "returning" state in case it
 // flashes on screen.
 

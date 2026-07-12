@@ -1,7 +1,7 @@
 import { generateEsewaSignature } from './utils';
 
 // ============================================================
-// eSewa Intent (app-to-app) payment — server-side helpers
+// eSewa Intent (app-to-app) payment - server-side helpers
 // ============================================================
 // Intent hands the user off to the installed eSewa app via a deeplink, rather
 // than collecting credentials in a web form. We sign + call eSewa's Book/Status

@@ -97,4 +97,3 @@ GRANT EXECUTE ON FUNCTION public.award_thriftcoin_for_order(uuid)
 --     credits the buyer's profiles.thriftcoin once and returns the coin count;
 --     a second call returns 0 and does not double-credit.
 -- =====================================================
-r

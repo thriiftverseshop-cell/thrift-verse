@@ -57,7 +57,7 @@ export const ForgotPasswordEmail = ({
         <Section style={tipContainer}>
           <Text style={tipTitle}>Didn't request this?</Text>
           <Text style={tipText}>
-            You can safely ignore this email — your password won't change
+            You can safely ignore this email - your password won't change
             unless someone uses this code. Never share it with anyone;
             Thriftverse will never ask for your code by phone or email.
           </Text>

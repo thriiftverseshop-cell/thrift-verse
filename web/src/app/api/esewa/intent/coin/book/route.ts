@@ -3,7 +3,7 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 
 // ============================================================
-// Mobile eSewa Intent — Buy ThriftCoin (top-up) Book endpoint
+// Mobile eSewa Intent - Buy ThriftCoin (top-up) Book endpoint
 // ============================================================
 // The Expo app calls this to top up the signed-in user's ThriftCoin balance.
 // Unlike a product order, the credit goes to the AUTHENTICATED user, so this

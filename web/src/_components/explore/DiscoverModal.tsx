@@ -271,7 +271,7 @@ export default function DiscoverModal({
           {currentKey === 'condition' && (
             <StepShell
               title="Any condition preference?"
-              hint="Optional — leave open for the widest pick."
+              hint="Optional - leave open for the widest pick."
             >
               <ChipGrid
                 options={['Any', ...conditions]}

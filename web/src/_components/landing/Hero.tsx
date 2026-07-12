@@ -5,13 +5,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 /**
- * PLACEHOLDER IMAGERY — replace with production photography.
+ * PLACEHOLDER IMAGERY - replace with production photography.
  * Directional brief for each slot is in the `alt` text; Unsplash URLs are
  * stand-ins that share the warm, natural-light, boutique-thrift mood.
- *   a) tall portrait — a person holding a curated vintage piece, soft window light
- *   b) square product detail — flat-lay of thrifted denim / knitwear on linen
- *   c) square interior — an influencer's bedroom shelf / rack of curated items
- *   d) wide lifestyle — pair of hands folding or tagging a garment
+ *   a) tall portrait - a person holding a curated vintage piece, soft window light
+ *   b) square product detail - flat-lay of thrifted denim / knitwear on linen
+ *   c) square interior - an influencer's bedroom shelf / rack of curated items
+ *   d) wide lifestyle - pair of hands folding or tagging a garment
  */
 const HERO_IMAGES = {
   tall: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=900&auto=format&fit=crop&q=70',
@@ -23,7 +23,7 @@ const HERO_IMAGES = {
 export default function Hero() {
   return (
     <section className="relative overflow-hidden bg-background pt-28 pb-16 sm:pt-32 lg:pt-40 lg:pb-24">
-      {/* Ambient background glows — warm tan + olive drift */}
+      {/* Ambient background glows - warm tan + olive drift */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="absolute -top-24 -left-24 h-[28rem] w-[28rem] rounded-full bg-secondary/25 blur-3xl animate-drift" />
         <div
@@ -82,7 +82,7 @@ export default function Hero() {
             className="animate-fade-up mt-6 max-w-xl text-lg leading-relaxed text-primary/70 sm:text-xl"
             style={{ animationDelay: '160ms' }}
           >
-            Discover curated thrift stores from Nepal&apos;s most thoughtful sellers — one-of-a-kind
+            Discover curated thrift stores from Nepal&apos;s most thoughtful sellers - one-of-a-kind
             pieces, a smooth eSewa checkout, and delivery handled end-to-end by NCM. No fees to
             start selling. You earn, we only take a small commission.
           </p>
@@ -131,7 +131,7 @@ export default function Hero() {
             </Link>
           </div>
 
-          {/* Signals row — trust, not marketing */}
+          {/* Signals row - trust, not marketing */}
           <div
             className="animate-fade-up mt-10 flex flex-wrap items-center gap-x-7 gap-y-3 text-xs sm:text-sm"
             style={{ animationDelay: '320ms' }}
@@ -160,7 +160,7 @@ export default function Hero() {
         {/* ── Right: editorial image collage ── */}
         <div className="relative lg:col-span-6">
           <div className="relative mx-auto grid max-w-md grid-cols-12 grid-rows-6 gap-3 sm:max-w-lg sm:gap-4 lg:max-w-none">
-            {/* Tall portrait — hero focal */}
+            {/* Tall portrait - hero focal */}
             <div
               className="animate-fade-up relative col-span-7 row-span-6 overflow-hidden rounded-[2rem] border border-border/60 bg-surface shadow-[0_30px_60px_-30px_rgba(59,47,47,0.35)] animate-float-soft"
               style={{ animationDelay: '200ms' }}
@@ -229,12 +229,12 @@ export default function Hero() {
                 aastha.thrifts
               </p>
               <p className="mt-0.5 font-sans text-[11px] leading-snug text-primary/65">
-                Sold 42 pieces last month — NCM handled it all.
+                Sold 42 pieces last month - NCM handled it all.
               </p>
             </div>
           </div>
 
-          {/* Floating "subdomain" chip — key platform value */}
+          {/* Floating "subdomain" chip - key platform value */}
           <div
             className="animate-fade-up absolute -top-3 -right-2 z-10 hidden items-center gap-2 rounded-full border border-border/60 bg-surface/95 px-3.5 py-2 font-mono text-xs shadow-md backdrop-blur-md sm:inline-flex"
             style={{ animationDelay: '640ms' }}

@@ -36,7 +36,7 @@ export default function BlogsPage() {
               Guides & Updates
             </h1>
             <p className="text-primary/70 mx-auto max-w-xl text-lg">
-              Everything you need to know to run your thrift store like a pro —
+              Everything you need to know to run your thrift store like a pro -
               from handling orders to growing your store.
             </p>
           </div>

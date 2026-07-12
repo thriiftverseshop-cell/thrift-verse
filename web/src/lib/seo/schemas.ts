@@ -8,7 +8,7 @@ import { SITE_DESCRIPTION, SITE_LOGO, SITE_NAME, SITE_URL } from './site'
 type JsonLdObject = Record<string, unknown>
 
 /**
- * Organization schema — declares the brand entity to Google.
+ * Organization schema - declares the brand entity to Google.
  * Place once at the root layout. `sameAs` should grow as social profiles ship.
  */
 export function buildOrganizationSchema(opts?: {
@@ -26,7 +26,7 @@ export function buildOrganizationSchema(opts?: {
 }
 
 /**
- * WebSite schema with SearchAction — unlocks the sitelinks search box in SERP.
+ * WebSite schema with SearchAction - unlocks the sitelinks search box in SERP.
  * The `urlTemplate` must hit a route that accepts `?q=` (we use /explore).
  */
 export function buildWebsiteSchema(): JsonLdObject {
@@ -47,7 +47,7 @@ export function buildWebsiteSchema(): JsonLdObject {
 }
 
 /**
- * Product schema — drives Google Shopping eligibility and rich product snippets.
+ * Product schema - drives Google Shopping eligibility and rich product snippets.
  * Pass the canonical product URL (always main domain) plus the resolved store URL.
  */
 export function buildProductSchema(
@@ -105,7 +105,7 @@ export function buildProductSchema(
 }
 
 /**
- * Store schema — each subdomain becomes its own rankable brand entity.
+ * Store schema - each subdomain becomes its own rankable brand entity.
  */
 export function buildStoreSchema(profile: Profile): JsonLdObject {
   return {
@@ -120,7 +120,7 @@ export function buildStoreSchema(profile: Profile): JsonLdObject {
       : SITE_URL,
     description:
       profile.bio ||
-      `${profile.name} — independent thrift store on ${SITE_NAME} offering curated preloved fashion and secondhand finds.`,
+      `${profile.name} - independent thrift store on ${SITE_NAME} offering curated preloved fashion and secondhand finds.`,
     image: profile.profile_image || undefined,
     parentOrganization: {
       '@type': 'Organization',
@@ -131,7 +131,7 @@ export function buildStoreSchema(profile: Profile): JsonLdObject {
 }
 
 /**
- * BreadcrumbList — Google replaces the URL in SERPs with the breadcrumb trail.
+ * BreadcrumbList - Google replaces the URL in SERPs with the breadcrumb trail.
  * Pass items in order from root to leaf; positions are auto-assigned.
  */
 export function buildBreadcrumbSchema(
