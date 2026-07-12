@@ -1110,18 +1110,20 @@ export const getThriftcoinSettings = async (): Promise<{
   codRewardPercent: number;
   esewaRewardPercent: number;
   gatewayFeePercent: number;
+  reviewReward: number;
 }> => {
   const fallback = {
     coinsPerNpr: 100,
     codRewardPercent: 0,
     esewaRewardPercent: 0,
     gatewayFeePercent: 2,
+    reviewReward: 100,
   };
   try {
     const { data, error } = await supabase
       .from("thriftcoin_settings")
       .select(
-        "coins_per_npr, cod_reward_percent, esewa_reward_percent, gateway_fee_percent",
+        "coins_per_npr, cod_reward_percent, esewa_reward_percent, gateway_fee_percent, review_reward",
       )
       .eq("id", 1)
       .single();
@@ -1133,9 +1135,149 @@ export const getThriftcoinSettings = async (): Promise<{
       codRewardPercent: data.cod_reward_percent ?? 0,
       esewaRewardPercent: data.esewa_reward_percent ?? 0,
       gatewayFeePercent: data.gateway_fee_percent ?? 2,
+      reviewReward: data.review_reward ?? 100,
     };
   } catch {
     return fallback;
+  }
+};
+
+/**
+ * Seller reviews (migration 033). A buyer rates the seller once per completed
+ * order via the "Rate your seller" modal, earning the admin-configured review
+ * reward (thriftcoin_settings.review_reward) in ThriftCoin.
+ */
+export interface SubmitSellerReviewParams {
+  orderId: string;
+  rating: number;
+  comment?: string | null;
+  tags?: string[];
+}
+
+/**
+ * Does this order already have a seller review? Used to decide whether to show
+ * the rating modal / entry point. Reviews are publicly readable (RLS), so a
+ * single-row existence check is enough.
+ */
+export const getSellerReviewForOrder = async (
+  orderId: string,
+): Promise<{ reviewed: boolean; rating: number | null }> => {
+  try {
+    const { data, error } = await supabase
+      .from("seller_reviews")
+      .select("rating")
+      .eq("order_id", orderId)
+      .maybeSingle();
+    if (error || !data) return { reviewed: false, rating: null };
+    return { reviewed: true, rating: data.rating ?? null };
+  } catch {
+    return { reviewed: false, rating: null };
+  }
+};
+
+/** A completed order still awaiting the buyer's seller review. */
+export interface UnreviewedOrderSummary {
+  id: string;
+  orderCode: string | null;
+  sellerName: string | null;
+  /** Products in the order (one seller). One review covers the whole order. */
+  items: { title: string; image: string | null; quantity?: number }[];
+}
+
+/**
+ * All of the buyer's completed orders that don't yet have a seller review,
+ * newest first. Powers the app-open "Rate your seller" prompt. Each order maps
+ * to exactly one seller (one review per order), so multi-product orders appear
+ * once with all their items.
+ */
+export const getUnreviewedCompletedOrders = async (
+  buyerEmail: string,
+): Promise<UnreviewedOrderSummary[]> => {
+  try {
+    const res = await getOrdersByBuyer(buyerEmail);
+    if (!res.success) return [];
+    const completed = (res.data as any[]).filter(
+      (o) => o?.status === "completed" && !!o?.seller_id,
+    );
+    if (completed.length === 0) return [];
+
+    // Which of these already have a review? seller_reviews is publicly readable.
+    const ids = completed.map((o) => o.id);
+    const { data: reviews } = await supabase
+      .from("seller_reviews")
+      .select("order_id")
+      .in("order_id", ids);
+    const reviewed = new Set((reviews || []).map((r: any) => r.order_id));
+
+    return completed
+      .filter((o) => !reviewed.has(o.id))
+      .map((o) => ({
+        id: o.id as string,
+        orderCode: o.order_code
+          ? `#${String(o.order_code).replace(/^#/, "")}`
+          : null,
+        sellerName: o.seller?.name ?? null,
+        items: o.product
+          ? [
+              {
+                title: o.product.title as string,
+                image: (o.product.cover_image as string) ?? null,
+                quantity: (o.quantity as number) ?? 1,
+              },
+            ]
+          : [],
+      }));
+  } catch (error) {
+    console.warn("getUnreviewedCompletedOrders failed:", error);
+    return [];
+  }
+};
+
+/**
+ * Submit the buyer's seller review and credit the review reward. The RPC
+ * re-enforces buyer identity, completed status, and one-review-per-order
+ * server-side, so this only carries the form values.
+ */
+export const submitSellerReview = async (
+  params: SubmitSellerReviewParams,
+): Promise<{
+  success: boolean;
+  coins: number;
+  alreadyReviewed: boolean;
+  error?: string;
+}> => {
+  try {
+    const { data, error } = await supabase.rpc("submit_seller_review", {
+      p_order_id: params.orderId,
+      p_rating: params.rating,
+      p_comment: params.comment ?? null,
+      p_tags: params.tags ?? [],
+    });
+    if (error) {
+      return {
+        success: false,
+        coins: 0,
+        alreadyReviewed: false,
+        error: error.message,
+      };
+    }
+    const result = (data ?? {}) as {
+      success?: boolean;
+      coins?: number;
+      already_reviewed?: boolean;
+    };
+    return {
+      success: !!result.success,
+      coins: result.coins ?? 0,
+      alreadyReviewed: !!result.already_reviewed,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      coins: 0,
+      alreadyReviewed: false,
+      error: error instanceof Error ? error.message : "Failed to submit review",
+    };
   }
 };
 
