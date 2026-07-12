@@ -24,6 +24,7 @@ import "../global.css";
 import { PostHogSync } from "@/components/analytics/PostHogSync";
 import { ForceUpdateModal } from "@/components/modals/ForceUpdateModal";
 import { PhoneRequiredGate } from "@/components/modals/PhoneRequiredGate";
+import { SellerReviewGate } from "@/components/modals/SellerReviewGate";
 import { NotificationSync } from "@/components/notifications/NotificationSync";
 import { ProfileSync } from "@/components/profile/ProfileSync";
 import { TourOverlay } from "@/components/organisms/TourOverlay";
@@ -185,6 +186,7 @@ export default Sentry.wrap(function RootLayout() {
                 <NotificationSync />
                 <ProfileSync />
                 <PhoneRequiredGate />
+                <SellerReviewGate />
               <TourProvider>
                 <ThemeProvider
                   value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
