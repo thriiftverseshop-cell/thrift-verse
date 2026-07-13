@@ -17,6 +17,12 @@ import React, { createContext, useContext, useEffect, useState } from 'react'
 
 interface CartContextType {
   carts: CartStorage
+  /**
+   * True once the cart has been read from localStorage on the client.
+   * Cart-dependent UI (counts, badges) should render neutral values until
+   * this flips to avoid SSR/client hydration mismatches.
+   */
+  isInitialized: boolean
   addItem: (
     storeId: string,
     storeName: string,
@@ -106,15 +112,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return item?.quantity || 0
   }
 
-  // Don't render until initialized to avoid hydration mismatch
-  if (!isInitialized) {
-    return null
-  }
-
+  // Always render children so pages paint on first server response instead of
+  // waiting for client-side cart hydration. Consumers that display cart-derived
+  // values should gate on `isInitialized` to avoid a hydration mismatch.
   return (
     <CartContext.Provider
       value={{
         carts,
+        isInitialized,
         addItem,
         removeItem,
         updateQuantity,
