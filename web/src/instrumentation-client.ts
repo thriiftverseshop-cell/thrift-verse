@@ -4,21 +4,54 @@
 
 import * as Sentry from "@sentry/nextjs";
 
+// In-app browsers (Instagram, Facebook, TikTok, etc.) run in memory-constrained
+// WebViews. Session Replay continuously serializes the DOM and is memory-heavy,
+// which can OOM-crash the tab on low-end Android devices. Detect these and skip
+// Replay for them; regular browsers still get it.
+const isInAppBrowser =
+  typeof navigator !== "undefined" &&
+  /FBAN|FBAV|Instagram|Line|Twitter|TikTok|Snapchat|Pinterest|MicroMessenger|GSA/i.test(
+    navigator.userAgent
+  );
+
+const isProduction = process.env.NODE_ENV === "production";
+
 Sentry.init({
   dsn: "https://aeacf50156d40a3e8b8905cb49da1707@o4510834233114624.ingest.us.sentry.io/4510942266064896",
 
-  // Add optional integrations for additional features
-  integrations: [Sentry.replayIntegration()],
+  // Add optional integrations for additional features.
+  // Skip Session Replay in memory-constrained in-app browsers (see above).
+  integrations: isInAppBrowser ? [] : [Sentry.replayIntegration()],
 
-  // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-  tracesSampleRate: 1,
+  // Ignore noise from browser extensions / injected content scripts that we
+  // don't control. e.g. iOS browsers (Brave, Firefox, etc. all run on WebKit)
+  // inject `window.__firefox__` for Reader View, which throws before it's ready,
+  // and in-app browsers (Instagram, etc.) inject WKWebView bridge scripts that
+  // reference `window.webkit.messageHandlers` outside a native host context.
+  ignoreErrors: [
+    "window.__firefox__",
+    /window\.__firefox__\.reader/,
+    "window.webkit.messageHandlers",
+    /window\.webkit\.messageHandlers/,
+    "setupIosCallbackHandler",
+    // Other common extension/injected-script noise
+    "top.GLOBALS",
+    "originalCreateNotification",
+    "canvas.contentDocument",
+    "MyApp_RemoveAllHighlights",
+    /^ResizeObserver loop/,
+  ],
+
+  // Sample all traces in dev for full visibility, but only 10% in production
+  // to keep client overhead (and quota) down.
+  tracesSampleRate: isProduction ? 0.1 : 1,
   // Enable logs to be sent to Sentry
   enableLogs: true,
 
   // Define how likely Replay events are sampled.
-  // This sets the sample rate to be 10%. You may want this to be 100% while
-  // in development and sample at a lower rate in production
-  replaysSessionSampleRate: 0.1,
+  // Record all sessions in dev; sample at a low rate in production. Also gated
+  // off entirely for in-app browsers above.
+  replaysSessionSampleRate: isProduction ? 0.1 : 1.0,
 
   // Define how likely Replay events are sampled when an error occurs.
   replaysOnErrorSampleRate: 1.0,
