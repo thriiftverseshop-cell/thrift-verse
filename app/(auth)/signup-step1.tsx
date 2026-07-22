@@ -1,3 +1,4 @@
+import { PhoneCountryPrefix } from "@/components/atoms/PhoneCountryPrefix";
 import { ProfileImagePicker } from "@/components/atoms/ProfileImagePicker";
 import { RHFCheckbox, RHFInput } from "@/components/forms/ReactHookForm";
 import EyeCloseIcon from "@/components/icons/EyeCloseIcon";
@@ -100,6 +101,7 @@ export default function SignupStep1Screen() {
       defaultValues: {
         name: signupState.formData.name || "",
         email: signupState.formData.email || "",
+        phoneNumber: signupState.formData.phoneNumber || "",
         password: "", // Never restore password - it's transient
         confirmPassword: "",
         acceptedTerms: false,
@@ -121,6 +123,8 @@ export default function SignupStep1Screen() {
       if (!draft) return;
       if (draft.name) setValue("name", draft.name, { shouldDirty: false });
       if (draft.email) setValue("email", draft.email, { shouldDirty: false });
+      if (draft.phone)
+        setValue("phoneNumber", draft.phone, { shouldDirty: false });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -138,6 +142,7 @@ export default function SignupStep1Screen() {
     try {
       const email = data.email.trim().toLowerCase();
       const name = data.name.trim();
+      const phoneNumber = data.phoneNumber.trim();
 
       // Verify-then-create: signUp emails Supabase's own 6-digit code and creates
       // an UNCONFIRMED auth user (no session yet). We do NOT create the profile
@@ -164,7 +169,7 @@ export default function SignupStep1Screen() {
 
       // Persist the draft so step 2 + back-navigation can prefill (name/email
       // only; never the password). Also keep it in Redux for the wizard.
-      await saveSignupDraft({ name, email });
+      await saveSignupDraft({ name, email, phone: phoneNumber });
 
       const formData: SignupFormData = {
         name,
@@ -179,7 +184,7 @@ export default function SignupStep1Screen() {
         instagramHandle: "",
         storeName: "",
         referralCode: "",
-        phoneNumber: "",
+        phoneNumber,
       };
       dispatch(setFormData(formData));
 
@@ -237,6 +242,24 @@ export default function SignupStep1Screen() {
               autoCapitalize="none"
               autoCorrect={false}
             />
+
+            {/* Phone (WhatsApp) */}
+            <View>
+              <RHFInput
+                control={control}
+                name="phoneNumber"
+                label="Phone Number"
+                placeholder="98XXXXXXXX"
+                keyboardType="phone-pad"
+                maxLength={10}
+                autoComplete="tel"
+                leftIcon={<PhoneCountryPrefix />}
+              />
+              <Typography variation="caption" className="text-slate-400 mt-1">
+                Please use your WhatsApp number — we&apos;ll reach you there for
+                order updates.
+              </Typography>
+            </View>
 
             {/* Password */}
             {(

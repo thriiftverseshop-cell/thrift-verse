@@ -1,4 +1,5 @@
 import { InfoBox } from "@/components/atoms/InfoBox";
+import { PhoneCountryPrefix } from "@/components/atoms/PhoneCountryPrefix";
 import { ProfileImagePicker } from "@/components/atoms/ProfileImagePicker";
 import { RHFCheckbox, RHFInput } from "@/components/forms/ReactHookForm";
 import ForwardIcon from "@/components/icons/ForwardIcon";
@@ -15,6 +16,7 @@ import {
   verifyProfileExists,
 } from "@/lib/database-helpers";
 import { supabase } from "@/lib/supabase";
+import { NEPAL_PHONE_REGEX } from "@/lib/validations/signup-step4";
 import { fetchUserProfile, setFormData } from "@/store";
 import { useAppDispatch } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -31,6 +33,11 @@ const schema = yup.object({
     .min(2, "Name must be at least 2 characters")
     .max(100, "Name must be less than 100 characters")
     .required("Full name is required"),
+  phoneNumber: yup
+    .string()
+    .trim()
+    .matches(NEPAL_PHONE_REGEX, "Phone number must be exactly 10 digits")
+    .required("Phone number is required"),
   acceptedTerms: yup
     .boolean()
     .oneOf([true], "You must accept the Terms & Conditions to continue")
@@ -57,6 +64,7 @@ export default function GoogleProfileSetupScreen() {
     mode: "onBlur",
     defaultValues: {
       name: googleName,
+      phoneNumber: "",
       acceptedTerms: false,
     },
   });
@@ -103,6 +111,7 @@ export default function GoogleProfileSetupScreen() {
         profile_image: profileImage,
         currency: "NPR",
         address: "",
+        phone_number: data.phoneNumber.trim(),
       });
 
       if (!result.success) {
@@ -112,7 +121,13 @@ export default function GoogleProfileSetupScreen() {
         return;
       }
 
-      dispatch(setFormData({ name: data.name.trim(), profileImage }));
+      dispatch(
+        setFormData({
+          name: data.name.trim(),
+          profileImage,
+          phoneNumber: data.phoneNumber.trim(),
+        }),
+      );
 
       // Google users skip OTP; mark step 2 done so resume routing lands on step 3
       await supabase
@@ -188,6 +203,25 @@ export default function GoogleProfileSetupScreen() {
                 value={user.email ?? ""}
                 variant="disabled"
               />
+
+              {/* Phone (WhatsApp) */}
+              <View>
+                <RHFInput
+                  control={control}
+                  name="phoneNumber"
+                  label="Phone Number"
+                  placeholder="98XXXXXXXX"
+                  keyboardType="phone-pad"
+                  maxLength={10}
+                  autoComplete="tel"
+                  leftIcon={<PhoneCountryPrefix />}
+                  editable={!loading}
+                />
+                <Typography variation="caption" className="text-slate-400 mt-1">
+                  Please use your WhatsApp number — we&apos;ll reach you there
+                  for order updates.
+                </Typography>
+              </View>
 
               {/* Terms & Conditions */}
               <RHFCheckbox

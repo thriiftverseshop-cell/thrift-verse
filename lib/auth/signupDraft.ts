@@ -15,6 +15,8 @@ const SIGNUP_DRAFT_KEY = "@thriftverse:signup_draft";
 export interface SignupDraft {
   name: string;
   email: string;
+  /** WhatsApp number (10 digits, no prefix) collected in step 1. */
+  phone?: string;
 }
 
 export async function saveSignupDraft(draft: SignupDraft): Promise<void> {
