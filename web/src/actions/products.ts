@@ -49,6 +49,13 @@ export async function getProducts(
     // Filter by status
     if (params?.status) {
       query = query.eq('status', params.status);
+
+      // "available" must mean genuinely purchasable. A product can reach
+      // availability_count 0 while its status flag is still 'available',
+      // which would otherwise leak sold-out items into public listings.
+      if (params.status === 'available') {
+        query = query.gt('availability_count', 0);
+      }
     }
 
     // Apply pagination
@@ -134,6 +141,11 @@ export async function getProductsByStoreUsername(
     // Filter by status
     if (params.status) {
       query = query.eq('status', params.status);
+
+      // Exclude sold-out items (stock 0) from "available" store listings.
+      if (params.status === 'available') {
+        query = query.gt('availability_count', 0);
+      }
     }
 
     // Apply pagination
@@ -289,6 +301,11 @@ export async function getProductsByStoreId(
     // Filter by status if provided
     if (options?.status) {
       query = query.eq('status', options.status);
+
+      // Exclude sold-out items (stock 0) from "available" store listings.
+      if (options.status === 'available') {
+        query = query.gt('availability_count', 0);
+      }
     }
 
     // Apply pagination

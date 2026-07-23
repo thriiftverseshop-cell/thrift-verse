@@ -7,20 +7,25 @@ import {
   PhotoStackIcon,
   ReceiptIcon,
   StoreIcon,
-  WarningFillIcon,
 } from "@/components/icons";
 import { ScreenLayout } from "@/components/layouts";
-import { ActionModal } from "@/components/ui/ActionModal";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
-import { submitStoreVerification } from "@/lib/database-helpers";
-import { getProfileImageUrl, uploadVerificationDocument } from "@/lib/storage-helpers";
+import {
+  submitClosetVerification,
+  submitStoreVerification,
+} from "@/lib/database-helpers";
+import {
+  getProfileImageUrl,
+  uploadVerificationDocument,
+} from "@/lib/storage-helpers";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as ImagePicker from "expo-image-picker";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert, ScrollView, View } from "react-native";
 import * as yup from "yup";
@@ -31,22 +36,53 @@ const ID_TYPE_OPTIONS = [
   { label: "National ID Card", value: "national_id" },
 ];
 
-const schema = yup.object({
+// Required for both cases: a public social media profile link.
+const socialMediaLink = yup
+  .string()
+  .trim()
+  .min(4, "Enter a valid social media link")
+  .max(200, "Link is too long")
+  .required("Add your social media link");
+
+// A government-issued ID document — owner ID for a store, the user's own ID
+// for a closet. Shared by both cases.
+const ownerIdType = yup
+  .string()
+  .oneOf(["citizenship", "passport", "national_id"], "Select an ID type")
+  .required("Select which ID document you're submitting");
+const ownerIdImage = yup
+  .string()
+  .required("Government ID document image is required");
+
+// Store (seller): base items + social link + government ID + PAN docs.
+const storeSchema = yup.object({
+  socialMediaLink,
+  ownerIdType,
+  ownerIdImage,
   panNumber: yup
     .string()
     .trim()
     .min(3, "Enter a valid PAN number")
     .max(30, "PAN number is too long")
     .required("Store PAN number is required"),
-  ownerIdType: yup
-    .string()
-    .oneOf(["citizenship", "passport", "national_id"], "Select an ID type")
-    .required("Select which ID document you're submitting"),
-  ownerIdImage: yup.string().required("Owner ID document image is required"),
   panDocImage: yup.string().required("PAN document image is required"),
 });
 
-type FormData = yup.InferType<typeof schema>;
+// Closet: base items + social link + a government ID document (no PAN).
+const closetSchema = yup.object({
+  socialMediaLink,
+  ownerIdType,
+  ownerIdImage,
+});
+
+type FormData = yup.InferType<typeof storeSchema>;
+
+// The 3 base items an admin verifies for every account, regardless of case.
+const BASE_REQUIREMENTS = [
+  "A clear profile photo or logo",
+  "A clear address and a contact number",
+  "At least 5 products listed on your store",
+];
 
 export default function VerifyStoreScreen() {
   const dispatch = useAppDispatch();
@@ -56,24 +92,38 @@ export default function VerifyStoreScreen() {
 
   const status = profile?.verification_status ?? "unverified";
   const isStore = profile?.seller_type === "store";
-  // Show the submission form for a store that has never submitted or was
-  // rejected (resubmission). Pending / approved show a status panel instead.
-  const showForm = isStore && (status === "unverified" || status === "rejected");
+  const isCloset = profile?.seller_type === "closet";
+  const canVerify = isStore || isCloset;
+  // Show the submission form for an eligible account that has never submitted
+  // or was rejected (resubmission). Pending / approved show a status panel.
+  const showForm =
+    canVerify && (status === "unverified" || status === "rejected");
 
   const [ownerIdUri, setOwnerIdUri] = useState<string | null>(null);
   const [panDocUri, setPanDocUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [pendingData, setPendingData] = useState<FormData | null>(null);
+  const [showFormSheet, setShowFormSheet] = useState(false);
+
+  // Requirements shown on the highlighted card. Base items are checked by the
+  // admin from profile data; the rest are collected in the request form.
+  const checklistItems = [
+    ...BASE_REQUIREMENTS,
+    "A public social media link",
+    isStore
+      ? "PAN number + owner ID & PAN documents"
+      : "A government-issued ID document",
+  ];
 
   const {
     control,
     handleSubmit,
     setValue,
+    reset,
     formState: { errors },
   } = useForm<FormData>({
-    resolver: yupResolver(schema) as any,
+    resolver: yupResolver(isStore ? storeSchema : closetSchema) as any,
     defaultValues: {
+      socialMediaLink: "",
       panNumber: "",
       ownerIdType: undefined,
       ownerIdImage: "",
@@ -81,9 +131,24 @@ export default function VerifyStoreScreen() {
     },
   });
 
-  const pickImage = async (
-    onPicked: (uri: string) => void,
-  ): Promise<void> => {
+  // Prefill the form with what was submitted last time (e.g. on a rejected
+  // resubmission) so the user only has to fix the field(s) at fault. Keyed on
+  // the account + its status so it runs once per load, not on every keystroke.
+  useEffect(() => {
+    if (!profile) return;
+    reset({
+      socialMediaLink: profile.social_media_link ?? "",
+      panNumber: profile.pan_number ?? "",
+      ownerIdType: profile.owner_id_type ?? undefined,
+      ownerIdImage: profile.owner_id_image ?? "",
+      panDocImage: profile.pan_doc_image ?? "",
+    });
+    setOwnerIdUri(profile.owner_id_image ?? null);
+    setPanDocUri(profile.pan_doc_image ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.id, profile?.verification_status]);
+
+  const pickImage = async (onPicked: (uri: string) => void): Promise<void> => {
     const { status: perm } =
       await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (perm !== "granted") {
@@ -117,19 +182,17 @@ export default function VerifyStoreScreen() {
       setValue("panDocImage", uri, { shouldValidate: true });
     });
 
-  const handlePressSubmit = handleSubmit((data) => {
-    setPendingData(data);
-    setShowConfirmModal(true);
-  });
+  // Submits directly once the in-sheet form is valid — no confirmation step.
+  const handlePressSubmit = handleSubmit(async (data) => {
+    if (!user?.id) return;
 
-  const handleConfirmSubmit = async () => {
-    if (!pendingData || !user?.id) return;
-
+    // Keep the sheet open with the button in its loading state; only close it
+    // once the request has actually completed.
     setSaving(true);
-    setShowConfirmModal(false);
 
     try {
-      // Upload both documents (local picks only — existing URLs pass through).
+      // Both cases upload the government ID document (local picks only —
+      // existing URLs pass through).
       const ownerUpload = ownerIdUri?.startsWith("http")
         ? { success: true, url: ownerIdUri }
         : await uploadVerificationDocument(user.id, ownerIdUri ?? "");
@@ -138,6 +201,25 @@ export default function VerifyStoreScreen() {
         return;
       }
 
+      // Closet: social link + government ID only (no PAN).
+      if (isCloset) {
+        const result = await submitClosetVerification({
+          userId: user.id,
+          socialMediaLink: data.socialMediaLink,
+          ownerIdType: data.ownerIdType as FormData["ownerIdType"],
+          ownerIdImage: ownerUpload.url,
+        });
+        if (!result.success) {
+          toast.error("Failed to submit verification. Please try again.");
+          return;
+        }
+        await dispatch(fetchUserProfile(user.id));
+        setShowFormSheet(false);
+        toast.success("Verification submitted! We'll review it shortly.");
+        return;
+      }
+
+      // Store: additionally upload the PAN document.
       const panUpload = panDocUri?.startsWith("http")
         ? { success: true, url: panDocUri }
         : await uploadVerificationDocument(user.id, panDocUri ?? "");
@@ -148,10 +230,11 @@ export default function VerifyStoreScreen() {
 
       const result = await submitStoreVerification({
         userId: user.id,
-        panNumber: pendingData.panNumber,
-        ownerIdType: pendingData.ownerIdType as FormData["ownerIdType"],
+        panNumber: data.panNumber,
+        ownerIdType: data.ownerIdType as FormData["ownerIdType"],
         ownerIdImage: ownerUpload.url,
         panDocImage: panUpload.url,
+        socialMediaLink: data.socialMediaLink,
       });
 
       if (!result.success) {
@@ -160,14 +243,14 @@ export default function VerifyStoreScreen() {
       }
 
       await dispatch(fetchUserProfile(user.id));
+      setShowFormSheet(false);
       toast.success("Verification submitted! We'll review it shortly.");
     } catch {
       toast.error("An unexpected error occurred. Please try again.");
     } finally {
       setSaving(false);
-      setPendingData(null);
     }
-  };
+  });
 
   return (
     <ScreenLayout title="Store Verification" contentBackgroundColor="#F5F5F5">
@@ -176,45 +259,46 @@ export default function VerifyStoreScreen() {
         contentContainerStyle={{ paddingBottom: 40 }}
       >
         <View className="gap-6 py-6">
-          {/* Not a store seller — verification doesn't apply */}
-          {!isStore && (
+          {/* No seller_type set — verification doesn't apply */}
+          {!canVerify && (
             <View className="items-center gap-4 py-10">
               <View className="w-20 h-20 rounded-full bg-slate-100 items-center justify-center">
                 <StoreIcon width={36} height={36} color="#94A3B8" />
               </View>
               <Typography variation="h3" className="text-center">
-                Verification is for stores
+                Verification unavailable
               </Typography>
               <Typography
                 variation="body"
                 className="text-center text-slate-500 px-6"
               >
-                Store verification is only available for store seller accounts.
+                Finish setting up your account to request verification.
               </Typography>
             </View>
           )}
 
           {/* Approved */}
-          {isStore && status === "approved" && (
+          {canVerify && status === "approved" && (
             <View className="items-center gap-4 py-8">
               <View className="w-20 h-20 rounded-full bg-green-100 items-center justify-center">
                 <CheckmarkSealFillIcon width={40} height={40} color="#10b981" />
               </View>
               <Typography variation="h3" className="text-center">
-                Your store is verified
+                {isStore ? "Your store is verified" : "You're verified"}
               </Typography>
               <Typography
                 variation="body"
                 className="text-center text-slate-500 px-6"
               >
-                Your store is now verified and visible to shoppers in the
-                Explore section across the app and website.
+                {isStore ? "Your store is" : "Your closet is"} now verified and
+                visible to shoppers in the Explore section across the app and
+                website.
               </Typography>
             </View>
           )}
 
           {/* Pending review */}
-          {isStore && status === "pending" && (
+          {canVerify && status === "pending" && (
             <View className="items-center gap-4 py-8">
               <View className="w-20 h-20 rounded-full bg-amber-100 items-center justify-center">
                 <ClockIcon width={36} height={36} color="#92400E" />
@@ -232,15 +316,69 @@ export default function VerifyStoreScreen() {
             </View>
           )}
 
-          {/* Header + rejection reason for the form states */}
+          {/* Highlighted checklist + entry point to the request form */}
           {showForm && (
             <>
               <View className="gap-2">
-                <Typography variation="h2">Verify your store</Typography>
-                <Typography variation="body" className="text-slate-500">
-                  Submit your store PAN and ownership documents. Once approved,
-                  your store appears in the Explore section.
+                <Typography variation="h2">
+                  {isStore ? "Verify your store" : "Get verified"}
                 </Typography>
+                <Typography variation="body" className="text-slate-500">
+                  {isStore
+                    ? "Meet the checklist below, then submit your PAN and ownership documents. Once approved, your store appears in the Explore section."
+                    : "Meet the checklist below, then request verification. Once approved, your closet appears in the Explore section."}
+                </Typography>
+              </View>
+
+              {/* Highlighted "what we check" card — premium, brand-accented */}
+              <View
+                className="rounded-3xl p-5 gap-4"
+                style={{
+                  backgroundColor: "rgba(59,48,48,0.05)",
+                  borderWidth: 1,
+                  borderColor: "rgba(59,48,48,0.10)",
+                }}
+              >
+                <View className="flex-row items-center gap-3">
+                  <View className="w-11 h-11 rounded-2xl items-center justify-center bg-brand-espresso">
+                    <CheckmarkSealFillIcon
+                      width={22}
+                      height={22}
+                      color="#FFFFFF"
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <Typography variation="h3" className="text-brand-espresso">
+                      What we check
+                    </Typography>
+                    <Typography variation="body-sm" className="text-slate-500">
+                      Meet these to earn the verified badge
+                    </Typography>
+                  </View>
+                </View>
+
+                <View className="gap-3">
+                  {checklistItems.map((item) => (
+                    <View key={item} className="flex-row items-start gap-3">
+                      <View
+                        className="w-5 h-5 rounded-full items-center justify-center mt-0.5"
+                        style={{ backgroundColor: "rgba(59,48,48,0.12)" }}
+                      >
+                        <CheckmarkSealFillIcon
+                          width={12}
+                          height={12}
+                          color="#3B3030"
+                        />
+                      </View>
+                      <Typography
+                        variation="body-sm"
+                        className="text-brand-espresso flex-1"
+                      >
+                        {item}
+                      </Typography>
+                    </View>
+                  ))}
+                </View>
               </View>
 
               {status === "rejected" && (
@@ -249,14 +387,103 @@ export default function VerifyStoreScreen() {
                     type="error"
                     message={
                       profile?.verification_rejection_reason
-                        ? `Your previous request was rejected: ${profile.verification_rejection_reason}`
+                        ? `Your previous request was rejected:\n${profile.verification_rejection_reason}`
                         : "Your previous request was rejected. Please review your documents and resubmit."
                     }
                   />
                 </View>
               )}
 
-              {/* PAN number */}
+              <Button
+                label={
+                  status === "rejected"
+                    ? "Review & Resubmit"
+                    : "Request Verification"
+                }
+                variant="primary"
+                onPress={() => setShowFormSheet(true)}
+                fullWidth
+              />
+            </>
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Request form — presented in the reusable bottom sheet */}
+      <BottomSheet
+        visible={showFormSheet}
+        // Block dismissal while a request is in flight — the sheet closes only
+        // after the submission completes.
+        onClose={() => {
+          if (!saving) setShowFormSheet(false);
+        }}
+        title={isStore ? "Verify your store" : "Get verified"}
+        subtitle={
+          isStore
+            ? "Submit your details and documents"
+            : "Submit your details and government ID"
+        }
+        icon={<CheckmarkSealFillIcon width={20} height={20} color="#3B3030" />}
+      >
+        <View className="gap-6">
+          {/* Social media link — required for both cases */}
+          <View className="gap-3">
+            <Typography variation="body" className="font-sans-semibold">
+              SOCIAL MEDIA LINK
+            </Typography>
+            <Typography variation="body-sm" className="text-slate-400">
+              A public Instagram, Facebook, or TikTok profile so we can confirm
+              you&apos;re a real, active seller.
+            </Typography>
+            <RHFInput
+              control={control}
+              name="socialMediaLink"
+              placeholder="https://instagram.com/yourhandle"
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+            />
+          </View>
+
+          {/* Government ID document — both cases */}
+          <View className="gap-3">
+            <Typography variation="body" className="font-sans-semibold">
+              {isStore ? "OWNER ID DOCUMENT TYPE" : "GOVERNMENT ID TYPE"}
+            </Typography>
+            <RHFSelect
+              control={control}
+              name="ownerIdType"
+              placeholder="Select document type"
+              modalTitle="Select ID document"
+              options={ID_TYPE_OPTIONS}
+            />
+          </View>
+
+          <View className="gap-3">
+            <Typography variation="body" className="font-sans-semibold">
+              {isStore ? "OWNER ID DOCUMENT IMAGE" : "GOVERNMENT ID IMAGE"}
+            </Typography>
+            <Typography variation="body-sm" className="text-slate-400">
+              Upload a clear photo of the selected citizenship, passport, or
+              national ID card.
+            </Typography>
+            <UploadBox
+              icon={<PhotoStackIcon width={32} height={32} />}
+              title="Upload ID Image"
+              subtitle="PNG, JPG up to 5MB"
+              onPress={handlePickOwnerId}
+              image={ownerIdUri ? getProfileImageUrl(ownerIdUri) : null}
+            />
+            {errors.ownerIdImage?.message && (
+              <Typography variation="body-sm" className="text-red-500">
+                {errors.ownerIdImage.message}
+              </Typography>
+            )}
+          </View>
+
+          {/* Store-only: PAN number + PAN document */}
+          {isStore && (
+            <>
               <View className="gap-3">
                 <Typography variation="body" className="font-sans-semibold">
                   STORE PAN NUMBER
@@ -271,44 +498,6 @@ export default function VerifyStoreScreen() {
                 />
               </View>
 
-              {/* ID type */}
-              <View className="gap-3">
-                <Typography variation="body" className="font-sans-semibold">
-                  OWNER ID DOCUMENT TYPE
-                </Typography>
-                <RHFSelect
-                  control={control}
-                  name="ownerIdType"
-                  placeholder="Select document type"
-                  modalTitle="Select ID document"
-                  options={ID_TYPE_OPTIONS}
-                />
-              </View>
-
-              {/* Owner ID image */}
-              <View className="gap-3">
-                <Typography variation="body" className="font-sans-semibold">
-                  OWNER ID DOCUMENT IMAGE
-                </Typography>
-                <Typography variation="body-sm" className="text-slate-400">
-                  Upload a clear photo of the selected citizenship, passport, or
-                  national ID card.
-                </Typography>
-                <UploadBox
-                  icon={<PhotoStackIcon width={32} height={32} />}
-                  title="Upload ID Image"
-                  subtitle="PNG, JPG up to 5MB"
-                  onPress={handlePickOwnerId}
-                  image={ownerIdUri ? getProfileImageUrl(ownerIdUri) : null}
-                />
-                {errors.ownerIdImage?.message && (
-                  <Typography variation="body-sm" className="text-red-500">
-                    {errors.ownerIdImage.message}
-                  </Typography>
-                )}
-              </View>
-
-              {/* PAN document image */}
               <View className="gap-3">
                 <Typography variation="body" className="font-sans-semibold">
                   PAN DOCUMENT IMAGE
@@ -329,40 +518,30 @@ export default function VerifyStoreScreen() {
                   </Typography>
                 )}
               </View>
-
-              <InfoBox
-                type="info"
-                message="Your documents are used only to verify your store and are reviewed securely by our team."
-              />
-
-              <Button
-                label={
-                  status === "rejected"
-                    ? "Resubmit for Verification"
-                    : "Submit for Verification"
-                }
-                variant="primary"
-                onPress={handlePressSubmit}
-                isLoading={saving}
-                disabled={saving}
-                fullWidth
-              />
             </>
           )}
-        </View>
-      </ScrollView>
 
-      <ActionModal
-        visible={showConfirmModal}
-        icon={<CheckmarkSealFillIcon width={24} height={24} color="#3B3030" />}
-        title="Submit for Verification?"
-        description="Make sure your PAN number and document images are clear and accurate. Our team will review your store before it goes live in Explore."
-        primaryLabel="Submit"
-        secondaryLabel="Go Back"
-        onPrimary={handleConfirmSubmit}
-        onSecondary={() => setShowConfirmModal(false)}
-        primaryLoading={saving}
-      />
+          <InfoBox
+            type="info"
+            message="Your documents and links are used only to verify your account and are reviewed securely by our team."
+          />
+
+          <Button
+            label={
+              status === "rejected"
+                ? "Resubmit for Verification"
+                : isStore
+                  ? "Submit for Verification"
+                  : "Request Verification"
+            }
+            variant="primary"
+            onPress={handlePressSubmit}
+            isLoading={saving}
+            disabled={saving}
+            fullWidth
+          />
+        </View>
+      </BottomSheet>
     </ScreenLayout>
   );
 }

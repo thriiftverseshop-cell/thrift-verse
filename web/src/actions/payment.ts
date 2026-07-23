@@ -19,6 +19,7 @@ import {
   type FonepayPaymentParams,
 } from '@/lib/fonepay/utils';
 import { createServiceRoleClient } from '@/lib/supabase/server';
+import { PAYMENT_METHOD } from '@/lib/payment-method';
 import { CartItem } from '@/types/cart';
 import type { ShippingAddress } from '@/types/database';
 import { headers } from 'next/headers';
@@ -26,6 +27,10 @@ import {
   recordOfferCodeUsage,
   resolveAppliedOfferForCheckout,
 } from './offer-codes';
+import {
+  recordAdminOfferCodeUsage,
+  resolveCheckoutOfferForPayment,
+} from './admin-offer-codes';
 import {
   createMultiProductOrder,
   createOrder,
@@ -157,8 +162,9 @@ export async function initiateEsewaPayment(
       };
     }
 
+    // Resolve seller-first, then platform-wide admin code (one code per order).
     const offerResult = params.offerCode
-      ? await resolveAppliedOfferForCheckout({
+      ? await resolveCheckoutOfferForPayment({
           sellerId: product.store_id,
           code: params.offerCode,
           itemsSubtotal,
@@ -176,7 +182,9 @@ export async function initiateEsewaPayment(
       offerResult.offer?.discountedItemsTotal ?? itemsSubtotal;
     const totalAmount = discountedItemsTotal + taxAmount + deliveryCharge;
 
-    // Store payment metadata for order creation after payment success
+    // Store payment metadata for order creation after payment success. Seller
+    // and admin codes share the offer_* snapshot columns; offer_source + the
+    // dedicated admin_offer_code_id tell the settle path which system funded it.
     const supabase = createServiceRoleClient();
     const { error: metadataError } = await supabase
       .from('payment_metadata')
@@ -195,8 +203,10 @@ export async function initiateEsewaPayment(
         buyer_notes: params.buyer_notes || null,
         offer_code_id: offerResult.offer?.offerCodeId || null,
         offer_code_text: offerResult.offer?.code || null,
-        offer_discount_percent: offerResult.offer?.discountPercent || null,
+        offer_discount_percent: offerResult.offer?.discountPercent ?? null,
         offer_discount_amount: offerResult.offer?.discountAmount || null,
+        offer_source: offerResult.offer?.source ?? null,
+        admin_offer_code_id: offerResult.offer?.adminOfferCodeId || null,
       });
 
     if (metadataError) {
@@ -492,19 +502,8 @@ export async function createOrderFromPayment(
 
     // Validate and sanitize offer snapshot from payment initialization.
     // For online payments we intentionally use the snapshot to preserve
-    // checkout amount even if the seller changes/removes the code later.
-    const hasAnyOfferSnapshotField =
-      metadata.offer_code_id != null ||
-      metadata.offer_code_text != null ||
-      metadata.offer_discount_percent != null ||
-      metadata.offer_discount_amount != null;
-
-    const hasCompleteOfferSnapshot =
-      metadata.offer_code_id != null &&
-      metadata.offer_code_text != null &&
-      metadata.offer_discount_percent != null &&
-      metadata.offer_discount_amount != null;
-
+    // checkout amount even if the code changes/expires after booking (the buyer
+    // has already paid the booked amount).
     let appliedOfferSnapshot: {
       offer_code_id: string;
       offer_code_text: string;
@@ -512,68 +511,156 @@ export async function createOrderFromPayment(
       offer_discount_amount: number;
     } | null = null;
 
-    if (hasCompleteOfferSnapshot) {
-      const discountPercent = Number(metadata.offer_discount_percent);
-      const discountAmount = Number(metadata.offer_discount_amount);
-      const expectedDiscountAmount = roundCurrency(
-        itemsSubtotal * (discountPercent / 100)
-      );
-      const expectedDiscountedItemsTotal = roundCurrency(
-        itemsSubtotal - expectedDiscountAmount
-      );
-      const isOfferSnapshotValid =
-        Number.isFinite(discountPercent) &&
-        discountPercent > 0 &&
-        discountPercent <= 90 &&
-        Number.isFinite(discountAmount) &&
-        discountAmount >= 0 &&
-        amountsMatch(discountAmount, expectedDiscountAmount) &&
-        amountsMatch(rawDiscountedItemsTotal, expectedDiscountedItemsTotal) &&
-        amountsMatch(finalAmount, rawDiscountedItemsTotal + shippingFee);
+    // Admin (platform-wide) offer snapshot — funded by the platform. Marked by
+    // offer_source === 'admin'; may be a fixed-amount code (null percent), so it
+    // is validated on amounts, not percent.
+    let appliedAdminSnapshot: {
+      admin_offer_code_id: string;
+      offer_code_text: string;
+      offer_discount_percent: number | null;
+      offer_discount_amount: number;
+    } | null = null;
 
-      if (isOfferSnapshotValid) {
-        appliedOfferSnapshot = {
-          offer_code_id: String(metadata.offer_code_id),
-          offer_code_text: String(metadata.offer_code_text),
-          offer_discount_percent: discountPercent,
-          offer_discount_amount: discountAmount,
-        };
-      } else {
-        console.error('Invalid offer snapshot detected in payment_metadata', {
+    if (metadata.offer_source === 'admin') {
+      const hasCompleteAdminSnapshot =
+        metadata.admin_offer_code_id != null &&
+        metadata.offer_code_text != null &&
+        metadata.offer_discount_amount != null;
+
+      if (!hasCompleteAdminSnapshot) {
+        console.error('Partial admin offer snapshot in payment_metadata', {
           transactionUuid,
-          offer_code_id: metadata.offer_code_id,
         });
         return {
           success: false,
           error: 'Payment metadata is invalid. Please contact support.',
         };
       }
-    } else if (hasAnyOfferSnapshotField) {
-      console.error('Partial offer snapshot detected in payment_metadata', {
-        transactionUuid,
-      });
-      return {
-        success: false,
-        error: 'Payment metadata is invalid. Please contact support.',
+
+      const discountAmount = Number(metadata.offer_discount_amount);
+      const expectedDiscountedItemsTotal = roundCurrency(
+        itemsSubtotal - discountAmount
+      );
+      const isAdminSnapshotValid =
+        Number.isFinite(discountAmount) &&
+        discountAmount > 0 &&
+        discountAmount <= itemsSubtotal + 0.01 &&
+        amountsMatch(rawDiscountedItemsTotal, expectedDiscountedItemsTotal) &&
+        amountsMatch(finalAmount, rawDiscountedItemsTotal + shippingFee);
+
+      if (!isAdminSnapshotValid) {
+        console.error('Invalid admin offer snapshot in payment_metadata', {
+          transactionUuid,
+          admin_offer_code_id: metadata.admin_offer_code_id,
+        });
+        return {
+          success: false,
+          error: 'Payment metadata is invalid. Please contact support.',
+        };
+      }
+
+      appliedAdminSnapshot = {
+        admin_offer_code_id: String(metadata.admin_offer_code_id),
+        offer_code_text: String(metadata.offer_code_text),
+        offer_discount_percent:
+          metadata.offer_discount_percent != null
+            ? Number(metadata.offer_discount_percent)
+            : null,
+        offer_discount_amount: discountAmount,
       };
-    } else if (
-      !amountsMatch(finalAmount, rawDiscountedItemsTotal + shippingFee)
+    } else {
+      const hasAnyOfferSnapshotField =
+        metadata.offer_code_id != null ||
+        metadata.offer_code_text != null ||
+        metadata.offer_discount_percent != null ||
+        metadata.offer_discount_amount != null;
+
+      const hasCompleteOfferSnapshot =
+        metadata.offer_code_id != null &&
+        metadata.offer_code_text != null &&
+        metadata.offer_discount_percent != null &&
+        metadata.offer_discount_amount != null;
+
+      if (hasCompleteOfferSnapshot) {
+        const discountPercent = Number(metadata.offer_discount_percent);
+        const discountAmount = Number(metadata.offer_discount_amount);
+        const expectedDiscountAmount = roundCurrency(
+          itemsSubtotal * (discountPercent / 100)
+        );
+        const expectedDiscountedItemsTotal = roundCurrency(
+          itemsSubtotal - expectedDiscountAmount
+        );
+        const isOfferSnapshotValid =
+          Number.isFinite(discountPercent) &&
+          discountPercent > 0 &&
+          discountPercent <= 90 &&
+          Number.isFinite(discountAmount) &&
+          discountAmount >= 0 &&
+          amountsMatch(discountAmount, expectedDiscountAmount) &&
+          amountsMatch(rawDiscountedItemsTotal, expectedDiscountedItemsTotal) &&
+          amountsMatch(finalAmount, rawDiscountedItemsTotal + shippingFee);
+
+        if (isOfferSnapshotValid) {
+          appliedOfferSnapshot = {
+            offer_code_id: String(metadata.offer_code_id),
+            offer_code_text: String(metadata.offer_code_text),
+            offer_discount_percent: discountPercent,
+            offer_discount_amount: discountAmount,
+          };
+        } else {
+          console.error('Invalid offer snapshot detected in payment_metadata', {
+            transactionUuid,
+            offer_code_id: metadata.offer_code_id,
+          });
+          return {
+            success: false,
+            error: 'Payment metadata is invalid. Please contact support.',
+          };
+        }
+      } else if (hasAnyOfferSnapshotField) {
+        console.error('Partial offer snapshot detected in payment_metadata', {
+          transactionUuid,
+        });
+        return {
+          success: false,
+          error: 'Payment metadata is invalid. Please contact support.',
+        };
+      } else if (
+        !amountsMatch(finalAmount, rawDiscountedItemsTotal + shippingFee)
+      ) {
+        console.error('Non-offer payment totals are inconsistent', {
+          transactionUuid,
+          finalAmount,
+          rawDiscountedItemsTotal,
+          shippingFee,
+        });
+        return {
+          success: false,
+          error: 'Payment metadata is invalid. Please contact support.',
+        };
+      }
+    }
+
+    const discountedItemsTotal =
+      appliedOfferSnapshot || appliedAdminSnapshot
+        ? rawDiscountedItemsTotal
+        : itemsSubtotal;
+
+    // Admin codes are single-product only in this iteration — never combine
+    // them with a multi-item cart.
+    if (
+      appliedAdminSnapshot &&
+      metadata.cart_items &&
+      Array.isArray(metadata.cart_items)
     ) {
-      console.error('Non-offer payment totals are inconsistent', {
+      console.error('Admin offer code on a multi-item order is unsupported', {
         transactionUuid,
-        finalAmount,
-        rawDiscountedItemsTotal,
-        shippingFee,
       });
       return {
         success: false,
         error: 'Payment metadata is invalid. Please contact support.',
       };
     }
-
-    const discountedItemsTotal = appliedOfferSnapshot
-      ? rawDiscountedItemsTotal
-      : itemsSubtotal;
 
     // Check if this is a multi-product order (cart_items exists)
     let orderResult;
@@ -625,11 +712,24 @@ export async function createOrderFromPayment(
         payment_method: metadata.payment_method || 'eSewa',
         buyer_notes: metadata.buyer_notes || null,
         offer_code_id: appliedOfferSnapshot?.offer_code_id ?? null,
-        offer_code_text: appliedOfferSnapshot?.offer_code_text ?? null,
+        offer_code_text:
+          appliedAdminSnapshot?.offer_code_text ??
+          appliedOfferSnapshot?.offer_code_text ??
+          null,
         offer_discount_percent:
-          appliedOfferSnapshot?.offer_discount_percent ?? null,
+          appliedAdminSnapshot?.offer_discount_percent ??
+          appliedOfferSnapshot?.offer_discount_percent ??
+          null,
         offer_discount_amount:
-          appliedOfferSnapshot?.offer_discount_amount ?? null,
+          appliedAdminSnapshot?.offer_discount_amount ??
+          appliedOfferSnapshot?.offer_discount_amount ??
+          null,
+        offer_source: appliedAdminSnapshot
+          ? 'admin'
+          : appliedOfferSnapshot
+            ? 'seller'
+            : null,
+        admin_offer_code_id: appliedAdminSnapshot?.admin_offer_code_id ?? null,
       });
     }
 
@@ -641,7 +741,26 @@ export async function createOrderFromPayment(
       };
     }
 
-    if (orderResult.order && appliedOfferSnapshot) {
+    if (orderResult.order && appliedAdminSnapshot) {
+      // Idempotent per order + bumps the usage cap exactly once (soft cap at
+      // settle — see record_admin_offer_code_usage / migration 034).
+      const usageResult = await recordAdminOfferCodeUsage({
+        adminOfferCodeId: appliedAdminSnapshot.admin_offer_code_id,
+        orderId: orderResult.order.id,
+        clientEmail: metadata.buyer_email,
+        itemsSubtotal,
+        discountAmount: appliedAdminSnapshot.offer_discount_amount,
+        discountedItemsTotal,
+        finalAmount,
+      });
+
+      if (!usageResult.success) {
+        console.error(
+          'Failed to persist admin offer code usage:',
+          usageResult.error
+        );
+      }
+    } else if (orderResult.order && appliedOfferSnapshot) {
       const usageResult = await recordOfferCodeUsage({
         offerCodeId: appliedOfferSnapshot.offer_code_id,
         ownerUserId: metadata.seller_id,
@@ -823,7 +942,7 @@ export async function createCodOrder(
       shipping_fee: params.shippingFee,
       shipping_option: params.shippingOption,
       quantity: params.quantity,
-      payment_method: 'Cash on Delivery',
+      payment_method: PAYMENT_METHOD.COD,
       status: 'pending',
       buyer_notes: params.buyer_notes,
       offer_code_id: offerResult.offer?.offerCodeId || null,
@@ -851,7 +970,7 @@ export async function createCodOrder(
         discountedItemsTotal: offerResult.offer.discountedItemsTotal,
         finalAmount: totalAmount,
         metadata: {
-          payment_method: 'Cash on Delivery',
+          payment_method: PAYMENT_METHOD.COD,
           shipping_option: params.shippingOption,
         },
       });
@@ -974,7 +1093,7 @@ export async function createMultiProductCodOrder(
       discounted_items_total: discountedItemsTotal,
       shipping_fee: params.shippingFee,
       shipping_option: params.shippingOption,
-      payment_method: 'Cash on Delivery',
+      payment_method: PAYMENT_METHOD.COD,
       status: 'pending',
       buyer_notes: params.buyer_notes,
       offer_code_id: offerResult.offer?.offerCodeId || null,
@@ -1002,7 +1121,7 @@ export async function createMultiProductCodOrder(
         discountedItemsTotal: offerResult.offer.discountedItemsTotal,
         finalAmount: totalAmount,
         metadata: {
-          payment_method: 'Cash on Delivery',
+          payment_method: PAYMENT_METHOD.COD,
           shipping_option: params.shippingOption,
           items_count: params.items.length,
         },

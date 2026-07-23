@@ -5,6 +5,11 @@ import { getProfileById } from '@/actions';
 import { getOrderWithItems } from '@/actions/orders';
 import { getProductById } from '@/actions/products';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
+import {
+  PAYMENT_METHOD,
+  normalizePaymentMethod,
+  paymentMethodLabel,
+} from '@/lib/payment-method';
 import { formatCheckoutPrice, formatProductPrice } from '@/utils/formatPrice';
 import {
   ArrowLeft,
@@ -110,6 +115,9 @@ export default async function OrderDetailsPage({
     order.offer_discount_amount ??
     Math.max(0, itemsSubtotal - discountedItemsTotal);
   const hasOffer = Boolean(order.offer_code_text) && offerDiscountAmount > 0;
+  // Canonical check — matches 'COD', legacy 'Cash on Delivery', 'cod', etc.
+  const isCodOrder =
+    normalizePaymentMethod(order.payment_method) === PAYMENT_METHOD.COD;
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString('en-NP', {
@@ -541,7 +549,7 @@ export default async function OrderDetailsPage({
 
             <div className="space-y-4">
               {/* Only show transaction code for non-COD payments */}
-              {order.payment_method !== 'Cash on Delivery' && (
+              {!isCodOrder && (
                 <div>
                   <p className="text-primary/50 text-xs">Transaction Code</p>
                   <div className="mt-1 flex items-center gap-2">
@@ -556,7 +564,7 @@ export default async function OrderDetailsPage({
               <div>
                 <p className="text-primary/50 text-xs">Payment Method</p>
                 <p className="text-primary mt-1 text-sm font-medium">
-                  {order.payment_method}
+                  {paymentMethodLabel(order.payment_method)}
                 </p>
               </div>
 
@@ -576,9 +584,7 @@ export default async function OrderDetailsPage({
               {/* Total Amount */}
               <div className="mt-6 rounded-lg bg-[#e8b647]/5 p-4">
                 <p className="text-primary/60 text-xs">
-                  {order.payment_method === 'Cash on Delivery'
-                    ? 'Total Amount to Pay'
-                    : 'Total Amount Paid'}
+                  {isCodOrder ? 'Total Amount to Pay' : 'Total Amount Paid'}
                 </p>
                 <p className="font-heading mt-1 text-3xl font-bold text-[#e8b647]">
                   {formatCheckoutPrice(order.amount, currency)}
@@ -600,7 +606,7 @@ export default async function OrderDetailsPage({
               </div>
 
               {/* Download Receipt Button - Only for buyers and non-COD */}
-              {isBuyer && order.payment_method !== 'Cash on Delivery' && (
+              {isBuyer && !isCodOrder && (
                 <div className="mt-4">
                   <DownloadReceipt
                     transactionCode={order.transaction_code}
@@ -615,7 +621,7 @@ export default async function OrderDetailsPage({
               )}
 
               {/* COD Information */}
-              {order.payment_method === 'Cash on Delivery' && (
+              {isCodOrder && (
                 <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
                   <p className="text-sm font-medium text-amber-900">
                     Cash on Delivery

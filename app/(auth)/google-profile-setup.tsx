@@ -217,9 +217,9 @@ export default function GoogleProfileSetupScreen() {
                   leftIcon={<PhoneCountryPrefix />}
                   editable={!loading}
                 />
-                <Typography variation="caption" className="text-slate-400 mt-1">
-                  Please use your WhatsApp number — we&apos;ll reach you there
-                  for order updates.
+                <Typography variation="body-sm" className="text-slate-400 mt-1">
+                  Please provide a WhatsApp number — we&apos;ll use it to send
+                  order confirmations and delivery updates.
                 </Typography>
               </View>
 

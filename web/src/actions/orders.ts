@@ -35,6 +35,11 @@ interface CreateOrderParams {
   offer_code_text?: string | null;
   offer_discount_percent?: number | null;
   offer_discount_amount?: number | null;
+  // Admin (platform-wide) offer support. When offer_source === 'admin', the
+  // platform funds the discount: the seller earns on the FULL item subtotal and
+  // the discount is netted out of the platform's cut (mirrors the COD RPC).
+  offer_source?: 'seller' | 'admin' | null;
+  admin_offer_code_id?: string | null;
 }
 
 interface OrderItemInput {
@@ -103,12 +108,22 @@ export async function createOrder(
     // Platform commission is capped around a 5% store take, so all offer math
     // is applied before commission and shipping is excluded from the discount.
     const platformFeeRate = 0.05;
-    const platformEarnings = roundCurrency(
-      discountedItemsTotal * platformFeeRate
-    );
-    const sellersEarning = roundCurrency(
-      discountedItemsTotal - platformEarnings
-    );
+    const isAdminOffer = params.offer_source === 'admin';
+    let platformEarnings: number;
+    let sellersEarning: number;
+    if (isAdminOffer) {
+      // Platform funds the discount: seller earns on the FULL subtotal, and the
+      // discount is netted out of the platform's cut (can go negative).
+      const discountAmount = roundCurrency(itemsSubtotal - discountedItemsTotal);
+      sellersEarning = roundCurrency(itemsSubtotal - itemsSubtotal * platformFeeRate);
+      platformEarnings = roundCurrency(
+        itemsSubtotal * platformFeeRate - discountAmount
+      );
+    } else {
+      // Seller code (or no code): seller absorbs the discount (original math).
+      platformEarnings = roundCurrency(discountedItemsTotal * platformFeeRate);
+      sellersEarning = roundCurrency(discountedItemsTotal - platformEarnings);
+    }
 
     const { data, error } = await supabase
       .from('orders')
@@ -132,10 +147,16 @@ export async function createOrder(
         sellers_earning: sellersEarning,
         platform_earnings: platformEarnings,
         buyer_notes: params.buyer_notes || null,
-        offer_code_id: params.offer_code_id || null,
+        // offer_code_id only ever references a SELLER code (FK-safe); admin
+        // codes are tracked via admin_offer_code_id + offer_source.
+        offer_code_id: isAdminOffer ? null : params.offer_code_id || null,
         offer_code_text: params.offer_code_text || null,
         offer_discount_percent: params.offer_discount_percent ?? null,
         offer_discount_amount: params.offer_discount_amount ?? null,
+        admin_offer_code_id: isAdminOffer
+          ? params.admin_offer_code_id || null
+          : null,
+        offer_source: params.offer_source ?? null,
       })
       .select()
       .single();
