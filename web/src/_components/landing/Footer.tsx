@@ -167,6 +167,14 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  href="/return-refund-policy"
+                  className="text-primary/70 hover:text-secondary text-sm transition-colors duration-200"
+                >
+                  Return &amp; Refund Policy
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/cookies"
                   className="text-primary/70 hover:text-secondary text-sm transition-colors duration-200"
                 >
