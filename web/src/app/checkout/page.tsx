@@ -6,6 +6,7 @@ import { FormCombobox, FormInput, FormTextarea } from '@/_components/forms';
 import PaymentMethodSelector, {
   PaymentMethod,
 } from '@/_components/PaymentMethodSelector';
+import PolicyAcceptance from '@/_components/PolicyAcceptance';
 import ShippingOptionSelector, {
   ShippingOption,
   getShippingFee,
@@ -61,6 +62,8 @@ function CheckoutContent() {
     useState<AppliedOfferCodeSummary | null>(null);
   const [offerLoading, setOfferLoading] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
+  const [policyError, setPolicyError] = useState<string | null>(null);
 
   // Check if this is a multi-product checkout (from cart)
   const storeId = searchParams.get('storeId');
@@ -254,6 +257,14 @@ function CheckoutContent() {
     if (!shippingOption) {
       toast.error('Please select a delivery method');
       setCurrentStep(1);
+      return;
+    }
+
+    if (!policyAccepted) {
+      setPolicyError(
+        'Please accept the Terms of Service and Return & Refund Policy to continue.'
+      );
+      toast.error('Please accept the terms and return & refund policy');
       return;
     }
 
@@ -730,6 +741,18 @@ function CheckoutContent() {
                   </div>
                 </div>
               </div>
+
+              {/* Terms & Return Policy Acceptance */}
+              <PolicyAcceptance
+                checked={policyAccepted}
+                onChange={(checked) => {
+                  setPolicyAccepted(checked);
+                  if (checked) {
+                    setPolicyError(null);
+                  }
+                }}
+                error={policyError}
+              />
             </div>
           </div>
         );
