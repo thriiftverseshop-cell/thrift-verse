@@ -208,6 +208,22 @@ export function PurchaseReceiptActions({
           </Typography>
         </TouchableOpacity>
       ) : null}
+
+      <TouchableOpacity
+        onPress={() => router.push("/policies/refund" as never)}
+        activeOpacity={0.7}
+        style={{ alignSelf: "center", paddingVertical: 8 }}
+      >
+        <Typography
+          variation="body-sm"
+          style={{
+            color: "#6B7280",
+            textDecorationLine: "underline",
+          }}
+        >
+          Return &amp; Refund Policy
+        </Typography>
+      </TouchableOpacity>
     </View>
   );
 }

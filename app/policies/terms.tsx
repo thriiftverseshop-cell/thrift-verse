@@ -54,18 +54,12 @@ export default function TermsScreen() {
           </View>
 
           <Typography variation="caption" className="mb-8 text-slate-400">
-            LAST UPDATED: DECEMBER 2025
+            LAST UPDATED: JULY 2026
           </Typography>
 
           {/* 1. Acceptance of Terms */}
-          <SectionWithIcon
-            title="1. Acceptance of Terms"
-            icon="checkmark.circle"
-          >
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+          <SectionWithIcon title="1. Acceptance of Terms" icon="checkmark.shield">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               By accessing and using Thriftverse, you accept and agree to be
               bound by these Terms of Service. If you do not agree to these
               terms, please do not use our platform.
@@ -73,57 +67,29 @@ export default function TermsScreen() {
           </SectionWithIcon>
 
           {/* 2. Description of Service */}
-          <SectionWithIcon
-            title="2. Description of Service"
-            icon="square.grid.2x2"
-          >
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
-              Thriftverse provides a platform that enables users to create and
-              manage their own thrift stores with unique subdomain URLs. We
-              facilitate e-commerce transactions between sellers and buyers
-              through integration with eSewa payment gateway.
+          <SectionWithIcon title="2. Description of Service" icon="info.circle">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              Thriftverse is a marketplace where users create and manage their
+              own thrift stores and sell pre-owned, vintage, and secondhand
+              goods. We facilitate transactions between sellers and buyers,
+              including payments, shipping coordination, and buyer protection
+              features described below.
             </Typography>
           </SectionWithIcon>
 
           {/* 3. Product Categories */}
-          <SectionWithIcon title="3. Product Categories" icon="tag">
+          <SectionWithIcon title="3. Product Categories" icon="info.circle">
             <Typography
               variation="body-sm"
               className="leading-6 mb-3 text-slate-600"
             >
-              Thriftverse is a marketplace specializing in pre-owned, vintage,
-              and secondhand goods. Our platform supports the sale of products
-              within the following categories:
-            </Typography>
-
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
-              • Clothing — Apparel items including tops, bottoms, dresses,
-              outerwear, and other wearable garments{"\n"}• Shoes — Footwear of
-              all types including casual, formal, athletic, and specialty shoes
-              {"\n"}• Accessories — Fashion accessories such as belts, scarves,
-              hats, sunglasses, and similar items{"\n"}• Bags — Handbags,
-              backpacks, purses, wallets, and other carrying accessories{"\n"}•
-              Jewelry — Costume and fashion jewelry including necklaces,
-              bracelets, earrings, and rings{"\n"}• Home & Decor — Household
-              items, decorative pieces, furniture, and home accessories{"\n"}•
-              Electronics — Consumer electronics, gadgets, and related
-              accessories{"\n"}• Books — Printed books, textbooks, magazines,
-              and other reading materials{"\n"}• Other — Miscellaneous items
-              complying with our policies
-            </Typography>
-
-            <Typography
-              variation="body-sm"
-              className="leading-6 mt-3 text-slate-600"
-            >
-              All products must be authentic, accurately described, and comply
-              with our Prohibited Items policy.
+              Thriftverse specializes in pre-owned, vintage, and secondhand
+              goods across categories including Clothing, Shoes, Accessories,
+              Bags, Jewelry, Home &amp; Decor, Electronics (in working
+              condition), Books, and Other compliant items.{"\n\n"}All products
+              must be authentic, accurately described, and comply with our
+              Prohibited Items policy. Sellers are responsible for ensuring their
+              listings meet these requirements.
             </Typography>
           </SectionWithIcon>
 
@@ -141,12 +107,11 @@ export default function TermsScreen() {
                 className="leading-6 text-slate-600"
               >
                 • You must be at least 18 years old to create an account{"\n"}•
-                You must provide accurate and complete information{"\n"}• You
-                are responsible for maintaining account security{"\n"}• You are
+                You must provide accurate and complete information{"\n"}• You are
+                responsible for maintaining account security{"\n"}• You are
                 responsible for all activities under your account
               </Typography>
             </View>
-
             <View>
               <Typography
                 variation="body-sm"
@@ -166,108 +131,120 @@ export default function TermsScreen() {
           </SectionWithIcon>
 
           {/* 5. Seller Responsibilities */}
-          <SectionWithIcon title="5. Seller Responsibilities" icon="storefront">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
-              As a seller on Thriftverse, you agree to:
-            </Typography>
-
-            <Typography
-              variation="body-sm"
-              className="leading-6 mt-3 text-slate-600"
-            >
-              • Provide accurate descriptions and photos of items for sale{"\n"}
-              • Honor all sales and fulfill orders in a timely manner{"\n"}•
-              Handle shipping and delivery to customers{"\n"}• Comply with all
-              applicable laws and regulations{"\n"}• Not sell prohibited,
-              illegal, or counterfeit items{"\n"}• Be responsible for customer
-              service and dispute resolution{"\n"}• Maintain accurate inventory
-              and pricing
+          <SectionWithIcon title="5. Seller Responsibilities" icon="person.circle">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              As a seller you agree to:{"\n\n"}• Provide accurate descriptions
+              and photos of items for sale{"\n"}• Honor all sales and fulfill
+              orders in a timely manner{"\n"}• Ship items securely and on time
+              {"\n"}• Comply with all applicable laws and regulations{"\n"}• Not
+              sell prohibited, illegal, or counterfeit items{"\n"}• Be responsive
+              to buyer questions and refund requests{"\n"}• Maintain accurate
+              inventory and pricing
             </Typography>
           </SectionWithIcon>
 
           {/* 6. Prohibited Items */}
-          <SectionWithIcon title="6. Prohibited Items" icon="xmark.circle">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
-              The following items are prohibited from being sold on Thriftverse:
-            </Typography>
-
-            <Typography
-              variation="body-sm"
-              className="leading-6 mt-3 text-slate-600"
-            >
-              • Illegal drugs, weapons, or controlled substances{"\n"}•
-              Counterfeit or replica items{"\n"}• Stolen goods{"\n"}• Items that
-              infringe on intellectual property rights{"\n"}• Adult content or
-              services{"\n"}• Live animals{"\n"}• Hazardous materials
+          <SectionWithIcon title="6. Prohibited Items" icon="lock.shield">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              The following items are prohibited:{"\n\n"}• Illegal drugs,
+              weapons, or controlled substances{"\n"}• Counterfeit or replica
+              items{"\n"}• Stolen goods{"\n"}• Items that infringe intellectual
+              property rights{"\n"}• Adult content or services{"\n"}• Live
+              animals{"\n"}• Hazardous materials
             </Typography>
           </SectionWithIcon>
 
           {/* 7. Payments and Fees */}
-          <SectionWithIcon title="7. Payments and Fees" icon="creditcard">
-            <View className="mb-4">
-              <Typography
-                variation="body-sm"
-                className="font-semibold text-slate-800 mb-2"
-              >
-                Subscription Fees
-              </Typography>
-              <Typography
-                variation="body-sm"
-                className="leading-6 text-slate-600"
-              >
-                Subscription fees for Pro and Enterprise plans are billed
-                monthly or annually. Fees are non-refundable except as required
-                by law.
-              </Typography>
-            </View>
-
-            <View className="mb-4">
-              <Typography
-                variation="body-sm"
-                className="font-semibold text-slate-800 mb-2"
-              >
-                Transaction Processing
-              </Typography>
-              <Typography
-                variation="body-sm"
-                className="leading-6 text-slate-600"
-              >
-                All customer payments are processed through eSewa. Thriftverse
-                does not take commission on sales, but standard eSewa payment
-                gateway fees apply (typically 2-3% per transaction).
-              </Typography>
-            </View>
-
-            <View>
-              <Typography
-                variation="body-sm"
-                className="font-semibold text-slate-800 mb-2"
-              >
-                Taxes
-              </Typography>
-              <Typography
-                variation="body-sm"
-                className="leading-6 text-slate-600"
-              >
-                Sellers are responsible for determining and paying all
-                applicable taxes on their sales. Thriftverse is not responsible
-                for tax compliance.
-              </Typography>
-            </View>
+          <SectionWithIcon title="7. Payments &amp; Fees" icon="gear">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              Buyers can pay by eSewa, FonePay, or Cash on Delivery (COD) where
+              supported. Prepaid payments are processed through the respective
+              gateway, and standard gateway fees may apply. Thriftverse applies a
+              small platform fee on completed sales; the remaining amount is the
+              seller&apos;s earning. Sellers are responsible for determining and
+              paying any applicable taxes on their sales.
+            </Typography>
           </SectionWithIcon>
 
-          {/* 8. Intellectual Property */}
-          <SectionWithIcon title="8. Intellectual Property" icon="lock.circle">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+          {/* 8. ThriftCoin */}
+          <SectionWithIcon title="8. ThriftCoin" icon="checkmark.shield">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              ThriftCoin is a virtual, promotional credit within Thriftverse. You
+              may earn ThriftCoins through eligible orders, rewards, and
+              promotions, receive them as an onboarding or review bonus, or
+              purchase a top-up via eSewa. ThriftCoins can be applied toward
+              eligible purchases.{"\n\n"}ThriftCoins have no independent cash
+              value, are non-transferable, and cannot be exchanged or withdrawn
+              for cash. Balances cannot go below zero. Thriftverse may grant,
+              adjust, or reverse ThriftCoins to correct errors, run promotions,
+              or address abuse, and may change the program at any time.
+            </Typography>
+          </SectionWithIcon>
+
+          {/* 9. Offer Codes & Promotions */}
+          <SectionWithIcon title="9. Offer Codes &amp; Promotions" icon="square.on.square">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              Sellers may create an offer code for their store, and Thriftverse
+              may issue platform-wide promotional codes. Only one offer code can
+              be applied per order, and discounts apply to the product subtotal,
+              not shipping. Codes are subject to their stated conditions
+              (validity period or usage limits) and may be modified or withdrawn
+              at any time. Codes obtained or used fraudulently may be voided.
+            </Typography>
+          </SectionWithIcon>
+
+          {/* 10. Store Verification */}
+          <SectionWithIcon title="10. Store &amp; Closet Verification" icon="checkmark.shield">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              Verification is optional and helps buyers trust your store. To be
+              verified you may be asked to submit a government-issued ID, a PAN
+              number and document (for store owners), a public social media link,
+              and to meet basic quality requirements (clear profile/logo,
+              address and contact number, and a minimum number of listings).
+              Thriftverse reviews submissions and may approve, reject, or later
+              revoke verification at its discretion. Submitted documents are used
+              only to verify your account and are handled per our Privacy Policy.
+            </Typography>
+          </SectionWithIcon>
+
+          {/* 11. Shipping & Delivery */}
+          <SectionWithIcon title="11. Shipping &amp; Delivery" icon="info.circle">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              Orders are delivered through courier partners, including Nepal Can
+              Move (NCM). Sellers must dispatch items within the stated handling
+              window; failure to do so may result in cancellation and refund to
+              the buyer. Tracking updates appear in the order details once the
+              parcel is scanned. Delivery timelines provided by couriers are
+              estimates and may vary.
+            </Typography>
+          </SectionWithIcon>
+
+          {/* 12. Reviews & Ratings */}
+          <SectionWithIcon title="12. Reviews &amp; Ratings" icon="pencil.circle">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              Buyers may rate and review a seller after a completed order.
+              Reviews must be honest, based on a genuine transaction, and free of
+              abusive, misleading, or unlawful content. Thriftverse may remove
+              reviews that violate these terms and may reward genuine reviews with
+              ThriftCoins as part of a promotion.
+            </Typography>
+          </SectionWithIcon>
+
+          {/* 13. Referral & Founder Programs */}
+          <SectionWithIcon title="13. Referral &amp; Founder Programs" icon="person.circle">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              Thriftverse may offer referral rewards and an invitation-based
+              Founder Circle with benefits such as a verified badge, reduced
+              fees, or promotions. Participation and rewards are subject to
+              program rules, availability, and anti-abuse checks. Thriftverse may
+              modify, suspend, or end these programs, or withhold rewards obtained
+              through fraud or manipulation.
+            </Typography>
+          </SectionWithIcon>
+
+          {/* 14. Intellectual Property */}
+          <SectionWithIcon title="14. Intellectual Property" icon="lock.shield">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               You retain ownership of content you upload to Thriftverse. By
               uploading content, you grant us a license to display, store, and
               distribute it as necessary to provide our services. You represent
@@ -275,21 +252,19 @@ export default function TermsScreen() {
             </Typography>
           </SectionWithIcon>
 
-          {/* 9. Disputes */}
-          <SectionWithIcon title="9. Disputes" icon="exclamationmark.triangle">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+          {/* 15. Disputes */}
+          <SectionWithIcon title="15. Disputes" icon="info.circle">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               Disputes between buyers and sellers should be resolved directly
-              between the parties. Thriftverse may assist in dispute resolution
-              but is not obligated to do so. We reserve the right to suspend
-              accounts involved in disputes until resolution.
+              between the parties. Thriftverse may assist in dispute resolution,
+              including through our return and refund process, but is not
+              obligated to do so. We reserve the right to suspend accounts
+              involved in disputes until resolution.
             </Typography>
           </SectionWithIcon>
 
-          {/* 10. Limitation of Liability */}
-          <SectionWithIcon title="10. Limitation of Liability" icon="scale.3d">
+          {/* 16. Limitation of Liability */}
+          <SectionWithIcon title="16. Limitation of Liability" icon="lock.shield">
             <Typography
               variation="body-sm"
               className="leading-6 mb-3 text-slate-600"
@@ -297,64 +272,43 @@ export default function TermsScreen() {
               Thriftverse provides the platform &quot;as is&quot; without
               warranties of any kind. We are not liable for:
             </Typography>
-
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
-              • Disputes between buyers and sellers{"\n"}• Quality or accuracy
-              of product listings{"\n"}• Shipping delays or issues{"\n"}•
-              Payment processing errors{"\n"}• Loss of data or business
-              interruption
-            </Typography>
-
-            <Typography
-              variation="body-sm"
-              className="leading-6 mt-3 text-slate-600"
-            >
-              Our total liability shall not exceed the fees paid by you in the
-              past 12 months.
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              • Disputes between buyers and sellers{"\n"}• Quality or accuracy of
+              product listings{"\n"}• Shipping delays or issues{"\n"}• Payment
+              processing errors{"\n"}• Loss of data or business interruption
             </Typography>
           </SectionWithIcon>
 
-          {/* 11. Indemnification */}
-          <SectionWithIcon title="11. Indemnification" icon="shield">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+          {/* 17. Indemnification */}
+          <SectionWithIcon title="17. Indemnification" icon="lock.shield">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               You agree to indemnify and hold Thriftverse harmless from any
-              claims, damages, or expenses arising from your use of the
-              platform, your violation of these terms, or your violation of any
-              rights of others.
+              claims, damages, or expenses arising from your use of the platform,
+              your violation of these terms, or your violation of any rights of
+              others.
             </Typography>
           </SectionWithIcon>
 
-          {/* 12. Changes to Terms */}
-          <SectionWithIcon title="12. Changes to Terms" icon="pencil.circle">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+          {/* 18. Changes to Terms */}
+          <SectionWithIcon title="18. Changes to Terms" icon="pencil.circle">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               We may modify these terms at any time. We will notify users of
-              significant changes via email. Continued use of Thriftverse after
-              changes constitutes acceptance of the new terms.
+              significant changes via email or in-app notification. Continued use
+              of Thriftverse after changes constitutes acceptance of the new
+              terms.
             </Typography>
           </SectionWithIcon>
 
-          {/* 13. Governing Law */}
-          <SectionWithIcon title="13. Governing Law" icon="building.2">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+          {/* 19. Governing Law */}
+          <SectionWithIcon title="19. Governing Law" icon="info.circle">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               These terms are governed by the laws of Nepal. Any disputes shall
               be resolved in the courts of Butwal, Nepal.
             </Typography>
           </SectionWithIcon>
 
-          {/* 14. Contact Information */}
-          <SectionWithIcon title="14. Contact Information" icon="envelope">
+          {/* 20. Contact Information */}
+          <SectionWithIcon title="20. Contact Information" icon="envelope">
             <Typography
               variation="body-sm"
               className="leading-6 text-slate-600 mb-3"
@@ -373,6 +327,14 @@ export default function TermsScreen() {
                 thriiftverse.shop@gmail.com
               </Typography>
             </Pressable>
+
+            <Typography
+              variation="body-sm"
+              className="leading-6 text-slate-600 mt-4"
+            >
+              Grievance Officer: Binod Khatri{"\n"}
+              Thriftverse, Butwal, Nepal
+            </Typography>
           </SectionWithIcon>
         </View>
       </ScrollView>

@@ -163,12 +163,26 @@ export default function RefundRequestScreen() {
             request and get back to you.
           </Typography>
 
-          <View className="bg-amber-50 rounded-2xl p-4 flex-row items-start gap-3">
-            <WarningFillIcon width={18} height={18} color="#D97706" />
-            <Typography variation="body-sm" className="flex-1 text-amber-900">
-              Refunds can be requested within 2 days of delivery. Any refund is
-              processed manually by our team once approved.
-            </Typography>
+          <View className="bg-amber-50 rounded-2xl p-4 gap-3">
+            <View className="flex-row items-start gap-3">
+              <WarningFillIcon width={18} height={18} color="#D97706" />
+              <Typography variation="body-sm" className="flex-1 text-amber-900">
+                Return windows depend on the item&apos;s category (2–7 days from
+                delivery). Items not as described can be reported within 48
+                hours. Any approved refund is processed by our team.
+              </Typography>
+            </View>
+            <TouchableOpacity
+              onPress={() => router.push("/policies/refund" as never)}
+              className="self-start"
+            >
+              <Typography
+                variation="body-sm"
+                className="text-brand-espresso font-sans-semibold underline"
+              >
+                View Return &amp; Refund Policy
+              </Typography>
+            </TouchableOpacity>
           </View>
 
           {/* Reason */}

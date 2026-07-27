@@ -224,6 +224,12 @@ export default function SettingsScreen() {
           />
           <SettingsDivider />
           <SettingsRow
+            icon="bag"
+            label="Return & Refund Policy"
+            onPress={() => router.navigate("/policies/refund" as any)}
+          />
+          <SettingsDivider />
+          <SettingsRow
             icon="rectangle.portrait.and.arrow.right"
             label="Sign Out"
             onPress={() => setShowSignOutModal(true)}

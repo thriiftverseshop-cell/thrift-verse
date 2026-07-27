@@ -54,24 +54,21 @@ export default function PrivacyScreen() {
           </View>
 
           <Typography variation="caption" className="mb-8 text-slate-400">
-            LAST UPDATED: JANUARY 2025
+            LAST UPDATED: JULY 2026
           </Typography>
 
-          {/* Introduction */}
+          {/* 1. Introduction */}
           <SectionWithIcon title="1. Introduction" icon="info.circle">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               Welcome to Thriftverse. We respect your privacy and are committed
               to protecting your personal data. This privacy policy explains how
               we collect, use, and safeguard your information when you use our
-              platform to create and manage your thrift store.
+              platform to buy, sell, and manage a thrift store.
             </Typography>
           </SectionWithIcon>
 
-          {/* Information We Collect */}
-          <SectionWithIcon title="2. Information Collection" icon="info.circle">
+          {/* 2. Information We Collect */}
+          <SectionWithIcon title="2. Information We Collect" icon="info.circle">
             <View className="mb-4">
               <Typography
                 variation="body-sm"
@@ -84,10 +81,15 @@ export default function PrivacyScreen() {
                 className="leading-6 text-slate-600"
               >
                 • Account information (name, email, password){"\n"}• Store
-                information (subdomain, bio, profile picture){"\n"}• Product
-                listings (photos, descriptions, prices){"\n"}• Payment
-                information (eSewa account details){"\n"}• Communication data
-                (messages, support requests)
+                information (username, bio, profile photo or logo){"\n"}• Contact
+                details (phone number and delivery/shipping address){"\n"}•
+                Product listings (photos, descriptions, prices){"\n"}• Verification
+                documents, if you apply to get verified (a government-issued ID,
+                and a PAN number and document for store owners){"\n"}• A public
+                social media link submitted for verification{"\n"}• Payment
+                details processed through our gateways (e.g. eSewa, FonePay){"\n"}
+                • Communication and content (messages, support requests, reviews,
+                and product comments)
               </Typography>
             </View>
 
@@ -102,180 +104,126 @@ export default function PrivacyScreen() {
                 variation="body-sm"
                 className="leading-6 text-slate-600"
               >
-                • Usage data (pages visited, features used){"\n"}• Device
-                information (browser type, IP address){"\n"}• Analytics data
-                (store performance, sales metrics){"\n"}• Cookies and similar
-                tracking technologies
+                • Usage data (screens visited, features used){"\n"}• Device
+                information (device type, app version, IP address){"\n"}•
+                Push-notification tokens (to deliver order and account
+                notifications){"\n"}• Analytics data via our analytics provider
+                (e.g. PostHog){"\n"}• ThriftCoin balance and transaction history
+                {"\n"}• Referral and program participation data
               </Typography>
             </View>
           </SectionWithIcon>
 
-          {/* How We Use Your Information */}
+          {/* 3. How We Use Your Information */}
           <SectionWithIcon title="3. How We Use Your Information" icon="gear">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
-              • Provide and maintain your storefront{"\n"}• Process transactions
-              and payments through eSewa{"\n"}• Send you important updates and
-              notifications{"\n"}• Improve our platform and develop new features
-              {"\n"}• Prevent fraud and ensure platform security{"\n"}• Provide
-              customer support{"\n"}• Analyze usage patterns and trends
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              • Provide and maintain your storefront and orders{"\n"}• Process
+              payments and, where used, Cash on Delivery{"\n"}• Operate the
+              ThriftCoin program, rewards, and offer codes{"\n"}• Verify seller
+              identity and review verification requests{"\n"}• Coordinate
+              shipping and delivery with courier partners{"\n"}• Send order
+              updates, transactional messages, and push notifications{"\n"}•
+              Prevent fraud and ensure platform security{"\n"}• Improve our
+              platform and provide customer support
             </Typography>
           </SectionWithIcon>
 
-          {/* Information Sharing */}
-          <SectionWithIcon
-            title="4. Information Sharing"
-            icon="square.on.square"
-          >
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+          {/* 4. Information Sharing */}
+          <SectionWithIcon title="4. Information Sharing" icon="square.on.square">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               We do not sell your personal information. We may share your data
-              with:
+              with:{"\n\n"}• Payment processors (e.g. eSewa, FonePay) to process
+              transactions{"\n"}• Courier partners (e.g. Nepal Can Move) to
+              deliver your orders{"\n"}• Service providers for cloud hosting,
+              analytics, and email{"\n"}• Authorities when required by law or to
+              protect our rights{"\n\n"}Please note that your store profile,
+              product listings, and reviews are publicly visible.
             </Typography>
-
-            <View className="mt-4">
-              <Typography
-                variation="body-sm"
-                className="font-semibold text-slate-800 mb-2"
-              >
-                Payment Processors
-              </Typography>
-              <Typography
-                variation="body-sm"
-                className="leading-6 text-slate-600 mb-3"
-              >
-                eSewa and other payment gateways to process transactions
-              </Typography>
-
-              <Typography
-                variation="body-sm"
-                className="font-semibold text-slate-800 mb-2"
-              >
-                Service Providers
-              </Typography>
-              <Typography
-                variation="body-sm"
-                className="leading-6 text-slate-600 mb-3"
-              >
-                Cloud hosting, analytics, and email services
-              </Typography>
-
-              <Typography
-                variation="body-sm"
-                className="font-semibold text-slate-800 mb-2"
-              >
-                Legal Requirements
-              </Typography>
-              <Typography
-                variation="body-sm"
-                className="leading-6 text-slate-600 mb-3"
-              >
-                When required by law or to protect our rights
-              </Typography>
-
-              <Typography
-                variation="body-sm"
-                className="font-semibold text-slate-800 mb-2"
-              >
-                Public Information
-              </Typography>
-              <Typography
-                variation="body-sm"
-                className="leading-6 text-slate-600"
-              >
-                Your store profile and product listings are publicly visible
-              </Typography>
-            </View>
           </SectionWithIcon>
 
-          {/* Data Security */}
-          <SectionWithIcon title="5. Data Security" icon="lock.shield">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+          {/* 5. Verification & Sensitive Documents */}
+          <SectionWithIcon
+            title="5. Verification &amp; Sensitive Documents"
+            icon="checkmark.shield"
+          >
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              If you request store or closet verification, the government-issued
+              ID, PAN details, and documents you submit are used solely to
+              confirm your identity and eligibility. Access is restricted to
+              authorized reviewers, documents are stored securely, and they are
+              never shown publicly or sold. You can decline verification; it is
+              optional.
+            </Typography>
+          </SectionWithIcon>
+
+          {/* 6. Notifications & Communications */}
+          <SectionWithIcon
+            title="6. Notifications &amp; Communications"
+            icon="envelope"
+          >
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              We use your device&apos;s push-notification token to send order
+              updates, delivery status, and account alerts. You can turn off push
+              notifications in your device settings, and you may opt out of
+              marketing messages while still receiving essential transactional
+              messages.
+            </Typography>
+          </SectionWithIcon>
+
+          {/* 7. Data Security */}
+          <SectionWithIcon title="7. Data Security" icon="lock.shield">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               We implement industry-standard security measures to protect your
-              data, including:
-            </Typography>
-
-            <Typography
-              variation="body-sm"
-              className="leading-6 mt-3 text-slate-600"
-            >
-              • Encryption of data in transit and at rest{"\n"}• Regular
-              security audits and updates{"\n"}• Access controls and
-              authentication{"\n"}• Secure payment processing through certified
-              gateways
+              data, including:{"\n\n"}• Encryption of data in transit and at rest
+              {"\n"}• Regular security reviews and updates{"\n"}• Access controls
+              and authentication{"\n"}• Secure payment processing through
+              certified gateways
             </Typography>
           </SectionWithIcon>
 
-          {/* Your Rights */}
-          <SectionWithIcon title="6. Your Rights" icon="checkmark.shield">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
-              You have the right to:
-            </Typography>
-
-            <Typography
-              variation="body-sm"
-              className="leading-6 mt-3 text-slate-600"
-            >
-              • Access your personal data{"\n"}• Correct inaccurate information
-              {"\n"}• Request deletion of your data{"\n"}• Export your data
-              {"\n"}• Opt-out of marketing communications{"\n"}• Object to data
-              processing
+          {/* 8. Your Rights */}
+          <SectionWithIcon title="8. Your Rights" icon="checkmark.shield">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              You have the right to:{"\n\n"}• Access your personal data{"\n"}•
+              Correct inaccurate information{"\n"}• Request deletion of your data
+              {"\n"}• Export your data{"\n"}• Opt out of marketing communications
+              {"\n"}• Object to certain data processing
             </Typography>
           </SectionWithIcon>
 
-          {/* Data Retention */}
-          <SectionWithIcon title="7. Data Retention" icon="calendar">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+          {/* 9. Data Retention */}
+          <SectionWithIcon title="9. Data Retention" icon="calendar">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               We retain your information as long as your account is active or as
               needed to provide services. After account deletion, we may retain
-              certain information for legal compliance, dispute resolution, and
-              fraud prevention.
+              certain information — such as order and transaction records — for
+              legal compliance, dispute resolution, and fraud prevention.
             </Typography>
           </SectionWithIcon>
 
-          {/* Children's Privacy */}
-          <SectionWithIcon title="8. Children's Privacy" icon="person.circle">
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
+          {/* 10. Children's Privacy */}
+          <SectionWithIcon title="10. Children's Privacy" icon="person.circle">
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
               Thriftverse is not intended for users under 18 years of age. We do
               not knowingly collect information from children. If we discover we
               have collected data from a child, we will delete it immediately.
             </Typography>
           </SectionWithIcon>
 
-          {/* Changes to This Policy */}
+          {/* 11. Changes to This Policy */}
           <SectionWithIcon
-            title="9. Changes to This Policy"
+            title="11. Changes to This Policy"
             icon="pencil.circle"
           >
-            <Typography
-              variation="body-sm"
-              className="leading-6 text-slate-600"
-            >
-              We may update this privacy policy from time to time. We will
-              notify you of significant changes via email or through the
-              platform. Your continued use of Thriftverse after changes
-              constitutes acceptance.
+            <Typography variation="body-sm" className="leading-6 text-slate-600">
+              We may update this privacy policy from time to time. We will notify
+              you of significant changes via email or in-app notification. Your
+              continued use of Thriftverse after changes constitutes acceptance.
             </Typography>
           </SectionWithIcon>
 
-          {/* Contact Us */}
-          <SectionWithIcon title="10. Contact Us" icon="envelope">
+          {/* 12. Contact Us */}
+          <SectionWithIcon title="12. Contact Us" icon="envelope">
             <Typography
               variation="body-sm"
               className="leading-6 text-slate-600 mb-3"

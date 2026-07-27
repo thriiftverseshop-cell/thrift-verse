@@ -109,11 +109,22 @@ export function DetailsStep({ control }: Props) {
               typographyVariation="body-sm"
             />
             <Typography variation="body" className="text-slate-600">
-              and
+              ,
             </Typography>
             <Link
               label="Privacy Policy"
               href="/policies/privacy"
+              type="internal"
+              underline
+              variant="primary"
+              typographyVariation="body-sm"
+            />
+            <Typography variation="body" className="text-slate-600">
+              and
+            </Typography>
+            <Link
+              label="Return & Refund Policy"
+              href="/policies/refund"
               type="internal"
               underline
               variant="primary"
