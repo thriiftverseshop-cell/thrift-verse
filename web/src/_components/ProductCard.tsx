@@ -1,7 +1,11 @@
 'use client';
 
 import { Product, ProductWithStore } from '@/types/database';
-import { formatProductPrice } from '@/utils/formatPrice';
+import {
+  formatProductPrice,
+  getDiscountPercent,
+  getOriginalPrice,
+} from '@/utils/formatPrice';
 import { BLUR_DATA_URL } from '@/utils/imagePlaceholder';
 import { ArrowUpRight } from 'lucide-react';
 import Image from 'next/image';
@@ -14,6 +18,13 @@ interface ProductCardProps {
 
 const ProductCard = ({ product, currency = 'USD' }: ProductCardProps) => {
   const store = 'store' in product ? product.store : null;
+
+  // Seller-declared original price (structured `details` field) - only present
+  // when it is higher than what the item is listed at.
+  const originalPrice = getOriginalPrice(product.details, product.price);
+  const discountPercent = originalPrice
+    ? getDiscountPercent(originalPrice, product.price)
+    : 0;
 
   return (
     <div className="group">
@@ -61,9 +72,24 @@ const ProductCard = ({ product, currency = 'USD' }: ProductCardProps) => {
           </Link>
 
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-bold text-[#D4A373] sm:text-lg">
-              {formatProductPrice(product.price, currency)}
-            </p>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              {/* Original price, struck through, before the live price */}
+              {originalPrice && (
+                <span className="text-[11px] font-medium text-neutral-400 line-through decoration-neutral-400/70 sm:text-sm">
+                  {formatProductPrice(originalPrice, currency)}
+                </span>
+              )}
+
+              <p className="text-sm font-bold text-[#D4A373] sm:text-lg">
+                {formatProductPrice(product.price, currency)}
+              </p>
+
+              {originalPrice && discountPercent > 0 && (
+                <span className="rounded-full bg-red-50 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-red-600 sm:text-[10px]">
+                  -{discountPercent}%
+                </span>
+              )}
+            </div>
 
             {/* Quick View Button */}
             <Link href={`/product/${product.id}`} className="shrink-0">
