@@ -1,4 +1,5 @@
 import {
+  BagIcon,
   CalendarIcon,
   CheckmarkSealFillIcon,
   GearIcon,
@@ -7,10 +8,12 @@ import {
   LockIcon,
   MailIcon,
   PencilIcon,
+  RightArrowIcon,
   UserIcon,
 } from "@/components/icons";
 import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { useRouter } from "expo-router";
 import React from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 
@@ -27,9 +30,12 @@ const SECTION_ICON_MAP: Record<string, React.ReactNode> = {
   "person.circle": <UserIcon width={24} height={24} color="#3B2F2F" />,
   "pencil.circle": <PencilIcon width={24} height={24} color="#3B2F2F" />,
   envelope: <MailIcon width={24} height={24} color="#3B2F2F" />,
+  bag: <BagIcon width={24} height={24} color="#3B2F2F" />,
 };
 
 export default function TermsScreen() {
+  const router = useRouter();
+
   return (
     <AuthScreenLayout
       showHeader
@@ -54,7 +60,7 @@ export default function TermsScreen() {
           </View>
 
           <Typography variation="caption" className="mb-8 text-slate-400">
-            LAST UPDATED: JULY 2026
+            LAST UPDATED: AUGUST 2026
           </Typography>
 
           {/* 1. Acceptance of Terms */}
@@ -219,8 +225,48 @@ export default function TermsScreen() {
             </Typography>
           </SectionWithIcon>
 
-          {/* 12. Reviews & Ratings */}
-          <SectionWithIcon title="12. Reviews &amp; Ratings" icon="pencil.circle">
+          {/* 12. Returns & Refunds — incorporated by reference. The return
+              windows and eligibility rules live in one place (the Return &
+              Refund Policy) so these terms can never drift out of sync with
+              the policy the checkout and listing flows actually enforce. */}
+          <SectionWithIcon title="12. Returns &amp; Refunds" icon="bag">
+            <Typography
+              variation="body-sm"
+              className="leading-6 mb-3 text-slate-600"
+            >
+              Returns and refunds on Thriftverse are governed by our Return
+              &amp; Refund Policy, which forms part of these terms. It sets the
+              return window for each product category, what qualifies as
+              Significantly Not As Described (SNAD), which items are final
+              sale, and how approved refunds are paid out.{"\n\n"}By listing an
+              item, sellers agree to honour that policy, to respond to return
+              requests raised within the applicable window, and to accept
+              returns for items that are not as described. By placing an order,
+              buyers agree to raise any claim within the window for the
+              item&apos;s category, with the photographic evidence the policy
+              requires.{"\n\n"}Approved refunds are issued to the original
+              payment method or your Thriftverse wallet. Thriftverse may
+              withhold or reverse a seller&apos;s payout for an order under an
+              open return claim, and may deduct an approved refund from that
+              seller&apos;s earnings.
+            </Typography>
+
+            <Pressable
+              onPress={() => router.push("/policies/refund")}
+              className="flex-row items-center justify-between gap-2 bg-slate-50 p-4 rounded-lg"
+            >
+              <View className="flex-row items-center gap-2 flex-1">
+                <BagIcon width={16} height={16} color="#3B2F2F" />
+                <Typography variation="body-sm" className="text-slate-800">
+                  Read the Return &amp; Refund Policy
+                </Typography>
+              </View>
+              <RightArrowIcon width={16} height={16} color="#3B2F2F" />
+            </Pressable>
+          </SectionWithIcon>
+
+          {/* 13. Reviews & Ratings */}
+          <SectionWithIcon title="13. Reviews &amp; Ratings" icon="pencil.circle">
             <Typography variation="body-sm" className="leading-6 text-slate-600">
               Buyers may rate and review a seller after a completed order.
               Reviews must be honest, based on a genuine transaction, and free of
@@ -230,8 +276,8 @@ export default function TermsScreen() {
             </Typography>
           </SectionWithIcon>
 
-          {/* 13. Referral & Founder Programs */}
-          <SectionWithIcon title="13. Referral &amp; Founder Programs" icon="person.circle">
+          {/* 14. Referral & Founder Programs */}
+          <SectionWithIcon title="14. Referral &amp; Founder Programs" icon="person.circle">
             <Typography variation="body-sm" className="leading-6 text-slate-600">
               Thriftverse may offer referral rewards and an invitation-based
               Founder Circle with benefits such as a verified badge, reduced
@@ -242,8 +288,8 @@ export default function TermsScreen() {
             </Typography>
           </SectionWithIcon>
 
-          {/* 14. Intellectual Property */}
-          <SectionWithIcon title="14. Intellectual Property" icon="lock.shield">
+          {/* 15. Intellectual Property */}
+          <SectionWithIcon title="15. Intellectual Property" icon="lock.shield">
             <Typography variation="body-sm" className="leading-6 text-slate-600">
               You retain ownership of content you upload to Thriftverse. By
               uploading content, you grant us a license to display, store, and
@@ -252,8 +298,8 @@ export default function TermsScreen() {
             </Typography>
           </SectionWithIcon>
 
-          {/* 15. Disputes */}
-          <SectionWithIcon title="15. Disputes" icon="info.circle">
+          {/* 16. Disputes */}
+          <SectionWithIcon title="16. Disputes" icon="info.circle">
             <Typography variation="body-sm" className="leading-6 text-slate-600">
               Disputes between buyers and sellers should be resolved directly
               between the parties. Thriftverse may assist in dispute resolution,
@@ -263,8 +309,8 @@ export default function TermsScreen() {
             </Typography>
           </SectionWithIcon>
 
-          {/* 16. Limitation of Liability */}
-          <SectionWithIcon title="16. Limitation of Liability" icon="lock.shield">
+          {/* 17. Limitation of Liability */}
+          <SectionWithIcon title="17. Limitation of Liability" icon="lock.shield">
             <Typography
               variation="body-sm"
               className="leading-6 mb-3 text-slate-600"
@@ -279,8 +325,8 @@ export default function TermsScreen() {
             </Typography>
           </SectionWithIcon>
 
-          {/* 17. Indemnification */}
-          <SectionWithIcon title="17. Indemnification" icon="lock.shield">
+          {/* 18. Indemnification */}
+          <SectionWithIcon title="18. Indemnification" icon="lock.shield">
             <Typography variation="body-sm" className="leading-6 text-slate-600">
               You agree to indemnify and hold Thriftverse harmless from any
               claims, damages, or expenses arising from your use of the platform,
@@ -289,8 +335,8 @@ export default function TermsScreen() {
             </Typography>
           </SectionWithIcon>
 
-          {/* 18. Changes to Terms */}
-          <SectionWithIcon title="18. Changes to Terms" icon="pencil.circle">
+          {/* 19. Changes to Terms */}
+          <SectionWithIcon title="19. Changes to Terms" icon="pencil.circle">
             <Typography variation="body-sm" className="leading-6 text-slate-600">
               We may modify these terms at any time. We will notify users of
               significant changes via email or in-app notification. Continued use
@@ -299,16 +345,16 @@ export default function TermsScreen() {
             </Typography>
           </SectionWithIcon>
 
-          {/* 19. Governing Law */}
-          <SectionWithIcon title="19. Governing Law" icon="info.circle">
+          {/* 20. Governing Law */}
+          <SectionWithIcon title="20. Governing Law" icon="info.circle">
             <Typography variation="body-sm" className="leading-6 text-slate-600">
               These terms are governed by the laws of Nepal. Any disputes shall
               be resolved in the courts of Butwal, Nepal.
             </Typography>
           </SectionWithIcon>
 
-          {/* 20. Contact Information */}
-          <SectionWithIcon title="20. Contact Information" icon="envelope">
+          {/* 21. Contact Information */}
+          <SectionWithIcon title="21. Contact Information" icon="envelope">
             <Typography
               variation="body-sm"
               className="leading-6 text-slate-600 mb-3"

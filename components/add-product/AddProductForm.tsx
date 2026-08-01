@@ -102,14 +102,14 @@ export function AddProductForm() {
     validateTerms();
   };
 
-  // Terms acceptance lives outside Yup, so flag it alongside the other
+  // Policy acceptance lives outside Yup, so flag it alongside the other
   // manually-validated fields whenever the seller tries to submit.
   const validateTerms = (): boolean => {
     if (acceptedTerms) {
       setTermsError(undefined);
       return true;
     }
-    setTermsError("You must accept the Terms & Conditions to post");
+    setTermsError("You must accept the policies above to post");
     return false;
   };
 
@@ -499,7 +499,9 @@ export function AddProductForm() {
                 />
               </View>
 
-              {/* Terms & Conditions — required to post a listing */}
+              {/* Policy acceptance — required to post a listing. Sellers are
+                  bound by the return windows in the Return & Refund Policy, so
+                  it is linked here alongside the other two. */}
               <Checkbox
                 checked={acceptedTerms}
                 onPress={(checked) => {
@@ -521,11 +523,22 @@ export function AddProductForm() {
                       typographyVariation="body-sm"
                     />
                     <Typography variation="body" className="text-slate-600">
-                      and
+                      ,
                     </Typography>
                     <Link
                       label="Privacy Policy"
                       href="/policies/privacy"
+                      type="internal"
+                      underline
+                      variant="primary"
+                      typographyVariation="body-sm"
+                    />
+                    <Typography variation="body" className="text-slate-600">
+                      and
+                    </Typography>
+                    <Link
+                      label="Return & Refund Policy"
+                      href="/policies/refund"
                       type="internal"
                       underline
                       variant="primary"
