@@ -7,9 +7,9 @@ const SITE_URL = 'https://www.thriftverse.shop'
 const MAX_PRODUCTS = 5000
 const MAX_STORES = 5000
 
-// Cache the sitemap for 1 hour. Crawlers re-fetch periodically;
-// no need to hit the DB on every request.
-export const revalidate = 3600
+// Cache the sitemap for 6 hours. Crawlers re-fetch on their own schedule
+// (well below hourly), so a tighter window only bought extra cache writes.
+export const revalidate = 21600
 
 const STATIC_ROUTES: MetadataRoute.Sitemap = [
   {

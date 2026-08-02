@@ -17,17 +17,44 @@ import { getStorefrontUrl } from '@/utils/domainHelpers'
 import BackButton from '@/_components/BackButton'
 import { ArrowUpRight, Compass, Mail, ShieldCheck, Store, Truck } from 'lucide-react'
 import { Metadata } from 'next'
-import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 /**
  * ISR Configuration
- * Revalidate product pages every 30 seconds to ensure accurate
- * availability and pricing information.
+ *
+ * Product pages hold a full day so a crawler sweeping the catalogue cannot
+ * turn every product into an hourly cache write. Accuracy does NOT rely on
+ * this window: `revalidateProduct()` is called the moment stock is
+ * decremented, and the Supabase webhook on `products` hits /api/revalidate on
+ * any seller edit, so real changes land in seconds. The TTL is only a
+ * backstop for changes that bypass both paths.
+ *
+ * NOTE: this route must stay free of `headers()`/`cookies()`. Reading them -
+ * even inside generateMetadata - opts the whole route into dynamic rendering,
+ * which is how this page previously became a per-request server render.
+ *
  * @see /src/lib/constants/cache.ts for documentation
  */
-export const revalidate = 30
+export const revalidate = 86400
+
+/**
+ * Required for this segment to be cacheable at all.
+ *
+ * A dynamic segment with no `generateStaticParams` is treated as fully
+ * dynamic by Next: it never enters the prerender manifest and every request
+ * is a fresh server render, with the `revalidate` above silently ignored.
+ * Returning an empty list registers the route as static-with-fallback -
+ * nothing is prerendered at build time (so deploys stay fast and do not write
+ * a cache entry per product), and each product is rendered once on first
+ * request and then served from cache until it is revalidated.
+ *
+ * `dynamicParams` defaults to true, so unlisted ids - i.e. all of them - are
+ * still rendered on demand rather than 404'ing.
+ */
+export async function generateStaticParams() {
+  return []
+}
 
 interface ProductPageProps {
   params: Promise<{
@@ -47,12 +74,6 @@ export async function generateMetadata({
       description: 'This product does not exist.',
     }
   }
-
-  // Get current host to build the URL
-  const headersList = await headers()
-  const host = headersList.get('host') || 'thriftverse.shop'
-  const protocol = host.includes('localhost') ? 'http' : 'https'
-  const productUrl = `${protocol}://${host}/product/${id}`
 
   const currency = product.store?.currency || 'NPR'
   const formattedPrice = formatProductPrice(product.price, currency)
@@ -75,7 +96,7 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
-      url: productUrl,
+      url: canonicalUrl,
       siteName: 'Thriftverse',
       images: product.cover_image
         ? [

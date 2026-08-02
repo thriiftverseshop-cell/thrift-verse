@@ -12,6 +12,7 @@ import {
   ShippingAddress,
 } from '@/types/database';
 import { getSellerOrderUrl } from '@/utils/orderHelpers';
+import { revalidateProduct } from '@/lib/revalidate';
 import { decrementProductAvailability } from './products';
 
 interface CreateOrderParams {
@@ -156,6 +157,11 @@ export async function createOrder(
 
     if (!inventoryResult.success) {
       console.error('Failed to update inventory:', inventoryResult.error);
+    } else {
+      // Push the new stock level (and any "Sold Out" badge) to the cached
+      // product page and listings immediately, rather than leaving it to the
+      // page's TTL.
+      revalidateProduct(params.product_id);
     }
 
     // Send push notification to seller (non-blocking)
@@ -356,6 +362,8 @@ export async function createMultiProductOrder(
           'Failed to update inventory for product:',
           item.product_id
         );
+      } else {
+        revalidateProduct(item.product_id);
       }
     }
 
