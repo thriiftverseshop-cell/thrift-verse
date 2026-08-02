@@ -9,8 +9,11 @@ Sentry.init({
 
   enabled: process.env.NODE_ENV === "production",
 
-  // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
-  tracesSampleRate: 1,
+  // Sample 10% of traces in production. At 100% every server request carried
+  // full transaction instrumentation plus a Sentry ingest call, which is paid
+  // for in Fluid Active CPU; 10% is plenty to spot regressions. Errors are
+  // unaffected - they are always captured, regardless of this rate.
+  tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1,
 
   // Enable logs to be sent to Sentry
   enableLogs: true,

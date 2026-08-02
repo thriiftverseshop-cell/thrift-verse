@@ -14,19 +14,46 @@
  * ----------------------
  * | Page Type      | Value | Files                                    |
  * |----------------|-------|------------------------------------------|
- * | Listing pages  | 60s   | /explore/page.tsx, /page.tsx             |
- * | Product pages  | 30s   | /product/[id]/page.tsx                   |
- * | Static pages   | 3600s | /faqs, /terms, /privacy, etc.            |
+ * | Landing        | none  | /home/page.tsx (static, fetches nothing) |
+ * | Listing pages  | 1h    | /explore/page.tsx, /discover/page.tsx    |
+ * | Product pages  | 24h   | /product/[id]/page.tsx                   |
+ * | Sitemap        | 6h    | /sitemap.ts                              |
+ * | Static pages   | none  | /faqs, /terms, /privacy, etc.            |
+ *
+ * Why the windows are long
+ * ------------------------
+ * A `revalidate` window is not "how fresh the page is" - it is "how often Next
+ * rewrites this page's cache entry, forever, whether or not anything changed".
+ * On Vercel every rewrite is a billed ISR write. A page on a 60s window that
+ * receives steady traffic costs ~43,000 writes a month on its own, which is
+ * where this project's free-tier ISR budget went.
+ *
+ * Freshness is therefore handled by pushing, not polling. See
+ * `/src/lib/revalidate.ts` and `/src/app/api/revalidate/route.ts`: order
+ * placement and the Supabase webhook on `products`/`profiles` invalidate the
+ * affected paths on change, so updates land in seconds while the windows above
+ * act only as a backstop.
+ *
+ * Watch out for
+ * -------------
+ * Reading `headers()` or `cookies()` anywhere in a route - including inside
+ * `generateMetadata` - silently opts that route out of static rendering, and
+ * its `revalidate` export becomes dead code. `/product/[id]` was rendering on
+ * every request for exactly this reason. Verify with `next build`: routes
+ * marked `f (Dynamic)` are server-rendered per request and never cached.
  */
 
-/** Listing pages: 60 seconds */
-export const REVALIDATE_LISTING = 60
+/** Listing pages (/explore, /discover): 1 hour */
+export const REVALIDATE_LISTING = 3600
 
-/** Product detail pages: 30 seconds */
-export const REVALIDATE_PRODUCT = 30
+/** Product detail pages: 24 hours, pushed on change */
+export const REVALIDATE_PRODUCT = 86400
 
-/** Store/profile pages: 60 seconds */
-export const REVALIDATE_STORE = 60
+/** Store/profile pages: 1 hour */
+export const REVALIDATE_STORE = 3600
+
+/** Sitemap: 6 hours */
+export const REVALIDATE_SITEMAP = 21600
 
 /** Static content pages: 1 hour */
 export const REVALIDATE_STATIC = 3600

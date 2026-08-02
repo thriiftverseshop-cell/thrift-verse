@@ -7,11 +7,17 @@ import { Suspense } from 'react'
 
 /**
  * ISR Configuration
- * Revalidate this page every 60 seconds to ensure fresh product listings
- * while maintaining good performance through edge caching.
+ *
+ * A 60s window meant this page rewrote its cache entry ~43k times a month on
+ * its own, which is most of a free-tier ISR budget for a page whose contents
+ * change a handful of times a day. It now holds for an hour and is pushed
+ * fresh on demand: /api/revalidate (Supabase webhook on products/profiles)
+ * and the order flow both call revalidatePath('/explore'), so a new listing
+ * shows up in seconds rather than waiting out a timer.
+ *
  * @see /src/lib/constants/cache.ts for documentation
  */
-export const revalidate = 60
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'Explore Thrift Stores & Preloved Finds | Thriftverse',
