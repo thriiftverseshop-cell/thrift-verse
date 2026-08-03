@@ -4,7 +4,9 @@ import { getAvailableProducts } from '@/actions/products'
 import { Metadata } from 'next'
 import { Suspense } from 'react'
 
-export const revalidate = 60
+// Same catalogue as /explore and noindex'd, so it never needs a tighter
+// window than the page it mirrors. On-demand revalidation keeps it current.
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'Your Personalized Picks | Thriftverse',

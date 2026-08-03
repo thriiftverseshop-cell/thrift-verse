@@ -2,7 +2,9 @@ import LandingPage from '@/_components/landing/LandingPage';
 import { SITE_KEYWORDS } from '@/lib/seo/site';
 import { Metadata } from 'next';
 
-export const revalidate = 60;
+// No `revalidate`: this is the marketing landing page and fetches nothing, so
+// its markup only ever changes on deploy. It previously carried a 60s window,
+// which rewrote the cache entry every minute to reproduce identical HTML.
 
 export const metadata: Metadata = {
   title: 'Thriftverse - Your Finds. Your Store. Your Story.',
