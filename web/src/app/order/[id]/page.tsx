@@ -122,10 +122,19 @@ export default async function OrderDetailsPage({
     return `${address.street}, ${address.city}, ${address.district}, ${address.country}`;
   };
 
+  // NCM returns status_history newest-first, so sort into chronological order.
+  // The render below marks the last entry as the current status.
   const timelineEvents = [
     { status: 'Order Placed', added_time: order.created_at },
     ...(order.ncm_data?.status_history ?? []),
-  ];
+  ].sort((a, b) => {
+    const aTime = new Date(a.added_time).getTime();
+    const bTime = new Date(b.added_time).getTime();
+    if (isNaN(aTime) && isNaN(bTime)) return 0;
+    if (isNaN(aTime)) return 1;
+    if (isNaN(bTime)) return -1;
+    return aTime - bTime;
+  });
 
   return (
     <div className="bg-surface/30 min-h-screen px-4 py-8 sm:py-12">
