@@ -1,3 +1,4 @@
+import MetaPixel from "@/_components/analytics/MetaPixel";
 import ProgressBar from "@/_components/common/ProgressBar";
 import JsonLd from "@/_components/seo/JsonLd";
 import { buildOrganizationSchema, buildWebsiteSchema } from "@/lib/seo/schemas";
@@ -114,6 +115,9 @@ export default function RootLayout({
       >
         <Suspense fallback={null}>
           <ProgressBar />
+        </Suspense>
+        <Suspense fallback={null}>
+          <MetaPixel />
         </Suspense>
         <Toaster
           position="top-right"
