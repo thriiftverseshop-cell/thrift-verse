@@ -9,7 +9,7 @@ import { Suspense } from 'react'
 export const revalidate = 3600
 
 export const metadata: Metadata = {
-  title: 'Your Personalized Picks | Thriftverse',
+  title: 'Your Personalized Picks',
   description:
     'Tell us your style and budget and we’ll match you with preloved finds picked just for you.',
   robots: { index: false }, // results are query-driven, not a canonical page

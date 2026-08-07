@@ -1,7 +1,7 @@
 import PageLayout from '@/_components/common/PageLayout';
 
 export const metadata = {
-  title: 'Business Information | व्यवसाय विवरण | Thriftverse',
+  title: 'Business Information | व्यवसाय विवरण',
   description:
     'Official business registration details for Thriftverse as registered under Nepal e-Commerce regulations.',
 };
@@ -34,14 +34,9 @@ const businessDetails: DetailRow[] = [
     value: 'बुटवल-११, देवीनगर',
   },
   {
-    labelNp: 'गुनासो सुनवाई गर्ने व्यक्ति',
-    labelEn: 'Grievance / Complaint Officer',
-    value: 'Binod Khatri',
-  },
-  {
     labelNp: 'गुनासो सम्पर्क नं.',
     labelEn: 'Complaint Contact No.',
-    value: '९८१५४३८९१९',
+    value: '9700046319',
   },
 ];
 
@@ -85,13 +80,12 @@ export default function BusinessInfoPage() {
           <p className="text-primary/80 text-sm leading-relaxed">
             <strong>गुनासो / Grievance:</strong> कुनै पनि गुनासो वा सुझावको लागि
             माथि उल्लेखित सम्पर्क नम्बरमा सम्पर्क गर्नुहोस्। For any complaints or
-            concerns, please contact our grievance officer{' '}
-            <strong>Binod Khatri</strong> at{' '}
+            concerns, please contact us at{' '}
             <a
-              href="tel:+9779815438919"
+              href="tel:+9779700046319"
               className="text-secondary font-semibold hover:underline"
             >
-              ९८१५४३८९१९ (+977 9815438919)
+              9700046319 (+977 9700046319)
             </a>
             .
           </p>

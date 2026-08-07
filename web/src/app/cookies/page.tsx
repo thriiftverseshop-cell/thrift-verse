@@ -1,4 +1,13 @@
 import PageLayout from '@/_components/common/PageLayout';
+import { SITE_URL } from '@/lib/seo/site';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Cookie Policy',
+  description:
+    'How Thriftverse uses cookies and similar technologies on thriftverse.shop.',
+  alternates: { canonical: `${SITE_URL}/cookies` },
+};
 
 export default function CookiePolicyPage() {
   return (

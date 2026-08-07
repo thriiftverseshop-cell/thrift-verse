@@ -38,7 +38,7 @@ const UserNotFound = (props: UserNotFoundProps) => {
           <LinkButton href={getFullUrl('/')} variant="primary">
             Go to Home
           </LinkButton>
-          <LinkButton href={getFullUrl('/explore')} variant="outline">
+          <LinkButton href={getFullUrl('/')} variant="outline">
             Explore Products
           </LinkButton>
         </div>

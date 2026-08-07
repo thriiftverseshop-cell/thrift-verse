@@ -16,7 +16,7 @@ import {
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Return & Refund Policy | Thriftverse',
+  title: 'Return & Refund Policy',
   description:
     'Category-specific return windows, eligible return conditions, refund exclusions, and refund processing timelines for every product category on Thriftverse.',
 };

@@ -1,5 +1,11 @@
 import LandingPage from '@/_components/landing/LandingPage';
-import { SITE_KEYWORDS } from '@/lib/seo/site';
+import {
+  SITE_KEYWORDS,
+  SITE_LOCALE,
+  SITE_NAME,
+  SITE_OG_IMAGE,
+  SITE_URL,
+} from '@/lib/seo/site';
 import { Metadata } from 'next';
 
 // No `revalidate`: this is the marketing landing page and fetches nothing, so
@@ -7,9 +13,13 @@ import { Metadata } from 'next';
 // which rewrote the cache entry every minute to reproduce identical HTML.
 
 export const metadata: Metadata = {
-  title: 'Thriftverse - Your Finds. Your Store. Your Story.',
+  // The brand suffix comes from the root layout's title template - repeating it
+  // here would render "... | Thriftverse | Thriftverse".
+  // This page targets seller intent, so the title leads with the action rather
+  // than the brand name.
+  title: 'Sell Preloved Clothes Online in Nepal - Start Your Thrift Store',
   description:
-    'Create your own thrift store and give every item a second life. Thriftverse is the home of independent online thrift sellers, preloved fashion, and sustainable shopping.',
+    'Open a free online thrift store in Nepal. List preloved clothes, get your own storefront address, take eSewa payments, and ship with NCM. No listing fee, no monthly fee.',
   keywords: [
     ...SITE_KEYWORDS,
     // Seller-side intent for the landing page
@@ -20,17 +30,18 @@ export const metadata: Metadata = {
     'open online store nepal',
   ],
   alternates: {
-    canonical: 'https://www.thriftverse.shop/home',
+    canonical: `${SITE_URL}/home`,
   },
   openGraph: {
-    title: 'Thriftverse - Your Finds. Your Store. Your Story.',
+    title: 'Sell Preloved Clothes Online in Nepal | Thriftverse',
     description:
       'Create your own thrift store and give every item a second life.',
-    url: 'https://www.thriftverse.shop/home',
-    siteName: 'Thriftverse',
+    url: `${SITE_URL}/home`,
+    siteName: SITE_NAME,
+    locale: SITE_LOCALE,
     images: [
       {
-        url: 'https://www.thriftverse.shop/images/cover-image.png',
+        url: SITE_OG_IMAGE,
         width: 1200,
         height: 630,
         alt: 'Thriftverse',
@@ -40,10 +51,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Thriftverse - Your Finds. Your Store. Your Story.',
+    title: 'Sell Preloved Clothes Online in Nepal | Thriftverse',
     description:
       'Create your own thrift store and give every item a second life.',
-    images: ['https://www.thriftverse.shop/images/cover-image.png'],
+    images: [SITE_OG_IMAGE],
   },
 };
 

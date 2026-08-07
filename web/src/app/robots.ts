@@ -1,25 +1,65 @@
+import { SITE_URL } from '@/lib/seo/site'
 import type { MetadataRoute } from 'next'
 
-const SITE_URL = 'https://www.thriftverse.shop'
+/**
+ * Paths with nothing to index: transactional flows, query-driven result pages,
+ * and the AI chat surfaces (which render no crawlable results).
+ *
+ * /discover already carries robots:noindex in its metadata, but a meta tag only
+ * takes effect once the crawler has already fetched and rendered the page -
+ * disallowing it here stops the fetch happening at all, which is what actually
+ * saves crawl budget.
+ */
+const DISALLOW = [
+  '/api/',
+  '/checkout',
+  '/checkout/',
+  '/cart',
+  '/order/',
+  '/payment/',
+  '/monitoring',
+  '/discover',
+  '/ask',
+  '/smart-search',
+  '/thrift-buddy',
+  '/founder-circle',
+  '/delete-account',
+  '/_next/',
+]
+
+/**
+ * AI crawlers are named explicitly rather than left to fall through the '*'
+ * rule. Being cited by an assistant is the point, and these agents look for an
+ * explicit directive - stating the allowance removes the ambiguity.
+ */
+const AI_AGENTS = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'ClaudeBot',
+  'Claude-User',
+  'anthropic-ai',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Google-Extended',
+  'Applebot-Extended',
+  'CCBot',
+  'meta-externalagent',
+]
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/explore', '/home', '/product/', '/store/'],
-        disallow: [
-          '/auth/',
-          '/checkout',
-          '/checkout/',
-          '/order/',
-          '/payment/',
-          '/api/',
-          '/account/',
-          '/founder-circle',
-          '/_next/',
-        ],
+        allow: '/',
+        disallow: DISALLOW,
       },
+      ...AI_AGENTS.map((userAgent) => ({
+        userAgent,
+        allow: '/',
+        disallow: DISALLOW,
+      })),
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,

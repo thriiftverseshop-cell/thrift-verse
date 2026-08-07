@@ -46,7 +46,7 @@ export default function CTA() {
         <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-2 lg:mt-16 lg:gap-6">
           {/* Card A - Shop */}
           <Link
-            href="/explore"
+            href="/"
             className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-surface/10 bg-surface/[0.06] p-7 backdrop-blur-md transition-all duration-500 hover:-translate-y-1 hover:border-surface/25 hover:bg-surface/[0.1] sm:p-9"
           >
             <span

@@ -1,4 +1,13 @@
 import PageLayout from '@/_components/common/PageLayout';
+import { SITE_URL } from '@/lib/seo/site';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Terms of Service',
+  description:
+    'Terms and conditions for buying and selling preloved items on Thriftverse.',
+  alternates: { canonical: `${SITE_URL}/terms` },
+};
 
 export default function TermsOfServicePage() {
   return (

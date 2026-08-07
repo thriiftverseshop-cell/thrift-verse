@@ -36,7 +36,7 @@ const StoreFooterExplore = () => {
             </div>
 
             <Link
-              href="/explore"
+              href="/"
               className="bg-surface text-primary hover:bg-background group inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 font-sans text-sm font-semibold tracking-wide shadow-lg transition-colors sm:w-auto sm:px-6"
             >
               Explore stores

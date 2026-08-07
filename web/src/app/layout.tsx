@@ -3,7 +3,15 @@ import ProgressBar from "@/_components/common/ProgressBar";
 import JsonLd from "@/_components/seo/JsonLd";
 import { buildOrganizationSchema, buildWebsiteSchema } from "@/lib/seo/schemas";
 import { ADSENSE_CLIENT_ID, ADSENSE_SCRIPT_URL } from "@/lib/constants/adsense";
-import { SITE_KEYWORDS } from "@/lib/seo/site";
+import {
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_LANG,
+  SITE_LOCALE,
+  SITE_NAME,
+  SITE_OG_IMAGE,
+  SITE_URL,
+} from "@/lib/seo/site";
 import { CartProvider } from "@/contexts/CartContext";
 import type { Metadata } from "next";
 import { Nunito_Sans } from "next/font/google";
@@ -49,14 +57,41 @@ const folito = localFont({
     },
   ],
   variable: "--font-folito",
+  // Without swap the heading font blocks paint until it downloads - every h1 on
+  // the site is Folito, so this was a direct LCP cost.
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.thriftverse.shop"),
-  title: "Thriftverse - Your Finds. Your Store. Your Story.",
-  description: "Create your own thrift store and give every item a second life. Thriftverse is the home of independent thrift sellers, preloved fashion, and sustainable shopping.",
-  applicationName: "Thriftverse",
+  metadataBase: new URL(SITE_URL),
+  // A template means every page that sets only a `title` still ships the brand
+  // in its SERP entry. Pages that build a full title (home, product, city,
+  // category) opt out by supplying `title.absolute` or their own complete
+  // string via generateMetadata.
+  title: {
+    default: "Thrift Store Nepal | Buy & Sell Preloved Clothes | Thriftverse",
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   keywords: [...SITE_KEYWORDS],
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  formatDetection: { telephone: false, address: false, email: false },
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/images/fav-icon.png", type: "image/png" },
+    ],
+    apple: "/images/fav-icon.png",
+  },
+  // Fill in once the property is verified in Search Console - without it the
+  // site cannot submit its sitemap or see which queries it appears for.
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
   other: {
     "google-adsense-account": ADSENSE_CLIENT_ID,
   },
@@ -72,15 +107,15 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Thriftverse - Your Finds. Your Store. Your Story.",
-    description: "Create your own thrift store and give every item a second life. Independent thrift sellers, preloved fashion, sustainable shopping.",
-    url: "https://www.thriftverse.shop",
-    siteName: "Thriftverse",
-    locale: "en_US",
+    title: "Thrift Store Nepal | Buy & Sell Preloved Clothes | Thriftverse",
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    locale: SITE_LOCALE,
     type: "website",
     images: [
       {
-        url: "https://www.thriftverse.shop/images/cover-image.png",
+        url: SITE_OG_IMAGE,
         width: 1200,
         height: 630,
         alt: "Thriftverse - Reuse. Resell. Renew."
@@ -89,11 +124,11 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Thriftverse - Your Finds. Your Store. Your Story.",
-    description: "Create your own thrift store and give every item a second life.",
+    title: "Thrift Store Nepal | Buy & Sell Preloved Clothes | Thriftverse",
+    description: SITE_DESCRIPTION,
     images: [
       {
-        url: "https://www.thriftverse.shop/images/cover-image.png",
+        url: SITE_OG_IMAGE,
         alt: "Thriftverse - Reuse. Resell. Renew."
       }
     ]
@@ -106,7 +141,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang={SITE_LANG}>
       <head>
         <JsonLd data={[buildOrganizationSchema(), buildWebsiteSchema()]} />
       </head>
@@ -152,10 +187,13 @@ export default function RootLayout({
           crossOrigin="anonymous"
           async
         />
+        {/* Was rendered as a sibling of </body>, which is invalid HTML - the
+            browser relocates it and the tag can be missed by crawlers and
+            auditing tools. */}
+        {process.env.NEXT_PUBLIC_GA_ID && (
+          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
+        )}
       </body>
-      {process.env.NEXT_PUBLIC_GA_ID && (
-        <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
-      )}
     </html>
   );
 }
