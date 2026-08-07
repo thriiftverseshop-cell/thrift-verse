@@ -130,6 +130,8 @@ export interface Profile {
   owner_id_type: OwnerIdType | null;
   owner_id_image: string | null;
   pan_doc_image: string | null;
+  // Public social media profile link submitted with verification (both cases).
+  social_media_link: string | null;
   verification_submitted_at: string | null;
   verification_rejection_reason: string | null;
   // Founder Circle
@@ -170,6 +172,42 @@ export interface OfferCode {
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export type AdminOfferDiscountType = 'percent' | 'fixed';
+export type AdminOfferConditionType = 'usage_cap' | 'date_window';
+
+export interface AdminOfferCode {
+  id: string;
+  code: string;
+  code_normalized: string;
+  discount_type: AdminOfferDiscountType;
+  discount_percent: number | null;
+  discount_amount: number | null;
+  condition_type: AdminOfferConditionType;
+  max_uses: number | null;
+  use_count: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+export interface AdminOfferCodeUsage {
+  id: string;
+  admin_offer_code_id: string;
+  order_id: string | null;
+  client_user_id: string | null;
+  client_email: string | null;
+  items_subtotal: number;
+  discount_amount: number;
+  discounted_items_total: number;
+  final_amount: number;
+  used_at: string;
+  metadata: Record<string, unknown> | null;
 }
 
 export interface OfferCodeUsage {

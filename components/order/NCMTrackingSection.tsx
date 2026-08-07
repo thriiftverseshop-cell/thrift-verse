@@ -14,11 +14,27 @@ import { renderSFSymbolIcon } from "@/lib/icon-mapper";
 interface NCMTrackingSectionProps {
   ncmOrderId: number;
   deliveryStatus: string | null;
-  paymentStatus: string | null;
-  deliveryCharge: number | null;
+  /**
+   * NCM's settlement status towards Thriftverse (whether the courier has
+   * remitted the COD cash). Seller-side only — a buyer reads "Pending" as
+   * their own payment being unresolved. Omit for `variant="buyer"`.
+   */
+  paymentStatus?: string | null;
+  /**
+   * The charge NCM actually bills for the route, which is not what the buyer
+   * paid (buyers pay the flat SHIPPING_FEES rate). Seller-side only — omit for
+   * `variant="buyer"` so our cost price never reaches their bundle.
+   */
+  deliveryCharge?: number | null;
   lastSyncedAt: string | null;
   onSync?: () => Promise<void>;
   refreshTrigger?: number;
+  /**
+   * Who is looking. "seller" (default) shows the full merchant view; "buyer"
+   * shows only the parcel's journey — no merchant account ID, no courier cost,
+   * no settlement status, no manual sync.
+   */
+  variant?: "seller" | "buyer";
 }
 
 // ============================================================================
@@ -104,6 +120,24 @@ const getStatusConfig = (status: string) => {
   );
 };
 
+// NCM's raw statuses are warehouse language ("Drop off Order Created") written
+// for the merchant. Buyers get plain wording for the same milestone; anything
+// unmapped falls through to NCM's own label rather than hiding the update.
+const BUYER_STATUS_LABELS: Record<string, string> = {
+  "Pickup Order Created": "Order placed with courier",
+  "Drop off Order Created": "Order placed with courier",
+  "Sent for Pickup": "Courier collecting from seller",
+  "Pickup Complete": "Picked up from seller",
+  "In Transit": "In transit",
+  Arrived: "Arrived at your local branch",
+  "Sent for Delivery": "Out for delivery",
+  Delivered: "Delivered",
+  Returned: "Returned to seller",
+  Cancelled: "Cancelled",
+};
+
+const buyerLabel = (status: string) => BUYER_STATUS_LABELS[status] || status;
+
 // ============================================================================
 // COMPONENT
 // ============================================================================
@@ -116,7 +150,11 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
   lastSyncedAt,
   onSync,
   refreshTrigger,
+  variant = "seller",
 }) => {
+  const isSellerView = variant === "seller";
+  const label = (status: string) =>
+    isSellerView ? status : buyerLabel(status);
   const [statusHistory, setStatusHistory] = useState<NCMOrderStatusItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -208,66 +246,78 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                 Nepal Can Move
               </Typography>
             </View>
-            <TouchableOpacity
-              onPress={handleSync}
-              disabled={syncing}
-              className="flex-row items-center px-3 py-1.5 rounded-full"
-              style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
-              activeOpacity={0.7}
-            >
-              {syncing ? (
-                <ActivityIndicator size="small" color={NCM.white} />
-              ) : (
-                <RefreshIcon width={12} height={12} color={NCM.white} />
-              )}
-              <Typography
-                variation="caption"
-                style={{ color: NCM.white, marginLeft: 4, fontSize: 11 }}
+            {/* Manual sync calls NCM's merchant API — sellers only. Buyers
+                refresh with pull-to-refresh on the parent scroll view. */}
+            {isSellerView && (
+              <TouchableOpacity
+                onPress={handleSync}
+                disabled={syncing}
+                className="flex-row items-center px-3 py-1.5 rounded-full"
+                style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+                activeOpacity={0.7}
               >
-                {syncing ? "Syncing..." : "Sync"}
-              </Typography>
-            </TouchableOpacity>
+                {syncing ? (
+                  <ActivityIndicator size="small" color={NCM.white} />
+                ) : (
+                  <RefreshIcon width={12} height={12} color={NCM.white} />
+                )}
+                <Typography
+                  variation="caption"
+                  style={{ color: NCM.white, marginLeft: 4, fontSize: 11 }}
+                >
+                  {syncing ? "Syncing..." : "Sync"}
+                </Typography>
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* NCM ID & Order ID - Highlighted */}
           <View className="flex-row px-4 pb-1" style={{ gap: 10 }}>
-            {/* Thriftverse NCM ID (fixed) */}
-            <TouchableOpacity
-              onPress={async () => {
-                await Clipboard.setStringAsync("37588");
-                Alert.alert("Copied!", "NCM ID copied to clipboard");
-              }}
-              className="flex-1 rounded-xl px-3 py-2.5"
-              style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
-              activeOpacity={0.6}
-            >
-              <Typography
-                variation="caption"
-                style={{
-                  color: "rgba(255,255,255,0.6)",
-                  fontSize: 10,
-                  letterSpacing: 0.5,
+            {/* Thriftverse's merchant account number at NCM — identical on
+                every order and internal to us, so sellers only. */}
+            {isSellerView && (
+              <TouchableOpacity
+                onPress={async () => {
+                  await Clipboard.setStringAsync("37588");
+                  Alert.alert("Copied!", "NCM ID copied to clipboard");
                 }}
+                className="flex-1 rounded-xl px-3 py-2.5"
+                style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+                activeOpacity={0.6}
               >
-                NCM ID
-              </Typography>
-              <View className="flex-row items-center mt-1">
                 <Typography
-                  variation="label"
-                  style={{ fontSize: 22, color: NCM.white, letterSpacing: 0.5 }}
+                  variation="caption"
+                  style={{
+                    color: "rgba(255,255,255,0.6)",
+                    fontSize: 10,
+                    letterSpacing: 0.5,
+                  }}
                 >
-                  #37588
+                  NCM ID
                 </Typography>
-                <View
-                  className="ml-2 px-1.5 py-1 rounded"
-                  style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
-                >
-                  <CopyIcon width={11} height={11} color={NCM.white} />
+                <View className="flex-row items-center mt-1">
+                  <Typography
+                    variation="label"
+                    style={{
+                      fontSize: 22,
+                      color: NCM.white,
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    #37588
+                  </Typography>
+                  <View
+                    className="ml-2 px-1.5 py-1 rounded"
+                    style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+                  >
+                    <CopyIcon width={11} height={11} color={NCM.white} />
+                  </View>
                 </View>
-              </View>
-            </TouchableOpacity>
+              </TouchableOpacity>
+            )}
 
-            {/* NCM Order ID (dynamic per order) */}
+            {/* NCM Order ID (dynamic per order) — the buyer's tracking
+                reference, so it stays in both views. */}
             <TouchableOpacity
               onPress={async () => {
                 await Clipboard.setStringAsync(String(ncmOrderId));
@@ -285,7 +335,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                   letterSpacing: 0.5,
                 }}
               >
-                NCM ORDER ID
+                {isSellerView ? "NCM ORDER ID" : "TRACKING ID"}
               </Typography>
               <View className="flex-row items-center mt-1">
                 <Typography
@@ -327,61 +377,67 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                   variation="label"
                   style={{ color: NCM.white, fontSize: 15, marginTop: 1 }}
                 >
-                  {latestStatus || "Processing"}
+                  {latestStatus ? label(latestStatus) : "Processing"}
                 </Typography>
               </View>
             </View>
           </View>
         </View>
 
-        {/* ── Info Row: Payment + Delivery Fee ── */}
-        <View className="flex-row" style={{ backgroundColor: NCM.white }}>
-          <View className="flex-1 px-4 py-3.5 border-r border-[#F3F4F6]">
-            <Typography
-              variation="caption"
-              style={{ color: "#9CA3AF", fontSize: 10, letterSpacing: 0.5 }}
-            >
-              PAYMENT
-            </Typography>
-            <View className="flex-row items-center mt-1.5">
-              <View
-                className="w-5 h-5 rounded-full items-center justify-center mr-2"
-                style={{
-                  backgroundColor:
-                    paymentStatus === "Completed" ? "#D1FAE5" : "#FEF3C7",
-                }}
+        {/* ── Info Row: Payment + Delivery Fee ──
+            Both are settlement figures between Thriftverse and NCM: PAYMENT is
+            whether the courier has remitted the COD cash, DELIVERY FEE is what
+            NCM bills us for the route (not the flat rate the buyer paid). The
+            whole row is seller-only. */}
+        {isSellerView && (
+          <View className="flex-row" style={{ backgroundColor: NCM.white }}>
+            <View className="flex-1 px-4 py-3.5 border-r border-[#F3F4F6]">
+              <Typography
+                variation="caption"
+                style={{ color: "#9CA3AF", fontSize: 10, letterSpacing: 0.5 }}
               >
-                {renderSFSymbolIcon(
-                  paymentStatus === "Completed" ? "checkmark" : "clock",
-                  { size: 10, color: paymentStatus === "Completed" ? "#059669" : "#D97706" },
-                )}
+                PAYMENT
+              </Typography>
+              <View className="flex-row items-center mt-1.5">
+                <View
+                  className="w-5 h-5 rounded-full items-center justify-center mr-2"
+                  style={{
+                    backgroundColor:
+                      paymentStatus === "Completed" ? "#D1FAE5" : "#FEF3C7",
+                  }}
+                >
+                  {renderSFSymbolIcon(
+                    paymentStatus === "Completed" ? "checkmark" : "clock",
+                    { size: 10, color: paymentStatus === "Completed" ? "#059669" : "#D97706" },
+                  )}
+                </View>
+                <Typography
+                  variation="label"
+                  style={{
+                    fontSize: 14,
+                    color: paymentStatus === "Completed" ? "#059669" : "#D97706",
+                  }}
+                >
+                  {paymentStatus || "Pending"}
+                </Typography>
               </View>
+            </View>
+            <View className="flex-1 px-4 py-3.5">
+              <Typography
+                variation="caption"
+                style={{ color: "#9CA3AF", fontSize: 10, letterSpacing: 0.5 }}
+              >
+                DELIVERY FEE
+              </Typography>
               <Typography
                 variation="label"
-                style={{
-                  fontSize: 14,
-                  color: paymentStatus === "Completed" ? "#059669" : "#D97706",
-                }}
+                style={{ fontSize: 14, color: "#1F2937", marginTop: 4 }}
               >
-                {paymentStatus || "Pending"}
+                {deliveryCharge ? `Rs. ${deliveryCharge}` : "—"}
               </Typography>
             </View>
           </View>
-          <View className="flex-1 px-4 py-3.5">
-            <Typography
-              variation="caption"
-              style={{ color: "#9CA3AF", fontSize: 10, letterSpacing: 0.5 }}
-            >
-              DELIVERY FEE
-            </Typography>
-            <Typography
-              variation="label"
-              style={{ fontSize: 14, color: "#1F2937", marginTop: 4 }}
-            >
-              {deliveryCharge ? `Rs. ${deliveryCharge}` : "—"}
-            </Typography>
-          </View>
-        </View>
+        )}
 
         {/* ── Tracking Timeline ── */}
         <View
@@ -492,7 +548,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                             fontWeight: isLast ? "600" : "500",
                           }}
                         >
-                          {item.status}
+                          {label(item.status)}
                         </Typography>
                         <Typography
                           variation="caption"
@@ -527,7 +583,8 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
               variation="caption"
               style={{ color: "#B0B0B0", fontSize: 10, textAlign: "center" }}
             >
-              Last synced {dayjs(lastSyncedAt).format("DD MMM, h:mm A")}
+              {isSellerView ? "Last synced" : "Updated"}{" "}
+              {dayjs(lastSyncedAt).format("DD MMM, h:mm A")}
             </Typography>
           </View>
         )}

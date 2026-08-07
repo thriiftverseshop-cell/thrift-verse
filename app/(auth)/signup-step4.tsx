@@ -407,6 +407,10 @@ export default function SignupStep4Screen() {
               autoComplete="tel"
               leftIcon={<PhoneCountryPrefix />}
             />
+            <Typography variation="caption" className="text-slate-400 mt-1">
+              Please use your WhatsApp number — buyers and our team will reach
+              you there about orders.
+            </Typography>
           </View>
         </View>
         <View className="px-6 py-10">

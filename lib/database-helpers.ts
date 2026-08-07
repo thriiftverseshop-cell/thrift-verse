@@ -121,6 +121,8 @@ export interface CreateProfileData {
   profile_image?: string | null;
   currency?: string;
   address?: string;
+  /** WhatsApp number, 10 digits (+977 prefix is display-only). */
+  phone_number?: string | null;
 }
 
 export const createUserProfile = async (data: CreateProfileData) => {
@@ -133,6 +135,7 @@ export const createUserProfile = async (data: CreateProfileData) => {
       profile_image: data.profile_image || null,
       currency: data.currency || "NPR",
       address: data.address || "",
+      phone_number: data.phone_number || null,
     });
 
     if (error) {
@@ -415,6 +418,7 @@ interface SubmitStoreVerificationData {
   ownerIdType: "citizenship" | "passport" | "national_id";
   ownerIdImage: string; // S3 key / URL (already uploaded)
   panDocImage: string; // S3 key / URL (already uploaded)
+  socialMediaLink: string;
 }
 
 export const submitStoreVerification = async (
@@ -429,6 +433,7 @@ export const submitStoreVerification = async (
         owner_id_type: data.ownerIdType,
         owner_id_image: data.ownerIdImage,
         pan_doc_image: data.panDocImage,
+        social_media_link: data.socialMediaLink.trim(),
         verification_submitted_at: new Date().toISOString(),
         verification_rejection_reason: null,
       })
@@ -442,6 +447,48 @@ export const submitStoreVerification = async (
     return { success: true };
   } catch (error) {
     console.error("💥 Error in submitStoreVerification:", error);
+    return { success: false, error };
+  }
+};
+
+interface SubmitClosetVerificationData {
+  userId: string;
+  socialMediaLink: string;
+  // Closet trust document = a government-issued ID. Reuses the owner_id_*
+  // columns (migration 027) rather than adding new ones. No PAN for closet.
+  ownerIdType: "citizenship" | "passport" | "national_id";
+  ownerIdImage: string; // S3 key / URL (already uploaded)
+}
+
+// Closet verification request. On top of the base items the admin checks from
+// existing profile data (profile/logo, address + contact, 5+ products), the
+// closet user submits a social media link and a government ID document so we
+// can trust the account. This moves the request into review and clears any
+// prior rejection reason.
+export const submitClosetVerification = async (
+  data: SubmitClosetVerificationData,
+) => {
+  try {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        verification_status: "pending",
+        owner_id_type: data.ownerIdType,
+        owner_id_image: data.ownerIdImage,
+        social_media_link: data.socialMediaLink.trim(),
+        verification_submitted_at: new Date().toISOString(),
+        verification_rejection_reason: null,
+      })
+      .eq("id", data.userId);
+
+    if (error) {
+      console.error("❌ Error submitting closet verification:", error);
+      return { success: false, error };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("💥 Error in submitClosetVerification:", error);
     return { success: false, error };
   }
 };
@@ -665,11 +712,18 @@ export const deleteMyOfferCode = async (): Promise<{
 export interface AppliedCheckoutOffer {
   offerCodeId: string;
   code: string;
-  discountPercent: number;
+  /** Percent for percent-based codes; null for fixed-amount admin codes. */
+  discountPercent: number | null;
   itemsSubtotal: number;
   discountAmount: number;
   discountedItemsTotal: number;
-  expiresAt: string;
+  /** Seller codes carry an expiry; admin codes don't (they use cap/window). */
+  expiresAt: string | null;
+  /**
+   * Which system the code belongs to. Seller codes are scoped to one store;
+   * admin codes are platform-wide and funded by the platform.
+   */
+  source: "seller" | "admin";
 }
 
 /**
@@ -731,6 +785,15 @@ export const validateCheckoutOfferCode = async (params: {
 
     const row = Array.isArray(data) ? data[0] : data;
     if (!row) {
+      // No seller code matched — fall back to a platform-wide admin code.
+      // One code per order: we only reach here when the seller path is empty.
+      const adminResult = await validateAdminCheckoutOfferCode({
+        code: normalized,
+        itemsSubtotal: params.itemsSubtotal,
+      });
+      if (adminResult.success && adminResult.offer) {
+        return adminResult;
+      }
       return { success: false, error: "Invalid or expired offer code." };
     }
 
@@ -744,10 +807,89 @@ export const validateCheckoutOfferCode = async (params: {
         discountAmount: Number(row.discount_amount),
         discountedItemsTotal: Number(row.discounted_items_total),
         expiresAt: row.expires_at,
+        source: "seller",
       },
     };
   } catch (error) {
     console.error("Unexpected error in validateCheckoutOfferCode:", error);
+    return {
+      success: false,
+      error: "Could not validate offer code right now.",
+    };
+  }
+};
+
+/**
+ * Buyer-side validation for a platform-wide ADMIN offer code.
+ * Seller-independent — goes through the SECURITY DEFINER RPC (migration 034)
+ * since RLS hides admin_offer_codes from buyers. Returns the resolved discount
+ * (percent or fixed) with source: "admin".
+ */
+export const validateAdminCheckoutOfferCode = async (params: {
+  code: string;
+  itemsSubtotal: number;
+}): Promise<{
+  success: boolean;
+  offer?: AppliedCheckoutOffer;
+  error?: string;
+}> => {
+  try {
+    const normalized = normalizeOfferCode(params.code);
+    if (!OFFER_CODE_REGEX.test(normalized)) {
+      return { success: false, error: "Enter a valid offer code." };
+    }
+    if (
+      !Number.isFinite(params.itemsSubtotal) ||
+      params.itemsSubtotal <= 0
+    ) {
+      return {
+        success: false,
+        error: "Offer code cannot be applied to an empty order.",
+      };
+    }
+
+    const { data, error } = await supabase.rpc(
+      "validate_admin_offer_code_for_checkout",
+      {
+        p_code: normalized,
+        p_items_subtotal: params.itemsSubtotal,
+      },
+    );
+
+    if (error) {
+      if (error.code === "PGRST202" || error.code === "PGRST205") {
+        // Admin offer codes not migrated yet — treat as "no match" so the
+        // seller-code flow is entirely unaffected.
+        return { success: false, error: "Invalid or expired offer code." };
+      }
+      console.error("validateAdminCheckoutOfferCode RPC failed:", error);
+      return {
+        success: false,
+        error: "Could not validate offer code right now.",
+      };
+    }
+
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) {
+      return { success: false, error: "Invalid or expired offer code." };
+    }
+
+    return {
+      success: true,
+      offer: {
+        offerCodeId: row.admin_offer_code_id,
+        code: row.code,
+        discountPercent:
+          row.discount_percent != null ? Number(row.discount_percent) : null,
+        itemsSubtotal: Number(row.items_subtotal),
+        discountAmount: Number(row.discount_amount),
+        discountedItemsTotal: Number(row.discounted_items_total),
+        expiresAt: null,
+        source: "admin",
+      },
+    };
+  } catch (error) {
+    console.error("Unexpected error in validateAdminCheckoutOfferCode:", error);
     return {
       success: false,
       error: "Could not validate offer code right now.",
@@ -3278,7 +3420,12 @@ export const createBuyerCodOrder = async (
         p_shipping_fee: params.shippingFee,
         p_order_code: orderCode,
         p_buyer_notes: params.buyerNotes ?? null,
-        p_offer_code: params.offer?.code ?? null,
+        // Seller and admin codes travel in separate params — only one is ever
+        // set (one code per order). The RPC re-resolves whichever is present.
+        p_offer_code:
+          params.offer?.source === "admin" ? null : params.offer?.code ?? null,
+        p_admin_offer_code:
+          params.offer?.source === "admin" ? params.offer.code : null,
       },
     );
 

@@ -138,6 +138,9 @@ export default function CheckoutStep3() {
           city: data.city,
           district: data.district,
           ...(data.buyerNotes ? { buyerNotes: data.buyerNotes } : {}),
+          // Both seller and admin codes ride the eSewa flow now — the web
+          // book endpoint re-resolves the code (seller-first, then admin) and
+          // snapshots it server-side.
           ...(discount > 0 && appliedOffer?.code
             ? { offerCode: appliedOffer.code }
             : {}),

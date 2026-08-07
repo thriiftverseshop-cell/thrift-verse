@@ -1,4 +1,4 @@
-import { NCMCommentsSection, NCMTrackingSection } from "@/components/order";
+import { NCMTrackingSection } from "@/components/order";
 import { OrderItemsList } from "@/components/order-detail/OrderItemsList";
 import { OrderShippingSection } from "@/components/order-detail/OrderShippingSection";
 import { OrderStatusCard } from "@/components/order-detail/OrderStatusCard";
@@ -169,23 +169,25 @@ export function PurchaseDetailBody({
         </View>
       )}
 
-      {/* Delivery tracking (read-only) */}
+      {/* Delivery tracking (read-only).
+          variant="buyer" so this shows only the parcel's journey. We also
+          deliberately do NOT pass paymentStatus / deliveryCharge: those are
+          Thriftverse↔NCM settlement figures, and deliveryCharge in particular
+          is NCM's real cost for the route, which differs from the flat
+          SHIPPING_FEES rate on the buyer's receipt below. Showing it made
+          buyers think they had been charged the wrong shipping.
+          NCMCommentsSection is omitted too — it posts to the courier's order
+          record, which is the seller's channel, not the buyer's. */}
       {order.ncm?.orderId ? (
         <View>
           <Typography variation="label" className="text-brand-espresso">
             Delivery Tracking
           </Typography>
           <NCMTrackingSection
+            variant="buyer"
             ncmOrderId={order.ncm.orderId}
             deliveryStatus={order.ncm.deliveryStatus}
-            paymentStatus={order.ncm.paymentStatus}
-            deliveryCharge={order.ncm.deliveryCharge}
             lastSyncedAt={order.ncm.lastSyncedAt}
-            onSync={async () => onRefresh()}
-            refreshTrigger={refreshTrigger}
-          />
-          <NCMCommentsSection
-            ncmOrderId={order.ncm.orderId}
             refreshTrigger={refreshTrigger}
           />
         </View>

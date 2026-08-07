@@ -66,7 +66,9 @@ export const ViewSwitcher: React.FC = () => {
     }
   };
 
-  const active = OPTIONS.find((o) => o.value === homeMode) ?? OPTIONS[1];
+  // Fall back to the buyer option when no mode is set yet (guests/new users),
+  // so the chip label matches the buyer marketplace they're actually viewing.
+  const active = OPTIONS.find((o) => o.value === homeMode) ?? OPTIONS[0];
 
   const handleSelect = (mode: HomeMode) => {
     if (Platform.OS === "ios") {

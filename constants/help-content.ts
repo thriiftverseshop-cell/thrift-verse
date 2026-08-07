@@ -166,6 +166,57 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
     ],
   },
   {
+    id: "returns",
+    icon: "shopping_cart",
+    title: "Returns & Refunds",
+    description:
+      "Return windows, refund timelines, and how refunds work for buyers.",
+    items: [
+      {
+        id: "ret-1",
+        question: "How long do I have to return an item?",
+        answer:
+          "Return windows are counted from confirmed delivery and depend on the item's category: 2 days for Clothing, Shoes, Accessories & Jewelry, Bags, Books, and Other; 3 days for Toys and Home & Garden; 5 days for Electronics and Sports; and 7 days for Furniture and Automotive. Beauty & Health items are final sale and cannot be returned.",
+      },
+      {
+        id: "ret-2",
+        question: "What if my item is not as described?",
+        answer:
+          "If an item arrives with unlisted damage, incorrect dimensions, structural failures, or authenticity issues, you can request a return within 48 hours of confirmed delivery — regardless of the category window. For verified 'not as described' claims, Thriftverse or the seller covers the return shipping.",
+      },
+      {
+        id: "ret-3",
+        question: "What do I need to submit a return?",
+        answer:
+          "Every return claim must include photographic evidence clearly showing the issue, the original packaging, and the attached Thriftverse security tag. Raise the claim within your category's return window and include your order ID.",
+      },
+      {
+        id: "ret-4",
+        question: "How long do refunds take?",
+        answer:
+          "Once your return is received and verified, refunds are processed within 3 to 5 business days. You can choose to receive the refund on your original payment method or as credit in your Thriftverse digital wallet.",
+      },
+      {
+        id: "ret-5",
+        question: "Are shipping charges refunded?",
+        answer:
+          "Shipping charges are non-refundable unless the return is caused by a verified seller error or listing misrepresentation. For change-of-mind returns, the original shipping cost is deducted from your refund and you cover return shipping.",
+      },
+      {
+        id: "ret-6",
+        question: "Which items can't be returned?",
+        answer:
+          "Beauty & Health products are final sale. Intimate apparel, swimwear, and pierced earrings cannot be returned for hygiene reasons, and electronics with liquid damage or software modification are not eligible.",
+      },
+      {
+        id: "ret-7",
+        question: "How do I request a return or refund?",
+        answer:
+          "Open the order in your Orders section and tap Report a Problem (or Request Refund), attach clear photos, and submit within your return window. You can review the full rules any time in the Return & Refund Policy.",
+      },
+    ],
+  },
+  {
     id: "account",
     icon: "shield_person",
     title: "Account & Security",
@@ -242,5 +293,11 @@ export const TOP_QUESTIONS: TopQuestion[] = [
     question: "How do I list my first item?",
     categoryId: "getting-started",
     questionId: "gs-3",
+  },
+  {
+    id: "tq-6",
+    question: "How long do I have to return an item?",
+    categoryId: "returns",
+    questionId: "ret-1",
   },
 ];

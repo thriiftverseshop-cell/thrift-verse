@@ -1,4 +1,4 @@
-import { resolveAppliedOfferForCheckout } from '@/actions/offer-codes';
+import { resolveCheckoutOfferForPayment } from '@/actions/admin-offer-codes';
 import { getProductById } from '@/actions/products';
 import { bookIntentPayment } from '@/lib/esewa/intent';
 import { createServiceRoleClient } from '@/lib/supabase/server';
@@ -53,9 +53,9 @@ export async function GET(request: NextRequest) {
   const itemsSubtotal = product.price * qty;
   const deliveryCharge = SHIPPING_FEES[shippingOption];
 
-  // Resolve an offer code if supplied.
+  // Resolve an offer code if supplied — seller-first, then platform-wide admin.
   const offerResult = offerCode
-    ? await resolveAppliedOfferForCheckout({
+    ? await resolveCheckoutOfferForPayment({
         sellerId: product.store_id,
         code: offerCode,
         itemsSubtotal,
@@ -96,6 +96,8 @@ export async function GET(request: NextRequest) {
       offer_code_text: offerResult.offer?.code ?? null,
       offer_discount_percent: offerResult.offer?.discountPercent ?? null,
       offer_discount_amount: offerResult.offer?.discountAmount ?? null,
+      offer_source: offerResult.offer?.source ?? null,
+      admin_offer_code_id: offerResult.offer?.adminOfferCodeId ?? null,
     });
 
   if (metadataError) {

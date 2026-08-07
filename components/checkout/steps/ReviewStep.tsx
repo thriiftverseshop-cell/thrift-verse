@@ -151,8 +151,10 @@ export function ReviewStep({
                 {appliedOffer.code} applied
               </Typography>
               <Typography variation="caption" className="text-emerald-600">
-                {appliedOffer.discountPercent}% off · −
-                {formatPrice(appliedOffer.discountAmount)}
+                {appliedOffer.discountPercent != null
+                  ? `${appliedOffer.discountPercent}% off · `
+                  : "Discount · "}
+                −{formatPrice(appliedOffer.discountAmount)}
               </Typography>
             </View>
             <TouchableOpacity

@@ -2,6 +2,7 @@ import { HomeIcon, ReceiptIcon, ShareIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import { downloadReceipt, shareReceipt, type ReceiptData } from "@/lib/receipt";
+import { paymentMethodLabel } from "@/lib/payment-method";
 import { OrderDetail } from "@/lib/types/order";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -13,10 +14,7 @@ function toReceiptData(order: OrderDetail): ReceiptData {
   return {
     orderCode: order.orderCode,
     date: new Date(order.createdAt),
-    paymentMethod:
-      order.payment.method === "cod"
-        ? "Cash on Delivery"
-        : order.payment.method,
+    paymentMethod: paymentMethodLabel(order.payment.method),
     buyerName: order.buyer.name,
     productName: order.product.title,
     quantity,
@@ -210,6 +208,22 @@ export function PurchaseReceiptActions({
           </Typography>
         </TouchableOpacity>
       ) : null}
+
+      <TouchableOpacity
+        onPress={() => router.push("/policies/refund" as never)}
+        activeOpacity={0.7}
+        style={{ alignSelf: "center", paddingVertical: 8 }}
+      >
+        <Typography
+          variation="body-sm"
+          style={{
+            color: "#6B7280",
+            textDecorationLine: "underline",
+          }}
+        >
+          Return &amp; Refund Policy
+        </Typography>
+      </TouchableOpacity>
     </View>
   );
 }

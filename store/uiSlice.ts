@@ -53,8 +53,11 @@ const uiSlice = createSlice({
     ) => {
       if (state.userOverride) return;
       const sellerType = action.payload;
-      // store → seller, closet → buyer, anything else → seller (safe default)
-      state.homeMode = sellerType === "closet" ? "buyer" : "seller";
+      // Only an explicit "store" seller defaults to the seller dashboard.
+      // Everyone else — closet buyers AND new/incomplete profiles whose
+      // seller_type is still empty/null — defaults to the buyer marketplace.
+      // (New users must land in buyer mode, never seller mode, on first launch.)
+      state.homeMode = sellerType === "store" ? "seller" : "buyer";
     },
   },
   extraReducers: (builder) => {

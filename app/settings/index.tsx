@@ -37,8 +37,11 @@ export default function SettingsScreen() {
   const showFounderCircle = useFeatureFlag(FeatureFlags.FOUNDER_CIRCLE);
   const showReferralCode = useFeatureFlag(FeatureFlags.REFERRAL_CODE);
 
-  // Store verification entry — only meaningful for "store" seller accounts.
+  // Verification entry — available to both "store" (seller) and "closet"
+  // accounts. Only accounts with no seller_type set don't see it.
   const isStore = profile?.seller_type === "store";
+  const canVerify =
+    profile?.seller_type === "store" || profile?.seller_type === "closet";
   const verificationStatus = profile?.verification_status ?? "unverified";
   const verificationBadge: Record<
     string,
@@ -83,12 +86,12 @@ export default function SettingsScreen() {
             label="Payment Method"
             onPress={() => router.push("/settings/payment-method" as any)}
           />
-          {isStore && (
+          {canVerify && (
             <>
               <SettingsDivider />
               <SettingsRow
                 icon="checkmark.seal.fill"
-                label="Store Verification"
+                label={isStore ? "Store Verification" : "Get Verified"}
                 onPress={() => router.push("/settings/verify-store" as any)}
                 rightContent={
                   <Typography
@@ -218,6 +221,12 @@ export default function SettingsScreen() {
             icon="hammer"
             label="Terms of Service"
             onPress={() => router.navigate("/policies/terms" as any)}
+          />
+          <SettingsDivider />
+          <SettingsRow
+            icon="bag"
+            label="Return & Refund Policy"
+            onPress={() => router.navigate("/policies/refund" as any)}
           />
           <SettingsDivider />
           <SettingsRow

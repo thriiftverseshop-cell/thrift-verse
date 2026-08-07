@@ -1,12 +1,26 @@
 import { CustomHeader } from "@/components/navigation/CustomHeader";
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
-import { ScrollView, View } from "react-native";
+import { Linking, Pressable, ScrollView, View } from "react-native";
+
+const SUPPORT_EMAIL = "thriiftverse.shop@gmail.com";
+
+// Return windows by product category, counted from confirmed delivery.
+const RETURN_WINDOWS: { categories: string; window: string }[] = [
+  {
+    categories: "Clothing, Shoes, Accessories & Jewelry, Bags, Books, Other",
+    window: "2 Days",
+  },
+  { categories: "Toys, Home & Garden", window: "3 Days" },
+  { categories: "Electronics, Sports", window: "5 Days" },
+  { categories: "Furniture, Automotive", window: "7 Days" },
+  { categories: "Beauty & Health", window: "Final Sale" },
+];
 
 export default function RefundScreen() {
   return (
     <View className="flex-1 bg-white">
-      <CustomHeader title="Refund Policy" showBackButton />
+      <CustomHeader title="Return & Refund Policy" showBackButton />
 
       <ScrollView
         className="flex-1"
@@ -14,75 +28,113 @@ export default function RefundScreen() {
         contentContainerStyle={{ paddingBottom: 40 }}
       >
         <View className="px-6 py-4">
-          <Typography variation="caption" className="mb-6" style={{ color: "#6B7280" }}>
-            Last updated: January 2025
+          <Typography
+            variation="caption"
+            className="mb-6"
+            style={{ color: "#6B7280" }}
+          >
+            Effective date: July 14, 2026
           </Typography>
 
           <Section title="1. Overview">
-            Thriftverse is a peer-to-peer marketplace for pre-loved items. As
-            such, our refund policy is designed to protect both buyers and
-            sellers while ensuring fair transactions.
+            As a marketplace hosting independent thrift sellers, we recognize
+            that different categories of pre-owned, vintage, and second-hand
+            items require tailored return and refund parameters. The rules below
+            apply to every order placed on Thriftverse.
           </Section>
 
-          <Section title="2. Eligibility for Refunds">
-            You may be eligible for a refund if:{"\n\n"}• Item not received
-            within the estimated delivery time{"\n"}• Item significantly differs
-            from the description{"\n"}• Item is damaged during shipping{"\n"}•
-            Item is counterfeit or misrepresented{"\n"}• Wrong item was shipped
+          <Section title="2. Return Windows by Category">
+            You may request a return within the window for the item&apos;s
+            category, counted from confirmed delivery:
           </Section>
 
-          <Section title="3. Non-Refundable Situations">
-            Refunds are not available for:{"\n\n"}• Change of mind after
-            purchase{"\n"}• Minor variations in color due to screen differences
-            {"\n"}• Normal wear and tear as described in the listing{"\n"}•
-            Items marked as "final sale"{"\n"}• Dissatisfaction with fit (for
-            clothing items)
+          {/* Category window table */}
+          <View className="mb-6 rounded-xl border border-slate-200 overflow-hidden">
+            {RETURN_WINDOWS.map((row, index) => (
+              <View
+                key={row.categories}
+                className={`flex-row items-center px-4 py-3 ${
+                  index % 2 === 0 ? "bg-slate-50" : "bg-white"
+                }`}
+              >
+                <Typography
+                  variation="body-sm"
+                  className="flex-1 leading-5"
+                  style={{ color: "#4B5563" }}
+                >
+                  {row.categories}
+                </Typography>
+                <Typography
+                  variation="body-sm"
+                  className="ml-3 font-sans-semibold"
+                  style={{ color: "#3B2F2F" }}
+                >
+                  {row.window}
+                </Typography>
+              </View>
+            ))}
+          </View>
+
+          <Section title="3. Significantly Not As Described (SNAD)">
+            If an item arrives with unlisted damage, incorrect dimensions,
+            structural failures, or authenticity issues, you are eligible for a
+            return within 48 hours of confirmed delivery, regardless of the
+            category window above. For verified SNAD claims, Thriftverse or the
+            seller covers the return shipping.
           </Section>
 
-          <Section title="4. Refund Request Process">
-            To request a refund:{"\n\n"}
-            1. Contact the seller within 3 days of receiving the item{"\n"}
-            2. Provide clear photos showing the issue{"\n"}
-            3. Explain the problem in detail{"\n"}
-            4. Allow the seller 48 hours to respond{"\n"}
-            5. If unresolved, contact Thriftverse support
+          <Section title="4. Return Requirements">
+            All return claims must be accompanied by:{"\n\n"}• Photographic
+            evidence clearly showing the discrepancy{"\n"}• The original
+            packaging{"\n"}• The attached Thriftverse security tag{"\n\n"}
+            Claims raised without this evidence, or after the return window has
+            closed, may be declined.
           </Section>
 
-          <Section title="5. Seller Responsibilities">
-            Sellers are expected to:{"\n\n"}• Accurately describe all items
-            {"\n"}• Disclose any defects or damage{"\n"}• Ship items securely
-            and on time{"\n"}• Respond to buyer inquiries promptly{"\n"}• Accept
-            returns for valid reasons
+          <Section title="5. Change of Mind">
+            Where a change-of-mind return is permitted within the
+            category&apos;s window, the buyer is responsible for return shipping
+            and the original shipping cost is deducted from the refund.
           </Section>
 
-          <Section title="6. Return Shipping">
-            If a return is approved:{"\n\n"}• Seller error: Seller pays return
-            shipping{"\n"}• Buyer error: Buyer pays return shipping{"\n"}•
-            Damaged in transit: Thriftverse may cover shipping
+          <Section title="6. Non-Returnable Items">
+            The following are final sale and cannot be returned:{"\n\n"}• Beauty
+            & Health products (final sale){"\n"}• Intimate apparel, swimwear, and
+            pierced earrings{"\n"}• Electronics with liquid damage or software
+            modification{"\n"}• Any item that fails hygiene requirements
           </Section>
 
-          <Section title="7. Refund Timeline">
-            Once a return is approved:{"\n\n"}• Return item within 7 days{"\n"}•
-            Refund processed within 3-5 business days after seller receives the
-            item{"\n"}• Funds returned to original payment method
+          <Section title="7. Refund Processing">
+            Once your return is received and verified, refunds are processed
+            within 3 to 5 business days.{"\n\n"}Refunds are issued to your
+            original payment method or credited to your Thriftverse digital
+            wallet, based on your preference. For prepaid orders (e.g. eSewa or
+            FonePay), refunds are returned to the original payment method or your
+            wallet. For Cash on Delivery (COD) orders, since no online payment
+            was captured, approved refunds are credited to your Thriftverse
+            wallet or arranged with our team.{"\n\n"}Shipping charges are
+            non-refundable unless the return is the direct result of a verified
+            seller error or listing misrepresentation.
           </Section>
 
-          <Section title="8. Dispute Resolution">
-            If you and the seller cannot reach an agreement, Thriftverse will
-            mediate the dispute. Our decision will be final and binding on both
-            parties.
+          <Section title="8. How to Request a Return">
+            Contact us within the applicable return window with your order ID and
+            photographic evidence of the issue. Our team will review your claim
+            and guide you through the return.
           </Section>
 
-          <Section title="9. Fraud Prevention">
-            Thriftverse reserves the right to deny refund requests that appear
-            fraudulent or that violate our terms of service. Repeated abuse of
-            the refund policy may result in account suspension.
+          <Section title="9. Contact Us">
+            For return or refund questions, reach us at:
           </Section>
 
-          <Section title="10. Contact Us">
-            For refund-related questions, please contact us at
-            support@thriftverse.shop with your order details.
-          </Section>
+          <Pressable
+            onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)}
+            className="flex-row items-center gap-2 bg-slate-50 p-4 rounded-lg -mt-2"
+          >
+            <Typography variation="body-sm" style={{ color: "#3B2F2F" }}>
+              {SUPPORT_EMAIL}
+            </Typography>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -101,7 +153,11 @@ function Section({
       <Typography variation="h5" className="mb-2" style={{ color: "#3B2F2F" }}>
         {title}
       </Typography>
-      <Typography variation="body-sm" className="leading-6" style={{ color: "#4B5563" }}>
+      <Typography
+        variation="body-sm"
+        className="leading-6"
+        style={{ color: "#4B5563" }}
+      >
         {children}
       </Typography>
     </View>

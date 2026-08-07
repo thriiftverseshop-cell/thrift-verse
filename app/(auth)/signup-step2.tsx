@@ -49,6 +49,7 @@ export default function SignupStep2Screen() {
   // needed here (verifyOtp only needs email + token).
   const [email, setEmail] = useState(signupState.formData.email || "");
   const [name, setName] = useState(signupState.formData.name || "");
+  const [phone, setPhone] = useState(signupState.formData.phoneNumber || "");
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
@@ -117,7 +118,14 @@ export default function SignupStep2Screen() {
       }
       setEmail(draft.email);
       if (draft.name) setName(draft.name);
-      dispatch(setFormData({ email: draft.email, name: draft.name || name }));
+      if (draft.phone) setPhone(draft.phone);
+      dispatch(
+        setFormData({
+          email: draft.email,
+          name: draft.name || name,
+          phoneNumber: draft.phone || phone,
+        }),
+      );
       setHydrating(false);
       // Send one fresh code for the resumed session (guards purge/rate-limit).
       autoResendOnResume(draft.email);
@@ -237,6 +245,9 @@ export default function SignupStep2Screen() {
         profile_image: signupState.formData.profileImage || null,
         currency: "NPR",
         address: "",
+        // WhatsApp number from step 1 — saved for every account (buyers too),
+        // so it survives even if the user never runs seller setup.
+        phone_number: phone || signupState.formData.phoneNumber || null,
       });
 
       // 23505 = unique_violation → profile already created (resume); not fatal.

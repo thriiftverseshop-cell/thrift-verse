@@ -1,5 +1,10 @@
 import { AddPhotoIcon, ArrowUpRightIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
+import {
+  formatProductPrice,
+  getDiscountPercent,
+  getOriginalPrice,
+} from "@/lib/product-price";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
@@ -27,6 +32,13 @@ function ProductCardBase({
   const isSoldOut = product.availability_count === 0;
   const currency = product.store?.currency ?? "NPR";
   const storeHandle = product.store?.store_username;
+
+  // Seller-declared original price (structured `details` field) — only present
+  // when it is higher than what the item is listed at.
+  const originalPrice = getOriginalPrice(product.details, product.price);
+  const discountPercent = originalPrice
+    ? getDiscountPercent(originalPrice, product.price)
+    : 0;
 
   const handlePress = () => {
     if (onPress) return onPress();
@@ -99,15 +111,39 @@ function ProductCardBase({
             {product.title}
           </Typography>
           <View className="flex-row justify-between items-center">
-            <Typography
-              variation="body"
-              style={{
-                color: isSoldOut ? "#9CA3AF" : "#DC2626",
-                fontWeight: "700",
-              }}
-            >
-              {currency} {product.price.toLocaleString()}
-            </Typography>
+            {/* flex-1 so the prices wrap instead of pushing the arrow off-card */}
+            <View style={[styles.priceBlock, { flex: 1, marginRight: 6 }]}>
+              {/* Original price, struck through, before the live price */}
+              {originalPrice !== null && (
+                <Typography
+                  variation="caption"
+                  style={[
+                    styles.originalPrice,
+                    isSoldOut && { color: "#C4C4C4" },
+                  ]}
+                >
+                  {formatProductPrice(originalPrice, currency)}
+                </Typography>
+              )}
+
+              <Typography
+                variation="body"
+                style={{
+                  color: isSoldOut ? "#9CA3AF" : "#DC2626",
+                  fontWeight: "700",
+                }}
+              >
+                {formatProductPrice(product.price, currency)}
+              </Typography>
+
+              {discountPercent > 0 && !isSoldOut && (
+                <View style={styles.discountBadge}>
+                  <Typography variation="caption" style={styles.discountText}>
+                    -{discountPercent}%
+                  </Typography>
+                </View>
+              )}
+            </View>
             <View className="w-8 h-8 rounded-full bg-gray-100 items-center justify-center">
               <ArrowUpRightIcon
                 width={16}
@@ -177,13 +213,36 @@ function ProductCardBase({
             @{storeHandle}
           </Typography>
         )}
-        <Typography
-          variation="body"
-          numberOfLines={1}
-          style={{ color: "#3B2F2F", fontWeight: "800", marginTop: 2 }}
-        >
-          {currency} {product.price.toLocaleString()}
-        </Typography>
+        <View style={[styles.priceBlock, { marginTop: 2 }]}>
+          {/* Original price, struck through, before the live price */}
+          {originalPrice !== null && (
+            <Typography
+              variation="caption"
+              style={[styles.originalPrice, isSoldOut && { color: "#C4C4C4" }]}
+            >
+              {formatProductPrice(originalPrice, currency)}
+            </Typography>
+          )}
+
+          <Typography
+            variation="body"
+            numberOfLines={1}
+            style={{
+              color: isSoldOut ? "#9CA3AF" : "#3B2F2F",
+              fontWeight: "800",
+            }}
+          >
+            {formatProductPrice(product.price, currency)}
+          </Typography>
+
+          {discountPercent > 0 && !isSoldOut && (
+            <View style={styles.discountBadge}>
+              <Typography variation="caption" style={styles.discountText}>
+                -{discountPercent}%
+              </Typography>
+            </View>
+          )}
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -223,6 +282,35 @@ const styles = StyleSheet.create({
   gridInfo: {
     paddingTop: 8,
     paddingHorizontal: 2,
+  },
+  // Prices wrap rather than squeeze: on narrow cards the struck-through
+  // original drops onto its own line above the live price.
+  priceBlock: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: 6,
+    rowGap: 2,
+  },
+  originalPrice: {
+    fontSize: 11,
+    lineHeight: 16,
+    color: "#9CA3AF",
+    fontWeight: "500",
+    textDecorationLine: "line-through",
+  },
+  discountBadge: {
+    backgroundColor: "#FEF2F2",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 999,
+  },
+  discountText: {
+    fontSize: 9,
+    lineHeight: 14,
+    color: "#DC2626",
+    fontWeight: "700",
+    letterSpacing: 0.2,
   },
 });
 

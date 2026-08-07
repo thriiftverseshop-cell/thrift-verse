@@ -281,8 +281,8 @@ export default function SignInScreen() {
         <View className="flex-row justify-center items-center flex-wrap gap-2">
           <Link
             label="Privacy Policy"
-            href="https://www.thriftverse.shop/privacy"
-            type="external"
+            href="/policies/privacy"
+            type="internal"
             variant="secondary"
             underline={false}
             className="text-slate-500 dark:text-slate-400"
@@ -295,8 +295,8 @@ export default function SignInScreen() {
           </Typography>
           <Link
             label="Terms & Conditions"
-            href="https://www.thriftverse.shop/terms"
-            type="external"
+            href="/policies/terms"
+            type="internal"
             variant="secondary"
             underline={false}
             className="text-slate-500 dark:text-slate-400"
