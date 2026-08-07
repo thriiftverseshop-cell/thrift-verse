@@ -1,137 +1,50 @@
 'use client';
 
 import PageLayout from '@/_components/common/PageLayout';
+import { FAQ_CATEGORIES } from '@/lib/constants/faqs';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
-
-const faqCategories = [
-  {
-    category: 'Getting Started',
-    questions: [
-      {
-        question: 'How do I create my thrift store on Thriftverse?',
-        answer:
-          'Simply sign up for a free account, choose your unique subdomain (e.g., yourname.thriftverse.shop), and start adding products. The entire setup takes less than 10 minutes!',
-      },
-      {
-        question: 'What is a subdomain and how does it work?',
-        answer:
-          'Your subdomain is your unique store URL on Thriftverse. For example, if you choose "vintage", your store will be accessible at vintage.thriftverse.shop. This becomes your personal brand identity.',
-      },
-      {
-        question: 'Is there a limit to how many products I can add?',
-        answer:
-          'On the free plan, you can add up to 10 products. Pro plan offers unlimited products. You can upgrade anytime as your business grows.',
-      },
-    ],
-  },
-  {
-    category: 'Payments & Sales',
-    questions: [
-      {
-        question: 'How do I receive payments from customers?',
-        answer:
-          'All payments are processed through eSewa, a secure payment gateway. When a customer makes a purchase, the payment goes directly to your eSewa account after platform fees are deducted.',
-      },
-      {
-        question: 'What are the transaction fees?',
-        answer:
-          "Thriftverse doesn't charge any commission on sales! You only pay standard eSewa payment gateway fees (typically 2-3% per transaction).",
-      },
-      {
-        question: 'How long does it take to receive payments?',
-        answer:
-          'Payments are transferred to your eSewa account instantly after a successful transaction. You can then transfer funds to your bank account through eSewa.',
-      },
-    ],
-  },
-  {
-    category: 'Store Management',
-    questions: [
-      {
-        question: 'Can I customize how my store looks?',
-        answer:
-          'Yes! You can customize your store profile, add a bio, upload a profile picture, and organize your products. Pro users get additional customization options.',
-      },
-      {
-        question: 'How do I manage my inventory?',
-        answer:
-          'You can easily add, edit, or remove products from your dashboard. Mark items as sold, update prices, and manage stock levels all in one place.',
-      },
-      {
-        question: 'Can I share my store on social media?',
-        answer:
-          'Absolutely! Your unique subdomain link is perfect for sharing on Instagram, Facebook, TikTok, or anywhere else. Many sellers put it in their social media bios.',
-      },
-    ],
-  },
-  {
-    category: 'Shipping & Orders',
-    questions: [
-      {
-        question: 'How does shipping work?',
-        answer:
-          'You handle shipping directly with your customers. After a purchase, you receive the customer details and can arrange shipping through your preferred courier service.',
-      },
-      {
-        question: 'Can customers track their orders?',
-        answer:
-          'Yes, you can provide tracking information to customers through the order management system. Customers receive updates via email.',
-      },
-      {
-        question: 'What if a customer wants to return an item?',
-        answer:
-          'You set your own return policy for your store. We recommend clearly stating your policy on your store page to avoid confusion.',
-      },
-    ],
-  },
-  {
-    category: 'Account & Security',
-    questions: [
-      {
-        question: 'Is my data secure on Thriftverse?',
-        answer:
-          'Yes! We use enterprise-grade security measures to protect your data. All transactions are encrypted and we never share your information with third parties.',
-      },
-      {
-        question: 'Can I change my subdomain later?',
-        answer:
-          'Subdomain changes are limited to maintain brand consistency. Contact our support team if you need to change yours, and we can discuss options.',
-      },
-      {
-        question: 'How do I delete my account?',
-        answer:
-          'You can delete your account anytime from your settings. Note that this action is permanent and will remove all your data from our platform.',
-      },
-    ],
-  },
-];
+import { useId, useState } from 'react';
 
 function FAQItem({ question, answer }: { question: string; answer: string }) {
   const [isOpen, setIsOpen] = useState(false);
+  const panelId = useId();
 
+  // The answer is always rendered and hidden with CSS rather than mounted only
+  // when open. This page carries FAQPage JSON-LD (see ./layout.tsx), and the
+  // previous `{isOpen && ...}` shipped HTML containing every question and none
+  // of the answers - a structured-data mismatch, and no crawlable answer text.
   return (
-    <div className="border-border bg-surface mb-3 rounded-lg border">
+    <div className="border-border bg-surface mb-3 overflow-hidden rounded-lg border">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex w-full items-center justify-between gap-4 p-4 text-left transition-colors hover:bg-surface/80"
+        className="hover:bg-surface/80 flex w-full cursor-pointer items-center justify-between gap-4 p-4 text-left transition-colors"
         aria-expanded={isOpen}
+        aria-controls={panelId}
       >
         <h3 className="font-heading text-primary text-base font-semibold">
           {question}
         </h3>
         <ChevronDown
+          aria-hidden
           className={`text-secondary h-5 w-5 shrink-0 transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
           }`}
         />
       </button>
-      {isOpen && (
-        <div className="border-border border-t px-4 pb-4 pt-3">
-          <p className="text-primary/70 leading-relaxed">{answer}</p>
+      <div
+        id={panelId}
+        inert={!isOpen}
+        className={`grid transition-all duration-300 ease-out ${
+          isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <p className="text-primary/70 border-border mx-4 mb-4 border-t pt-3 leading-relaxed">
+            {answer}
+          </p>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -144,7 +57,7 @@ export default function FAQsPage() {
     >
       <div className="pb-16">
         <div className="mx-auto max-w-3xl space-y-12">
-          {faqCategories.map((category, index) => (
+          {FAQ_CATEGORIES.map((category, index) => (
             <div key={index}>
               <h2 className="font-heading text-primary mb-4 text-xl font-bold">
                 {category.category}

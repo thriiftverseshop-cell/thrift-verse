@@ -164,3 +164,27 @@ export const RETURN_POLICY_CATEGORIES: ReturnPolicyCategory[] = [
       'Custom-made pieces, personalized items, mystery boxes, digital files, and items clearly labeled as “As-Is” or “For Parts Only.”',
   },
 ];
+
+/**
+ * Return window in days for a product's raw `products.category` value, or null
+ * when the category is final sale / unrecognised.
+ *
+ * Feeds `hasMerchantReturnPolicy` on Product JSON-LD. Google treats a missing
+ * return policy as a recommended-field warning on merchant listings, and these
+ * windows are already the published policy - so the schema states what the
+ * policy page states rather than asserting anything new.
+ */
+export function getReturnWindowDays(
+  productCategory: string | null | undefined
+): number | undefined {
+  if (!productCategory) return undefined;
+
+  const match = RETURN_POLICY_CATEGORIES.find(
+    (entry) => entry.category.toLowerCase() === productCategory.toLowerCase()
+  );
+
+  if (!match || match.finalSale) return undefined;
+
+  const days = Number.parseInt(match.window, 10);
+  return Number.isFinite(days) ? days : undefined;
+}

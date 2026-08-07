@@ -1,8 +1,14 @@
 import { verifyEsewaPayment, verifyFonepayPayment, createOrderFromPayment } from '@/actions/payment'
 import DownloadReceipt from '@/_components/DownloadReceipt'
 import { CheckCircle } from 'lucide-react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+
+export const metadata: Metadata = {
+  title: 'Order Confirmed',
+  robots: { index: false, follow: false },
+}
 import { Suspense } from 'react'
 import PaymentSuccessToast from './PaymentSuccessToast'
 import { formatCheckoutPrice } from '@/utils/formatPrice'

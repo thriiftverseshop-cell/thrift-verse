@@ -27,9 +27,18 @@ import {
   User,
   XCircle,
 } from 'lucide-react';
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+
+// Order receipts contain a buyer's name, address and phone number. noindex is a
+// privacy requirement here, not an SEO preference - robots.txt alone would not
+// stop an already-indexed URL from being served.
+export const metadata: Metadata = {
+  title: 'Order Details',
+  robots: { index: false, follow: false, nocache: true },
+};
 
 interface OrderDetailsPageProps {
   params: Promise<{

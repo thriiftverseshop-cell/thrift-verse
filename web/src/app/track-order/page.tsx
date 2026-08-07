@@ -4,7 +4,7 @@ import Footer from '@/_components/landing/Footer'
 import TrackOrderForm from './TrackOrderForm'
 
 export const metadata = {
-  title: 'Track Your Order | Thriftverse',
+  title: 'Track Your Order',
   description: 'Enter your order code to track the status of your Thriftverse order.',
 }
 

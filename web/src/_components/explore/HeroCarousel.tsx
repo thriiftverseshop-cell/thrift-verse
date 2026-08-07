@@ -164,12 +164,16 @@ export default function HeroCarousel({ onShopNow }: HeroCarouselProps) {
                         {slide.eyebrow}
                       </span>
                     )}
-                    <h1 className="font-heading mt-4 text-3xl leading-[1.05] font-black tracking-tight text-white sm:mt-5 sm:text-5xl lg:text-6xl">
+                    {/* h2, not h1: this is a promo carousel that renders one
+                        heading per slide, and it sits under the page's real h1.
+                        As h1 it produced several competing top-level headings on
+                        the homepage. */}
+                    <h2 className="font-heading mt-4 text-3xl leading-[1.05] font-black tracking-tight text-white sm:mt-5 sm:text-5xl lg:text-6xl">
                       {slide.title}{' '}
                       <span className="text-secondary block sm:inline">
                         {slide.highlight}
                       </span>
-                    </h1>
+                    </h2>
                     <p className="mt-3 max-w-md font-sans text-sm leading-relaxed text-white/85 sm:mt-4 sm:text-base">
                       {slide.description}
                     </p>

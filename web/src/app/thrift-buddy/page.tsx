@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { ArrowLeft } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Thrift Buddy - Your AI Shopping Assistant | Thriftverse',
+  title: 'Thrift Buddy - Your AI Shopping Assistant',
   description: 'Meet your personal thrift shopping buddy! Chat with our AI assistant to find unique treasures that match exactly what you\'re looking for.',
 };
 
@@ -36,7 +36,7 @@ export default function ThriftBuddyPage() {
 
           {/* Right: Back to Explore */}
           <Link
-            href="/explore"
+            href="/"
             className="flex items-center gap-2 text-neutral-600 hover:text-[#D4A373] transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />

@@ -1,4 +1,13 @@
 import PageLayout from '@/_components/common/PageLayout';
+import { SITE_URL } from '@/lib/seo/site';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Privacy Policy',
+  description:
+    'How Thriftverse collects, uses, and protects your personal information.',
+  alternates: { canonical: `${SITE_URL}/privacy` },
+};
 
 export default function PrivacyPolicyPage() {
   return (

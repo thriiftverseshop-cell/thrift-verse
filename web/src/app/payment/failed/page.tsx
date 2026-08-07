@@ -1,6 +1,12 @@
 import { handlePaymentFailure } from '@/actions/payment'
 import { XCircle } from 'lucide-react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
+
+export const metadata: Metadata = {
+  title: 'Payment Failed',
+  robots: { index: false, follow: false },
+}
 
 interface PaymentFailedPageProps {
   searchParams: Promise<{

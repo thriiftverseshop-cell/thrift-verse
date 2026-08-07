@@ -9,6 +9,8 @@ interface SearchBarProps {
   onSearch: (query: string) => void
   debounceMs?: number
   className?: string
+  /** Seeds the input from ?q=, which is what the WebSite SearchAction targets. */
+  initialValue?: string
 }
 
 export default function SearchBar({
@@ -16,8 +18,9 @@ export default function SearchBar({
   onSearch,
   debounceMs = 300,
   className = '',
+  initialValue = '',
 }: SearchBarProps) {
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(initialValue)
   const [focused, setFocused] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 

@@ -92,7 +92,7 @@ export default function Hero() {
             style={{ animationDelay: '240ms' }}
           >
             <Link
-              href="/explore"
+              href="/"
               className="group relative inline-flex cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full px-6 py-3.5 font-sans text-base font-semibold text-surface shadow-[0_14px_34px_-14px_rgba(59,47,47,0.55)] transition-all duration-300 hover:shadow-[0_20px_40px_-14px_rgba(203,153,126,0.6)]"
               style={{
                 backgroundImage:

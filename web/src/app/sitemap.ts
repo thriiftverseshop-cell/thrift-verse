@@ -1,90 +1,144 @@
-import { getAvailableProducts } from '@/actions/products'
-import { getProfiles } from '@/actions/profiles'
+import { getSeoCatalogue } from '@/actions/catalogue'
+import { blogs } from '@/data/blogs'
+import { SEO_CATEGORIES } from '@/lib/seo/categories-seo'
+import { productsInCategory, productsInCity } from '@/lib/seo/landing'
+import { NEPAL_CITIES } from '@/lib/seo/locations'
+import { absoluteUrl, SITE_URL } from '@/lib/seo/site'
+import {
+  isCategoryIndexable,
+  isCityIndexable,
+  isComboIndexable,
+} from '@/lib/seo/thresholds'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
 import type { MetadataRoute } from 'next'
 
-const SITE_URL = 'https://www.thriftverse.shop'
-const MAX_PRODUCTS = 5000
-const MAX_STORES = 5000
-
-// Cache the sitemap for 6 hours. Crawlers re-fetch on their own schedule
-// (well below hourly), so a tighter window only bought extra cache writes.
+// Crawlers re-fetch on their own schedule, well below hourly.
 export const revalidate = 21600
 
+/**
+ * Only indexable pages belong here. Routes disallowed in robots.ts, and the
+ * generated landing pages below their inventory threshold, are omitted so the
+ * sitemap never advertises a URL we are asking Google to skip - a contradiction
+ * Search Console reports as a coverage error.
+ */
 const STATIC_ROUTES: MetadataRoute.Sitemap = [
-  {
-    url: `${SITE_URL}/explore`,
-    changeFrequency: 'hourly',
-    priority: 1.0,
-  },
-  {
-    url: `${SITE_URL}/home`,
-    changeFrequency: 'weekly',
-    priority: 0.6,
-  },
+  { url: SITE_URL, changeFrequency: 'hourly', priority: 1.0 },
+  { url: absoluteUrl('/home'), changeFrequency: 'weekly', priority: 0.7 },
+  { url: absoluteUrl('/blogs'), changeFrequency: 'weekly', priority: 0.7 },
+  { url: absoluteUrl('/start-selling'), changeFrequency: 'monthly', priority: 0.6 },
+  { url: absoluteUrl('/pricing'), changeFrequency: 'monthly', priority: 0.6 },
+  { url: absoluteUrl('/faqs'), changeFrequency: 'monthly', priority: 0.6 },
+  { url: absoluteUrl('/help'), changeFrequency: 'monthly', priority: 0.5 },
+  { url: absoluteUrl('/seller-guide'), changeFrequency: 'monthly', priority: 0.5 },
+  { url: absoluteUrl('/success-stories'), changeFrequency: 'monthly', priority: 0.5 },
+  { url: absoluteUrl('/track-order'), changeFrequency: 'monthly', priority: 0.4 },
+  { url: absoluteUrl('/contact'), changeFrequency: 'yearly', priority: 0.4 },
+  { url: absoluteUrl('/business-info'), changeFrequency: 'yearly', priority: 0.3 },
+  { url: absoluteUrl('/return-refund-policy'), changeFrequency: 'yearly', priority: 0.3 },
+  { url: absoluteUrl('/terms'), changeFrequency: 'yearly', priority: 0.2 },
+  { url: absoluteUrl('/privacy'), changeFrequency: 'yearly', priority: 0.2 },
+  { url: absoluteUrl('/cookies'), changeFrequency: 'yearly', priority: 0.2 },
 ]
 
+/**
+ * Products, stores and landing pages all come from the one catalogue snapshot
+ * the landing pages already share, rather than re-querying Supabase for rows it
+ * has in hand. A failure returns the static routes rather than an empty
+ * document, because Google reads an empty sitemap as "these URLs are gone".
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = [...STATIC_ROUTES]
+  const entries: MetadataRoute.Sitemap = [...STATIC_ROUTES, ...blogEntries()]
 
-  // Products and stores are fetched in parallel and each is wrapped in its own
-  // try/catch so a failure in one branch doesn't break the entire sitemap.
-  const [productsResult, storesResult] = await Promise.allSettled([
-    safeFetchProducts(),
-    safeFetchStores(),
-  ])
-
-  if (productsResult.status === 'fulfilled') {
-    entries.push(...productsResult.value)
-  } else {
-    console.error('Sitemap: failed to fetch products', productsResult.reason)
-  }
-
-  if (storesResult.status === 'fulfilled') {
-    entries.push(...storesResult.value)
-  } else {
-    console.error('Sitemap: failed to fetch stores', storesResult.reason)
+  try {
+    const catalogue = await getSeoCatalogue()
+    entries.push(
+      ...landingEntries(catalogue),
+      ...productEntries(catalogue),
+      ...storeEntries(catalogue)
+    )
+  } catch (error) {
+    console.error('Sitemap: catalogue fetch failed', error)
   }
 
   return entries
 }
 
-async function safeFetchProducts(): Promise<MetadataRoute.Sitemap> {
-  try {
-    const { data } = await getAvailableProducts({ limit: MAX_PRODUCTS })
-    return data.map((product) => ({
-      url: `${SITE_URL}/product/${product.id}`,
-      lastModified: product.updated_at
-        ? new Date(product.updated_at)
-        : undefined,
-      changeFrequency: 'daily' as const,
-      priority: 0.8,
-    }))
-  } catch (error) {
-    console.error('Sitemap product fetch failed', error)
-    return []
-  }
+function toDate(value: string | null | undefined): Date | undefined {
+  if (!value) return undefined
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? undefined : date
 }
 
-async function safeFetchStores(): Promise<MetadataRoute.Sitemap> {
-  try {
-    const { data } = await getProfiles({
-      role: 'USER',
-      verified: true,
-      limit: MAX_STORES,
-    })
-    return data
-      .filter((profile) => profile.store_username)
-      .map((profile) => ({
-        url: getStorefrontUrl(profile.store_username),
-        lastModified: profile.updated_at
-          ? new Date(profile.updated_at)
-          : undefined,
-        changeFrequency: 'daily' as const,
-        priority: 0.7,
-      }))
-  } catch (error) {
-    console.error('Sitemap store fetch failed', error)
-    return []
+function blogEntries(): MetadataRoute.Sitemap {
+  return blogs.map((post) => ({
+    url: absoluteUrl(`/blogs/${post.slug}`),
+    lastModified: toDate(post.publishedAt),
+    changeFrequency: 'monthly',
+    priority: 0.7,
+  }))
+}
+
+type Catalogue = Awaited<ReturnType<typeof getSeoCatalogue>>
+
+/** Mirrors each page's own `robots` metadata - see lib/seo/thresholds.ts. */
+function landingEntries(catalogue: Catalogue): MetadataRoute.Sitemap {
+  const entries: MetadataRoute.Sitemap = []
+
+  for (const category of SEO_CATEGORIES) {
+    if (isCategoryIndexable(productsInCategory(catalogue.products, category).length)) {
+      entries.push({
+        url: absoluteUrl(`/thrift/${category.slug}`),
+        changeFrequency: 'daily',
+        priority: 0.8,
+      })
+    }
   }
+
+  for (const city of NEPAL_CITIES) {
+    const cityProducts = productsInCity(catalogue, city.slug)
+    if (isCityIndexable(cityProducts.length)) {
+      entries.push({
+        url: absoluteUrl(`/thrift-store/${city.slug}`),
+        changeFrequency: 'daily',
+        priority: 0.9,
+      })
+    }
+
+    for (const category of SEO_CATEGORIES) {
+      if (isComboIndexable(productsInCategory(cityProducts, category).length)) {
+        entries.push({
+          url: absoluteUrl(`/thrift-store/${city.slug}/${category.slug}`),
+          changeFrequency: 'daily',
+          priority: 0.7,
+        })
+      }
+    }
+  }
+
+  return entries
+}
+
+function productEntries(catalogue: Catalogue): MetadataRoute.Sitemap {
+  return catalogue.products.map((product) => ({
+    url: absoluteUrl(`/product/${product.id}`),
+    lastModified: toDate(product.updated_at),
+    changeFrequency: 'daily',
+    priority: 0.8,
+  }))
+}
+
+/**
+ * Storefronts live on wildcard subdomains, so these are cross-host entries.
+ * Google only honours them if *.thriftverse.shop is verified as a domain
+ * property in Search Console alongside www; without that they are dropped.
+ */
+function storeEntries(catalogue: Catalogue): MetadataRoute.Sitemap {
+  return catalogue.stores
+    .filter((profile) => profile.store_username)
+    .map((profile) => ({
+      url: getStorefrontUrl(profile.store_username),
+      lastModified: toDate(profile.updated_at),
+      changeFrequency: 'daily',
+      priority: 0.7,
+    }))
 }

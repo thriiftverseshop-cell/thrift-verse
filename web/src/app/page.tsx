@@ -1,3 +1,4 @@
+import MarketplaceHome from '@/_components/marketplace/MarketplaceHome';
 import JsonLd from '@/_components/seo/JsonLd';
 import SectionDivider from '@/_components/store/SectionDivider';
 import StoreFooterExplore from '@/_components/store/StoreFooterExplore';
@@ -6,51 +7,89 @@ import StoreProductsBrowser from '@/_components/store/StoreProductsBrowser';
 import StoreTrustStrip from '@/_components/store/StoreTrustStrip';
 import UserNotFound from '@/_components/UserNotFound';
 import { getProductsByStoreId, getProfileByStoreUsername } from '@/actions';
+import { getSeoCatalogue } from '@/actions/catalogue';
+import { buildPageMetadata } from '@/lib/seo/metadata';
 import { buildStoreSchema } from '@/lib/seo/schemas';
+import {
+  SITE_LOCALE,
+  SITE_NAME,
+  SITE_OG_IMAGE,
+  SITE_URL,
+} from '@/lib/seo/site';
 import { getStorefrontUrl, getSubDomain } from '@/utils/domainHelpers';
 import { Metadata } from 'next';
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
 
 /**
- * ISR Configuration
- * Revalidate store pages every 60 seconds to show fresh product listings
- * while maintaining good performance through edge caching.
+ * This route serves two completely different pages depending on the Host
+ * header: the marketplace on the main domain, and a seller's storefront on
+ * <store>.thriftverse.shop. Reading headers() forces dynamic rendering, so the
+ * catalogue fetch is cached separately (see getSeoCatalogue) rather than relying
+ * on route-level ISR.
+ *
  * @see /src/lib/constants/cache.ts for documentation
+ * @see /src/proxy.ts for how non-root paths on a subdomain collapse to www
  */
 export const revalidate = 60;
 
+// The root layout's title template applies to CHILD segments only, not to the
+// page in the same segment as the layout - so this one page carries the brand
+// suffix itself. Kept under ~62 characters so Google does not truncate it.
+const MAIN_TITLE = 'Thriftverse | Buy & Sell Preloved Items';
+const MAIN_DESCRIPTION =
+  'Nepal’s online thrift marketplace. Buy preloved clothes, shoes, bags and vintage fashion from independent thrift sellers in Kathmandu, Pokhara, Butwal and across Nepal. eSewa checkout, NCM delivery nationwide.';
+
 export async function generateMetadata(): Promise<Metadata> {
   const headersList = await headers();
-  const host = headersList.get('host') || '';
-  const hostname = host.split(':')[0];
-  const subdomain = getSubDomain(hostname);
+  const subdomain = getSubDomain(headersList.get('host') || '');
 
-  // Main domain: this route 307s to /explore, so metadata here is never shown
-  // to end users. A minimal stub keeps crawlers happy if they hit it before
-  // following the redirect.
-  if (
-    subdomain === process.env.NEXT_PUBLIC_DOMAINNAME ||
-    subdomain === 'www' ||
-    subdomain === ''
-  ) {
+  if (subdomain === '') {
     return {
-      title: 'Thriftverse',
+      ...buildPageMetadata({
+        title: MAIN_TITLE,
+        description: MAIN_DESCRIPTION,
+        path: '/',
+      }),
+      // buildPageMetadata would append the brand a second time: unlike child
+      // segments, this page is not covered by the layout's title template, so
+      // MAIN_TITLE already carries it.
+      openGraph: {
+        title: MAIN_TITLE,
+        description: MAIN_DESCRIPTION,
+        url: SITE_URL,
+        siteName: SITE_NAME,
+        type: 'website',
+        locale: SITE_LOCALE,
+        images: [
+          {
+            url: SITE_OG_IMAGE,
+            width: 1200,
+            height: 630,
+            alt: 'Thriftverse - online thrift store in Nepal',
+          },
+        ],
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title: MAIN_TITLE,
+        description: MAIN_DESCRIPTION,
+        images: [SITE_OG_IMAGE],
+      },
     };
   }
 
-  // Fetch store profile for subdomain
   const profile = await getProfileByStoreUsername({ storeUsername: subdomain });
 
   if (!profile) {
     return {
-      title: 'Store Not Found | Thriftverse',
+      title: 'Store Not Found',
       description: 'This store does not exist.',
+      robots: { index: false, follow: true },
     };
   }
 
   const storeUrl = getStorefrontUrl(profile.store_username);
-  const title = `${profile.name} - Thrift Store & Preloved Finds | Thriftverse`;
+  const title = `${profile.name} - Thrift Store & Preloved Finds`;
   const description =
     profile.bio ||
     `Shop ${profile.name}'s curated thrift finds and preloved fashion on Thriftverse - independent seller, secure checkout, tracked shipping.`;
@@ -65,7 +104,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
       url: storeUrl,
-      siteName: 'Thriftverse',
+      siteName: SITE_NAME,
       images: profile.profile_image
         ? [
             {
@@ -77,7 +116,7 @@ export async function generateMetadata(): Promise<Metadata> {
           ]
         : [
             {
-              url: 'https://www.thriftverse.shop/images/cover-image.png',
+              url: SITE_OG_IMAGE,
               width: 1200,
               height: 630,
               alt: 'Thriftverse',
@@ -89,29 +128,28 @@ export async function generateMetadata(): Promise<Metadata> {
       card: 'summary_large_image',
       title,
       description,
-      images: profile.profile_image
-        ? [profile.profile_image]
-        : ['https://www.thriftverse.shop/images/cover-image.png'],
+      images: profile.profile_image ? [profile.profile_image] : [SITE_OG_IMAGE],
     },
   };
 }
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const headersList = await headers();
-  const host = headersList.get('host') || '';
+  const subdomain = getSubDomain(headersList.get('host') || '');
 
-  // Parse hostname and subdomain
-  const hostname = host.split(':')[0]; // Remove port if present
-  const subdomain = getSubDomain(hostname);
-
-  // Main domain: send buyers straight to the marketplace.
-  // Marketing landing page lives at /home.
-  if (
-    subdomain === process.env.NEXT_PUBLIC_DOMAINNAME ||
-    subdomain === 'www' ||
-    subdomain === ''
-  ) {
-    redirect('/explore');
+  // Main domain: render the marketplace here rather than redirecting. The old
+  // redirect('/explore') was emitted as a meta-refresh on a 200 response, so
+  // the homepage was an empty document in Google's index.
+  if (subdomain === '') {
+    const [catalogue, params] = await Promise.all([
+      getSeoCatalogue(),
+      searchParams,
+    ]);
+    return <MarketplaceHome catalogue={catalogue} initialSearch={params.q} />;
   }
 
   // Step 1: Get profile by store_username (subdomain)

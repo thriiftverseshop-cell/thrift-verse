@@ -7,7 +7,14 @@
 // self-contained (no app chrome) and show a brief "returning" state in case it
 // flashes on screen.
 
+import type { Metadata } from 'next';
+
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Returning to the app',
+  robots: { index: false, follow: false },
+};
 
 export default function PaymentAppReturnPage() {
   return (
