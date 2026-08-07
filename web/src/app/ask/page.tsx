@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Ask AI - Find Products Naturally | Thriftverse',
+  title: 'Ask AI - Find Products Naturally',
   description: 'Ask our AI assistant to find exactly what you\'re looking for. Just describe it in your own words and let AI do the rest.',
 };
 
@@ -15,7 +15,7 @@ export default function AskPage() {
       <header className="bg-white border-b border-neutral-200 px-4 py-3 flex-shrink-0">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <Link
-            href="/explore"
+            href="/"
             className="flex items-center gap-2 text-neutral-600 hover:text-[#D4A373] transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />

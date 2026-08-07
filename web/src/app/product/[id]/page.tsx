@@ -4,14 +4,21 @@ import ImageGallery from '@/_components/ImageGallery'
 import ProductCard from '@/_components/ProductCard'
 import ExpandableDescription from '@/_components/ExpandableDescription'
 import CartButton from '@/_components/cart/CartButton'
+import TrackViewItem from '@/_components/analytics/TrackViewItem'
 import JsonLd from '@/_components/seo/JsonLd'
 import SectionDivider from '@/_components/store/SectionDivider'
 import StoreMinimalFooter from '@/_components/store/StoreMinimalFooter'
 import {
   buildBreadcrumbSchema,
   buildProductSchema,
+  type Crumb,
 } from '@/lib/seo/schemas'
-import { SITE_URL } from '@/lib/seo/site'
+import {
+  getCategorySlugForDbName,
+  getSeoCategoryBySlug,
+} from '@/lib/seo/categories-seo'
+import { getReturnWindowDays } from '@/lib/constants/return-policy'
+import { SITE_NAME, SITE_OG_IMAGE, SITE_URL } from '@/lib/seo/site'
 import { formatProductPrice, getCurrencySymbol } from '@/utils/formatPrice'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
 import BackButton from '@/_components/BackButton'
@@ -70,7 +77,7 @@ export async function generateMetadata({
 
   if (!product) {
     return {
-      title: 'Product Not Found | Thriftverse',
+      title: 'Product Not Found',
       description: 'This product does not exist.',
     }
   }
@@ -81,7 +88,7 @@ export async function generateMetadata({
   const categoryLabel = product.category
     ? `${product.category} `
     : ''
-  const title = `${product.title} - ${categoryLabel}Buy ${formattedPrice} | ${storeName} on Thriftverse`
+  const title = `${product.title} - ${categoryLabel}Buy ${formattedPrice} | ${storeName}`
   const description =
     product.description?.slice(0, 160) ||
     `Shop ${product.title} for ${formattedPrice} at ${storeName} on Thriftverse - preloved ${product.category || 'thrift'} finds with secure checkout and tracked shipping.`
@@ -97,7 +104,7 @@ export async function generateMetadata({
       title,
       description,
       url: canonicalUrl,
-      siteName: 'Thriftverse',
+      siteName: SITE_NAME,
       images: product.cover_image
         ? [
             {
@@ -107,14 +114,7 @@ export async function generateMetadata({
               alt: product.title,
             },
           ]
-        : [
-            {
-              url: 'https://www.thriftverse.shop/images/cover-image.png',
-              width: 1200,
-              height: 630,
-              alt: 'Thriftverse',
-            },
-          ],
+        : [{ url: SITE_OG_IMAGE, width: 1200, height: 630, alt: SITE_NAME }],
       type: 'website',
     },
     twitter: {
@@ -123,7 +123,7 @@ export async function generateMetadata({
       description,
       images: product.cover_image
         ? [product.cover_image]
-        : ['https://www.thriftverse.shop/images/cover-image.png'],
+        : [SITE_OG_IMAGE],
     },
   }
 }
@@ -185,16 +185,45 @@ export default async function ProductPage({ params }: ProductPageProps) {
     ? getStorefrontUrl(product.store.store_username)
     : undefined
 
-  const breadcrumbItems = [
-    { name: 'Explore', url: `${SITE_URL}/explore` },
-    ...(product.store?.name && storeUrl
-      ? [{ name: product.store.name, url: storeUrl }]
+  // Route the breadcrumb through the category landing page when the product's
+  // category maps to one - it hands the category page an internal link from
+  // every product on it, and puts the ranking term in the SERP trail.
+  const seoCategorySlug = getCategorySlugForDbName(product.category)
+  const seoCategory = seoCategorySlug
+    ? getSeoCategoryBySlug(seoCategorySlug)
+    : undefined
+
+  const breadcrumbItems: Crumb[] = [
+    { name: 'Thrift Nepal', path: '/' },
+    ...(seoCategory
+      ? [{ name: seoCategory.label, path: `/thrift/${seoCategory.slug}` }]
       : []),
-    { name: product.title, url: productUrl },
+    // storeUrl is a cross-host subdomain URL; absoluteUrl passes it through.
+    ...(product.store?.name && storeUrl
+      ? [{ name: product.store.name, path: storeUrl }]
+      : []),
+    { name: product.title, path: `/product/${id}` },
   ]
+
+  // Offers without a priceValidUntil are treated as stale by Google. Thrift
+  // listings have no natural expiry, so we assert a rolling one-year window.
+  const priceValidUntil = new Date(
+    new Date(product.updated_at || product.created_at).getTime() +
+      365 * 24 * 60 * 60 * 1000
+  )
+    .toISOString()
+    .slice(0, 10)
 
   return (
     <div className="min-h-screen bg-background">
+      <TrackViewItem
+        itemId={product.id}
+        itemName={product.title}
+        price={product.price}
+        currency={currency}
+        category={product.category}
+        brand={product.store?.name}
+      />
       <JsonLd
         data={[
           buildProductSchema(product, {
@@ -203,6 +232,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
             images: allImages,
             isOutOfStock,
             currency,
+            priceValidUntil,
+            returnWindowDays: getReturnWindowDays(product.category),
           }),
           buildBreadcrumbSchema(breadcrumbItems),
         ]}
@@ -213,7 +244,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <BackButton />
 
           <Link
-            href="/explore"
+            href="/"
             aria-label="Explore more Thriftverse stores"
             className="group border-border/70 bg-surface text-primary/85 hover:border-primary/40 hover:text-primary inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-sans text-xs font-semibold tracking-wide transition-colors sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
           >

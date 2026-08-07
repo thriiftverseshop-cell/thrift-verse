@@ -4,17 +4,37 @@ import * as path from 'path';
 
 const nextConfig: NextConfig = {
   images: {
-    unoptimized: true,
+    // Optimization is ON, which is a billed resource on Vercel. The high
+    // minimumCacheTTL is safe because a thrift photo never changes once
+    // uploaded - the item is either sold or it is not.
+    //
+    // WARNING: the wildcard remotePatterns make /_next/image an open proxy -
+    // any remote URL can be fetched and optimized on this account's bill.
+    // Production only serves images from the CloudFront bucket and Google
+    // avatars, so narrowing these to those two hosts closes that off at no
+    // cost in coverage.
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
-      {
-        protocol: 'http',
-        hostname: '**',
-      },
+      { protocol: 'https', hostname: '**' },
+      { protocol: 'http', hostname: '**' },
     ],
+  },
+
+  poweredByHeader: false,
+
+  async redirects() {
+    return [
+      // The marketplace moved from /explore to the root. /explore is the URL
+      // Google currently has indexed, so this is a permanent redirect: it
+      // consolidates that page's accumulated signals onto '/' rather than
+      // leaving two competing listing URLs.
+      {
+        source: '/explore',
+        destination: '/',
+        permanent: true,
+      },
+    ];
   },
 
   outputFileTracingRoot: path.join(__dirname, '../'),

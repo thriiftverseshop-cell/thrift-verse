@@ -13,6 +13,7 @@ import {
   removeItemFromCart as removeItemFromStorage,
   updateItemQuantity as updateItemQuantityStorage,
 } from '@/lib/cart/storage'
+import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events'
 import React, { createContext, useContext, useEffect, useState } from 'react'
 
 interface CartContextType {
@@ -59,8 +60,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     currency: string,
     item: CartItem
   ) => {
-    const updatedCart = addItemToStorage(storeId, storeName, currency, item)
+    addItemToStorage(storeId, storeName, currency, item)
     setCarts(getCartsFromStorage())
+
+    // GA4 reserved ecommerce event. Fired here rather than at each call site so
+    // every add-to-cart path reports it exactly once.
+    trackEvent(AnalyticsEvents.ADD_TO_CART, {
+      currency,
+      value: item.price * item.quantity,
+      items: [
+        {
+          item_id: item.productId,
+          item_name: item.productName,
+          item_brand: storeName,
+          price: item.price,
+          quantity: item.quantity,
+        },
+      ],
+    })
   }
 
   const removeItem = (storeId: string, productId: string) => {

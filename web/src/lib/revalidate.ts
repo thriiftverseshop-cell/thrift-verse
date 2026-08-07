@@ -1,4 +1,7 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+
+/** Cache tag for the shared SEO catalogue snapshot (see actions/catalogue.ts). */
+export const SEO_CATALOGUE_TAG = 'seo-catalogue';
 
 /**
  * On-demand cache invalidation.
@@ -28,9 +31,22 @@ function safeRevalidate(path: string, type?: 'page' | 'layout') {
 
 /** Listing surfaces that render the catalogue as a whole. */
 export function revalidateCatalogue() {
-  safeRevalidate('/explore');
+  safeRevalidate('/');
   safeRevalidate('/discover');
   safeRevalidate('/sitemap.xml');
+
+  // The generated landing pages (home, /thrift/[category],
+  // /thrift-store/[city], and the city x category combos) all read one shared
+  // catalogue snapshot rather than querying per page, so busting that tag is
+  // what actually refreshes them - revalidatePath on each generated route would
+  // mean enumerating every city x category combination.
+  try {
+    // Next 16 requires a cache-life profile; 'max' purges every entry carrying
+    // the tag regardless of how long it was meant to live.
+    revalidateTag(SEO_CATALOGUE_TAG, 'max');
+  } catch (error) {
+    console.error('Failed to revalidate the SEO catalogue tag:', error);
+  }
 }
 
 /**

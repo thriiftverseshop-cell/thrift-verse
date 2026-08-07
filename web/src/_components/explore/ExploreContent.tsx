@@ -1,6 +1,7 @@
 'use client'
 
 import { getCategories } from '@/actions'
+import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events'
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories'
 import { ProductWithStore, Profile } from '@/types/database'
 import {
@@ -26,18 +27,31 @@ import {
   ThriftCoinsPromo,
 } from './index'
 import type { ShowcaseCategory } from './index'
-import StoreMinimalFooter from '../store/StoreMinimalFooter'
+import StoreMinimalFooter, { PAGE_FOOTER_LAYOUT } from '../store/StoreMinimalFooter'
 
 const PAGE_SIZE = 12
 
 interface ExploreContentProps {
   initialProducts: ProductWithStore[]
   initialStores: Profile[]
+  /**
+   * Server-rendered SEO slots. The marketplace is an image grid built entirely
+   * in client state, so the crawlable prose - heading, intro copy, city and
+   * category cross-links, FAQ - is composed on the server and passed in as
+   * already-rendered nodes.
+   */
+  seoHeader?: React.ReactNode
+  seoFooter?: React.ReactNode
+  /** Seeds search from ?q= so the WebSite SearchAction target actually works. */
+  initialSearch?: string
 }
 
 export default function ExploreContent({
   initialProducts,
   initialStores,
+  seoHeader,
+  seoFooter,
+  initialSearch = '',
 }: ExploreContentProps) {
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -82,8 +96,18 @@ export default function ExploreContent({
     [categories]
   )
 
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchQuery, setSearchQuery] = useState(initialSearch)
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
+
+  // GA4 `search`. SearchBar debounces its callback, so this fires on a settled
+  // query rather than per keystroke. Knowing what shoppers search for and find
+  // nothing for is the most direct signal of which categories to recruit into.
+  const handleSearch = (query: string) => {
+    setSearchQuery(query)
+    if (query.trim().length > 2) {
+      trackEvent(AnalyticsEvents.SEARCH, { search_term: query.trim() })
+    }
+  }
 
   // Mobile category filter sheet (categories live in the chip row on desktop).
   const [filterOpen, setFilterOpen] = useState(false)
@@ -233,6 +257,8 @@ export default function ExploreContent({
     <div className="bg-background min-h-screen">
       <ExploreNavbar />
 
+      {seoHeader}
+
       {showLanding && (
         <>
           <HeroCarousel onShopNow={scrollToResults} />
@@ -274,7 +300,8 @@ export default function ExploreContent({
                       ? 'Search products, styles, or stores…'
                       : 'Search store names, handles…'
                   }
-                  onSearch={setSearchQuery}
+                  onSearch={handleSearch}
+                  initialValue={initialSearch}
                 />
               </div>
               {/* Mobile-only filter trigger - categories live in a sheet on
@@ -421,10 +448,12 @@ export default function ExploreContent({
 
       <SectionOrnament />
 
+      {seoFooter}
+
       {/* Seller CTA temporarily replaced by the Thrift Coins promo - re-enable when ready.
       <ExploreSellerCTA /> */}
       <ThriftCoinsPromo />
-      <StoreMinimalFooter className="mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-10 sm:pb-16 lg:px-8" />
+      <StoreMinimalFooter className={PAGE_FOOTER_LAYOUT} />
     </div>
   )
 }

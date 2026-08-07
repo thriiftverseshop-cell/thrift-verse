@@ -14,7 +14,7 @@ import {
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Start Your Store | Thriftverse',
+  title: 'Start Your Thrift Store in Nepal',
   description:
     'Download the Thriftverse mobile app to create your thrift store, add products, and manage orders on the go.',
 };

@@ -11,7 +11,7 @@ interface NavLink {
 }
 
 const navLinks: NavLink[] = [
-  { label: 'Explore', href: '/explore' },
+  { label: 'Explore', href: '/' },
   { label: 'How it works', href: '/#how-it-works' },
   { label: 'Stories', href: '/success-stories' },
   { label: 'Journal', href: '/blogs' },
@@ -108,7 +108,7 @@ export default function Header() {
             {/* Desktop actions */}
             <div className="hidden items-center gap-2 lg:flex">
               <Link
-                href="/explore"
+                href="/"
                 aria-label="Search products and stores"
                 className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-border/60 bg-surface/60 text-primary/80 backdrop-blur-sm transition-all duration-300 hover:border-secondary/50 hover:bg-surface hover:text-primary hover:shadow-[0_8px_20px_-10px_rgba(212,163,115,0.55)]"
               >
@@ -212,7 +212,7 @@ export default function Header() {
 
               <div className="border-border mt-4 grid grid-cols-2 gap-2 border-t pt-4">
                 <Link
-                  href="/explore"
+                  href="/"
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="bg-surface border-border text-primary flex items-center justify-center gap-2 rounded-full border px-4 py-3 font-sans text-sm font-semibold transition-colors hover:bg-secondary/15"
                 >

@@ -1,14 +1,31 @@
 import Header from '@/_components/common/Header';
 import Footer from '@/_components/landing/Footer';
 import { blogs } from '@/data/blogs';
+import {
+  SITE_LOCALE,
+  SITE_NAME,
+  SITE_OG_IMAGE,
+  SITE_URL,
+} from '@/lib/seo/site';
 import { ArrowRight, BookOpen, Clock } from 'lucide-react';
 import { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Blog | Thriftverse',
+  title: 'Thrift Guides & Updates',
   description:
-    'Guides, tips, and updates for Thriftverse sellers and buyers. Learn how to grow your thrift store and make the most of the platform.',
+    'Guides to thrifting in Nepal: where to thrift in Kathmandu, Butwal and Pokhara, what preloved clothes cost, and how to run your own thrift store on Thriftverse.',
+  alternates: { canonical: `${SITE_URL}/blogs` },
+  openGraph: {
+    title: 'Thrift Guides & Updates | Thriftverse',
+    description:
+      'Guides to thrifting in Nepal: where to thrift, what things cost, and how to sell preloved clothes online.',
+    url: `${SITE_URL}/blogs`,
+    siteName: SITE_NAME,
+    type: 'website',
+    locale: SITE_LOCALE,
+    images: [{ url: SITE_OG_IMAGE, width: 1200, height: 630, alt: 'Thriftverse' }],
+  },
 };
 
 export default function BlogsPage() {

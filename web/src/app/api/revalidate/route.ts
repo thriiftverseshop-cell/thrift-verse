@@ -88,13 +88,13 @@ export async function POST(request: NextRequest) {
 
   if (table === 'products' && productId) {
     revalidateProduct(productId);
-    revalidated.push(`/product/${productId}`, '/explore', '/discover');
+    revalidated.push(`/product/${productId}`, '/', '/discover');
   } else if (table === 'profiles') {
     revalidateStore();
-    revalidated.push('/explore', '/discover');
+    revalidated.push('/', '/discover');
   } else {
     revalidateCatalogue();
-    revalidated.push('/explore', '/discover');
+    revalidated.push('/', '/discover');
   }
 
   return NextResponse.json({ revalidated, table: table ?? null });

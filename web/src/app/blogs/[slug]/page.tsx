@@ -16,7 +16,18 @@ import {
 import Image from 'next/image';
 import Header from '@/_components/common/Header';
 import Footer from '@/_components/landing/Footer';
+import JsonLd from '@/_components/seo/JsonLd';
 import { blogs, getBlogBySlug } from '@/data/blogs';
+import {
+  buildBlogPostingSchema,
+  buildBreadcrumbSchema,
+} from '@/lib/seo/schemas';
+import {
+  SITE_LOCALE,
+  SITE_NAME,
+  SITE_OG_IMAGE,
+  SITE_URL,
+} from '@/lib/seo/site';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -30,9 +41,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const blog = getBlogBySlug(slug);
   if (!blog) return {};
+
+  const url = `${SITE_URL}/blogs/${blog.slug}`;
+
   return {
-    title: `${blog.title} | Thriftverse Blog`,
+    title: blog.title,
     description: blog.excerpt,
+    alternates: { canonical: url },
+    openGraph: {
+      title: blog.title,
+      description: blog.excerpt,
+      url,
+      siteName: SITE_NAME,
+      type: 'article',
+      locale: SITE_LOCALE,
+      publishedTime: blog.publishedAt,
+      authors: [blog.author],
+      images: [
+        { url: SITE_OG_IMAGE, width: 1200, height: 630, alt: blog.title },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: blog.title,
+      description: blog.excerpt,
+      images: [SITE_OG_IMAGE],
+    },
   };
 }
 
@@ -42,8 +76,36 @@ export default async function BlogDetailPage({ params }: Props) {
 
   if (!blog) notFound();
 
+  const url = `${SITE_URL}/blogs/${blog.slug}`;
+  // publishedAt is authored as a human-readable string; fall back to omitting
+  // the date rather than emitting an Invalid Date into structured data.
+  const published = new Date(blog.publishedAt);
+  const datePublished = Number.isNaN(published.getTime())
+    ? undefined
+    : published.toISOString();
+
   return (
     <div className="min-h-screen bg-background">
+      <JsonLd
+        data={[
+          ...(datePublished
+            ? [
+                buildBlogPostingSchema({
+                  title: blog.title,
+                  description: blog.excerpt,
+                  url,
+                  datePublished,
+                  author: blog.author,
+                }),
+              ]
+            : []),
+          buildBreadcrumbSchema([
+            { name: 'Thrift Nepal', path: '/' },
+            { name: 'Guides', path: '/blogs' },
+            { name: blog.title, path: `/blogs/${blog.slug}` },
+          ]),
+        ]}
+      />
       <Header />
 
       {/* Hero */}
@@ -170,6 +232,19 @@ export default async function BlogDetailPage({ params }: Props) {
                       <span className="font-semibold text-primary/80">Or: </span>
                       {step.alternative}
                     </p>
+                  </div>
+                )}
+
+                {/* In-article link into a landing page */}
+                {step.link && (
+                  <div className="mt-4">
+                    <Link
+                      href={step.link.href}
+                      className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-sans text-sm font-semibold tracking-wide text-surface shadow-sm transition-colors duration-200 hover:bg-primary/90"
+                    >
+                      {step.link.label}
+                      <ArrowLeftRight className="h-3.5 w-3.5 rotate-180" />
+                    </Link>
                   </div>
                 )}
 

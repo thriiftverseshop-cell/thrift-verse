@@ -114,7 +114,7 @@ export default function DiscoverResults({
       {/* Criteria header */}
       <div className="mb-8 sm:mb-10">
         <Link
-          href="/explore"
+          href="/"
           className="text-primary/60 hover:text-primary mb-4 inline-flex items-center gap-1.5 font-sans text-sm font-semibold transition-colors"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2.4} />

@@ -218,12 +218,11 @@ export default function Footer() {
               <span className="text-primary/50">
                 गुनासो सुनवाई / Grievance:
               </span>{' '}
-              Binod Khatri -{' '}
               <a
-                href="tel:+9779815438919"
+                href="tel:+9779700046319"
                 className="hover:text-secondary transition-colors"
               >
-                ९८१५४३८९१९
+                9700046319
               </a>
             </p>
           </div>

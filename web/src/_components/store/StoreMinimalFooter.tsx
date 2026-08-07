@@ -5,6 +5,13 @@ interface StoreMinimalFooterProps {
   className?: string;
 }
 
+/**
+ * Spacing for callers that use this as the page's own footer. Not the default:
+ * the product page nests it inside a <footer> that already has padding.
+ */
+export const PAGE_FOOTER_LAYOUT =
+  'mx-auto max-w-6xl px-4 pt-8 pb-10 sm:px-6 sm:pt-10 sm:pb-16 lg:px-8';
+
 const StoreMinimalFooter = ({ className = '' }: StoreMinimalFooterProps) => (
   <div
     className={`flex flex-col items-center justify-between gap-2 text-center sm:flex-row sm:text-left ${className}`}

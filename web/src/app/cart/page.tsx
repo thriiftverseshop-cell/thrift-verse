@@ -66,6 +66,17 @@ function CartContent() {
       store_id: storeId!,
       item_count: cart.items.length,
     });
+    trackEvent(AnalyticsEvents.BEGIN_CHECKOUT, {
+      currency: cart.currency,
+      value: cart.items.reduce((sum, i) => sum + i.price * i.quantity, 0),
+      items: cart.items.map((i) => ({
+        item_id: i.productId,
+        item_name: i.productName,
+        item_brand: cart.storeName,
+        price: i.price,
+        quantity: i.quantity,
+      })),
+    });
     router.push(`/checkout?storeId=${storeId}`)
   }
 
