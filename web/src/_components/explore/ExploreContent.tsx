@@ -1,19 +1,25 @@
-'use client'
+'use client';
 
-import { getCategories } from '@/actions'
-import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events'
-import { PRODUCT_CATEGORIES } from '@/lib/constants/categories'
-import { ProductWithStore, Profile } from '@/types/database'
+import { getCategories } from '@/actions';
+import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events';
+import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
+import { ProductWithStore, Profile } from '@/types/database';
 import {
-  filterProductsByCategory, filterProductsBySearch,
-  filterStoresBySearch, sortProducts, sortStores
-} from '@/utils/exploreHelpers'
-import { Package, SlidersHorizontal, Sparkles, Store } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
-import ProductCard from '../ProductCard'
-import StoreCard from '../StoreCard'
-import type { ExploreTab } from './index'
+  filterProductsByCategory,
+  filterProductsBySearch,
+  filterStoresBySearch,
+  sortProducts,
+  sortStores,
+} from '@/utils/exploreHelpers';
+import { Package, SlidersHorizontal, Sparkles, Store } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import ProductCard from '../ProductCard';
+import StoreMinimalFooter, {
+  PAGE_FOOTER_LAYOUT,
+} from '../store/StoreMinimalFooter';
+import StoreCard from '../StoreCard';
+import type { ExploreTab, ShowcaseCategory } from './index';
 import {
   // CategoryShowcase, // replaced by the DiscoverBanner + personalized flow
   DiscoverBanner,
@@ -25,25 +31,23 @@ import {
   MobileFilterModal,
   SearchBar,
   ThriftCoinsPromo,
-} from './index'
-import type { ShowcaseCategory } from './index'
-import StoreMinimalFooter, { PAGE_FOOTER_LAYOUT } from '../store/StoreMinimalFooter'
+} from './index';
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 12;
 
 interface ExploreContentProps {
-  initialProducts: ProductWithStore[]
-  initialStores: Profile[]
+  initialProducts: ProductWithStore[];
+  initialStores: Profile[];
   /**
    * Server-rendered SEO slots. The marketplace is an image grid built entirely
    * in client state, so the crawlable prose - heading, intro copy, city and
    * category cross-links, FAQ - is composed on the server and passed in as
    * already-rendered nodes.
    */
-  seoHeader?: React.ReactNode
-  seoFooter?: React.ReactNode
+  seoHeader?: React.ReactNode;
+  seoFooter?: React.ReactNode;
   /** Seeds search from ?q= so the WebSite SearchAction target actually works. */
-  initialSearch?: string
+  initialSearch?: string;
 }
 
 export default function ExploreContent({
@@ -53,7 +57,7 @@ export default function ExploreContent({
   seoFooter,
   initialSearch = '',
 }: ExploreContentProps) {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams();
 
   /**
    * Tab, search and category selection all live in the URL.
@@ -71,79 +75,79 @@ export default function ExploreContent({
    */
   const [activeTab, setActiveTab] = useState<ExploreTab>(
     () => (searchParams.get('tab') as ExploreTab) || 'products'
-  )
+  );
   const [searchQuery, setSearchQuery] = useState(
     () => searchParams.get('q') ?? initialSearch
-  )
+  );
   const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
     searchParams.getAll('category')
-  )
+  );
   // Bumped on popstate to remount SearchBar, which keeps the typed value in
   // its own state and would otherwise stay out of sync with the restored URL.
-  const [urlRevision, setUrlRevision] = useState(0)
+  const [urlRevision, setUrlRevision] = useState(0);
 
   const syncUrl = (
     next: {
-      tab?: ExploreTab
-      query?: string
-      categories?: string[]
+      tab?: ExploreTab;
+      query?: string;
+      categories?: string[];
     },
     mode: 'push' | 'replace' = 'replace'
   ) => {
-    const tab = next.tab ?? activeTab
-    const query = next.query ?? searchQuery
-    const categories = next.categories ?? selectedCategories
+    const tab = next.tab ?? activeTab;
+    const query = next.query ?? searchQuery;
+    const categories = next.categories ?? selectedCategories;
 
     // Rewrite only the keys this component owns - campaign tags (utm_*, fbclid)
     // ride along on the landing URL and must survive a category toggle.
-    const params = new URLSearchParams(window.location.search)
-    params.delete('category')
-    if (tab === 'products') params.delete('tab')
-    else params.set('tab', tab)
-    if (query.trim()) params.set('q', query)
-    else params.delete('q')
-    categories.forEach((category) => params.append('category', category))
+    const params = new URLSearchParams(window.location.search);
+    params.delete('category');
+    if (tab === 'products') params.delete('tab');
+    else params.set('tab', tab);
+    if (query.trim()) params.set('q', query);
+    else params.delete('q');
+    categories.forEach((category) => params.append('category', category));
 
-    const search = params.toString()
-    if (search === window.location.search.replace(/^\?/, '')) return
+    const search = params.toString();
+    if (search === window.location.search.replace(/^\?/, '')) return;
 
-    const url = `${window.location.pathname}${search ? `?${search}` : ''}`
+    const url = `${window.location.pathname}${search ? `?${search}` : ''}`;
     // Filters replace the current entry (a debounced search would otherwise
     // bury the back button); a tab switch pushes, as router.push used to.
-    if (mode === 'push') window.history.pushState(null, '', url)
-    else window.history.replaceState(null, '', url)
-  }
+    if (mode === 'push') window.history.pushState(null, '', url);
+    else window.history.replaceState(null, '', url);
+  };
 
   const changeTab = (tab: ExploreTab) => {
-    setActiveTab(tab)
-    syncUrl({ tab }, 'push')
-  }
+    setActiveTab(tab);
+    syncUrl({ tab }, 'push');
+  };
 
   const changeCategories = (categories: string[]) => {
-    setSelectedCategories(categories)
-    syncUrl({ categories })
-  }
+    setSelectedCategories(categories);
+    syncUrl({ categories });
+  };
 
   // Back/forward *within* the marketplace (i.e. undoing a tab switch) changes
   // the URL without remounting, so the state has to be pulled back out of it.
   useEffect(() => {
     const onPopState = () => {
-      const params = new URLSearchParams(window.location.search)
-      setActiveTab((params.get('tab') as ExploreTab) || 'products')
-      setSearchQuery(params.get('q') ?? '')
-      setSelectedCategories(params.getAll('category'))
-      setUrlRevision((revision) => revision + 1)
-    }
-    window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
-  }, [])
+      const params = new URLSearchParams(window.location.search);
+      setActiveTab((params.get('tab') as ExploreTab) || 'products');
+      setSearchQuery(params.get('q') ?? '');
+      setSelectedCategories(params.getAll('category'));
+      setUrlRevision((revision) => revision + 1);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Admin-managed categories (name + Supabase image/description), falling back
   // to the static list until loaded (or if the fetch fails) so the filter and
   // showcase are never empty.
   const [categories, setCategories] = useState<ShowcaseCategory[]>(
     PRODUCT_CATEGORIES.map((name) => ({ name }))
-  )
+  );
 
   useEffect(() => {
     getCategories()
@@ -155,75 +159,75 @@ export default function ExploreContent({
               image: c.image_url,
               tagline: c.description,
             }))
-          )
+          );
         }
       })
       .catch(() => {
         /* keep fallback list */
-      })
-  }, [])
+      });
+  }, []);
 
   const categoryNames = useMemo(
     () => categories.map((c) => c.name),
     [categories]
-  )
+  );
 
   // GA4 `search`. SearchBar debounces its callback, so this fires on a settled
   // query rather than per keystroke. Knowing what shoppers search for and find
   // nothing for is the most direct signal of which categories to recruit into.
   const handleSearch = (query: string) => {
-    setSearchQuery(query)
-    syncUrl({ query })
+    setSearchQuery(query);
+    syncUrl({ query });
     if (query.trim().length > 2) {
-      trackEvent(AnalyticsEvents.SEARCH, { search_term: query.trim() })
+      trackEvent(AnalyticsEvents.SEARCH, { search_term: query.trim() });
     }
-  }
+  };
 
   // Mobile category filter sheet (categories live in the chip row on desktop).
-  const [filterOpen, setFilterOpen] = useState(false)
+  const [filterOpen, setFilterOpen] = useState(false);
 
   // On mobile, auto-hide the tabs while the shopper scrolls down through the
   // grid (so more products are visible) and reveal them on scroll up. Desktop
   // keeps them always visible via the `sm:` overrides.
-  const [topControlsCollapsed, setTopControlsCollapsed] = useState(false)
+  const [topControlsCollapsed, setTopControlsCollapsed] = useState(false);
 
   useEffect(() => {
-    let lastY = window.scrollY
-    let ticking = false
-    const TOP_GUARD = 120 // always show near the top of the page
-    const DELTA = 8 // ignore tiny scroll jitters
+    let lastY = window.scrollY;
+    let ticking = false;
+    const TOP_GUARD = 120; // always show near the top of the page
+    const DELTA = 8; // ignore tiny scroll jitters
     const update = () => {
-      const y = window.scrollY
+      const y = window.scrollY;
       if (y < TOP_GUARD) {
-        setTopControlsCollapsed(false)
+        setTopControlsCollapsed(false);
       } else {
-        const diff = y - lastY
-        if (diff > DELTA) setTopControlsCollapsed(true)
-        else if (diff < -DELTA) setTopControlsCollapsed(false)
+        const diff = y - lastY;
+        if (diff > DELTA) setTopControlsCollapsed(true);
+        else if (diff < -DELTA) setTopControlsCollapsed(false);
       }
-      lastY = y
-      ticking = false
-    }
+      lastY = y;
+      ticking = false;
+    };
     const onScroll = () => {
       if (!ticking) {
-        ticking = true
-        window.requestAnimationFrame(update)
+        ticking = true;
+        window.requestAnimationFrame(update);
       }
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-  const productSentinelRef = useRef<HTMLDivElement>(null)
-  const storeSentinelRef = useRef<HTMLDivElement>(null)
-  const resultsRef = useRef<HTMLDivElement>(null)
+  const productSentinelRef = useRef<HTMLDivElement>(null);
+  const storeSentinelRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const scrollToResults = () => {
-    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
+    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Personalized "find my match" flow (DiscoverBanner → DiscoverModal → /discover).
-  const [discoverOpen, setDiscoverOpen] = useState(false)
+  const [discoverOpen, setDiscoverOpen] = useState(false);
 
   // Distinct, non-empty product conditions to offer in the discover quiz.
   const availableConditions = useMemo(
@@ -236,94 +240,109 @@ export default function ExploreContent({
         )
       ).sort(),
     [initialProducts]
-  )
+  );
 
   const filteredProducts = useMemo(() => {
-    let filtered = initialProducts
-    filtered = filterProductsBySearch(filtered, searchQuery)
-    filtered = filterProductsByCategory(filtered, selectedCategories)
-    filtered = sortProducts(filtered, 'newest')
-    return filtered
-  }, [initialProducts, searchQuery, selectedCategories])
+    let filtered = initialProducts;
+    filtered = filterProductsBySearch(filtered, searchQuery);
+    filtered = filterProductsByCategory(filtered, selectedCategories);
+    filtered = sortProducts(filtered, 'newest');
+    return filtered;
+  }, [initialProducts, searchQuery, selectedCategories]);
 
   const filteredStores = useMemo(() => {
-    let filtered = initialStores
-    filtered = filterStoresBySearch(filtered, searchQuery)
-    filtered = sortStores(filtered, 'newest')
-    return filtered
-  }, [initialStores, searchQuery])
+    let filtered = initialStores;
+    filtered = filterStoresBySearch(filtered, searchQuery);
+    filtered = sortStores(filtered, 'newest');
+    return filtered;
+  }, [initialStores, searchQuery]);
 
-  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}`
-  const storeFilterKey = `${searchQuery}`
-  const [productScroll, setProductScroll] = useState({ key: productFilterKey, count: PAGE_SIZE })
-  const [storeScroll, setStoreScroll] = useState({ key: storeFilterKey, count: PAGE_SIZE })
-  const visibleProductCount = productScroll.key === productFilterKey ? productScroll.count : PAGE_SIZE
-  const visibleStoreCount = storeScroll.key === storeFilterKey ? storeScroll.count : PAGE_SIZE
+  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}`;
+  const storeFilterKey = `${searchQuery}`;
+  const [productScroll, setProductScroll] = useState({
+    key: productFilterKey,
+    count: PAGE_SIZE,
+  });
+  const [storeScroll, setStoreScroll] = useState({
+    key: storeFilterKey,
+    count: PAGE_SIZE,
+  });
+  const visibleProductCount =
+    productScroll.key === productFilterKey ? productScroll.count : PAGE_SIZE;
+  const visibleStoreCount =
+    storeScroll.key === storeFilterKey ? storeScroll.count : PAGE_SIZE;
 
   useEffect(() => {
-    const sentinel = productSentinelRef.current
-    if (!sentinel) return
+    const sentinel = productSentinelRef.current;
+    if (!sentinel) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
           setProductScroll((prev) => ({
             key: productFilterKey,
             count: Math.min(
-              (prev.key === productFilterKey ? prev.count : PAGE_SIZE) + PAGE_SIZE,
+              (prev.key === productFilterKey ? prev.count : PAGE_SIZE) +
+                PAGE_SIZE,
               filteredProducts.length
             ),
-          }))
+          }));
         }
       },
       { rootMargin: '200px' }
-    )
-    observer.observe(sentinel)
-    return () => observer.disconnect()
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
     // visibleProductCount is a dep so the observer re-checks after each batch:
     // if the sentinel is still on screen (e.g. after a back-nav with restored
     // scroll, or a short list) it keeps loading instead of deadlocking on a
     // spinner - IntersectionObserver only fires on *changes*, not while it
     // stays continuously intersecting.
-  }, [filteredProducts.length, activeTab, productFilterKey, visibleProductCount])
+  }, [
+    filteredProducts.length,
+    activeTab,
+    productFilterKey,
+    visibleProductCount,
+  ]);
 
   useEffect(() => {
-    const sentinel = storeSentinelRef.current
-    if (!sentinel) return
+    const sentinel = storeSentinelRef.current;
+    if (!sentinel) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
           setStoreScroll((prev) => ({
             key: storeFilterKey,
             count: Math.min(
-              (prev.key === storeFilterKey ? prev.count : PAGE_SIZE) + PAGE_SIZE,
+              (prev.key === storeFilterKey ? prev.count : PAGE_SIZE) +
+                PAGE_SIZE,
               filteredStores.length
             ),
-          }))
+          }));
         }
       },
       { rootMargin: '200px' }
-    )
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [filteredStores.length, activeTab, storeFilterKey, visibleStoreCount])
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [filteredStores.length, activeTab, storeFilterKey, visibleStoreCount]);
 
   const resetFilters = () => {
-    setSearchQuery('')
-    setSelectedCategories([])
-    setUrlRevision((revision) => revision + 1)
-    syncUrl({ query: '', categories: [] })
-  }
+    setSearchQuery('');
+    setSelectedCategories([]);
+    setUrlRevision((revision) => revision + 1);
+    syncUrl({ query: '', categories: [] });
+  };
 
   const hasActiveFilters =
-    Boolean(searchQuery) || selectedCategories.length > 0
+    Boolean(searchQuery) || selectedCategories.length > 0;
 
-  const displayedProducts = filteredProducts.slice(0, visibleProductCount)
-  const displayedStores = filteredStores.slice(0, visibleStoreCount)
+  const displayedProducts = filteredProducts.slice(0, visibleProductCount);
+  const displayedStores = filteredStores.slice(0, visibleStoreCount);
 
   // The hero + category showcase act as the products landing experience.
   // They collapse the moment a shopper searches or filters so results stay
   // front and center.
-  const showLanding = activeTab === 'products' && !hasActiveFilters
+  const showLanding = activeTab === 'products' && !hasActiveFilters;
 
   return (
     <div className="bg-background min-h-screen">
@@ -410,7 +429,7 @@ export default function ExploreContent({
           {/* Row 2: category chips (products only) - "All" chip clears the
               selection and stands in for a separate clear/sort control. */}
           {activeTab === 'products' && (
-            <div className="hide-scrollbar mt-3 hidden items-center gap-2 overflow-x-auto pb-0.5 mask-[linear-gradient(to_right,black_calc(100%-28px),transparent)] sm:flex sm:mask-none">
+            <div className="hide-scrollbar mt-3 hidden items-center gap-2 overflow-x-auto mask-[linear-gradient(to_right,black_calc(100%-28px),transparent)] pb-0.5 sm:flex sm:mask-none">
               <button
                 onClick={() => changeCategories([])}
                 className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-semibold tracking-wide whitespace-nowrap transition-all duration-200 sm:text-[13px] ${
@@ -422,7 +441,7 @@ export default function ExploreContent({
                 All
               </button>
               {categoryNames.map((category, i) => {
-                const isSelected = selectedCategories.includes(category)
+                const isSelected = selectedCategories.includes(category);
                 return (
                   <button
                     key={category}
@@ -430,9 +449,9 @@ export default function ExploreContent({
                       if (isSelected) {
                         changeCategories(
                           selectedCategories.filter((c) => c !== category)
-                        )
+                        );
                       } else {
-                        changeCategories([...selectedCategories, category])
+                        changeCategories([...selectedCategories, category]);
                       }
                     }}
                     style={{ animationDelay: `${i * 25}ms` }}
@@ -444,7 +463,7 @@ export default function ExploreContent({
                   >
                     {category}
                   </button>
-                )
+                );
               })}
             </div>
           )}
@@ -530,7 +549,7 @@ export default function ExploreContent({
       <ThriftCoinsPromo />
       <StoreMinimalFooter className={PAGE_FOOTER_LAYOUT} />
     </div>
-  )
+  );
 }
 
 function SectionOrnament() {
@@ -547,14 +566,14 @@ function SectionOrnament() {
       </span>
       <span className="via-secondary/50 h-px w-16 bg-linear-to-r from-transparent to-transparent sm:w-28" />
     </div>
-  )
+  );
 }
 
 interface EmptyStateProps {
-  icon: React.ReactNode
-  title: string
-  description: string
-  onReset?: () => void
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  onReset?: () => void;
 }
 
 function EmptyState({ icon, title, description, onReset }: EmptyStateProps) {
@@ -580,7 +599,9 @@ function EmptyState({ icon, title, description, onReset }: EmptyStateProps) {
           <span
             aria-hidden
             className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full"
-            style={{ transition: 'transform 900ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+            style={{
+              transition: 'transform 900ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
           >
             <span className="absolute inset-y-0 left-0 w-1/3 bg-white/20 blur-md" />
           </span>
@@ -589,5 +610,5 @@ function EmptyState({ icon, title, description, onReset }: EmptyStateProps) {
         </button>
       )}
     </div>
-  )
+  );
 }
