@@ -4,17 +4,13 @@ import * as path from 'path';
 
 const nextConfig: NextConfig = {
   images: {
-    // Optimization is ON, which is a billed resource on Vercel. The high
-    // minimumCacheTTL is safe because a thrift photo never changes once
-    // uploaded - the item is either sold or it is not.
-    //
-    // WARNING: the wildcard remotePatterns make /_next/image an open proxy -
-    // any remote URL can be fetched and optimized on this account's bill.
-    // Production only serves images from the CloudFront bucket and Google
-    // avatars, so narrowing these to those two hosts closes that off at no
-    // cost in coverage.
+    unoptimized: true,
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 60 * 60 * 24 * 30,
+    // Also inert now, and that closes a hole: these wildcards used to make
+    // /_next/image an open proxy that would fetch and optimize any remote URL
+    // on this account's bill. Narrow them to the CloudFront distribution and
+    // Google avatars before ever turning optimization back on.
     remotePatterns: [
       { protocol: 'https', hostname: '**' },
       { protocol: 'http', hostname: '**' },
