@@ -10,7 +10,7 @@ import {
 } from '@/utils/exploreHelpers'
 import { Package, SlidersHorizontal, Sparkles, Store } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import ProductCard from '../ProductCard'
 import StoreCard from '../StoreCard'
 import type { ExploreTab } from './index'
@@ -54,17 +54,89 @@ export default function ExploreContent({
   initialSearch = '',
 }: ExploreContentProps) {
   const searchParams = useSearchParams()
-  const router = useRouter()
-  const activeTab = (searchParams.get('tab') as ExploreTab) || 'products'
-  const setActiveTab = (tab: ExploreTab) => {
-    const params = new URLSearchParams(searchParams.toString())
-    if (tab === 'products') {
-      params.delete('tab')
-    } else {
-      params.set('tab', tab)
-    }
-    router.push(`?${params.toString()}`, { scroll: false })
+
+  /**
+   * Tab, search and category selection all live in the URL.
+   *
+   * They used to be plain component state, which meant opening a product and
+   * coming back (the product page's BackButton is a router.back()) remounted
+   * this component and silently dropped every filter the shopper had set. The
+   * URL is the only thing that survives that round trip, so it holds the
+   * filters and the state below is seeded from it on mount.
+   *
+   * The URL is written with the History API rather than router.push so that
+   * toggling a category stays instant: '/' is a dynamic route, so a real
+   * navigation would refetch the whole catalogue just to re-render a grid we
+   * already filter on the client.
+   */
+  const [activeTab, setActiveTab] = useState<ExploreTab>(
+    () => (searchParams.get('tab') as ExploreTab) || 'products'
+  )
+  const [searchQuery, setSearchQuery] = useState(
+    () => searchParams.get('q') ?? initialSearch
+  )
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
+    searchParams.getAll('category')
+  )
+  // Bumped on popstate to remount SearchBar, which keeps the typed value in
+  // its own state and would otherwise stay out of sync with the restored URL.
+  const [urlRevision, setUrlRevision] = useState(0)
+
+  const syncUrl = (
+    next: {
+      tab?: ExploreTab
+      query?: string
+      categories?: string[]
+    },
+    mode: 'push' | 'replace' = 'replace'
+  ) => {
+    const tab = next.tab ?? activeTab
+    const query = next.query ?? searchQuery
+    const categories = next.categories ?? selectedCategories
+
+    // Rewrite only the keys this component owns - campaign tags (utm_*, fbclid)
+    // ride along on the landing URL and must survive a category toggle.
+    const params = new URLSearchParams(window.location.search)
+    params.delete('category')
+    if (tab === 'products') params.delete('tab')
+    else params.set('tab', tab)
+    if (query.trim()) params.set('q', query)
+    else params.delete('q')
+    categories.forEach((category) => params.append('category', category))
+
+    const search = params.toString()
+    if (search === window.location.search.replace(/^\?/, '')) return
+
+    const url = `${window.location.pathname}${search ? `?${search}` : ''}`
+    // Filters replace the current entry (a debounced search would otherwise
+    // bury the back button); a tab switch pushes, as router.push used to.
+    if (mode === 'push') window.history.pushState(null, '', url)
+    else window.history.replaceState(null, '', url)
   }
+
+  const changeTab = (tab: ExploreTab) => {
+    setActiveTab(tab)
+    syncUrl({ tab }, 'push')
+  }
+
+  const changeCategories = (categories: string[]) => {
+    setSelectedCategories(categories)
+    syncUrl({ categories })
+  }
+
+  // Back/forward *within* the marketplace (i.e. undoing a tab switch) changes
+  // the URL without remounting, so the state has to be pulled back out of it.
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search)
+      setActiveTab((params.get('tab') as ExploreTab) || 'products')
+      setSearchQuery(params.get('q') ?? '')
+      setSelectedCategories(params.getAll('category'))
+      setUrlRevision((revision) => revision + 1)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   // Admin-managed categories (name + Supabase image/description), falling back
   // to the static list until loaded (or if the fetch fails) so the filter and
@@ -96,14 +168,12 @@ export default function ExploreContent({
     [categories]
   )
 
-  const [searchQuery, setSearchQuery] = useState(initialSearch)
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([])
-
   // GA4 `search`. SearchBar debounces its callback, so this fires on a settled
   // query rather than per keystroke. Knowing what shoppers search for and find
   // nothing for is the most direct signal of which categories to recruit into.
   const handleSearch = (query: string) => {
     setSearchQuery(query)
+    syncUrl({ query })
     if (query.trim().length > 2) {
       trackEvent(AnalyticsEvents.SEARCH, { search_term: query.trim() })
     }
@@ -240,6 +310,8 @@ export default function ExploreContent({
   const resetFilters = () => {
     setSearchQuery('')
     setSelectedCategories([])
+    setUrlRevision((revision) => revision + 1)
+    syncUrl({ query: '', categories: [] })
   }
 
   const hasActiveFilters =
@@ -279,7 +351,7 @@ export default function ExploreContent({
         onClose={() => setFilterOpen(false)}
         categories={categoryNames}
         selected={selectedCategories}
-        onSelectedChange={setSelectedCategories}
+        onSelectedChange={changeCategories}
         resultCount={filteredProducts.length}
       />
 
@@ -295,13 +367,16 @@ export default function ExploreContent({
             <div className="flex w-full items-center gap-2 sm:max-w-md sm:flex-1">
               <div className="min-w-0 flex-1">
                 <SearchBar
+                  // Remounted when the URL is restored (back/forward, reset)
+                  // so the input reflects the query it was restored with.
+                  key={urlRevision}
                   placeholder={
                     activeTab === 'products'
                       ? 'Search products, styles, or stores…'
                       : 'Search store names, handles…'
                   }
                   onSearch={handleSearch}
-                  initialValue={initialSearch}
+                  initialValue={searchQuery}
                 />
               </div>
               {/* Mobile-only filter trigger - categories live in a sheet on
@@ -325,7 +400,7 @@ export default function ExploreContent({
             <div className="w-full sm:w-auto">
               <ExploreTabs
                 activeTab={activeTab}
-                onTabChange={setActiveTab}
+                onTabChange={changeTab}
                 productsCount={filteredProducts.length}
                 storesCount={filteredStores.length}
               />
@@ -337,7 +412,7 @@ export default function ExploreContent({
           {activeTab === 'products' && (
             <div className="hide-scrollbar mt-3 hidden items-center gap-2 overflow-x-auto pb-0.5 mask-[linear-gradient(to_right,black_calc(100%-28px),transparent)] sm:flex sm:mask-none">
               <button
-                onClick={() => setSelectedCategories([])}
+                onClick={() => changeCategories([])}
                 className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-semibold tracking-wide whitespace-nowrap transition-all duration-200 sm:text-[13px] ${
                   selectedCategories.length === 0
                     ? 'border-primary bg-primary text-surface shadow-sm'
@@ -353,11 +428,11 @@ export default function ExploreContent({
                     key={category}
                     onClick={() => {
                       if (isSelected) {
-                        setSelectedCategories(
+                        changeCategories(
                           selectedCategories.filter((c) => c !== category)
                         )
                       } else {
-                        setSelectedCategories([...selectedCategories, category])
+                        changeCategories([...selectedCategories, category])
                       }
                     }}
                     style={{ animationDelay: `${i * 25}ms` }}
