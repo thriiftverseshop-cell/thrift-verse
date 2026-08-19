@@ -24,6 +24,7 @@ const DISALLOW = [
   '/thrift-buddy',
   '/founder-circle',
   '/delete-account',
+  '/qr-redirect',
   '/_next/',
 ]
 
