@@ -1,0 +1,142 @@
+/**
+ * Discover Thriftverse - campaign constants.
+ *
+ * Every external link, date and headline number the campaign needs lives here
+ * so the copy team has one file to edit and the teardown has one file to delete.
+ * Deliberately NOT merged into `@/lib/seo/site` - this whole campaign is
+ * disposable and must not leave residue in shared config.
+ */
+
+export const DT_CAMPAIGN = {
+  /** Shown on the success screen. The campaign's entire retention mechanism. */
+  // TODO(campaign): replace before launch - no WhatsApp link exists in the repo yet.
+  whatsappCommunityUrl: 'https://chat.whatsapp.com/REPLACE_ME',
+
+  // TODO(campaign): replace before launch - no YouTube link exists in the repo yet.
+  youtubeUrl: 'https://www.youtube.com/@REPLACE_ME',
+
+  instagramUrl: 'https://www.instagram.com/thriftverse.shop',
+  tiktokUrl: 'https://www.tiktok.com/@thriftverse.shop',
+  facebookUrl: 'https://www.facebook.com/thriftverse.shop',
+
+  appStoreUrl: 'https://apps.apple.com/np/app/thriftverse/id6758267809',
+  playStoreUrl:
+    'https://play.google.com/store/apps/details?id=com.thriftverse.app',
+
+  /** Hero copy. */
+  // TODO(campaign): replace with the real prize and dates.
+  prizeHeadline: 'Prizes worth Rs. XX,XXX',
+  prizeSubline: 'Plus surprise drops for the reels we love most.',
+  entryDeadlineLabel: 'Entries close __ ____',
+  revealLabel: 'Winners revealed over 5 days on WhatsApp',
+} as const;
+
+/** Form field names for the four follow profile links. */
+export type DtPlatformField =
+  | 'youtube_url'
+  | 'instagram_url'
+  | 'facebook_url'
+  | 'tiktok_url';
+
+/**
+ * The four channels a participant must follow. Drives both the follow links in
+ * the details section and the four handle inputs in the form, so the list and
+ * the schema can never drift apart.
+ */
+export const DT_PLATFORMS: {
+  value: string;
+  label: string;
+  url: string;
+  field: DtPlatformField;
+  placeholder: string;
+  /** Hosts a profile link for this platform may live on, incl. share domains. */
+  hosts: readonly string[];
+}[] = [
+  {
+    value: 'youtube',
+    label: 'YouTube',
+    url: DT_CAMPAIGN.youtubeUrl,
+    field: 'youtube_url',
+    placeholder: 'https://youtube.com/@yourchannel',
+    hosts: ['youtube.com', 'youtu.be'],
+  },
+  {
+    value: 'instagram',
+    label: 'Instagram',
+    url: DT_CAMPAIGN.instagramUrl,
+    field: 'instagram_url',
+    placeholder: 'https://instagram.com/yourhandle',
+    hosts: ['instagram.com', 'instagr.am'],
+  },
+  {
+    value: 'facebook',
+    label: 'Facebook',
+    url: DT_CAMPAIGN.facebookUrl,
+    field: 'facebook_url',
+    placeholder: 'https://facebook.com/your.name',
+    hosts: ['facebook.com', 'fb.com', 'fb.me', 'fb.watch'],
+  },
+  {
+    value: 'tiktok',
+    label: 'TikTok',
+    url: DT_CAMPAIGN.tiktokUrl,
+    field: 'tiktok_url',
+    placeholder: 'https://tiktok.com/@yourhandle',
+    hosts: ['tiktok.com'],
+  },
+];
+
+/**
+ * Share sheets bolt tracking onto profile links. Stripped so two people who
+ * shared the same profile different ways produce comparable rows. Anything not
+ * on this list survives - Facebook profile links carry the identity in
+ * `?id=`, so a blanket query-string wipe would destroy the data.
+ */
+const TRACKING_PARAMS = [
+  'igsh', 'igshid', 'si', 'fbclid', 'gclid', 'mibextid', '_rdr',
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
+];
+
+/**
+ * Accepts `instagram.com/x`, `www.instagram.com/x` and `https://instagram.com/x`
+ * alike, returning a canonical https URL - or null if it is not a URL at all.
+ * People paste profile links without a scheme constantly; rejecting those would
+ * fail far more real entrants than it would catch bad ones.
+ */
+export function normalizeProfileUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (!url.hostname.includes('.')) return null;
+
+    url.protocol = 'https:';
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, '');
+    url.hash = '';
+    for (const param of TRACKING_PARAMS) url.searchParams.delete(param);
+
+    const normalized = url.toString();
+    return normalized.endsWith('/') ? normalized.slice(0, -1) : normalized;
+  } catch {
+    return null;
+  }
+}
+
+/** True when `raw` is a URL pointing at one of `hosts` (or a subdomain of one). */
+export function isPlatformUrl(raw: string, hosts: readonly string[]): boolean {
+  const normalized = normalizeProfileUrl(raw);
+  if (!normalized) return false;
+  try {
+    const { hostname } = new URL(normalized);
+    return hosts.some((host) => hostname === host || hostname.endsWith(`.${host}`));
+  } catch {
+    return false;
+  }
+}
+
+/** The two activity tracks. Exactly one is chosen. */
+export type DtActivity = 'tripcoins' | 'reel';
