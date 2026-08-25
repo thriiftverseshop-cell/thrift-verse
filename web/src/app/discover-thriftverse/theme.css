@@ -1,0 +1,463 @@
+/* ============================================================
+   Discover Thriftverse - campaign-scoped theme
+   ------------------------------------------------------------
+   Imported ONLY by app/discover-thriftverse/layout.tsx. Every
+   token is namespaced under `.dt-theme`, so nothing here can
+   reach another route. globals.css is untouched by this
+   campaign - deleting this folder removes the entire look.
+
+   Note: no `@theme` block. Tailwind v4 generates utilities from
+   the single entry point (globals.css); a `@theme` here would
+   define variables but produce no `bg-dt-gold` utility. Campaign
+   colours are consumed from JSX as arbitrary values that read
+   these vars - text-[var(--dt-gold)] - which the global content
+   scan picks up and which resolve inside this scope.
+
+   FOOTGUN: these rules are unlayered, and Tailwind v4 emits every
+   utility inside `@layer utilities`. Unlayered CSS beats layered
+   CSS regardless of specificity or source order, so a `.dt-*`
+   class silently wins over any Tailwind utility touching the same
+   property. That is why the classes below only style properties
+   they own - layout, spacing and typography stay in the JSX as
+   plain Tailwind. Do not add padding/margin/font-size to a `.dt-*`
+   rule that JSX also sets with a utility.
+   ============================================================ */
+
+.dt-theme {
+  /* Ink */
+  --dt-ink: #0b0906;
+  --dt-ink-2: #16110b;
+  --dt-ink-3: #1f1710;
+
+  /* Metal */
+  --dt-gold: #d4a373;
+  --dt-gold-light: #f5e5c8;
+  --dt-gold-deep: #cb997e;
+  --dt-champagne: #e8d5b7;
+
+  /* Surfaces */
+  --dt-line: rgba(232, 213, 183, 0.14);
+  --dt-line-strong: rgba(212, 163, 115, 0.42);
+  --dt-glass: rgba(255, 255, 255, 0.035);
+  --dt-glass-2: rgba(255, 255, 255, 0.06);
+
+  /* Signature */
+  --dt-gold-gradient: linear-gradient(135deg, #d4a373 0%, #f5e5c8 48%, #cb997e 100%);
+  --dt-gold-glow: 0 0 40px rgba(212, 163, 115, 0.28);
+  --dt-gold-glow-soft: 0 0 24px rgba(212, 163, 115, 0.16);
+
+  background-color: var(--dt-ink);
+  color: var(--dt-champagne);
+  min-height: 100dvh;
+  /* The page paints over body's cream background; declare the scheme so form
+     controls, scrollbars and iOS overscroll follow the dark treatment. */
+  color-scheme: dark;
+}
+
+/* The root layout paints <body> cream. Without this, iOS rubber-band
+   overscroll flashes cream behind a near-black page. Scoped by :has() so it
+   applies only while the campaign is mounted. */
+body:has(.dt-theme) {
+  background: #0b0906;
+}
+
+/* ── Ambient depth ─────────────────────────────────────────── */
+
+/* Fine light-on-dark grain. globals.css has .texture-grain, but it is tuned
+   dark-on-light for the cream marketplace and reads as dirt on near-black. */
+.dt-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    radial-gradient(rgba(232, 213, 183, 0.045) 1px, transparent 1px),
+    radial-gradient(rgba(232, 213, 183, 0.03) 1px, transparent 1px);
+  background-size: 3px 3px, 7px 7px;
+  background-position: 0 0, 1px 2px;
+}
+
+/* Hairline rule that fades at both ends - used as a section divider. */
+.dt-rule {
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(212, 163, 115, 0.3),
+    transparent
+  );
+}
+
+/* ── Type ──────────────────────────────────────────────────── */
+
+.dt-gold-text {
+  background: var(--dt-gold-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.dt-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dt-gold);
+}
+
+/* ── Surfaces ──────────────────────────────────────────────── */
+
+.dt-card {
+  background: var(--dt-glass);
+  border: 1px solid var(--dt-line);
+  border-radius: 1rem;
+}
+
+/* Selectable card (activity choice). Hover/focus live in CSS rather than the
+   imperative onMouseEnter style mutation the founder-circle components use. */
+.dt-card-select {
+  background: var(--dt-glass);
+  border: 1px solid var(--dt-line);
+  border-radius: 1rem;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    background-color 0.3s ease,
+    transform 0.3s ease;
+}
+
+.dt-card-select:hover {
+  background: var(--dt-glass-2);
+  border-color: var(--dt-line-strong);
+  box-shadow: var(--dt-gold-glow-soft);
+  transform: translateY(-2px);
+}
+
+.dt-card-select:focus-visible {
+  outline: none;
+  border-color: var(--dt-line-strong);
+  box-shadow: 0 0 0 3px rgba(212, 163, 115, 0.18);
+}
+
+.dt-card-select[aria-checked='true'],
+.dt-card-select:has(input:checked) {
+  background: rgba(212, 163, 115, 0.08);
+  border-color: var(--dt-line-strong);
+  box-shadow: var(--dt-gold-glow-soft);
+}
+
+/* Native radio inside a choice card: visually replaced, semantically intact,
+   so arrow-key navigation and screen-reader grouping still work. */
+.dt-card-select input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.dt-card-select:has(input:focus-visible) {
+  border-color: var(--dt-line-strong);
+  box-shadow: 0 0 0 3px rgba(212, 163, 115, 0.18);
+}
+
+.dt-radio-dot {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--dt-line);
+  display: grid;
+  place-content: center;
+  transition: border-color 0.2s ease;
+}
+
+.dt-card-select:has(input:checked) .dt-radio-dot {
+  border-color: var(--dt-gold);
+}
+
+.dt-card-select:has(input:checked) .dt-radio-dot::after {
+  content: '';
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 999px;
+  background: var(--dt-gold-gradient);
+}
+
+/* ── Form controls ─────────────────────────────────────────── */
+
+.dt-field {
+  width: 100%;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  /* 16px exactly. Anything smaller makes iOS Safari zoom the viewport on
+     focus, and this page's traffic is overwhelmingly phones. */
+  font-size: 16px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--dt-line);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.dt-field::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.dt-field:focus {
+  outline: none;
+  border-color: rgba(212, 163, 115, 0.6);
+  box-shadow: 0 0 0 3px rgba(212, 163, 115, 0.12);
+}
+
+.dt-field[aria-invalid='true'] {
+  border-color: rgba(239, 68, 68, 0.7);
+}
+
+/* Native date input. `color-scheme: dark` on .dt-theme already darkens the
+   picker panel; this tints the calendar glyph to match the gold accents and
+   holds the control at the same height as the text fields. */
+.dt-field[type='date'] {
+  min-height: 3rem;
+  appearance: none;
+}
+
+.dt-field[type='date']::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.75;
+  filter: invert(74%) sepia(24%) saturate(560%) hue-rotate(338deg);
+  transition: opacity 0.2s ease;
+}
+
+.dt-field[type='date']::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-field[type='date']::-webkit-calendar-picker-indicator {
+    transition: none;
+  }
+}
+
+/* Checkbox that keeps the native control's semantics and keyboard behaviour
+   while matching the gold treatment. */
+.dt-check {
+  appearance: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+  border-radius: 0.375rem;
+  border: 1px solid var(--dt-line);
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.dt-check::after {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  transform: scale(0);
+  transition: transform 0.15s ease-in-out;
+  background: var(--dt-ink);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+
+.dt-check:checked {
+  background: var(--dt-gold-gradient);
+  border-color: transparent;
+}
+
+.dt-check:checked::after {
+  transform: scale(1);
+}
+
+.dt-check:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(212, 163, 115, 0.22);
+}
+
+/* ── Disclosure ────────────────────────────────────────────── */
+
+/* Native <details>, so keyboard and screen-reader behaviour come for free.
+   Kept outside the choice cards: a clickable control inside a <label> would
+   toggle the radio it sits in. */
+.dt-disclosure {
+  border: 1px solid var(--dt-line);
+  border-radius: 0.75rem;
+  background: var(--dt-glass);
+}
+
+.dt-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 0.9rem;
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--dt-gold);
+}
+
+.dt-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dt-disclosure > summary:focus-visible {
+  outline: none;
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 3px rgba(212, 163, 115, 0.18);
+}
+
+.dt-disclosure__chevron {
+  margin-left: auto;
+  transition: transform 0.2s ease;
+}
+
+.dt-disclosure[open] .dt-disclosure__chevron {
+  transform: rotate(180deg);
+}
+
+.dt-disclosure__body {
+  padding: 0 0.9rem 0.9rem;
+  font-size: 0.78rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-disclosure__chevron {
+    transition: none;
+  }
+}
+
+/* ── Buttons ───────────────────────────────────────────────── */
+
+.dt-btn-gold {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--dt-gold-gradient);
+  color: var(--dt-ink);
+  box-shadow: var(--dt-gold-glow);
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.dt-btn-gold:hover:not(:disabled) {
+  box-shadow: 0 0 56px rgba(212, 163, 115, 0.42);
+  transform: translateY(-1px);
+}
+
+.dt-btn-gold:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Light sweep across the button face on hover. */
+.dt-btn-gold > .dt-sheen {
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%) skewX(-12deg);
+  background: rgba(255, 255, 255, 0.25);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+
+.dt-btn-gold:hover:not(:disabled) > .dt-sheen {
+  transform: translateX(100%) skewX(-12deg);
+}
+
+.dt-btn-quiet {
+  border-radius: 0.75rem;
+  border: 1px solid var(--dt-line);
+  color: var(--dt-champagne);
+  background: transparent;
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.dt-btn-quiet:hover {
+  border-color: var(--dt-line-strong);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ── Motion ────────────────────────────────────────────────── */
+
+@keyframes dt-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dt-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -22px, 0) scale(1.06);
+  }
+}
+
+@keyframes dt-pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* Staggered entrance: set --dt-delay per item. */
+.dt-rise {
+  animation: dt-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--dt-delay, 0s);
+}
+
+.dt-drift {
+  animation: dt-drift 11s ease-in-out infinite;
+}
+
+.dt-pulse-ring {
+  animation: dt-pulse-ring 2.6s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-rise,
+  .dt-drift,
+  .dt-pulse-ring {
+    animation: none !important;
+  }
+
+  .dt-card-select,
+  .dt-btn-gold,
+  .dt-btn-gold > .dt-sheen {
+    transition: none !important;
+  }
+
+  .dt-card-select:hover,
+  .dt-btn-gold:hover:not(:disabled) {
+    transform: none;
+  }
+}
