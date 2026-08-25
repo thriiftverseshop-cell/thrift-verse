@@ -1,6 +1,7 @@
 'use server';
 
 import {
+  DT_CAMPAIGN,
   DT_PLATFORMS,
   isPlatformUrl,
   normalizeProfileUrl,
@@ -13,9 +14,7 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 
 export interface SubmitDiscoverEntryParams {
   full_name: string;
-  email: string;
   whatsapp_phone: string;
-  city?: string | null;
   thriftverse_username: string;
   youtube_url: string;
   instagram_url: string;
@@ -23,7 +22,8 @@ export interface SubmitDiscoverEntryParams {
   tiktok_url: string;
   activity: 'tripcoins' | 'reel';
   reel_url?: string | null;
-  tripcoins_reference?: string | null;
+  /** YYYY-MM-DD. Required on the tripcoins track. */
+  tripcoins_loaded_on?: string | null;
   source?: string | null;
   /** Honeypot. Any non-empty value means a field humans can't see got filled. */
   website?: string;
@@ -124,8 +124,8 @@ function mapDbError(code: string, message: string): string {
     if (message.includes('dt_entries_reel_url_required')) {
       return 'Paste the link to your posted video to enter on the reel track.';
     }
-    if (message.includes('dt_entries_tripcoins_reference_required')) {
-      return 'Tell us how much ThriftCoin you loaded and when.';
+    if (message.includes('dt_entries_tripcoins_date_required')) {
+      return 'Tell us the date you loaded your ThriftCoin.';
     }
     return 'Some of your details did not pass validation. Please review the form.';
   }
@@ -163,11 +163,6 @@ export async function submitDiscoverEntry(
   const fullName = params.full_name?.trim();
   if (!fullName || fullName.length < 2 || fullName.length > 100) {
     return { success: false, error: 'Full name must be between 2 and 100 characters.' };
-  }
-
-  const email = params.email?.toLowerCase().trim();
-  if (!email || email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { success: false, error: 'Enter a valid email address.' };
   }
 
   const whatsappPhone = normalizeNepaliPhone(params.whatsapp_phone ?? '');
@@ -214,13 +209,38 @@ export async function submitDiscoverEntry(
     }
   }
 
-  const city = params.city?.trim().slice(0, 60) || null;
-
-  // Loading coins IS the activity on this track, so the entry must record it.
-  const tripcoinsReference =
-    activity === 'tripcoins' ? params.tripcoins_reference?.trim().slice(0, 100) || null : null;
-  if (activity === 'tripcoins' && !tripcoinsReference) {
-    return { success: false, error: 'Tell us how much ThriftCoin you loaded and when.' };
+  // Loading coins IS the activity on this track, so the entry must record when.
+  let tripcoinsLoadedOn: string | null = null;
+  if (activity === 'tripcoins') {
+    const raw = params.tripcoins_loaded_on?.trim() || '';
+    if (!raw) {
+      return { success: false, error: 'Tell us the date you loaded your ThriftCoin.' };
+    }
+    // Round-trip rather than trusting Date.parse: it silently rolls 2026-02-31
+    // over to 2026-03-03 instead of reporting NaN, so a shape check alone would
+    // let impossible dates through.
+    const parsed = new Date(`${raw}T00:00:00Z`);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(raw) ||
+      Number.isNaN(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== raw
+    ) {
+      return { success: false, error: 'Pick a valid date for your ThriftCoin load.' };
+    }
+    // The runtime is UTC while entrants are on UTC+5:45, so UTC "today" can lag
+    // Nepal by a day. One day of slack keeps a legitimate same-day load from
+    // being rejected as a future date.
+    const utcNow = new Date();
+    const cutoff = new Date(Date.UTC(utcNow.getUTCFullYear(), utcNow.getUTCMonth(), utcNow.getUTCDate() + 1))
+      .toISOString()
+      .slice(0, 10);
+    if (raw > cutoff) {
+      return { success: false, error: 'That date is in the future.' };
+    }
+    if (DT_CAMPAIGN.loadWindowStart && raw < DT_CAMPAIGN.loadWindowStart) {
+      return { success: false, error: 'That date is before the campaign started.' };
+    }
+    tripcoinsLoadedOn = raw;
   }
   const source = params.source?.trim().slice(0, 200) || null;
 
@@ -234,14 +254,12 @@ export async function submitDiscoverEntry(
       const { error } = await supabase.from('discover_thriftverse_entries').insert({
         participation_code: participationCode,
         full_name: fullName,
-        email,
         whatsapp_phone: whatsappPhone,
-        city,
         thriftverse_username: thriftverseUsername,
         ...socials,
         activity,
         reel_url: activity === 'reel' ? reelUrl : null,
-        tripcoins_reference: tripcoinsReference,
+        tripcoins_loaded_on: tripcoinsLoadedOn,
         source,
         spam_flags: spamFlags,
       });

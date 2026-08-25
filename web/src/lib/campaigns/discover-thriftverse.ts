@@ -28,6 +28,14 @@ export const DT_CAMPAIGN = {
   prizeHeadline: 'Prizes worth Rs. XX,XXX',
   prizeSubline: 'Plus surprise drops for the reels we love most.',
   entryDeadlineLabel: 'Entries close __ ____',
+
+  /**
+   * Earliest date a ThriftCoin load can be claimed for, as YYYY-MM-DD.
+   * Leave empty to accept any past date; set it and both the form and the
+   * server refuse anything earlier.
+   */
+  // TODO(campaign): set to the campaign start date.
+  loadWindowStart: '' as string,
   revealLabel: 'Winners revealed over 5 days on WhatsApp',
 } as const;
 

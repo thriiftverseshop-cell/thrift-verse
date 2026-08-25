@@ -1,5 +1,5 @@
 import * as yup from 'yup';
-import { DT_PLATFORMS, isPlatformUrl } from '@/lib/campaigns/discover-thriftverse';
+import { DT_CAMPAIGN, DT_PLATFORMS, isPlatformUrl } from '@/lib/campaigns/discover-thriftverse';
 
 /**
  * Accepts every way a Nepali mobile gets typed:
@@ -8,6 +8,19 @@ import { DT_PLATFORMS, isPlatformUrl } from '@/lib/campaigns/discover-thriftvers
  * makes the UNIQUE constraint on whatsapp_phone actually catch duplicates.
  */
 const NP_MOBILE = /^(?:\+?977[-\s]?)?0?9[678][-\s]?\d{4}[-\s]?\d{4}$/;
+
+/**
+ * Today in the viewer's own timezone as YYYY-MM-DD. Deliberately not
+ * `toISOString()`: that yields the UTC date, and Nepal is UTC+5:45, so for the
+ * first ~6 hours of every local day it would report yesterday and reject a
+ * same-day load.
+ */
+export function todayISO(): string {
+  const now = new Date();
+  const month = `${now.getMonth() + 1}`.padStart(2, '0');
+  const day = `${now.getDate()}`.padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
 
 /**
  * One required profile link. Deliberately not `.url()`: yup's url test rejects
@@ -40,28 +53,12 @@ export const discoverThriftverseSchema = yup.object({
     .trim()
     .defined(),
 
-  email: yup
-    .string()
-    .required('Email is required')
-    .email('Enter a valid email address')
-    .max(120, 'That email is too long')
-    .trim()
-    .defined(),
-
   whatsapp_phone: yup
     .string()
     .required('WhatsApp number is required')
     .matches(NP_MOBILE, 'Enter a valid Nepali mobile number (e.g. 98XXXXXXXX)')
     .trim()
     .defined(),
-
-  city: yup
-    .string()
-    .max(60, 'That city name is too long')
-    .trim()
-    .nullable()
-    .transform((val) => (val === '' ? null : val))
-    .default(null),
 
   // ── Accounts ────────────────────────────────
   thriftverse_username: yup
@@ -105,10 +102,11 @@ export const discoverThriftverseSchema = yup.object({
 
   /**
    * Required on the ThriftCoin track: loading coins is the activity, so the
-   * entry has to record what was loaded. Free text rather than a strict amount,
-   * because people will reach for whichever of the two they still have to hand.
+   * entry has to record when it happened. Plain YYYY-MM-DD from a native date
+   * input, compared as a string - ISO dates sort lexicographically, which
+   * sidesteps the timezone drift a Date round-trip would introduce.
    */
-  tripcoins_reference: yup
+  tripcoins_loaded_on: yup
     .string()
     .trim()
     .transform((val) => (val === '' ? null : val))
@@ -117,8 +115,20 @@ export const discoverThriftverseSchema = yup.object({
       is: 'tripcoins',
       then: (schema) =>
         schema
-          .required('Tell us how much you loaded and when')
-          .max(100, 'Keep this under 100 characters'),
+          .required('Tell us the date you loaded your ThriftCoin')
+          .matches(/^\d{4}-\d{2}-\d{2}$/, 'Pick a valid date')
+          .test('real-date', 'Pick a valid date', (value) => {
+            if (!value) return true;
+            // Date.parse rolls 2026-02-31 forward instead of failing.
+            const parsed = new Date(`${value}T00:00:00Z`);
+            return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+          })
+          .test('not-future', 'That date is in the future', (value) => !value || value <= todayISO())
+          .test(
+            'in-window',
+            'That date is before the campaign started',
+            (value) => !value || !DT_CAMPAIGN.loadWindowStart || value >= DT_CAMPAIGN.loadWindowStart
+          ),
       otherwise: (schema) => schema.nullable(),
     })
     .default(null),

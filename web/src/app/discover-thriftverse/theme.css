@@ -218,6 +218,31 @@ body:has(.dt-theme) {
   border-color: rgba(239, 68, 68, 0.7);
 }
 
+/* Native date input. `color-scheme: dark` on .dt-theme already darkens the
+   picker panel; this tints the calendar glyph to match the gold accents and
+   holds the control at the same height as the text fields. */
+.dt-field[type='date'] {
+  min-height: 3rem;
+  appearance: none;
+}
+
+.dt-field[type='date']::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.75;
+  filter: invert(74%) sepia(24%) saturate(560%) hue-rotate(338deg);
+  transition: opacity 0.2s ease;
+}
+
+.dt-field[type='date']::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-field[type='date']::-webkit-calendar-picker-indicator {
+    transition: none;
+  }
+}
+
 /* Checkbox that keeps the native control's semantics and keyboard behaviour
    while matching the gold treatment. */
 .dt-check {

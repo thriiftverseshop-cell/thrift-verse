@@ -1,14 +1,15 @@
 'use client';
 
 import { submitDiscoverEntry } from '@/actions/discover-thriftverse';
-import { DT_PLATFORMS, type DtActivity } from '@/lib/campaigns/discover-thriftverse';
+import { DT_CAMPAIGN, DT_PLATFORMS, type DtActivity } from '@/lib/campaigns/discover-thriftverse';
 import {
   discoverThriftverseSchema,
+  todayISO,
   type DiscoverThriftverseFormData,
 } from '@/lib/validations/discover-thriftverse';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { AtSign, Coins, ExternalLink, HelpCircle, Mail, MapPin, Phone, Send, User, Video } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { AtSign, Coins, ExternalLink, HelpCircle, Phone, Send, User, Video } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import ActivityChoice from './ActivityChoice';
@@ -37,9 +38,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
     resolver: yupResolver(discoverThriftverseSchema),
     defaultValues: {
       full_name: '',
-      email: '',
       whatsapp_phone: '',
-      city: null,
       thriftverse_username: '',
       youtube_url: '',
       instagram_url: '',
@@ -49,7 +48,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
       // defaulting someone into a track they never picked.
       activity: undefined as unknown as DtActivity,
       reel_url: null,
-      tripcoins_reference: null,
+      tripcoins_loaded_on: null,
       confirmed_downloaded: false,
       confirmed_explored: false,
       confirmed_followed: false,
@@ -59,10 +58,16 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
 
   const activity = watch('activity') as DtActivity | undefined;
 
+  // Caps the picker at today. Resolved in an effect rather than at render,
+  // because `new Date()` during render is impure and would also mismatch
+  // between the prerendered HTML and the viewer's own timezone.
+  const [maxLoadDate, setMaxLoadDate] = useState<string | undefined>(undefined);
+
   // Timing is captured in an effect, not at render: render can run more than
   // once, and Date.now() during render is impure.
   useEffect(() => {
     mountedAtRef.current = Date.now();
+    setMaxLoadDate(todayISO());
   }, []);
 
   // Which bio link sent them here. Read once on the client - ?src= wins, the
@@ -86,8 +91,8 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
   // typed-then-abandoned reel link rides along with a ThriftCoin entry.
   useEffect(() => {
     if (activity === 'reel') {
-      resetField('tripcoins_reference', { defaultValue: null });
-      clearErrors('tripcoins_reference');
+      resetField('tripcoins_loaded_on', { defaultValue: null });
+      clearErrors('tripcoins_loaded_on');
     } else if (activity === 'tripcoins') {
       resetField('reel_url', { defaultValue: null });
       clearErrors('reel_url');
@@ -97,9 +102,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
   const onSubmit = async (data: DiscoverThriftverseFormData) => {
     const result = await submitDiscoverEntry({
       full_name: data.full_name,
-      email: data.email,
       whatsapp_phone: data.whatsapp_phone,
-      city: data.city ?? null,
       thriftverse_username: data.thriftverse_username,
       youtube_url: data.youtube_url,
       instagram_url: data.instagram_url,
@@ -107,7 +110,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
       tiktok_url: data.tiktok_url,
       activity: data.activity as DtActivity,
       reel_url: data.reel_url ?? null,
-      tripcoins_reference: data.tripcoins_reference ?? null,
+      tripcoins_loaded_on: data.tripcoins_loaded_on ?? null,
       source: sourceRef.current,
       // Abuse signals. Both are advisory - the server records them alongside
       // the entry rather than rejecting, so a false positive never costs a
@@ -198,26 +201,6 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
               {...register('whatsapp_phone')}
             />
 
-            <DtField
-              label="Email address"
-              required
-              type="email"
-              icon={<Mail className="h-4 w-4" />}
-              placeholder="you@example.com"
-              autoComplete="email"
-              error={errors.email?.message}
-              {...register('email')}
-            />
-
-            <DtField
-              label="City"
-              icon={<MapPin className="h-4 w-4" />}
-              placeholder="Kathmandu"
-              autoComplete="address-level2"
-              error={errors.city?.message}
-              {...register('city')}
-            />
-
             <Divider label="Your accounts" />
 
             <DtField
@@ -295,14 +278,16 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
 
             {activity === 'tripcoins' && (
               <DtField
-                label="How much ThriftCoin did you load, and when?"
+                label="When did you load your ThriftCoin?"
                 required
+                type="date"
                 icon={<Coins className="h-4 w-4" />}
-                placeholder="e.g. Rs. 500 on 12 Aug"
                 autoComplete="off"
-                hint="Your eSewa reference works too. Any amount counts - there is no minimum, and you do not have to spend it."
-                error={errors.tripcoins_reference?.message}
-                {...register('tripcoins_reference')}
+                max={maxLoadDate}
+                min={DT_CAMPAIGN.loadWindowStart || undefined}
+                hint="Any amount counts - there is no minimum, and you do not have to spend it."
+                error={errors.tripcoins_loaded_on?.message}
+                {...register('tripcoins_loaded_on')}
               />
             )}
 
