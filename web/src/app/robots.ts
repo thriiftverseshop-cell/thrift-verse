@@ -29,6 +29,16 @@ const DISALLOW = [
 ]
 
 /**
+ * robots.txt paths are PREFIX matches, so `Disallow: /discover` above also
+ * covers /discover-thriftverse. That campaign page is the destination for
+ * every social bio link and must stay crawlable, so it is allowed back
+ * explicitly - Google and Bing resolve a conflict by the most specific match.
+ *
+ * Campaign-scoped: drop the second entry when the campaign ends.
+ */
+const ALLOW = ['/', '/discover-thriftverse']
+
+/**
  * AI crawlers are named explicitly rather than left to fall through the '*'
  * rule. Being cited by an assistant is the point, and these agents look for an
  * explicit directive - stating the allowance removes the ambiguity.
@@ -53,12 +63,12 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
+        allow: ALLOW,
         disallow: DISALLOW,
       },
       ...AI_AGENTS.map((userAgent) => ({
         userAgent,
-        allow: '/',
+        allow: ALLOW,
         disallow: DISALLOW,
       })),
     ],
