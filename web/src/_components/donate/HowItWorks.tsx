@@ -13,7 +13,7 @@ const steps = [
   {
     icon: MapPin,
     title: 'You book a pickup here',
-    body: 'The form below creates a real Nepal Can Move shipment in your name and gives you a pickup code.',
+    body: 'The form below creates a real Nepal Can Move shipment in your name and gives you an NCM order ID.',
   },
   {
     icon: Truck,

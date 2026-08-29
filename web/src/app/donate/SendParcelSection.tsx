@@ -34,7 +34,7 @@ export default function SendParcelSection({ branches }: { branches: NCMBranch[] 
               Send a parcel
             </h2>
             <p className="mt-3 text-primary/60">
-              Three short steps. At the end you get an NCM pickup code, the only
+              Three short steps. At the end you get an NCM order ID, the only
               thing you need to hand over the parcel.
             </p>
 
