@@ -33,7 +33,7 @@ export const RELIEF_DELIVERY_TYPES = [
   {
     value: 'Branch2Branch',
     label: 'I will drop it at my nearest NCM branch',
-    description: 'Free for you. Hand the parcel over the counter, quoting your pickup code.',
+    description: 'Free for you. Hand the parcel over the counter, quoting your NCM order ID.',
   },
   {
     value: 'Door2Branch',
