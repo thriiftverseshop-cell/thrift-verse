@@ -1,77 +1,84 @@
-'use server'
+'use server';
 
 import {
   RELIEF_CAMPAIGN_SLUG,
   RELIEF_COD_CHARGE,
+  RELIEF_DELIVERY_TYPE,
   RELIEF_DESTINATION_BRANCH,
   RELIEF_ITEMS,
   RELIEF_NCM_INSTRUCTION,
   RELIEF_PACKAGE_PREFIX,
-} from '@/lib/constants/relief-campaign'
+  type ReliefDeliveryType,
+} from '@/lib/constants/relief-campaign';
 import {
   createNCMOrder,
   fetchNCMBranches,
   getNCMDeliveryCharges,
   type NCMBranch,
   type NCMDeliveryType,
-} from '@/lib/ncm/client'
-import { createServiceRoleClient } from '@/lib/supabase/server'
+} from '@/lib/ncm/client';
+import { createServiceRoleClient } from '@/lib/supabase/server';
 import {
   cleanNepaliPhone,
   reliefDonationSchema,
   type ReliefDonationFormData,
-} from '@/lib/validations/relief-donation'
+} from '@/lib/validations/relief-donation';
 
 export interface CreateReliefDonationResult {
-  success: boolean
-  error?: string
+  success: boolean;
+  error?: string;
   data?: {
-    ncmOrderId: number
-    deliveryType: string
-    deliveryCharge: number
-    destinationBranch: string
-    pickupBranch: string
-  }
+    ncmOrderId: number;
+    deliveryType: string;
+    deliveryCharge: number;
+    destinationBranch: string;
+    pickupBranch: string;
+  };
 }
 
 /** Public branch list for the pickup picker. The API token never leaves the server. */
 export async function getReliefPickupBranches(): Promise<NCMBranch[]> {
-  const result = await fetchNCMBranches()
+  const result = await fetchNCMBranches();
   if (!result.success) {
-    console.error('Failed to load NCM branches for relief page:', result.error)
-    return []
+    console.error('Failed to load NCM branches for relief page:', result.error);
+    return [];
   }
   // The destination hub is where parcels land, not where they start.
-  return result.data.filter((branch) => branch.name !== RELIEF_DESTINATION_BRANCH)
+  return result.data.filter(
+    (branch) => branch.name !== RELIEF_DESTINATION_BRANCH
+  );
 }
 
 /** What NCM would charge to move this parcel to the hub: the cost we absorb. */
 export async function getReliefShippingEstimate(
   pickupBranch: string,
-  deliveryType: 'Branch2Branch' | 'Door2Branch'
+  deliveryType: ReliefDeliveryType
 ): Promise<{ success: boolean; charge?: number }> {
-  if (!pickupBranch) return { success: false }
+  if (!pickupBranch) return { success: false };
 
   const result = await getNCMDeliveryCharges(
     pickupBranch,
     RELIEF_DESTINATION_BRANCH,
     deliveryType
-  )
-  if (!result.success) return { success: false }
+  );
+  if (!result.success) return { success: false };
 
   // NCM has returned this under a few different keys over the years.
-  const raw = result.data as Record<string, unknown>
-  const charge = [raw.charge, raw.delivery_charge, raw.total_charge, raw.amount].find(
-    (value) => value !== undefined && value !== null
-  )
+  const raw = result.data as Record<string, unknown>;
+  const charge = [
+    raw.charge,
+    raw.delivery_charge,
+    raw.total_charge,
+    raw.amount,
+  ].find((value) => value !== undefined && value !== null);
   // NCM returns the charge as a string, and the sandbox returns "0" because it
   // has no rate card configured. A zero is not worth rendering ("we cover the
   // Rs. 0 charge" reads as a bug), so treat it as no estimate available.
-  const parsed = Number(charge)
+  const parsed = Number(charge);
 
   return Number.isFinite(parsed) && parsed > 0
     ? { success: true, charge: parsed }
-    : { success: false }
+    : { success: false };
 }
 
 /**
@@ -80,7 +87,7 @@ export async function getReliefShippingEstimate(
  * Keep it short, and truncate defensively so a future edit to the format
  * cannot silently break booking again.
  */
-const NCM_VREF_MAX_LENGTH = 20
+const NCM_VREF_MAX_LENGTH = 20;
 
 /**
  * Short, unique vendor reference for a relief parcel, e.g. "TVR-mgk2x9f4qz".
@@ -91,9 +98,9 @@ const NCM_VREF_MAX_LENGTH = 20
  * delivery instruction both already say this is a relief parcel.
  */
 function buildReliefVrefId(): string {
-  const stamp = Date.now().toString(36)
-  const suffix = Math.random().toString(36).slice(2, 5)
-  return `TVR-${stamp}${suffix}`.slice(0, NCM_VREF_MAX_LENGTH)
+  const stamp = Date.now().toString(36);
+  const suffix = Math.random().toString(36).slice(2, 5);
+  return `TVR-${stamp}${suffix}`.slice(0, NCM_VREF_MAX_LENGTH);
 }
 
 /**
@@ -108,36 +115,36 @@ export async function createReliefDonation(
   input: ReliefDonationFormData
 ): Promise<CreateReliefDonationResult> {
   // Re-validate server-side. The client schema is a convenience, not a gate.
-  let data: ReliefDonationFormData
+  let data: ReliefDonationFormData;
   try {
     data = await reliefDonationSchema.validate(input, {
       abortEarly: true,
       stripUnknown: true,
-    })
+    });
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : 'Please check the form and try again.'
-    return { success: false, error: message }
+      error instanceof Error
+        ? error.message
+        : 'Please check the form and try again.';
+    return { success: false, error: message };
   }
 
-  const phone = cleanNepaliPhone(data.donor_phone)
-  const phone2 = data.donor_phone2 ? cleanNepaliPhone(data.donor_phone2) : undefined
-  const deliveryType = data.delivery_type as NCMDeliveryType
-
-  // Branch2Branch still needs an address field for NCM; the destination hub is
-  // the meaningful one there, so send that rather than a blank string.
-  const address =
-    deliveryType === 'Door2Branch'
-      ? (data.pickup_address as string)
-      : `Drop-off at NCM ${data.pickup_branch}`
+  const phone = cleanNepaliPhone(data.donor_phone);
+  const phone2 = data.donor_phone2
+    ? cleanNepaliPhone(data.donor_phone2)
+    : undefined;
+  // Branch drop-off is the only mode offered, but NCM still requires an address
+  // field, so describe the counter the donor is handing the parcel to.
+  const deliveryType: NCMDeliveryType = RELIEF_DELIVERY_TYPE;
+  const address = `Drop-off at NCM ${data.pickup_branch}`;
 
   const itemLabels = RELIEF_ITEMS.filter((item) =>
     data.item_categories.includes(item.id)
-  ).map((item) => item.label)
+  ).map((item) => item.label);
 
   const packageName = `${RELIEF_PACKAGE_PREFIX}: ${
     itemLabels.slice(0, 3).join(', ') || 'relief goods'
-  }`.slice(0, 120)
+  }`.slice(0, 120);
 
   const instruction = [
     RELIEF_NCM_INSTRUCTION,
@@ -145,7 +152,7 @@ export async function createReliefDonation(
   ]
     .filter(Boolean)
     .join(' ')
-    .slice(0, 500)
+    .slice(0, 500);
 
   const ncmResult = await createNCMOrder({
     name: data.donor_name.trim(),
@@ -160,19 +167,19 @@ export async function createReliefDonation(
     instruction,
     delivery_type: deliveryType,
     weight: String(data.weight_kg),
-  })
+  });
 
   if (!ncmResult.success) {
     return {
       success: false,
       error: `We could not book the courier: ${ncmResult.error}`,
-    }
+    };
   }
 
-  const ncmOrder = ncmResult.data
+  const ncmOrder = ncmResult.data;
 
   try {
-    const supabase = createServiceRoleClient()
+    const supabase = createServiceRoleClient();
     const { error } = await supabase.from('relief_donations').insert({
       campaign_slug: RELIEF_CAMPAIGN_SLUG,
       donor_name: data.donor_name.trim(),
@@ -180,7 +187,7 @@ export async function createReliefDonation(
       donor_phone2: phone2 ?? null,
       donor_email: data.donor_email,
       pickup_branch: data.pickup_branch,
-      pickup_address: deliveryType === 'Door2Branch' ? data.pickup_address : null,
+      pickup_address: null,
       delivery_type: deliveryType,
       destination_branch: RELIEF_DESTINATION_BRANCH,
       item_categories: data.item_categories,
@@ -191,23 +198,29 @@ export async function createReliefDonation(
       ncm_delivery_charge: ncmOrder.delivery_charge ?? null,
       ncm_delivery_type: ncmOrder.delivery_type ?? deliveryType,
       status: 'created',
-    })
+    });
 
     if (error) {
       // The parcel is already booked at NCM. Log everything needed to
       // reconstruct the row by hand rather than failing the donor.
-      console.error('RELIEF DONATION ORPHANED: NCM order created but row insert failed', {
-        ncmOrderId: ncmOrder.orderid,
-        code: error.code,
-        message: error.message,
-        details: error.details,
-      })
+      console.error(
+        'RELIEF DONATION ORPHANED: NCM order created but row insert failed',
+        {
+          ncmOrderId: ncmOrder.orderid,
+          code: error.code,
+          message: error.message,
+          details: error.details,
+        }
+      );
     }
   } catch (error) {
-    console.error('RELIEF DONATION ORPHANED: unexpected error after NCM order created', {
-      ncmOrderId: ncmOrder.orderid,
-      error,
-    })
+    console.error(
+      'RELIEF DONATION ORPHANED: unexpected error after NCM order created',
+      {
+        ncmOrderId: ncmOrder.orderid,
+        error,
+      }
+    );
   }
 
   return {
@@ -219,13 +232,13 @@ export async function createReliefDonation(
       destinationBranch: RELIEF_DESTINATION_BRANCH,
       pickupBranch: data.pickup_branch,
     },
-  }
+  };
 }
 
 export interface ReliefDonorRow {
-  donor_name: string
-  ncm_order_id: number | null
-  created_at: string
+  donor_name: string;
+  ncm_order_id: number | null;
+  created_at: string;
 }
 
 /**
@@ -238,7 +251,7 @@ export interface ReliefDonorRow {
  */
 export async function getReliefDonorList(): Promise<ReliefDonorRow[]> {
   try {
-    const supabase = createServiceRoleClient()
+    const supabase = createServiceRoleClient();
 
     const { data, error } = await supabase
       .from('relief_donations')
@@ -248,43 +261,43 @@ export async function getReliefDonorList(): Promise<ReliefDonorRow[]> {
       .neq('status', 'cancelled')
       .not('ncm_order_id', 'is', null)
       .order('created_at', { ascending: false })
-      .limit(500)
+      .limit(500);
 
     if (error) {
-      console.error('Failed to load relief donor list:', error)
-      return []
+      console.error('Failed to load relief donor list:', error);
+      return [];
     }
 
-    return (data as ReliefDonorRow[]) ?? []
+    return (data as ReliefDonorRow[]) ?? [];
   } catch (error) {
-    console.error('Failed to load relief donor list:', error)
-    return []
+    console.error('Failed to load relief donor list:', error);
+    return [];
   }
 }
 
 /** Aggregate counts for the landing page. Never exposes a donor row. */
 export async function getReliefDonationStats(): Promise<{
-  parcelCount: number
-  totalWeightKg: number
+  parcelCount: number;
+  totalWeightKg: number;
 }> {
   try {
-    const supabase = createServiceRoleClient()
+    const supabase = createServiceRoleClient();
     const { data, error } = await supabase.rpc('get_relief_donation_stats', {
       p_campaign_slug: RELIEF_CAMPAIGN_SLUG,
-    })
+    });
 
     if (error) {
-      console.error('Failed to load relief donation stats:', error)
-      return { parcelCount: 0, totalWeightKg: 0 }
+      console.error('Failed to load relief donation stats:', error);
+      return { parcelCount: 0, totalWeightKg: 0 };
     }
 
-    const row = Array.isArray(data) ? data[0] : data
+    const row = Array.isArray(data) ? data[0] : data;
     return {
       parcelCount: Number(row?.parcel_count ?? 0),
       totalWeightKg: Number(row?.total_weight_kg ?? 0),
-    }
+    };
   } catch (error) {
-    console.error('Failed to load relief donation stats:', error)
-    return { parcelCount: 0, totalWeightKg: 0 }
+    console.error('Failed to load relief donation stats:', error);
+    return { parcelCount: 0, totalWeightKg: 0 };
   }
 }

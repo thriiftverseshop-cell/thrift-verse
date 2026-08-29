@@ -1,57 +1,60 @@
-'use client'
+'use client';
 
 import {
   createReliefDonation,
   getReliefShippingEstimate,
-} from '@/actions/relief-donation'
-import BranchPicker from '@/_components/donate/BranchPicker'
+} from '@/actions/relief-donation';
+import BranchPicker from '@/_components/donate/BranchPicker';
 import {
-  RELIEF_DELIVERY_TYPES,
+  RELIEF_DELIVERY_TYPE,
   RELIEF_DESTINATION_LABEL,
   RELIEF_ITEMS,
   RELIEF_MAX_WEIGHT_KG,
-} from '@/lib/constants/relief-campaign'
-import type { NCMBranch } from '@/lib/ncm/client'
+} from '@/lib/constants/relief-campaign';
+import type { NCMBranch } from '@/lib/ncm/client';
 import {
   reliefDonationSchema,
   type ReliefDonationFormData,
-} from '@/lib/validations/relief-donation'
-import { yupResolver } from '@hookform/resolvers/yup'
-import { AlertCircle, Check, Loader2, PackageCheck, Truck } from 'lucide-react'
-import { useEffect, useState, useTransition } from 'react'
-import { Controller, useForm } from 'react-hook-form'
-import toast from 'react-hot-toast'
+} from '@/lib/validations/relief-donation';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { AlertCircle, Check, Loader2, PackageCheck, Truck } from 'lucide-react';
+import { useEffect, useState, useTransition } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import toast from 'react-hot-toast';
 
 export interface DonationSuccessData {
-  ncmOrderId: number
-  deliveryType: string
-  pickupBranch: string
-  destinationBranch: string
+  ncmOrderId: number;
+  deliveryType: string;
+  pickupBranch: string;
+  destinationBranch: string;
 }
 
 interface DonationFormProps {
-  branches: NCMBranch[]
-  onSuccess: (data: DonationSuccessData) => void
+  branches: NCMBranch[];
+  onSuccess: (data: DonationSuccessData) => void;
 }
 
 const fieldClass = (hasError: boolean) =>
   `w-full rounded-xl border bg-surface px-4 py-3 text-primary placeholder:text-primary/30 transition-colors focus:border-secondary focus:ring-2 focus:ring-secondary/20 focus:outline-none ${
     hasError ? 'border-red-500' : 'border-border'
-  }`
+  }`;
 
 function FieldError({ message }: { message?: string }) {
-  if (!message) return null
+  if (!message) return null;
   return (
     <p className="mt-1.5 flex items-center gap-1.5 text-sm text-red-500">
       <AlertCircle className="h-3.5 w-3.5 shrink-0" />
       {message}
     </p>
-  )
+  );
 }
 
-export default function DonationForm({ branches, onSuccess }: DonationFormProps) {
-  const [isPending, startTransition] = useTransition()
-  const [estimate, setEstimate] = useState<number | null>(null)
+export default function DonationForm({
+  branches,
+  onSuccess,
+}: DonationFormProps) {
+  const [isPending, startTransition] = useTransition();
+  const [estimate, setEstimate] = useState<number | null>(null);
 
   const {
     register,
@@ -67,51 +70,50 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
       donor_phone: '',
       donor_phone2: null,
       donor_email: null,
-      delivery_type: 'Branch2Branch',
+      delivery_type: RELIEF_DELIVERY_TYPE,
       pickup_branch: '',
-      pickup_address: null,
       item_categories: [],
       weight_kg: 2,
       donor_note: null,
     },
-  })
+  });
 
-  const deliveryType = watch('delivery_type')
-  const pickupBranch = watch('pickup_branch')
-  const selectedItems = watch('item_categories') ?? []
+  const pickupBranch = watch('pickup_branch');
+  const selectedItems = watch('item_categories') ?? [];
 
   // Show donors the courier cost Thriftverse absorbs on their behalf. Purely
   // informational: a failed estimate must never block the donation.
   useEffect(() => {
     if (!pickupBranch) {
-      setEstimate(null)
-      return
+      setEstimate(null);
+      return;
     }
 
-    let cancelled = false
-    getReliefShippingEstimate(pickupBranch, deliveryType as 'Branch2Branch' | 'Door2Branch')
+    let cancelled = false;
+    getReliefShippingEstimate(pickupBranch, RELIEF_DELIVERY_TYPE)
       .then((result) => {
-        if (!cancelled) setEstimate(result.success ? (result.charge ?? null) : null)
+        if (!cancelled)
+          setEstimate(result.success ? (result.charge ?? null) : null);
       })
       .catch(() => {
-        if (!cancelled) setEstimate(null)
-      })
+        if (!cancelled) setEstimate(null);
+      });
 
     return () => {
-      cancelled = true
-    }
-  }, [pickupBranch, deliveryType])
+      cancelled = true;
+    };
+  }, [pickupBranch]);
 
   const toggleItem = (id: string) => {
     const next = selectedItems.includes(id)
       ? selectedItems.filter((item) => item !== id)
-      : [...selectedItems, id]
-    setValue('item_categories', next, { shouldValidate: true })
-  }
+      : [...selectedItems, id];
+    setValue('item_categories', next, { shouldValidate: true });
+  };
 
   const onSubmit = (data: ReliefDonationFormData) => {
     startTransition(async () => {
-      const result = await createReliefDonation(data)
+      const result = await createReliefDonation(data);
 
       if (result.success && result.data) {
         onSuccess({
@@ -119,43 +121,43 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
           deliveryType: result.data.deliveryType,
           pickupBranch: result.data.pickupBranch,
           destinationBranch: result.data.destinationBranch,
-        })
+        });
       } else {
-        toast.error(result.error || 'Something went wrong. Please try again.')
+        toast.error(result.error || 'Something went wrong. Please try again.');
       }
-    })
-  }
+    });
+  };
 
   if (branches.length === 0) {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-        <AlertCircle className="mx-auto mb-3 h-8 w-8 text-primary/30" />
-        <h3 className="font-heading text-lg font-bold text-primary">
+      <div className="border-border bg-surface rounded-2xl border p-8 text-center">
+        <AlertCircle className="text-primary/30 mx-auto mb-3 h-8 w-8" />
+        <h3 className="font-heading text-primary text-lg font-bold">
           The courier network is not responding right now
         </h3>
-        <p className="mt-2 text-sm text-primary/60">
+        <p className="text-primary/60 mt-2 text-sm">
           We could not load the NCM branch list, so we cannot book a pickup this
           minute. Please try again shortly. The drive is still open.
         </p>
       </div>
-    )
+    );
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-10">
       {/* ── Who is sending ─────────────────────────── */}
       <fieldset className="space-y-5" disabled={isPending}>
-        <legend className="font-heading mb-1 text-lg font-bold text-primary">
+        <legend className="font-heading text-primary mb-1 text-lg font-bold">
           1. Who is sending this
         </legend>
-        <p className="-mt-1 text-sm text-primary/55">
+        <p className="text-primary/55 -mt-1 text-sm">
           NCM needs a name and number on the parcel. We use it only to reach you
           about this shipment.
         </p>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="mb-2 block text-sm font-medium text-primary">
+            <label className="text-primary mb-2 block text-sm font-medium">
               Full name <span className="text-red-500">*</span>
             </label>
             <input
@@ -167,7 +169,7 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-primary">
+            <label className="text-primary mb-2 block text-sm font-medium">
               Mobile number <span className="text-red-500">*</span>
             </label>
             <input
@@ -181,9 +183,9 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-primary">
+            <label className="text-primary mb-2 block text-sm font-medium">
               Alternate number{' '}
-              <span className="font-normal text-primary/40">(optional)</span>
+              <span className="text-primary/40 font-normal">(optional)</span>
             </label>
             <input
               {...register('donor_phone2')}
@@ -196,8 +198,9 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-primary">
-              Email <span className="font-normal text-primary/40">(optional)</span>
+            <label className="text-primary mb-2 block text-sm font-medium">
+              Email{' '}
+              <span className="text-primary/40 font-normal">(optional)</span>
             </label>
             <input
               {...register('donor_email')}
@@ -212,50 +215,18 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
 
       {/* ── How it reaches us ──────────────────────── */}
       <fieldset className="space-y-5" disabled={isPending}>
-        <legend className="font-heading mb-1 text-lg font-bold text-primary">
-          2. How the parcel reaches us
+        <legend className="font-heading text-primary mb-1 text-lg font-bold">
+          2. Where you will drop it off
         </legend>
-        <p className="-mt-1 text-sm text-primary/55">
-          Either way the parcel is addressed to{' '}
-          <span className="font-semibold text-primary">{RELIEF_DESTINATION_LABEL}</span>, where
-          we collect it. Thriftverse pays the courier, so you pay nothing.
+        <p className="text-primary/55 -mt-1 text-sm">
+          Hand your sealed parcel over at your nearest NCM counter. It is
+          addressed to{' '}
+          <span className="text-primary font-semibold">
+            {RELIEF_DESTINATION_LABEL}
+          </span>
+          , where we collect it. Thriftverse pays the courier, so you pay
+          nothing at the counter.
         </p>
-
-        <Controller
-          control={control}
-          name="delivery_type"
-          render={({ field }) => (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {RELIEF_DELIVERY_TYPES.map((option) => {
-                const isActive = field.value === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => field.onChange(option.value)}
-                    aria-pressed={isActive}
-                    className={`cursor-pointer rounded-xl border p-4 text-left transition-all ${
-                      isActive
-                        ? 'border-secondary bg-secondary/10 ring-2 ring-secondary/20'
-                        : 'border-border bg-surface hover:border-secondary/50'
-                    }`}
-                  >
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="text-sm font-semibold text-primary">
-                        {option.label}
-                      </span>
-                      {isActive && <Check className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />}
-                    </span>
-                    <span className="mt-1.5 block text-xs leading-relaxed text-primary/55">
-                      {option.description}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        />
-        <FieldError message={errors.delivery_type?.message} />
 
         <Controller
           control={control}
@@ -270,30 +241,17 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
           )}
         />
 
-        {deliveryType === 'Door2Branch' && (
-          <div>
-            <label className="mb-2 block text-sm font-medium text-primary">
-              Pickup address <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              {...register('pickup_address')}
-              rows={3}
-              placeholder="House number, tole, landmark, city"
-              className={`${fieldClass(!!errors.pickup_address)} resize-none`}
-            />
-            <FieldError message={errors.pickup_address?.message} />
-          </div>
-        )}
-
         {estimate !== null && (
-          <div className="flex items-start gap-3 rounded-xl border border-accent-1/25 bg-accent-1/5 p-4">
-            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-accent-1" />
-            <p className="text-sm text-primary/70">
+          <div className="border-accent-1/25 bg-accent-1/5 flex items-start gap-3 rounded-xl border p-4">
+            <Truck className="text-accent-1 mt-0.5 h-4 w-4 shrink-0" />
+            <p className="text-primary/70 text-sm">
               NCM will charge{' '}
-              <span className="font-semibold text-primary">Rs. {estimate}</span> to move this
-              parcel to Kathmandu.{' '}
-              <span className="font-semibold text-accent-1">Thriftverse covers it.</span> Nothing
-              is collected from you at the counter.
+              <span className="text-primary font-semibold">Rs. {estimate}</span>{' '}
+              to move this parcel to Kathmandu.{' '}
+              <span className="text-accent-1 font-semibold">
+                Thriftverse covers it.
+              </span>{' '}
+              Nothing is collected from you at the counter.
             </p>
           </div>
         )}
@@ -301,17 +259,17 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
 
       {/* ── What is inside ─────────────────────────── */}
       <fieldset className="space-y-5" disabled={isPending}>
-        <legend className="font-heading mb-1 text-lg font-bold text-primary">
+        <legend className="font-heading text-primary mb-1 text-lg font-bold">
           3. What is inside
         </legend>
-        <p className="-mt-1 text-sm text-primary/55">
+        <p className="text-primary/55 -mt-1 text-sm">
           Pick everything that applies. This is how our Kathmandu team sorts
           parcels before they go up the hill.
         </p>
 
         <div className="flex flex-wrap gap-2">
           {RELIEF_ITEMS.map((item) => {
-            const isActive = selectedItems.includes(item.id)
+            const isActive = selectedItems.includes(item.id);
             return (
               <button
                 key={item.id}
@@ -327,14 +285,14 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
                 {isActive && <Check className="mr-1.5 inline h-3.5 w-3.5" />}
                 {item.label}
               </button>
-            )
+            );
           })}
         </div>
         <FieldError message={errors.item_categories?.message} />
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="mb-2 block text-sm font-medium text-primary">
+            <label className="text-primary mb-2 block text-sm font-medium">
               Approximate weight (kg) <span className="text-red-500">*</span>
             </label>
             <input
@@ -346,15 +304,15 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
               className={fieldClass(!!errors.weight_kg)}
             />
             <FieldError message={errors.weight_kg?.message} />
-            <p className="mt-1.5 text-xs text-primary/45">
+            <p className="text-primary/45 mt-1.5 text-xs">
               A rough guess is fine. NCM weighs it at the counter.
             </p>
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-primary">
+            <label className="text-primary mb-2 block text-sm font-medium">
               Note for our team{' '}
-              <span className="font-normal text-primary/40">(optional)</span>
+              <span className="text-primary/40 font-normal">(optional)</span>
             </label>
             <textarea
               {...register('donor_note')}
@@ -367,11 +325,11 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
         </div>
       </fieldset>
 
-      <div className="border-t border-border pt-6">
+      <div className="border-border border-t pt-6">
         <button
           type="submit"
           disabled={isPending}
-          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-surface transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+          className="bg-primary text-surface hover:bg-primary/90 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-4 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? (
             <>
@@ -385,11 +343,11 @@ export default function DonationForm({ branches, onSuccess }: DonationFormProps)
             </>
           )}
         </button>
-        <p className="mt-3 text-center text-xs text-primary/45">
-          This creates a real NCM shipment in your name. Please only book it once
-          your parcel is actually packed and ready.
+        <p className="text-primary/45 mt-3 text-center text-xs">
+          This creates a real NCM shipment in your name. Please only book it
+          once your parcel is actually packed and ready.
         </p>
       </div>
     </form>
-  )
+  );
 }
