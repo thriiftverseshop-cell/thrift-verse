@@ -68,10 +68,12 @@ export const reliefDonationSchema = yup.object({
     })
     .default(null),
 
+  // Branch drop-off is the only option offered. Pinned here too so a crafted
+  // request cannot book a door pickup the drive does not actually run.
   delivery_type: yup
     .string()
-    .oneOf(['Branch2Branch', 'Door2Branch'], 'Choose how the parcel should reach us')
-    .required('Choose how the parcel should reach us')
+    .oneOf(['Branch2Branch'], 'Parcels must be dropped at an NCM branch')
+    .required('Parcels must be dropped at an NCM branch')
     .defined(),
 
   pickup_branch: yup
@@ -79,26 +81,6 @@ export const reliefDonationSchema = yup.object({
     .required('Select the NCM branch nearest to you')
     .trim()
     .defined(),
-
-  // Required only for a door pickup: NCM cannot send a rider to a blank address.
-  pickup_address: yup
-    .string()
-    .trim()
-    .nullable()
-    .transform((value: string | null) => {
-      const trimmed = value?.trim()
-      return trimmed ? trimmed : null
-    })
-    .when('delivery_type', {
-      is: 'Door2Branch',
-      then: (schema) =>
-        schema
-          .required('We need your address so NCM can collect the parcel')
-          .min(5, 'Give a bit more detail: street, tole and city')
-          .max(200, 'Address must be under 200 characters'),
-      otherwise: (schema) => schema.max(200, 'Address must be under 200 characters'),
-    })
-    .default(null),
 
   item_categories: yup
     .array()

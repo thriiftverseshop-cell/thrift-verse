@@ -28,21 +28,17 @@ export const RELIEF_DESTINATION_ADDRESS = 'Tinkune, Jadibuti, Kathmandu'
  */
 export const RELIEF_COD_CHARGE = '0'
 
-/** Both options end at the destination branch above. */
-export const RELIEF_DELIVERY_TYPES = [
-  {
-    value: 'Branch2Branch',
-    label: 'I will drop it at my nearest NCM branch',
-    description: 'Free for you. Hand the parcel over the counter, quoting your NCM order ID.',
-  },
-  {
-    value: 'Door2Branch',
-    label: 'Please collect it from my address',
-    description: 'An NCM rider picks the parcel up from your door, usually within 48 hours.',
-  },
-] as const
+/**
+ * Every parcel travels Branch2Branch: the donor hands it over at their nearest
+ * NCM counter and we collect it at the hub.
+ *
+ * Door2Branch (an NCM rider collecting from the donor's door) is deliberately
+ * not offered. The database column and the NCM client still understand the
+ * value, so it can be reinstated without a migration.
+ */
+export const RELIEF_DELIVERY_TYPE = 'Branch2Branch' as const
 
-export type ReliefDeliveryType = (typeof RELIEF_DELIVERY_TYPES)[number]['value']
+export type ReliefDeliveryType = typeof RELIEF_DELIVERY_TYPE
 
 /** Prefix on the NCM package label so warehouse staff can spot relief parcels. */
 export const RELIEF_PACKAGE_PREFIX = 'THRIFTVERSE RELIEF'
