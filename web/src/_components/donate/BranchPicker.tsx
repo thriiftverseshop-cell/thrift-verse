@@ -4,6 +4,61 @@ import type { NCMBranch } from '@/lib/ncm/client'
 import { Check, ChevronDown, MapPin, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+/** Escape user input before it goes anywhere near a RegExp. */
+export function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** Wrap every case-insensitive occurrence of `query` in a <mark>. */
+export function highlight(text: string, query: string): React.ReactNode {
+  const needle = query.trim()
+  if (!needle) return text
+
+  const parts = text.split(new RegExp(`(${escapeRegExp(needle)})`, 'ig'))
+  return parts.map((part, index) =>
+    part.toLowerCase() === needle.toLowerCase() ? (
+      <mark
+        key={index}
+        className="rounded-sm bg-secondary/45 px-0.5 text-primary"
+      >
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  )
+}
+
+/** How much context to keep in front of a match inside areas_covered. */
+const AREA_SNIPPET_PAD = 18
+
+/**
+ * Below this length the whole blob fits the line anyway, so trimming would
+ * hide context and buy nothing. Most branches list only a handful of areas.
+ */
+const AREA_SNIPPET_MIN = 60
+
+/**
+ * `areas_covered` is one long comma-separated blob and the row clamps it to a
+ * single line, so a match near the end would highlight somewhere invisible.
+ * When the query hits deep in the string, drop the front of it so the match is
+ * on the line the donor can actually see. Cuts on a comma where possible so a
+ * place name is never sliced in half.
+ */
+export function areaSnippet(areas: string, query: string): string {
+  const needle = query.trim()
+  if (!needle || areas.length <= AREA_SNIPPET_MIN) return areas
+
+  const index = areas.toLowerCase().indexOf(needle.toLowerCase())
+  if (index < 0 || index <= AREA_SNIPPET_PAD) return areas
+
+  let start = index - AREA_SNIPPET_PAD
+  const comma = areas.indexOf(',', start)
+  if (comma !== -1 && comma < index) start = comma + 1
+
+  return `… ${areas.slice(start).trim()}`
+}
+
 interface BranchPickerProps {
   branches: NCMBranch[]
   value: string
@@ -162,17 +217,20 @@ export default function BranchPicker({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
                         <span className="truncate text-sm font-medium text-primary">
-                          {branch.name}
+                          {highlight(branch.name, query)}
                         </span>
                         {branch.district_name && (
                           <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-[10px] tracking-wide text-primary/50 uppercase">
-                            {branch.district_name}
+                            {highlight(branch.district_name, query)}
                           </span>
                         )}
                       </span>
                       {branch.areas_covered && (
-                        <span className="mt-0.5 line-clamp-1 block text-xs text-primary/45">
-                          {branch.areas_covered}
+                        // No `block` here: it would override the display
+                        // line-clamp needs, and the clamp would silently stop
+                        // working.
+                        <span className="mt-0.5 line-clamp-1 text-xs text-primary/45">
+                          {highlight(areaSnippet(branch.areas_covered, query), query)}
                         </span>
                       )}
                     </span>

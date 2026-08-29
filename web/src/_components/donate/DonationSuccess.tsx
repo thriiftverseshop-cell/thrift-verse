@@ -54,7 +54,7 @@ export default function DonationSuccess({ data }: { data: DonationSuccessData })
 
       <div className="mt-8 rounded-xl border border-border bg-background p-5">
         <p className="text-xs font-semibold tracking-wider text-primary/45 uppercase">
-          NCM pickup code
+          NCM order ID
         </p>
         <div className="mt-1.5 flex items-center justify-between gap-4">
           <span className="font-heading text-2xl font-bold tracking-wide text-primary">
@@ -92,7 +92,7 @@ export default function DonationSuccess({ data }: { data: DonationSuccessData })
                 <>
                   Take your sealed parcel to{' '}
                   <span className="font-semibold text-primary">NCM {data.pickupBranch}</span>{' '}
-                  and quote pickup code{' '}
+                  and quote NCM order ID{' '}
                   <span className="font-semibold text-primary">#{data.ncmOrderId}</span>. Write
                   the code on the parcel too; it saves the counter staff a phone call.
                 </>

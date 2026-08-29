@@ -75,6 +75,28 @@ export async function getReliefShippingEstimate(
 }
 
 /**
+ * NCM caps the length of vref_id and does not document the limit: a
+ * 45-character value came back as "vref_id: Vendor Reference ID Too Long".
+ * Keep it short, and truncate defensively so a future edit to the format
+ * cannot silently break booking again.
+ */
+const NCM_VREF_MAX_LENGTH = 20
+
+/**
+ * Short, unique vendor reference for a relief parcel, e.g. "TVR-mgk2x9f4qz".
+ *
+ * Base36 milliseconds plus three random characters: unique per millisecond,
+ * with the random suffix covering two donors submitting in the same one. The
+ * campaign is not encoded here because it does not fit; the package label and
+ * delivery instruction both already say this is a relief parcel.
+ */
+function buildReliefVrefId(): string {
+  const stamp = Date.now().toString(36)
+  const suffix = Math.random().toString(36).slice(2, 5)
+  return `TVR-${stamp}${suffix}`.slice(0, NCM_VREF_MAX_LENGTH)
+}
+
+/**
  * Create the NCM shipment for a donated parcel, then record it.
  *
  * Order matters: NCM has no cancel API, so the shipment is created first and
@@ -134,9 +156,7 @@ export async function createReliefDonation(
     fbranch: data.pickup_branch,
     branch: RELIEF_DESTINATION_BRANCH,
     package: packageName,
-    vref_id: `RELIEF-${RELIEF_CAMPAIGN_SLUG}-${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}`,
+    vref_id: buildReliefVrefId(),
     instruction,
     delivery_type: deliveryType,
     weight: String(data.weight_kg),
@@ -199,6 +219,46 @@ export async function createReliefDonation(
       destinationBranch: RELIEF_DESTINATION_BRANCH,
       pickupBranch: data.pickup_branch,
     },
+  }
+}
+
+export interface ReliefDonorRow {
+  donor_name: string
+  ncm_order_id: number | null
+  created_at: string
+}
+
+/**
+ * Public donor list for /donate/donors.
+ *
+ * SECURITY: the select below is an explicit whitelist and must stay that way.
+ * This runs on the service-role client, which bypasses RLS, so a `select('*')`
+ * here would publish donor phone numbers and home addresses on a public page.
+ * Add a column only if it is genuinely safe for anyone on the internet to read.
+ */
+export async function getReliefDonorList(): Promise<ReliefDonorRow[]> {
+  try {
+    const supabase = createServiceRoleClient()
+
+    const { data, error } = await supabase
+      .from('relief_donations')
+      // Whitelist. Never widen this to '*'. See note above.
+      .select('donor_name, ncm_order_id, created_at')
+      .eq('campaign_slug', RELIEF_CAMPAIGN_SLUG)
+      .neq('status', 'cancelled')
+      .not('ncm_order_id', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(500)
+
+    if (error) {
+      console.error('Failed to load relief donor list:', error)
+      return []
+    }
+
+    return (data as ReliefDonorRow[]) ?? []
+  } catch (error) {
+    console.error('Failed to load relief donor list:', error)
+    return []
   }
 }
 

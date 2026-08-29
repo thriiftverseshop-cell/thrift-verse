@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react'
 
 export default function ReliefSources() {
   return (
-    <section className="mx-auto max-w-5xl px-4 pb-16 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
       <div className="rounded-2xl border border-border bg-surface p-6">
         <h2 className="font-heading text-base font-bold text-primary">
           Where these numbers come from
