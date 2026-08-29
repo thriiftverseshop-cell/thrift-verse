@@ -25,6 +25,8 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: SITE_URL, changeFrequency: 'hourly', priority: 1.0 },
   // Campaign-scoped: remove with the /discover-thriftverse folder.
   { url: absoluteUrl('/discover-thriftverse'), changeFrequency: 'daily', priority: 0.8 },
+  // Time-sensitive relief drive: crawl often while it is running.
+  { url: absoluteUrl('/donate'), changeFrequency: 'daily', priority: 0.9 },
   { url: absoluteUrl('/home'), changeFrequency: 'weekly', priority: 0.7 },
   { url: absoluteUrl('/blogs'), changeFrequency: 'weekly', priority: 0.7 },
   { url: absoluteUrl('/start-selling'), changeFrequency: 'monthly', priority: 0.6 },
