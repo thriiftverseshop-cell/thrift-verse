@@ -116,6 +116,14 @@ export const RELIEF_ITEMS: ReliefItem[] = [
   },
 ]
 
+/**
+ * The "Other" chip on the donation form. Kept out of RELIEF_ITEMS on purpose:
+ * that list is also rendered on the landing page as things we are asking for,
+ * and "Other" is not something anyone can go and pack.
+ */
+export const RELIEF_OTHER_ITEM_ID = 'other'
+export const RELIEF_OTHER_MAX_LENGTH = 120
+
 /** Said plainly, because the wrong parcel costs the drive money and time. */
 export const RELIEF_NOT_ACCEPTED = [
   'Torn, stained or heavily worn clothing',
