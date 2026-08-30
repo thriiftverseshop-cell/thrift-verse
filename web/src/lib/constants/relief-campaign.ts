@@ -23,6 +23,18 @@ export const RELIEF_DESTINATION_LABEL = 'NCM Tinkune, Kathmandu'
 export const RELIEF_DESTINATION_ADDRESS = 'Tinkune, Jadibuti, Kathmandu'
 
 /**
+ * The consignee on every relief shipment.
+ *
+ * NCM's `name` / `phone` / `address` describe who RECEIVES the parcel, not who
+ * sends it (the mobile app puts the buyer there). For this drive the receiver
+ * is always us at the hub, so these are constant for every order. The donor is
+ * the sender, and NCM's create endpoint has no sender fields, so their details
+ * live on our row instead.
+ */
+export const RELIEF_RECEIVER_NAME = 'Thriftverse'
+export const RELIEF_RECEIVER_PHONE = '9815438919'
+
+/**
  * Nothing is collected on delivery. The donor already gave the goods; NCM's
  * delivery charge is billed to the Thriftverse vendor account instead.
  */

@@ -4,11 +4,14 @@ import {
   RELIEF_CAMPAIGN_SLUG,
   RELIEF_COD_CHARGE,
   RELIEF_DELIVERY_TYPE,
+  RELIEF_DESTINATION_ADDRESS,
   RELIEF_DESTINATION_BRANCH,
   RELIEF_ITEMS,
   RELIEF_NCM_INSTRUCTION,
   RELIEF_OTHER_ITEM_ID,
   RELIEF_PACKAGE_PREFIX,
+  RELIEF_RECEIVER_NAME,
+  RELIEF_RECEIVER_PHONE,
   type ReliefDeliveryType,
 } from '@/lib/constants/relief-campaign';
 import {
@@ -175,10 +178,10 @@ export async function createReliefDonation(
   const phone2 = data.donor_phone2
     ? cleanNepaliPhone(data.donor_phone2)
     : undefined;
-  // Branch drop-off is the only mode offered, but NCM still requires an address
-  // field, so describe the counter the donor is handing the parcel to.
+  // Branch drop-off is the only mode offered. The address NCM wants is the
+  // consignee's, and the consignee is us at the hub, not the donor.
   const deliveryType: NCMDeliveryType = RELIEF_DELIVERY_TYPE;
-  const address = `Drop-off at NCM ${data.pickup_branch}`;
+  const address = RELIEF_DESTINATION_ADDRESS;
 
   const itemLabels = RELIEF_ITEMS.filter((item) =>
     data.item_categories.includes(item.id)
@@ -203,9 +206,10 @@ export async function createReliefDonation(
   );
 
   const ncmResult = await createNCMOrder({
-    name: data.donor_name.trim(),
-    phone,
-    ...(phone2 ? { phone2 } : {}),
+    // Consignee, not sender: every parcel is delivered to Thriftverse at the
+    // hub. The donor's own name and number are kept on our row, never sent.
+    name: RELIEF_RECEIVER_NAME,
+    phone: RELIEF_RECEIVER_PHONE,
     cod_charge: RELIEF_COD_CHARGE,
     address,
     fbranch: data.pickup_branch,
