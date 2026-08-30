@@ -7,6 +7,7 @@ import {
   RELIEF_DESTINATION_BRANCH,
   RELIEF_ITEMS,
   RELIEF_NCM_INSTRUCTION,
+  RELIEF_OTHER_ITEM_ID,
   RELIEF_PACKAGE_PREFIX,
   type ReliefDeliveryType,
 } from '@/lib/constants/relief-campaign';
@@ -82,6 +83,47 @@ export async function getReliefShippingEstimate(
 }
 
 /**
+ * NCM enforces undocumented length limits and rejects the whole booking when a
+ * field is over. Each one below was found the hard way, in production:
+ *   vref_id     -> "Vendor Reference ID Too Long" at 45 characters
+ *   instruction -> "Instruction Too Long. 100 characters maximum."
+ * The package cap is not confirmed by an error, so it is set to the same 100
+ * as the instruction rather than guessed higher.
+ */
+const NCM_INSTRUCTION_MAX_LENGTH = 100;
+const NCM_PACKAGE_MAX_LENGTH = 100;
+
+/**
+ * Package label listing what is in the parcel, e.g.
+ * "THRIFTVERSE RELIEF: Blankets & warm bedding, Raincoats & umbrellas".
+ *
+ * Packs in as many item labels as fit rather than truncating mid-word, so the
+ * warehouse never reads a label ending in "Warm clothes: jack".
+ */
+function buildPackageName(itemLabels: string[]): string {
+  const prefix = `${RELIEF_PACKAGE_PREFIX}: `;
+  const budget = NCM_PACKAGE_MAX_LENGTH - prefix.length;
+
+  const chosen: string[] = [];
+  for (const label of itemLabels) {
+    const candidate = [...chosen, label].join(', ');
+    if (candidate.length > budget) break;
+    chosen.push(label);
+  }
+
+  if (chosen.length === 0) {
+    // Even one label did not fit, or nothing was selected.
+    return `${prefix}relief goods`.slice(0, NCM_PACKAGE_MAX_LENGTH);
+  }
+
+  const more = itemLabels.length - chosen.length;
+  const withMore = `${prefix}${chosen.join(', ')} +${more}`;
+  return more > 0 && withMore.length <= NCM_PACKAGE_MAX_LENGTH
+    ? withMore
+    : `${prefix}${chosen.join(', ')}`;
+}
+
+/**
  * NCM caps the length of vref_id and does not document the limit: a
  * 45-character value came back as "vref_id: Vendor Reference ID Too Long".
  * Keep it short, and truncate defensively so a future edit to the format
@@ -142,17 +184,23 @@ export async function createReliefDonation(
     data.item_categories.includes(item.id)
   ).map((item) => item.label);
 
-  const packageName = `${RELIEF_PACKAGE_PREFIX}: ${
-    itemLabels.slice(0, 3).join(', ') || 'relief goods'
-  }`.slice(0, 120);
+  // Whatever the donor typed into "Something else" is a real part of the
+  // contents, so it belongs on the package label alongside the fixed
+  // categories. buildPackageName drops it if there is no room.
+  if (data.item_categories.includes(RELIEF_OTHER_ITEM_ID) && data.item_other) {
+    itemLabels.push(data.item_other);
+  }
 
-  const instruction = [
-    RELIEF_NCM_INSTRUCTION,
-    data.donor_note ? `Donor note: ${data.donor_note}` : null,
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .slice(0, 500);
+  const packageName = buildPackageName(itemLabels);
+
+  // The donor's note is deliberately NOT sent to NCM. It is a note for our
+  // sorting team ("sizes, quantities, anything we should know"), not for the
+  // courier, and it is already stored on the row in `donor_note`. Appending it
+  // here is what pushed this field past NCM's 100 character limit.
+  const instruction = RELIEF_NCM_INSTRUCTION.slice(
+    0,
+    NCM_INSTRUCTION_MAX_LENGTH
+  );
 
   const ncmResult = await createNCMOrder({
     name: data.donor_name.trim(),
@@ -191,6 +239,7 @@ export async function createReliefDonation(
       delivery_type: deliveryType,
       destination_branch: RELIEF_DESTINATION_BRANCH,
       item_categories: data.item_categories,
+      item_other: data.item_other,
       package_description: packageName,
       weight_kg: data.weight_kg,
       donor_note: data.donor_note,

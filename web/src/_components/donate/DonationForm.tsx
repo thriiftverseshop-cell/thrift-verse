@@ -10,6 +10,8 @@ import {
   RELIEF_DESTINATION_LABEL,
   RELIEF_ITEMS,
   RELIEF_MAX_WEIGHT_KG,
+  RELIEF_OTHER_ITEM_ID,
+  RELIEF_OTHER_MAX_LENGTH,
 } from '@/lib/constants/relief-campaign';
 import type { NCMBranch } from '@/lib/ncm/client';
 import {
@@ -73,6 +75,7 @@ export default function DonationForm({
       delivery_type: RELIEF_DELIVERY_TYPE,
       pickup_branch: '',
       item_categories: [],
+      item_other: null,
       weight_kg: 2,
       donor_note: null,
     },
@@ -80,6 +83,7 @@ export default function DonationForm({
 
   const pickupBranch = watch('pickup_branch');
   const selectedItems = watch('item_categories') ?? [];
+  const hasOther = selectedItems.includes(RELIEF_OTHER_ITEM_ID);
 
   // Show donors the courier cost Thriftverse absorbs on their behalf. Purely
   // informational: a failed estimate must never block the donation.
@@ -109,6 +113,12 @@ export default function DonationForm({
       ? selectedItems.filter((item) => item !== id)
       : [...selectedItems, id];
     setValue('item_categories', next, { shouldValidate: true });
+
+    // Dropping "Something else" must drop what was typed into it, or a stale
+    // note rides along on a parcel that no longer claims to contain it.
+    if (id === RELIEF_OTHER_ITEM_ID && !next.includes(RELIEF_OTHER_ITEM_ID)) {
+      setValue('item_other', null, { shouldValidate: true });
+    }
   };
 
   const onSubmit = (data: ReliefDonationFormData) => {
@@ -287,8 +297,37 @@ export default function DonationForm({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => toggleItem(RELIEF_OTHER_ITEM_ID)}
+            aria-pressed={hasOther}
+            className={`cursor-pointer rounded-full border px-4 py-2 text-sm transition-all ${
+              hasOther
+                ? 'border-secondary bg-secondary text-primary font-semibold'
+                : 'border-border bg-surface text-primary/70 hover:border-secondary/60 border-dashed'
+            }`}
+          >
+            {hasOther && <Check className="mr-1.5 inline h-3.5 w-3.5" />}
+            Something else
+          </button>
         </div>
         <FieldError message={errors.item_categories?.message} />
+
+        {hasOther && (
+          <div>
+            <label className="text-primary mb-2 block text-sm font-medium">
+              What else is in the parcel?{' '}
+              <span className="text-red-500">*</span>
+            </label>
+            <input
+              {...register('item_other')}
+              maxLength={RELIEF_OTHER_MAX_LENGTH}
+              placeholder="Baby formula, school bags, a wheelchair…"
+              className={fieldClass(!!errors.item_other)}
+            />
+            <FieldError message={errors.item_other?.message} />
+          </div>
+        )}
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
