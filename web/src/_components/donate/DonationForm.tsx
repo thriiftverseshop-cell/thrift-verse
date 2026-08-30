@@ -383,8 +383,8 @@ export default function DonationForm({
           )}
         </button>
         <p className="text-primary/45 mt-3 text-center text-xs">
-          This creates a real NCM shipment in your name. Please only book it
-          once your parcel is actually packed and ready.
+          This books a real NCM shipment addressed to Thriftverse. Please only
+          book it once your parcel is actually packed and ready.
         </p>
       </div>
     </form>
