@@ -3,17 +3,18 @@ import { ProfileImagePicker } from "@/components/atoms/ProfileImagePicker";
 import { RHFCheckbox, RHFInput } from "@/components/forms/ReactHookForm";
 import EyeCloseIcon from "@/components/icons/EyeCloseIcon";
 import EyeIcon from "@/components/icons/EyeIcon";
-import ForwardIcon from "@/components/icons/ForwardIcon";
-import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
+import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button";
-import { Link } from "@/components/ui/Link/Link";
-import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
-import { getSignupDraft, saveSignupDraft } from "@/lib/auth/signupDraft";
-import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
-import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
-import { previousOnboardingRoute, resolveOnboardingRoute } from "@/lib/onboarding";
+import { INPUT_COLORS } from "@/constants/theme";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
+import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
+import { getSignupDraft, saveSignupDraft } from "@/lib/auth/signupDraft";
+import { checkUsernameExists } from "@/lib/database-helpers";
+import {
+  previousOnboardingRoute,
+  resolveOnboardingRoute,
+} from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
 import {
   UserDetailsFormData,
@@ -23,57 +24,71 @@ import { setFormData } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import type { SignupFormData } from "@/store/signupSlice";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { useIsFocused } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Pressable, ScrollView, View } from "react-native";
-import { colors } from "@/constants/tokens";
+import { Pressable, View } from "react-native";
 
-// Use the full schema from validations
 type SignupStep1FormData = UserDetailsFormData;
 
-// Password strength checker
-const getPasswordStrength = (
-  password: string,
-): { score: number; label: string; color: string } => {
-  if (!password) return { score: 0, label: "", color: "" };
-
-  let score = 0;
-  if (password.length >= 8) score++;
-  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++;
-  if (/\d/.test(password)) score++;
-  if (/[^a-zA-Z\d]/.test(password)) score++;
-
-  if (score === 0) return { score: 0, label: "", color: "" };
-  if (score === 1) return { score: 1, label: "Weak", color: colors.error };
-  if (score === 2) return { score: 2, label: "Fair", color: colors.warning };
-  if (score === 3) return { score: 3, label: "Good", color: colors.success };
-  return { score: 4, label: "Strong", color: colors.successDeep };
-};
+/** One-off headline scale, matching the rest of the auth flow. */
+const TITLE = { fontSize: 32, lineHeight: 38 } as const;
 
 export default function SignupStep1Screen() {
   const router = useRouter();
+  const isFocused = useIsFocused();
   const dispatch = useAppDispatch();
   const signupState = useAppSelector((state) => state.signup);
   const authUser = useAppSelector((state) => state.auth.user);
   const profile = useAppSelector((state) => state.profile.profile);
-  const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
 
   // Once the email is verified the account exists (the user is signed in), so
   // email/password can no longer be changed here. If they navigate back to
   // step 1 (e.g. from the role screen), bounce them forward to where they left
   // off instead of showing the fresh signup form.
+  //
+  // `isFocused` is load-bearing, not a nicety: step 2 is pushed on top, so this
+  // screen stays MOUNTED while the user verifies. Without the guard, the sign-in
+  // that verifyOtp performs flips `authUser` on here too — and with `profile`
+  // not yet fetched it resolves to `profile_incomplete` and replaces the success
+  // screen with signup-step3, from a screen the user cannot even see.
   useEffect(() => {
-    if (!authUser) return;
-    const route = resolveOnboardingRoute(profile, authUser);
-    if (route.status === "ready") {
-      router.replace("/(tabs)/home");
-    } else if (route.status === "signup_incomplete") {
-      router.replace(`/(auth)/signup-step${route.resumeStep ?? 3}` as any);
-    } else {
+    if (!isFocused || !authUser) return;
+    let cancelled = false;
+
+    (async () => {
+      const route = resolveOnboardingRoute(profile, authUser);
+
+      if (route.status === "ready") {
+        router.replace("/(tabs)/home");
+        return;
+      }
+
+      if (route.status === "signup_incomplete") {
+        const step = route.resumeStep ?? 3;
+
+        // Step 2 verifies a PENDING email. With no draft it has nothing to
+        // verify and replaces itself back to this screen — which used to
+        // ping-pong forever, remounting step 1 on every lap. Only hand off when
+        // there is a real signup to resume; otherwise stay here and let them
+        // re-enter their details.
+        if (step === 2) {
+          const draft = await getSignupDraft();
+          if (cancelled || !draft?.email) return;
+        }
+
+        router.replace(`/(auth)/signup-step${step}` as any);
+        return;
+      }
+
       router.replace("/(auth)/signup-step3");
-    }
-  }, [authUser, profile, router]);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isFocused, authUser, profile, router]);
 
   const handleBack = () => {
     // Resume-safe: route explicitly to sign-in rather than router.back(), which is
@@ -86,31 +101,36 @@ export default function SignupStep1Screen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [profileImage, setProfileImage] = useState<string | null>(
-    signupState.formData.profileImage || null,
-  );
 
   // Verify-then-create: no account exists until the emailed code is verified, so
   // step 1 is always "fresh" — the email and password are fully editable. Going
   // back from step 2 to fix a typo'd email just sends a new code, with nothing
   // committed server-side to collide with.
 
-  const { control, handleSubmit, clearErrors, watch, setValue } =
-    useForm<SignupStep1FormData>({
-      resolver: yupResolver(userDetailsSchema as any),
-      mode: "onBlur",
-      defaultValues: {
-        name: signupState.formData.name || "",
-        email: signupState.formData.email || "",
-        phoneNumber: signupState.formData.phoneNumber || "",
-        password: "", // Never restore password - it's transient
-        confirmPassword: "",
-        acceptedTerms: false,
-      },
-    });
+  const {
+    control,
+    handleSubmit,
+    clearErrors,
+    watch,
+    setValue,
+    setError,
+  } = useForm<SignupStep1FormData>({
+    resolver: yupResolver(userDetailsSchema as any),
+    mode: "onBlur",
+    defaultValues: {
+      profileImage: signupState.formData.profileImage || "",
+      name: signupState.formData.name || "",
+      username: signupState.formData.username || "",
+      phoneNumber: signupState.formData.phoneNumber || "",
+      email: signupState.formData.email || "",
+      password: "", // Never restore password - it's transient
+      confirmPassword: "",
+      acceptedTerms: false,
+    },
+  });
 
   const password = watch("password");
-  const passwordStrength = getPasswordStrength(password);
+  const profileImage = watch("profileImage");
 
   // Restore form data from Redux when navigating back (name only, not email/password)
   useSignupFormRestore(setValue, signupState.formData, "Step 1");
@@ -143,7 +163,17 @@ export default function SignupStep1Screen() {
     try {
       const email = data.email.trim().toLowerCase();
       const name = data.name.trim();
+      const username = data.username.trim().toLowerCase();
       const phoneNumber = data.phoneNumber.trim();
+
+      // The username becomes the closet's subdomain, so claim it before the
+      // account exists — finding out it is taken three steps later is worse.
+      if (await checkUsernameExists(username)) {
+        setError("username", {
+          message: "That username is taken. Try another.",
+        });
+        return;
+      }
 
       // Verify-then-create: signUp emails Supabase's own 6-digit code and creates
       // an UNCONFIRMED auth user (no session yet). We do NOT create the profile
@@ -153,7 +183,7 @@ export default function SignupStep1Screen() {
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password: data.password,
-        options: { data: { name } },
+        options: { data: { name, username } },
       });
 
       // Empty identities means this email already belongs to an account.
@@ -176,9 +206,9 @@ export default function SignupStep1Screen() {
         name,
         email,
         password: data.password,
-        username: "",
+        username,
         address: "",
-        profileImage: profileImage,
+        profileImage: data.profileImage,
         sellerType: "",
         bio: "",
         district: "",
@@ -198,229 +228,192 @@ export default function SignupStep1Screen() {
     }
   };
 
-  return (
-    <AuthScreenLayout
-      showHeader
-      headerTitle="Basic Info"
-      headerAlignment="center"
-      showScrollView={false}
-      onBack={handleBack}
-    >
-      <Stepper title="User Details" currentStep={1} totalSteps={referralFlag === true ? 6 : 5} />
+  /** The eye toggle, shared by both password fields. */
+  const passwordToggle = (shown: boolean, onToggle: () => void) => (
+    <Pressable onPress={onToggle} className="p-1">
+      {shown ? (
+        <EyeIcon width={20} height={20} color={INPUT_COLORS.border} />
+      ) : (
+        <EyeCloseIcon width={20} height={20} color={INPUT_COLORS.border} />
+      )}
+    </Pressable>
+  );
 
-      <ScrollView
-        className="flex-1"
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View className="px-6 pt-4 pb-8">
-          {/* Profile Image */}
-          <View className="mb-6">
-            <ProfileImagePicker
-              value={profileImage}
-              onChange={setProfileImage}
+  return (
+    <BrandHeaderLayout logoSize="sm" onBack={handleBack}>
+      <View className="px-hero pt-6 flex-1">
+        {/* ── Headline ───────────────────────────────────────── */}
+        <Typography variation="display" className="text-ink" style={TITLE}>
+          Create your closet
+        </Typography>
+        <Typography variation="body" className="text-ink-soft mt-2">
+          One account for buying, saving, and selling.
+        </Typography>
+
+        {/* ── Profile photo (optional) ───────────────────────── */}
+        <View className="mt-6 items-center">
+          <ProfileImagePicker
+            value={profileImage || null}
+            onChange={(uri) =>
+              setValue("profileImage", uri ?? "", { shouldDirty: true })
+            }
+            name={watch("name") || "User"}
+          />
+        </View>
+
+        {/* ── Fields ─────────────────────────────────────────── */}
+        <View className="mt-6 gap-4">
+          <RHFInput
+            control={control}
+            name="name"
+            label="Full name"
+            placeholder="Nikhil Pantha"
+            autoCapitalize="words"
+            autoComplete="name"
+            editable={!loading}
+          />
+
+          <RHFInput
+            control={control}
+            name="username"
+            label="Username"
+            placeholder="@nikhil"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="username"
+            editable={!loading}
+          />
+
+          <View>
+            <RHFInput
+              control={control}
+              name="phoneNumber"
+              label="Phone number"
+              placeholder="98XXXXXXXX"
+              keyboardType="phone-pad"
+              maxLength={10}
+              autoComplete="tel"
+              leftIcon={<PhoneCountryPrefix />}
+              editable={!loading}
             />
+            <Typography variation="caption" className="text-ink-soft mt-2">
+              Please use your WhatsApp number — we&apos;ll reach you there about
+              orders and delivery.
+            </Typography>
           </View>
 
-          {/* Form Fields */}
-          <View className="gap-4">
-            {/* Full Name */}
-            <RHFInput
-              control={control}
-              name="name"
-              label="Full Name"
-              placeholder="Enter your full name"
-              autoCapitalize="words"
-            />
+          <RHFInput
+            control={control}
+            name="email"
+            label="Email"
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            editable={!loading}
+          />
 
-            {/* Email */}
-            <RHFInput
-              control={control}
-              name="email"
-              label="Email Address"
-              placeholder="example@thriftverse.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
+          <RHFInput
+            control={control}
+            name="password"
+            label="Password"
+            placeholder="At least 6 characters"
+            secureTextEntry={!showPassword}
+            rightIcon={passwordToggle(showPassword, () =>
+              setShowPassword(!showPassword),
+            )}
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!loading}
+          />
 
-            {/* Phone (WhatsApp) */}
-            <View>
-              <RHFInput
-                control={control}
-                name="phoneNumber"
-                label="Phone Number"
-                placeholder="98XXXXXXXX"
-                keyboardType="phone-pad"
-                maxLength={10}
-                autoComplete="tel"
-                leftIcon={<PhoneCountryPrefix />}
-              />
-              <Typography variation="caption" className="text-slate-400 mt-1">
-                Please use your WhatsApp number — we&apos;ll reach you there for
-                order updates.
+          <RHFInput
+            control={control}
+            name="confirmPassword"
+            label="Confirm password"
+            placeholder="Re-enter your password"
+            secureTextEntry={!showConfirmPassword}
+            rightIcon={passwordToggle(showConfirmPassword, () =>
+              setShowConfirmPassword(!showConfirmPassword),
+            )}
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!loading}
+          />
+
+          {/* ── Terms ────────────────────────────────────────── */}
+          <RHFCheckbox
+            control={control}
+            name="acceptedTerms"
+            disabled={loading}
+            containerClassName="flex-row items-center gap-2"
+            label={
+              // Plain Typography, not <Link> — Link forces
+              // allowFontScaling={false} and numberOfLines={1}, so at any
+              // device text scale its label drifts out of size with the
+              // surrounding copy. Same element, same props, same size.
+              <View className="flex-row flex-wrap items-center gap-1">
+                <Typography variation="body" className="text-ink-soft">
+                  I agree to the
+                </Typography>
+                <Pressable onPress={() => router.push("/policies/terms")}>
+                  <Typography
+                    variation="body"
+                    className="text-ink font-sans-regular underline"
+                  >
+                    Terms
+                  </Typography>
+                </Pressable>
+                <Typography variation="body" className="text-ink-soft">
+                  and
+                </Typography>
+                <Pressable onPress={() => router.push("/policies/privacy")}>
+                  <Typography
+                    variation="body"
+                    className="text-ink font-sans-regular underline"
+                  >
+                    Privacy Policy
+                  </Typography>
+                </Pressable>
+              </View>
+            }
+          />
+
+          {errorMessage ? (
+            <View className="rounded-2xl border border-status-error bg-status-error-bg p-3">
+              <Typography variation="body-sm" className="text-status-error">
+                {errorMessage}
               </Typography>
             </View>
+          ) : null}
 
-            {/* Password */}
-            {(
-              <View>
-                <RHFInput
-                  control={control}
-                  name="password"
-                  label="Password"
-                  placeholder="Create a strong password"
-                  secureTextEntry={!showPassword}
-                  rightIcon={
-                    <Pressable
-                      onPress={() => setShowPassword(!showPassword)}
-                      className="p-1"
-                    >
-                      {showPassword ? (
-                        <EyeIcon width={20} height={20} />
-                      ) : (
-                        <EyeCloseIcon width={20} height={20} />
-                      )}
-                    </Pressable>
-                  }
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-
-                {/* Password Strength Indicator */}
-                {watch("password") && (
-                  <View className="mt-2">
-                    <Typography
-                      variation="caption"
-                      className="text-slate-600 mb-1"
-                    >
-                      Password strength:{" "}
-                      <Typography
-                        variation="caption"
-                        className="font-bold"
-                        style={{ color: passwordStrength.color }}
-                      >
-                        {passwordStrength.label}
-                      </Typography>
-                    </Typography>
-                    <View className="flex-row gap-1 h-1">
-                      {[0, 1, 2, 3].map((index) => (
-                        <View
-                          key={index}
-                          className="flex-1 bg-slate-300 rounded-full"
-                          style={{
-                            backgroundColor:
-                              index < passwordStrength.score
-                                ? passwordStrength.color
-                                : colors.lineStrong,
-                          }}
-                        />
-                      ))}
-                    </View>
-                  </View>
-                )}
-              </View>
-            )}
-
-            {/* Confirm Password */}
-            {(
-              <RHFInput
-                control={control}
-                name="confirmPassword"
-                label="Confirm Password"
-                placeholder="Re-enter your password"
-                secureTextEntry={!showConfirmPassword}
-                rightIcon={
-                  <Pressable
-                    onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="p-1"
-                  >
-                    {showConfirmPassword ? (
-                      <EyeIcon width={20} height={20} />
-                    ) : (
-                      <EyeCloseIcon width={20} height={20} />
-                    )}
-                  </Pressable>
-                }
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            )}
-
-            {/* Terms & Conditions */}
-            {(
-              <RHFCheckbox
-                control={control}
-                name="acceptedTerms"
-                label={
-                  <View className="flex-row flex-wrap gap-1">
-                    <Typography variation="body" className="text-slate-600">
-                      I accept the
-                    </Typography>
-                    <Link
-                      label="Terms & Conditions"
-                      href="/policies/terms"
-                      type="internal"
-                      underline
-                      variant="primary"
-                      typographyVariation="body-sm"
-                    />
-                    <Typography variation="body" className="text-slate-600">
-                      and
-                    </Typography>
-                    <Link
-                      label="Privacy Policy"
-                      href="/policies/privacy"
-                      type="internal"
-                      underline
-                      variant="primary"
-                      typographyVariation="body-sm"
-                    />
-                  </View>
-                }
-              />
-            )}
-
-            {/* Error Message */}
-            {errorMessage && (
-              <View className="p-3 bg-red-50 rounded-lg border border-red-200">
-                <Typography variation="body-sm" className="text-red-600">
-                  {errorMessage}
-                </Typography>
-              </View>
-            )}
-
-            {/* Next Step Button */}
-            <View className="mt-10">
-              <Button
-                label="Next Step"
-                variant="primary"
-                onPress={handleSubmit(onSubmit)}
-                isLoading={loading}
-                fullWidth
-                iconPosition="right"
-                icon={<ForwardIcon width={20} height={20} color={colors.white} />}
-              />
-            </View>
-          </View>
-
-          <View className="flex-row items-center justify-center px-6 py-8 gap-1">
-            <Typography
-              variation="body"
-              className="text-slate-600 dark:text-slate-400"
-            >
-              Already have an account?
-            </Typography>
-            <Link
-              label="Log In"
-              href="/(auth)/signin"
-              variant="primary"
-              underline={false}
-              className="font-sans-bold text-brand-tan"
-            />
-          </View>
+          <Button
+            label="Create account"
+            size="hero"
+            onPress={handleSubmit(onSubmit)}
+            isLoading={loading}
+            disabled={loading}
+            fullWidth
+            testID="signup-create-account"
+          />
         </View>
-      </ScrollView>
-    </AuthScreenLayout>
+
+        {/* ── Footer ─────────────────────────────────────────── */}
+        <Pressable
+          className="mt-auto pt-8 pb-2 flex-row items-center justify-center gap-1"
+          onPress={() => router.replace("/(auth)/signin")}
+          accessibilityRole="link"
+          testID="signup-sign-in"
+        >
+          <Typography variation="body" className="text-ink-soft">
+            Already have an account?
+          </Typography>
+          <Typography variation="body" className="text-caramel font-sans-bold">
+            Sign in
+          </Typography>
+        </Pressable>
+      </View>
+    </BrandHeaderLayout>
   );
 }

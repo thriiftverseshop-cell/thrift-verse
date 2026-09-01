@@ -1,7 +1,6 @@
-import ClockIcon from "@/components/icons/ClockIcon";
 import { Typography } from "@/components/ui/Typography/Typography";
 import React from "react";
-import { TouchableOpacity, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 interface ResendCodeSectionProps {
   canResend: boolean;
@@ -10,6 +9,12 @@ interface ResendCodeSectionProps {
   onResendPress: () => void;
 }
 
+/**
+ * "Didn't get it? Resend in 0:24" — one line, per the v2.1 mocks.
+ *
+ * Resend is caramel and live once the timer runs out; until then it sits in
+ * ink-faint next to the countdown so the wait reads as the reason it's inert.
+ */
 export const ResendCodeSection: React.FC<ResendCodeSectionProps> = ({
   canResend,
   timer,
@@ -19,45 +24,35 @@ export const ResendCodeSection: React.FC<ResendCodeSectionProps> = ({
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
   return (
-    <View className="flex-col justify-center items-center py-4">
+    <View className="flex-row items-center justify-center gap-1">
+      <Typography variation="body" className="text-ink-soft">
+        Didn&apos;t get it?
+      </Typography>
+
       {canResend ? (
-        <TouchableOpacity
+        <Pressable
           onPress={onResendPress}
           disabled={isLoading}
-          activeOpacity={0.7}
+          accessibilityRole="button"
+          testID="otp-resend"
         >
-          <Typography
-            variation="body-sm"
-            className="font-sans-semibold text-orange-500"
-          >
-            {isLoading ? "Sending..." : "Resend Code"}
+          <Typography variation="body" className="text-caramel font-sans-bold">
+            {isLoading ? "Sending…" : "Resend"}
           </Typography>
-        </TouchableOpacity>
+        </Pressable>
       ) : (
-        <View className="flex-col items-center gap-2">
-          <View className="flex-row items-center gap-2">
-            <ClockIcon />
-            <Typography variation="body-sm" className="text-slate-500">
-              Resend code in{" "}
-              <Typography
-                variation="body-sm"
-                className="font-sans-semibold text-slate-700"
-              >
-                {formatTime(timer)}
-              </Typography>
-            </Typography>
-          </View>
-          <Typography
-            variation="body-sm"
-            className="font-sans-semibold text-slate-400"
-          >
-            Resend Code
+        <>
+          <Typography variation="body" className="text-ink-faint font-sans-bold">
+            Resend
           </Typography>
-        </View>
+          <Typography variation="body" className="text-ink-soft">
+            in {formatTime(timer)}
+          </Typography>
+        </>
       )}
     </View>
   );

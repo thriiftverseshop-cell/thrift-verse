@@ -1,13 +1,25 @@
 import * as yup from "yup";
 
-import { NEPAL_PHONE_REGEX } from "./signup-step4";
+import {
+  DNS_LABEL_REGEX,
+  NEPAL_PHONE_REGEX,
+  RESERVED_USERNAMES,
+} from "./signup-step4";
 
 /**
  * Validation schema for Step 1: User Details
- * Fields: name, email, phoneNumber, address, password, confirmPassword
- * (username is collected in step 4)
+ * Fields: profileImage (optional), name, username, phoneNumber, email,
+ * password, confirmPassword, acceptedTerms.
+ *
+ * `username` shares step 4's DNS-label rules and reserved list — it becomes the
+ * profile's `store_username`, i.e. a subdomain, so the constraints are the same
+ * wherever it is collected.
  */
 export const userDetailsSchema = yup.object({
+  // Optional — a local file URI at this point, uploaded once the account
+  // exists. Empty string when the user skips it.
+  profileImage: yup.string().trim().default(""),
+
   name: yup
     .string()
     .trim()
@@ -18,6 +30,23 @@ export const userDetailsSchema = yup.object({
       "Name can only contain letters, spaces, hyphens, and apostrophes",
     )
     .required("Name is required"),
+
+  username: yup
+    .string()
+    .trim()
+    .lowercase()
+    .min(3, "Username must be at least 3 characters")
+    .max(63, "Username must be 63 characters or less")
+    .matches(
+      DNS_LABEL_REGEX,
+      "Username can only contain lowercase letters, numbers, and hyphens — no underscores, dots, or special characters. It cannot start or end with a hyphen.",
+    )
+    .test(
+      "not-reserved",
+      "This username is reserved and cannot be used",
+      (value) => !RESERVED_USERNAMES.has(value ?? ""),
+    )
+    .required("Username is required"),
 
   email: yup
     .string()

@@ -1,17 +1,17 @@
-import { InfoBox } from "@/components/atoms/InfoBox";
 import { OTPInput } from "@/components/atoms/OTPInput";
 import { ResendCodeSection } from "@/components/atoms/ResendCodeSection";
-import ForwardIcon from "@/components/icons/ForwardIcon";
-import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
+import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button";
-import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useAuth } from "@/contexts/AuthContext";
+import { maskEmail } from "@/lib/mask-email";
 import { useToast } from "@/contexts/ToastContext";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { ScrollView, TextInput, View } from "react-native";
-import { colors } from "@/constants/tokens";
+import { Pressable, TextInput, View } from "react-native";
+
+/** One-off headline scale, matching the rest of the auth flow. */
+const TITLE = { fontSize: 32, lineHeight: 38 } as const;
 
 export default function ForgotPasswordVerificationScreen() {
   const router = useRouter();
@@ -77,7 +77,7 @@ export default function ForgotPasswordVerificationScreen() {
           error.message?.toLowerCase().includes("invalid");
         setErrorMessage(
           isExpiredError
-            ? "Your verification code has expired or is invalid. Please tap 'Resend Code' to get a new one."
+            ? "That code has expired or isn't right. Tap Resend for a new one."
             : error.message || "Invalid or expired code. Please try again.",
         );
         setLoading(false);
@@ -129,106 +129,103 @@ export default function ForgotPasswordVerificationScreen() {
     }
   };
 
-  const handleBack = () => {
-    router.back();
-  };
-
   if (!email) {
     return null;
   }
 
   return (
-    <AuthScreenLayout
-      showHeader
-      headerTitle="Email Verification"
-      showScrollView={false}
-      onBack={handleBack}
-    >
-      <Stepper title="Verify Email" currentStep={2} totalSteps={3} />
+    <BrandHeaderLayout logoSize="sm">
+      <View className="px-hero pt-6 flex-1">
+        {/* ── Headline ───────────────────────────────────────── */}
+        <Typography variation="display" className="text-ink" style={TITLE}>
+          Verify your email
+        </Typography>
 
-      <View className="flex-1">
-        <ScrollView
-          className="flex-1"
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View className="px-6 pt-4">
-            {/* Header Section */}
-            <View className="mb-8">
-              <Typography
-                variation="h1"
-                className="mb-1 font-sans-bold text-slate-900"
-              >
-                Verify Email
-              </Typography>
-              <Typography variation="body-sm" className="text-slate-600">
-                We&apos;ve sent a 6-digit code to your email. Please enter it
-                below to continue.
-              </Typography>
-              {/* Email Display */}
-              <Typography variation="body-sm" className="text-slate-600">
-                Code sent to{" "}
-                <Typography
-                  variation="body-sm"
-                  className="font-sans-semibold text-slate-900"
-                >
-                  {email}
-                </Typography>
-              </Typography>
-            </View>
+        {/* The address, masked, with a way back to change it. */}
+        <View className="flex-row flex-wrap items-center mt-2">
+          <Typography variation="body" className="text-ink-soft">
+            We emailed a 6-digit code to{" "}
+          </Typography>
+          <Typography variation="body" className="text-ink font-sans-bold">
+            {maskEmail(email)}
+          </Typography>
+          <Typography variation="body" className="text-ink-soft">
+            {" · "}
+          </Typography>
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="link"
+            testID="verification-edit-email"
+          >
+            <Typography variation="body" className="text-caramel font-sans-bold">
+              Edit
+            </Typography>
+          </Pressable>
+        </View>
 
-            {/* Error Message */}
-            {errorMessage && (
-              <InfoBox message={errorMessage} type="error" className="mb-6" />
-            )}
+        {/* ── The six cells ──────────────────────────────────── */}
+        <View className="flex-row gap-2.5 mt-7">
+          {otp.map((digit, index) => (
+            <OTPInput
+              key={index}
+              value={digit}
+              onChangeText={(value) => handleOtpChange(value, index)}
+              onKeyPress={(e) => handleKeyPress(e, index)}
+              forwardedRef={(ref) => {
+                inputRefs.current[index] = ref;
+              }}
+              hasError={!!errorMessage}
+              isFilled={!!digit}
+              editable={!loading}
+              testID={`verification-otp-${index}`}
+            />
+          ))}
+        </View>
 
-            {/* OTP Input Section */}
-            <View className="mb-10">
-              <View className="flex-row justify-center gap-3 mb-8">
-                {otp.map((digit, index) => (
-                  <View key={index} className="w-14 h-16">
-                    <OTPInput
-                      value={digit}
-                      onChangeText={(value) => handleOtpChange(value, index)}
-                      onKeyPress={(e) => handleKeyPress(e, index)}
-                      forwardedRef={(ref) => {
-                        inputRefs.current[index] = ref;
-                      }}
-                      hasError={!!errorMessage}
-                      isFilled={!!digit}
-                      editable={!loading}
-                    />
-                  </View>
-                ))}
-              </View>
-
-              {/* Resend Code Section */}
-              <View className="items-center">
-                <ResendCodeSection
-                  canResend={canResend}
-                  timer={timer}
-                  isLoading={resendLoading}
-                  onResendPress={handleResend}
-                />
-              </View>
-            </View>
+        {errorMessage ? (
+          <View className="mt-4 rounded-2xl border border-status-error bg-status-error-bg p-3">
+            <Typography variation="body-sm" className="text-status-error">
+              {errorMessage}
+            </Typography>
           </View>
-        </ScrollView>
+        ) : null}
 
-        {/* Verify Button - Sticky Bottom */}
-        <View className="px-6 py-6">
+        <View className="mt-5">
+          <ResendCodeSection
+            canResend={canResend}
+            timer={timer}
+            isLoading={resendLoading}
+            onResendPress={handleResend}
+          />
+        </View>
+
+        <View className="mt-6">
           <Button
             label="Verify"
-            variant="primary"
+            size="hero"
             onPress={handleVerify}
             isLoading={loading}
             disabled={loading}
             fullWidth
-            icon={<ForwardIcon width={20} height={20} color={colors.white} />}
-            iconPosition="right"
+            testID="verification-submit"
           />
         </View>
+
+        {/* ── Footer ─────────────────────────────────────────── */}
+        <Pressable
+          className="mt-auto pt-10 flex-row items-center justify-center gap-1"
+          onPress={() => router.replace("/(auth)/forgot-password")}
+          accessibilityRole="link"
+          testID="verification-start-over"
+        >
+          <Typography variation="body" className="text-ink-soft">
+            Wrong account?
+          </Typography>
+          <Typography variation="body" className="text-caramel font-sans-bold">
+            Start over
+          </Typography>
+        </Pressable>
       </View>
-    </AuthScreenLayout>
+    </BrandHeaderLayout>
   );
 }

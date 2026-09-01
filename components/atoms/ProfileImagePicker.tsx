@@ -10,14 +10,26 @@ interface ProfileImagePickerProps {
   value?: string | null;
   onChange: (uri: string | null) => void;
   name?: string;
+  /** Optional caption above the avatar. Omitted by default — the camera badge
+      is the affordance, and a label here just adds a gap above the form. */
   label?: string;
 }
 
+/**
+ * The avatar picker — v2.1.
+ *
+ * Speaks the same language as the pill inputs: white ground, one 1.5px
+ * line-strong hairline, ink for the action. The old amber-filled disc broke R3
+ * (tan is seasoning, never a large fill) and made an optional field the loudest
+ * thing on the form.
+ *
+ * Owns no outer margin — the screen decides its spacing.
+ */
 export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
   value,
   onChange,
   name = "User",
-  label = "Profile Picture",
+  label,
 }) => {
   const pickImage = async () => {
     try {
@@ -112,40 +124,38 @@ export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
   };
 
   return (
-    <View className="items-center mb-6">
-      <Typography
-        variation="label"
-        className="mb-3"
-        style={{ color: colors.ink, fontSize: 14 }}
-      >
-        {label}
-      </Typography>
+    <View className="items-center">
+      {label ? (
+        <Typography variation="h4" className="text-ink mb-3">
+          {label}
+        </Typography>
+      ) : null}
 
-      <TouchableOpacity onPress={showOptions} className="relative">
+      <TouchableOpacity
+        onPress={showOptions}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={
+          value ? "Change profile photo" : "Add a profile photo (optional)"
+        }
+        testID="profile-image-picker"
+      >
         {value ? (
           <Image
             source={{ uri: getProfileImageUrl(value) }}
-            className="w-24 h-24 rounded-full border-[3px] border-brand-amber"
+            className="w-24 h-24 rounded-full border-[1.5px] border-line-strong"
           />
         ) : (
-          <View className="w-24 h-24 rounded-full bg-brand-amber justify-center items-center border-[3px] border-line-strong">
-            <UserIcon width={48} height={48} color={colors.white} />
+          <View className="w-24 h-24 rounded-full bg-canvas border-[1.5px] border-line-strong justify-center items-center">
+            <UserIcon width={36} height={36} color={colors.inkFaint} />
           </View>
         )}
 
-        {/* Add/Edit Icon */}
-        <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-brand-amber border-2 border-white justify-center items-center">
-          <CameraIcon width={12} height={12} color={colors.white} />
+        {/* Ink badge — the one action, in the system's voice rather than amber */}
+        <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-ink border-2 border-white justify-center items-center">
+          <CameraIcon width={14} height={14} color={colors.white} />
         </View>
       </TouchableOpacity>
-
-      <Typography
-        variation="caption"
-        className="mt-2 text-center"
-        style={{ color: colors.inkSoft }}
-      >
-        Tap to {value ? "change" : "add"} photo
-      </Typography>
     </View>
   );
 };

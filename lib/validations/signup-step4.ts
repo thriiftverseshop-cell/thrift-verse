@@ -2,7 +2,7 @@ import * as yup from "yup";
 
 // Reserved subdomains that cannot be used as store usernames.
 // These are claimed by infra, DNS, or common web services.
-const RESERVED_USERNAMES = new Set([
+export const RESERVED_USERNAMES = new Set([
   "www", "api", "admin", "app", "mail", "smtp", "imap", "ftp",
   "shop", "store", "help", "support", "blog", "dev", "staging",
   "test", "dashboard", "cdn", "static", "assets", "auth", "login",
@@ -13,7 +13,7 @@ const RESERVED_USERNAMES = new Set([
 // - Lowercase alphanumerics and hyphens only
 // - Must start and end with alphanumeric (no leading/trailing hyphen)
 // - Max 63 characters
-const DNS_LABEL_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+export const DNS_LABEL_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
 // Phone: exactly 10 digits. +977 prefix is added in UI, not stored.
 export const NEPAL_PHONE_REGEX = /^[0-9]{10}$/;
