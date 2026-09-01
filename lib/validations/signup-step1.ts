@@ -68,7 +68,7 @@ export const userDetailsSchema = yup.object({
 
   password: yup
     .string()
-    .min(6, "Password must be at least 6 characters")
+    .min(8, "Password must be at least 8 characters")
     .required("Password is required"),
 
   confirmPassword: yup

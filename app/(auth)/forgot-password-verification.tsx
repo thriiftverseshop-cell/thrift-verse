@@ -85,7 +85,9 @@ export default function ForgotPasswordVerificationScreen() {
       }
 
       toast.success("Verified! Proceeding to password reset.");
-      router.push({
+      // replace, not push: the code has been consumed. Backing onto this screen
+      // would show a spent OTP that can never verify again.
+      router.replace({
         pathname: "/(auth)/forgot-password-change",
         params: { email },
       });

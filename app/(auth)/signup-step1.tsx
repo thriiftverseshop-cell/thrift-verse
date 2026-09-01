@@ -318,7 +318,7 @@ export default function SignupStep1Screen() {
             control={control}
             name="password"
             label="Password"
-            placeholder="At least 6 characters"
+            placeholder="At least 8 characters"
             secureTextEntry={!showPassword}
             rightIcon={passwordToggle(showPassword, () =>
               setShowPassword(!showPassword),

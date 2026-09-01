@@ -1,5 +1,6 @@
 import { getSignupDraft } from "@/lib/auth/signupDraft";
 import { getUserProfile } from "@/lib/database-helpers";
+import { healOnboardingFlags } from "@/lib/auth/heal-onboarding";
 import { resolveOnboardingRoute } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
 import { Profile } from "@/lib/types/database";
@@ -177,7 +178,13 @@ export const initializeApp = createAsyncThunk(
         } as InitializationResult;
       }
 
-      const profile = profileResult.data as Profile;
+      // Accounts created before verification became the end of onboarding still
+      // claim to be mid-wizard. Backfill them here, before the resolver reads
+      // the flags, or they are routed into signup on every single launch.
+      const profile = (await healOnboardingFlags(
+        profileResult.data as Profile,
+        user,
+      )) as Profile;
       console.log(`✅ [STEP 2.2] Profile found: ${profile.store_username}`);
       console.log(`   signup_step: ${profile.signup_step}`);
       console.log(`   auth_completed: ${profile.auth_completed}\n`);

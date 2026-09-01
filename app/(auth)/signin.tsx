@@ -9,6 +9,7 @@ import { useTour } from "@/contexts/TourContext";
 import { useAppleSignIn } from "@/hooks/useAppleSignIn";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { consumeReturnTo } from "@/lib/auth-return";
+import { healOnboardingFlags } from "@/lib/auth/heal-onboarding";
 import { isOnboardingComplete } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
 import { CommonActions, useNavigation } from "@react-navigation/native";
@@ -85,13 +86,18 @@ export default function SignInScreen() {
           return;
         }
 
+        // Same backfill the boot resolver runs: an account finished under the
+        // old rules would otherwise be told to "complete onboarding" on every
+        // sign-in, with nowhere to actually complete it.
+        const healed = (await healOnboardingFlags(profile as any, user)) ?? profile;
+
         // Single source of truth — same check the app boot resolver uses, so a
         // freshly-onboarded closet user is never bounced back into the wizard.
-        if (!isOnboardingComplete(profile)) {
+        if (!isOnboardingComplete(healed as any)) {
           // Show "Complete Your Profile" modal
           const nextStep = Math.min(
             6,
-            Math.max(2, (profile.signup_step ?? 1) + 1),
+            Math.max(2, ((healed as any).signup_step ?? 1) + 1),
           );
           setNextSignupStep(nextStep);
           setShowCompleteProfileModal(true);

@@ -28,7 +28,10 @@ const TITLE = { fontSize: 32, lineHeight: 38 } as const;
 // plain words). Users pick a real, prettier username later in seller setup.
 async function buildUniqueStoreUsername(name: string): Promise<string> {
   const base =
-    name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40) || "user";
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .slice(0, 40) || "user";
   for (let i = 0; i < 25; i++) {
     const suffix = Math.floor(1000 + Math.random() * 9000); // 4 digits
     const candidate = `${base}${suffix}`.slice(0, 63);
@@ -233,7 +236,10 @@ export default function SignupStep2Screen() {
       // Prefer the name Supabase holds on the auth user (set at signUp) so this
       // works even after an app kill wiped the in-memory/draft name.
       const resolvedName =
-        data.user.user_metadata?.name || name || signupState.formData.name || "";
+        data.user.user_metadata?.name ||
+        name ||
+        signupState.formData.name ||
+        "";
       // Step 1 now collects the username, and it was checked for collisions
       // there — only fall back to a generated one for accounts that started
       // before that field existed (a resumed draft, an OAuth profile).
@@ -262,28 +268,38 @@ export default function SignupStep2Screen() {
       // reads, and signup_step parks at 6, its "done" cursor. Selling is opted
       // into later via signup-step4?mode=seller-setup, which is what
       // `seller_onboarding_completed: false` leaves open.
-      const { error: profileError } = await supabase.from("profiles").insert({
-        id: data.user.id,
-        name: resolvedName,
-        store_username: storeUsername,
-        // Every signup is a closet account. `seller_type` is not cosmetic — it
-        // gates the seller section in settings and store verification, and a
-        // null reads there as "no type set" rather than as a closet user.
-        // Upgrading to "store" happens in seller setup.
-        seller_type: "closet",
-        signup_step: 6,
-        auth_completed: true,
-        seller_onboarding_completed: false,
-        bio: "",
-        profile_image: profileImageUrl,
-        currency: "NPR",
-        address: "",
-        // WhatsApp number from step 1 — saved for every account (buyers too),
-        // so it survives even if the user never runs seller setup.
-        phone_number: phone || signupState.formData.phoneNumber || null,
-      });
+      // UPSERT, not insert: the DB trigger handle_new_user_profile() already
+      // created this row at signUp time (it fires once the auth metadata carries
+      // both name and username), with signup_step defaulting to 1 and
+      // auth_completed false. A plain insert loses to that row on 23505 and the
+      // completion flags below never land — which strands the account in the
+      // signup wizard on every relaunch.
+      const { error: profileError } = await supabase.from("profiles").upsert(
+        {
+          id: data.user.id,
+          name: resolvedName,
+          store_username: storeUsername,
+          // Every signup is a closet account. `seller_type` is not cosmetic — it
+          // gates the seller section in settings and store verification, and a
+          // null reads there as "no type set" rather than as a closet user.
+          // Upgrading to "store" happens in seller setup.
+          seller_type: "closet",
+          signup_step: 6,
+          auth_completed: true,
+          seller_onboarding_completed: false,
+          bio: "",
+          profile_image: profileImageUrl,
+          currency: "NPR",
+          address: "",
+          // WhatsApp number from step 1 — saved for every account (buyers too),
+          // so it survives even if the user never runs seller setup.
+          phone_number: phone || signupState.formData.phoneNumber || null,
+        },
+        { onConflict: "id" },
+      );
 
-      // 23505 = unique_violation → profile already created (resume); not fatal.
+      // 23505 should no longer be reachable via upsert, but stay tolerant of it
+      // in case a concurrent write beats us to the row.
       if (profileError && profileError.code !== "23505") {
         console.error("Profile creation error:", profileError);
         setErrorMessage("Failed to create your profile. Please try again.");
@@ -384,7 +400,10 @@ export default function SignupStep2Screen() {
             accessibilityRole="link"
             testID="signup-edit-email"
           >
-            <Typography variation="body" className="text-caramel font-sans-bold">
+            <Typography
+              variation="body"
+              className="text-caramel font-sans-bold"
+            >
               Edit
             </Typography>
           </Pressable>
