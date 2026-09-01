@@ -92,7 +92,11 @@ export function Checkbox({
               }
             }}
             disabled={isDisabled}
-            style={{ flex: 1 }}
+            // flexShrink, NOT flex:1 — `flex: 1` sets flexBasis:0, which makes
+            // the label contribute zero intrinsic width. In a shrink-to-fit row
+            // (a checkbox sitting next to another control) that collapses the
+            // text to nothing. Shrink lets long labels still wrap.
+            style={{ flexShrink: 1 }}
           >
             {typeof label === "string" ? (
               <Typography

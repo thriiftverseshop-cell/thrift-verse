@@ -3,7 +3,7 @@ import React from "react";
 import { StyleProp, View, ViewStyle } from "react-native";
 
 /**
- * The "thriftverse" wordmark — "thrift" in ink, "verse" in caramel, always
+ * The "thriftverse" wordmark — "thrift" in ink, "verse" in amber, always
  * Plus Jakarta Sans extrabold. One component so every screen renders the brand
  * identically; change it here and it changes everywhere.
  *
@@ -51,7 +51,7 @@ export function Wordmark({
       </Typography>
       <Typography
         variation="h2"
-        className="text-caramel font-sans-extrabold"
+        className="text-brand-amber font-sans-extrabold"
         style={type}
         allowFontScaling={false}
       >

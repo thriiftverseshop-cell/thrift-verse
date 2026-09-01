@@ -73,7 +73,7 @@ function getButtonStyles(
     // Outline — 1px ink hairline, transparent ground
     case "secondary":
       return {
-        container: `${baseStyles} border ${disabled ? "border-line-strong" : "border-ink"} bg-transparent active:opacity-80`,
+        container: `${baseStyles} border-[1.5px] ${disabled ? "border-line-strong" : "border-ink"} bg-transparent active:opacity-80`,
         text: disabled ? "text-ink-faint" : "text-ink",
         indicator: palette.ink,
       };
@@ -140,7 +140,7 @@ export function Button({
       {isLoading ? (
         <ActivityIndicator size="small" color={styles.indicator} />
       ) : (
-        <View className="flex-row items-center justify-center gap-2">
+        <View className="flex-row items-center justify-center gap-4">
           {icon && iconPosition === "left" && (
             <View className="h-5 w-5 items-center justify-center flex-shrink-0">
               {icon}

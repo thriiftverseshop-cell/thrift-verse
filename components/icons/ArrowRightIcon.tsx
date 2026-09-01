@@ -18,7 +18,7 @@ const ArrowRightIcon: React.FC<ArrowRightIconProps> = ({ size, ...props }) => (
       stroke={props.color || colors.ink}
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth={3}
+      strokeWidth={2.5}
       d="M4 12h16m0 0l-6-6m6 6l-6 6"
     />
   </Svg>

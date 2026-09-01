@@ -50,27 +50,18 @@ export function Input({
 
   // Get variant-specific styles
   const getContainerStyle = () => {
-    // v2.1: pill radius, 46px control height, white ground, 1px hairline.
-    const baseClasses = "flex-row items-center rounded-full h-input px-4 bg-white";
+    // v2.1: pill radius, 46px control height, white ground, 1.5px hairline.
+    const baseClasses =
+      "flex-row items-center rounded-full h-input px-6 bg-white";
 
     if (variant === "disabled") {
-      return baseClasses + " border border-line bg-canvas opacity-50 ";
+      return baseClasses + " border-[1.5px] border-line bg-canvas opacity-50 ";
     }
     if (errorMessage) {
-      return baseClasses + " border border-status-error";
+      return baseClasses + " border-[1.5px] border-status-error";
     }
-    return baseClasses + " border";
+    return baseClasses + " border-[1.5px]";
   };
-
-  const EyeToggleIcon = (): React.ReactElement => (
-    <Pressable onPress={() => setShowPassword(!showPassword)} className="p-1">
-      {showPassword ? (
-        <EyeIcon width={20} height={20} color={INPUT_COLORS.icon} />
-      ) : (
-        <EyeCloseIcon width={20} height={20} color={INPUT_COLORS.icon} />
-      )}
-    </Pressable>
-  );
 
   // Determine border color based on focus and error state
   const borderColor = isFocused
@@ -79,14 +70,28 @@ export function Input({
       ? colors.error
       : INPUT_COLORS.border;
 
+  // The eye rides the border, not the icon token: it sits on the pill's edge,
+  // so a fixed grey read as a third colour against a focused (ink) or errored
+  // (red) outline. Now the field is one colour end to end in every state.
+  const EyeToggleIcon = (): React.ReactElement => (
+    <Pressable onPress={() => setShowPassword(!showPassword)} className="p-1">
+      {showPassword ? (
+        <EyeIcon width={20} height={20} color={borderColor} />
+      ) : (
+        <EyeCloseIcon width={20} height={20} color={borderColor} />
+      )}
+    </Pressable>
+  );
+
   return (
     <View>
       {label && (
+        // `h4` (16/600), not the `label` token (13/600): the v2.1 spec's Label
+        // style is the 11/700 caps `overline`, and the field labels in the mocks
+        // are sentence-case at body size. 13 made every field read as cramped.
         <Typography
-          variation="label"
-          className={
-            labelClassName || "text-ink font-sans-semibold mb-2"
-          }
+          variation="h4"
+          className={labelClassName || "text-ink font-sans-semibold mb-2"}
         >
           {label}
         </Typography>
@@ -114,7 +119,7 @@ export function Input({
             flex: 1,
             textAlignVertical: "center",
             color: INPUT_COLORS.text,
-            fontSize: 15,
+            fontSize: 16,
             fontFamily: fonts.regular,
           }}
           className={

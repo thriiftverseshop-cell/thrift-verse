@@ -17,7 +17,7 @@ const ChevronLeftIcon = (props: SvgProps) => (
   >
     <Path
       stroke={props.color || colors.ink}
-      strokeWidth={1.8}
+      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
       d="M15 18 9 12l6-6"

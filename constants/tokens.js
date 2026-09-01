@@ -206,8 +206,8 @@ const typeScale = {
   // h4/h5 have no spec equivalent — bridge steps between h3 and body.
   h4: { fontSize: 16, fontFamily: fonts.semibold, lineHeight: 22 },
   h5: { fontSize: 15, fontFamily: fonts.semibold, lineHeight: 21 },
-  body: { fontSize: 15, fontFamily: fonts.regular, lineHeight: 23 },
-  "body-sm": { fontSize: 13, fontFamily: fonts.medium, lineHeight: 18 },
+  body: { fontSize: 18, fontFamily: fonts.regular, lineHeight: 28 },
+  "body-sm": { fontSize: 15, fontFamily: fonts.medium, lineHeight: 21 },
   "body-xs": { fontSize: 12, fontFamily: fonts.medium, lineHeight: 16 },
   button: { fontSize: 15, fontFamily: fonts.bold, lineHeight: 20 },
   /** Hero/large buttons carry a bigger label — 17 measured off the mock. */
@@ -250,14 +250,19 @@ const radius = {
  * mocks — hero 52, primary 50, secondary 46. Inputs deliberately did NOT move;
  * they keep their own `input` step so form fields never grow as a side effect
  * of a button change again.
+ * v2.1.3 (2026-09-01): +8 on every button step — 4pt of vertical padding top
+ * and bottom. Inputs, chips and the dense steps stay where they were, so a
+ * button now sits 8 taller than the field above it.
+ * v2.1.4 (2026-09-01): +4 on `input` — 2pt top and bottom, by request. Buttons
+ * still clear fields by 8.
  */
 const controlHeights = {
-  hero: 52, // hero + docked bars (PDP buy bar, welcome CTA)
-  primary: 50, // primary button
-  secondary: 46, // secondary button
-  input: 46, // text inputs, selects, search
+  hero: 60, // hero + docked bars (PDP buy bar, welcome CTA)
+  primary: 58, // primary button
+  secondary: 54, // secondary button
+  input: 50, // text inputs, selects, search
   dense: 42, // OTP cell, dense input
-  small: 36, // small button, large chip
+  small: 44, // small button, large chip
   addBar: 38,
   chip: 32, // chips range 28–36
   stepper: 30, // qty stepper circle

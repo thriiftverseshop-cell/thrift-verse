@@ -54,13 +54,13 @@ export function Textarea({
     if (variant === "disabled") {
       return (
         baseClasses +
-        " border border-line bg-canvas opacity-50"
+        " border-[1.5px] border-line bg-canvas opacity-50"
       );
     }
     if (errorMessage) {
-      return baseClasses + " border border-status-error";
+      return baseClasses + " border-[1.5px] border-status-error";
     }
-    return baseClasses + " border";
+    return baseClasses + " border-[1.5px]";
   };
 
   const borderColor = isFocused
@@ -81,7 +81,7 @@ export function Textarea({
       {/* Label */}
       {label && (
         <Typography
-          variation="body"
+          variation="h3"
           className={`mb-2 ${labelClassName || "text-input-label font-sans-semibold"}`}
         >
           {label}
@@ -96,7 +96,7 @@ export function Textarea({
         <TextInput
           style={{
             color: INPUT_COLORS.text,
-            fontSize: 15,
+            fontSize: 16,
             fontFamily: fonts.regular,
             lineHeight: 22,
             textAlignVertical: "top",

@@ -62,6 +62,11 @@ interface IconButtonProps {
   disabled?: boolean;
   /** Required: icon-only controls have no visible text to announce. */
   accessibilityLabel: string;
+  /** Overrides the variant's disc colour. Pass a token, not a literal. */
+  backgroundColor?: string;
+  /** Overrides the variant's icon colour — set it whenever you set the disc,
+      so a dark background doesn't keep an ink glyph. */
+  iconColor?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -73,11 +78,14 @@ export function IconButton({
   size = "md",
   disabled = false,
   accessibilityLabel,
+  backgroundColor,
+  iconColor,
   style,
   testID,
 }: IconButtonProps) {
   const { box, icon } = SIZES[size];
   const v = VARIANTS[variant];
+  const glyph = iconColor ?? v.icon;
 
   return (
     <Pressable
@@ -89,24 +97,10 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       testID={testID}
-      style={({ pressed }) => [
-        {
-          width: box,
-          height: box,
-          borderRadius: box / 2,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: v.background,
-          borderWidth: v.border ? 1 : 0,
-          borderColor: v.border,
-          boxShadow: v.shadow,
-          opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
-        },
-        style,
-      ]}
+      className="items-center justify-center rounded-full p-4 bg-line/30"
     >
       <View pointerEvents="none">
-        <Icon width={icon} height={icon} color={v.icon} />
+        <Icon width={icon} height={icon} color={glyph} />
       </View>
     </Pressable>
   );

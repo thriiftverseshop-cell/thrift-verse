@@ -89,7 +89,7 @@ export default function WelcomeScreen() {
           <Button
             label="I already have an account"
             variant="secondary"
-            className="flex-row items-center justify-center rounded-full h-control-hero bg-white border border-line-strong active:opacity-80"
+            className="flex-row items-center justify-center rounded-full h-control-hero bg-white border-[1.5px] border-line-strong active:opacity-80"
             textClassName="text-ink font-sans-medium"
             onPress={() => router.push("/(auth)/signin")}
             testID="welcome-sign-in"
@@ -105,7 +105,7 @@ export default function WelcomeScreen() {
             variation="h3"
             className="text-ink-faint font-sans-regular"
           >
-            Want to sell ?
+            Join as a Store Owner?
           </Typography>
           <Typography variation="h3" className="text-caramel font-sans-bold">
             Open a Store

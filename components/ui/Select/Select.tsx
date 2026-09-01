@@ -133,7 +133,7 @@ className="py-4 px-4 rounded-card my-1 flex-row items-center justify-between"
       {/* Label */}
       {label && (
         <Typography
-          variation="body"
+          variation="h3"
           className={
             labelClassName || "text-input-label font-sans-semibold mb-2"
           }
@@ -148,7 +148,7 @@ className="py-4 px-4 rounded-card my-1 flex-row items-center justify-between"
         disabled={isDisabled}
         className={
           containerClassName ||
-          `flex-row items-center rounded-full h-input px-4 bg-white border ${
+          `flex-row items-center rounded-full h-input px-4 bg-white border-[1.5px] ${
             isDisabled ? "opacity-50" : ""
           }`
         }
@@ -165,7 +165,7 @@ className="py-4 px-4 rounded-card my-1 flex-row items-center justify-between"
               color: selectedOption
                 ? INPUT_COLORS.text
                 : INPUT_COLORS.placeholder,
-              fontSize: 15,
+              fontSize: 16,
               fontFamily: fonts.regular,
             }}
             className="font-sans-regular text-input-text"

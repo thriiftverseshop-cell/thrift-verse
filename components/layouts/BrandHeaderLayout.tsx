@@ -1,7 +1,7 @@
 import ChevronLeftIcon from "@/components/icons/ChevronLeftIcon";
 import { IconButton } from "@/components/ui/IconButton";
 import { Wordmark, type WordmarkSize } from "@/components/ui/Wordmark";
-import { controlHeights, spacing } from "@/constants/tokens";
+import { spacing } from "@/constants/tokens";
 import { useRouter } from "expo-router";
 import React from "react";
 import {
@@ -20,7 +20,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
  * back chevron, or an action). Centring the row alone would shift the logo
  * whenever only one side is filled.
  */
-const SLOT_WIDTH = controlHeights.secondary; // 44
+// One IconButton diameter plus a little air. Deliberately a literal, not
+// controlHeights.secondary — the header slot has nothing to do with how tall
+// a button is, and used to widen every time the button scale moved.
+const SLOT_WIDTH = 46;
 
 interface BrandHeaderLayoutProps {
   children: React.ReactNode;
@@ -29,6 +32,10 @@ interface BrandHeaderLayoutProps {
   /** Back chevron in the left slot. On by default; root screens opt out. */
   showBackButton?: boolean;
   onBack?: () => void;
+  /** Disc colour behind the back chevron. Defaults to the `soft` canvas disc. */
+  backButtonBackground?: string;
+  /** Chevron colour. Set it alongside the disc so the pair stays legible. */
+  backButtonIconColor?: string;
   /** Replaces the left slot entirely — takes precedence over showBackButton. */
   headerLeft?: React.ReactNode;
   /** Right slot: an IconButton, a text action, a badge. Empty by default. */
@@ -54,10 +61,12 @@ interface BrandHeaderLayoutProps {
  */
 export function BrandHeaderLayout({
   children,
-  logoSize = "md",
+  logoSize = "sm",
   wordmark = true,
   showBackButton = true,
   onBack,
+  backButtonBackground,
+  backButtonIconColor,
   headerLeft,
   headerRight,
   scrollable = true,
@@ -95,30 +104,29 @@ export function BrandHeaderLayout({
   return (
     <View
       className="flex-1 bg-white"
-      style={{ paddingTop: insets.top + spacing.sm }}
+      style={{
+        paddingTop: insets.top + spacing.md,
+      }}
     >
-      {/* ── Header: left · wordmark · right ────────────────────── */}
-      <View className="flex-row items-center px-gutter pb-2">
-        <View className="items-start" style={{ width: SLOT_WIDTH }}>
+      <View className="flex-row items-center px-hero pb-2">
+        <View className="items-start " style={{ width: SLOT_WIDTH }}>
           {headerLeft ??
             (showBackButton ? (
               <IconButton
                 icon={ChevronLeftIcon}
                 onPress={onBack ?? (() => router.back())}
                 accessibilityLabel="Go back"
+                backgroundColor={backButtonBackground}
+                iconColor={backButtonIconColor}
               />
             ) : null)}
         </View>
-        {wordmark ?? (
-          <View className="flex-1 items-center">
-            <Wordmark size={logoSize} />
-          </View>
-        )}
-        {headerRight ?? (
-          <View className="items-end" style={{ width: SLOT_WIDTH }}>
-            {headerRight}
-          </View>
-        )}
+        <View className="flex-1 items-center">
+          {wordmark ? <Wordmark size={logoSize} /> : null}
+        </View>
+        <View className="items-end" style={{ width: SLOT_WIDTH }}>
+          {headerRight}
+        </View>
       </View>
 
       <KeyboardAvoidingView

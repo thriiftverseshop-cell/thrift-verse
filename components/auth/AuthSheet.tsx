@@ -55,10 +55,14 @@ export function AuthSheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end">
-        {/* Scrim — tapping it dismisses, matching the sheet convention */}
+      {/* The dim lives on the root, not on the Pressable above the sheet: the
+          sheet's rounded top corners are transparent and the screen behind is
+          white, so a scrim that stops where the sheet starts leaves those
+          corners reading as square. */}
+      <View className="flex-1 justify-end bg-ink/45">
+        {/* Tapping above the sheet dismisses, matching the sheet convention */}
         <Pressable
-          className="flex-1 bg-ink/45"
+          className="flex-1"
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
@@ -97,7 +101,7 @@ export function AuthSheet({
             <Button
               label="Continue with Google"
               variant="secondary"
-              className="flex-row items-center justify-center rounded-full h-control-hero bg-white border border-line-strong active:opacity-80"
+              className="flex-row items-center justify-center rounded-full h-control-hero bg-white border-[1.5px] border-line-strong active:opacity-80"
               textClassName="text-ink"
               icon={
                 <Image
@@ -114,7 +118,7 @@ export function AuthSheet({
               <Button
                 label="Continue with Apple"
                 variant="secondary"
-                className="flex-row items-center justify-center rounded-full h-control-hero bg-white border border-line-strong active:opacity-80"
+                className="flex-row items-center justify-center rounded-full h-control-hero bg-white border-[1.5px] border-line-strong active:opacity-80"
                 textClassName="text-ink"
                 icon={
                   <Image
@@ -156,26 +160,20 @@ export function AuthSheet({
               By continuing you agree to our{" "}
             </Typography>
             <Pressable onPress={() => router.push("/policies/terms")}>
-              <Typography
-                variation="body-sm"
-                className="text-ink-soft underline"
-              >
+              <Typography variation="body" className="text-ink-soft underline">
                 Terms
               </Typography>
             </Pressable>
-            <Typography variation="body-sm" className="text-ink-faint">
+            <Typography variation="body" className="text-ink-faint">
               {" "}
               and{" "}
             </Typography>
             <Pressable onPress={() => router.push("/policies/privacy")}>
-              <Typography
-                variation="body-sm"
-                className="text-ink-soft underline"
-              >
+              <Typography variation="body" className="text-ink-soft underline">
                 Privacy Policy
               </Typography>
             </Pressable>
-            <Typography variation="body-sm" className="text-ink-faint">
+            <Typography variation="body" className="text-ink-faint">
               .
             </Typography>
           </View>
