@@ -9,6 +9,7 @@ export default function AuthLayout() {
         contentStyle: { backgroundColor: colors.canvas },
       }}
     >
+      <Stack.Screen name="welcome" />
       <Stack.Screen name="signin" />
       <Stack.Screen name="signup" />
       <Stack.Screen name="forgot-password" />

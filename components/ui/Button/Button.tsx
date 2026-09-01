@@ -148,7 +148,9 @@ export function Button({
           )}
           <Typography
             className={textClass}
-            variation="button"
+            variation={
+              size === "hero" || size === "large" ? "button-lg" : "button"
+            }
             numberOfLines={1}
             allowFontScaling={false}
           >

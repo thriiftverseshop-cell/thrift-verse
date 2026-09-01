@@ -123,7 +123,7 @@ weight, so a numeric weight would be synthesized or dropped on native.
 
 | Variation | Size / weight | Notes |
 |---|---|---|
-| `display` | 32 / 800 | |
+| `display` | 34 / 800 | 34 measured off the approved mock; spec draft said 32 |
 | `h1` | 24 / 700 | |
 | `h2` | 20 / 700 | |
 | `h3` | 17 / 600 | |
@@ -131,6 +131,7 @@ weight, so a numeric weight would be synthesized or dropped on native.
 | `body` | 15 / 1.55 | |
 | `body-sm` | 13 / 500 | |
 | `caption` `body-xs` | 12 / 500 | |
+| `button-lg` | 17 / 700 | hero/large buttons — measured off the mock |
 | `label` | 13 / 600 | **form-field label** |
 | `overline` | 11 / 700 caps | the spec's "Label" — section eyebrows |
 | `price` | /800 tabular ink | prices + dashboard numbers |
@@ -145,10 +146,10 @@ weight, so a numeric weight would be synthesized or dropped on native.
 Pills for controls, soft corners for content:
 buttons/inputs/search/chips `rounded-full` · images `rounded-img` (16) ·
 cards + textareas `rounded-card` (18) · PDP gallery `rounded-gallery` (20) ·
-sheets `rounded-t-sheet` (24) · avatars 50%.
+sheets `rounded-t-sheet` (28) · avatars 50%.
 
 Control heights (`controlHeights` in `constants/theme.ts`):
-hero/docked 48 · primary 46 · secondary 44 · dense 42 (OTP) · small 36 ·
+hero/docked 52 · primary 50 · secondary 46 · inputs 46 (own `input` step — form fields do not ride button changes) · dense 42 (OTP) · small 36 ·
 add bar 38 · chips 28–36 · category circles 52 · qty stepper 30.
 
 ## Iconography

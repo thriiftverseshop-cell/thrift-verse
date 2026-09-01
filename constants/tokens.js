@@ -44,14 +44,14 @@ const colors = {
 
   // --- Ink (text) ---------------------------------------------------------
   /** Primary text and primary buttons. 16.7:1 on white. */
-  ink: "#231C1C",
+  ink: "#332522",
   /** Secondary text. */
-  inkSoft: "#6E6462",
+  inkSoft: "#756663",
   /** Tertiary text, placeholders, disabled. */
-  inkFaint: "#9A908D",
+  inkFaint: "#9C8F8A",
   /** Gradient companions of ink — the Thrift Coin surfaces ramp between these. */
-  inkLift: "#4A3B36",
-  inkDeep: "#2C2220",
+  inkLift: "#51413B",
+  inkDeep: "#3A2B27",
 
   // --- Hairlines (this is where depth comes from, not shadows) ------------
   line: "#ECE7E2",
@@ -199,7 +199,7 @@ const fonts = {
 
 /** The v2.1 type ramp. `Typography variation="…"` reads straight from this. */
 const typeScale = {
-  display: { fontSize: 32, fontFamily: fonts.extrabold, lineHeight: 38 },
+  display: { fontSize: 36, fontFamily: fonts.extrabold, lineHeight: 42 },
   h1: { fontSize: 24, fontFamily: fonts.bold, lineHeight: 30 },
   h2: { fontSize: 20, fontFamily: fonts.bold, lineHeight: 26 },
   h3: { fontSize: 17, fontFamily: fonts.semibold, lineHeight: 24 },
@@ -210,6 +210,8 @@ const typeScale = {
   "body-sm": { fontSize: 13, fontFamily: fonts.medium, lineHeight: 18 },
   "body-xs": { fontSize: 12, fontFamily: fonts.medium, lineHeight: 16 },
   button: { fontSize: 15, fontFamily: fonts.bold, lineHeight: 20 },
+  /** Hero/large buttons carry a bigger label — 17 measured off the mock. */
+  "button-lg": { fontSize: 16, fontFamily: fonts.bold, lineHeight: 24 },
   caption: { fontSize: 12, fontFamily: fonts.medium, lineHeight: 16 },
   /** Form-field label. (The spec's 11/700 caps style is `overline`.) */
   label: { fontSize: 13, fontFamily: fonts.semibold, lineHeight: 18 },
@@ -239,15 +241,22 @@ const radius = {
   img: 16, // product images
   card: 18, // cards, textareas
   gallery: 20, // full-bleed PDP gallery
-  sheet: 24, // bottom sheets (top corners only)
+  sheet: 28, // bottom sheets (top corners only) — 28 measured off the Flow 00 mock
 };
 
-/** v2.1.1 control heights. */
+/**
+ * Control heights.
+ * v2.1.2 (client revision, 2026-09-01): buttons scaled up to match the Flow 00
+ * mocks — hero 52, primary 50, secondary 46. Inputs deliberately did NOT move;
+ * they keep their own `input` step so form fields never grow as a side effect
+ * of a button change again.
+ */
 const controlHeights = {
-  hero: 48, // hero + docked bars (PDP buy bar)
-  primary: 46, // primary button, input
-  secondary: 44, // secondary button, dense input
-  dense: 42, // OTP cell
+  hero: 52, // hero + docked bars (PDP buy bar, welcome CTA)
+  primary: 50, // primary button
+  secondary: 46, // secondary button
+  input: 46, // text inputs, selects, search
+  dense: 42, // OTP cell, dense input
   small: 36, // small button, large chip
   addBar: 38,
   chip: 32, // chips range 28–36
@@ -255,13 +264,19 @@ const controlHeights = {
   categoryCircle: 52,
 };
 
-/** 8pt grid. */
+/**
+ * 8pt grid (4pt half-steps). Tailwind's default scale already covers most of
+ * these — xs=1, sm=2, md=4, lg=6, section=8 — so in className use those; the
+ * named steps below exist for the two off-scale values and for style props
+ * that need a raw number.
+ */
 const spacing = {
   xs: 4,
   sm: 8,
   md: 16,
-  gutter: 18, // screen edge padding
+  gutter: 18, // app screen edge padding
   lg: 24,
+  hero: 30, // marketing/onboarding edge padding — wider, lets the art breathe
   section: 32,
   xxl: 48,
 };

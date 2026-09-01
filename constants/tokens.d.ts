@@ -102,6 +102,7 @@ export type TypeVariation =
   | "body-sm"
   | "body-xs"
   | "button"
+  | "button-lg"
   | "caption"
   | "label"
   | "overline"
@@ -131,6 +132,7 @@ export declare const controlHeights: {
   hero: number;
   primary: number;
   secondary: number;
+  input: number;
   dense: number;
   small: number;
   addBar: number;
@@ -145,6 +147,7 @@ export declare const spacing: {
   md: number;
   gutter: number;
   lg: number;
+  hero: number;
   section: number;
   xxl: number;
 };

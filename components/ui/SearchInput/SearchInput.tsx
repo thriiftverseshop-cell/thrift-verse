@@ -60,7 +60,7 @@ export const SearchInput = forwardRef<TextInput, SearchInputProps>(
     };
 
     return (
-      <View className="flex-row items-center h-control bg-canvas border border-line rounded-full px-4">
+      <View className="flex-row items-center h-input bg-canvas border border-line rounded-full px-4">
         {/* Search Icon */}
         {showSearchIcon && (
           <SearchIcon width={20} height={20} color={INPUT_COLORS.icon} />

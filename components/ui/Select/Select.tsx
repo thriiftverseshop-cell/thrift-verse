@@ -148,7 +148,7 @@ className="py-4 px-4 rounded-card my-1 flex-row items-center justify-between"
         disabled={isDisabled}
         className={
           containerClassName ||
-          `flex-row items-center rounded-full h-control px-4 bg-white border ${
+          `flex-row items-center rounded-full h-input px-4 bg-white border ${
             isDisabled ? "opacity-50" : ""
           }`
         }

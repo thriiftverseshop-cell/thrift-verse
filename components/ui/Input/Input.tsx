@@ -51,7 +51,7 @@ export function Input({
   // Get variant-specific styles
   const getContainerStyle = () => {
     // v2.1: pill radius, 46px control height, white ground, 1px hairline.
-    const baseClasses = "flex-row items-center rounded-full h-control px-4 bg-white";
+    const baseClasses = "flex-row items-center rounded-full h-input px-4 bg-white";
 
     if (variant === "disabled") {
       return baseClasses + " border border-line bg-canvas opacity-50 ";

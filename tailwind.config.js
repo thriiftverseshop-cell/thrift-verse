@@ -179,16 +179,18 @@ module.exports = {
 
       // --- Control heights, as spacing steps ------------------------------
       spacing: {
-        "control-hero": px(controlHeights.hero), //  h-control-hero   48
-        control: px(controlHeights.primary), //  h-control        46
-        "control-sm": px(controlHeights.secondary), //  h-control-sm     44
+        "control-hero": px(controlHeights.hero), //  h-control-hero   52
+        control: px(controlHeights.primary), //  h-control        50
+        "control-sm": px(controlHeights.secondary), //  h-control-sm     46
+        input: px(controlHeights.input), //  h-input          46
         "control-dense": px(controlHeights.dense), //  h-control-dense  42
         "control-xs": px(controlHeights.small), //  h-control-xs     36
         "add-bar": px(controlHeights.addBar),
         chip: px(controlHeights.chip),
         stepper: px(controlHeights.stepper),
         "category-circle": px(controlHeights.categoryCircle),
-        gutter: px(spacing.gutter),
+        gutter: px(spacing.gutter), //  px-gutter  18 (app screens)
+        hero: px(spacing.hero), //  px-hero    30 (marketing screens)
         section: px(spacing.section),
       },
 
