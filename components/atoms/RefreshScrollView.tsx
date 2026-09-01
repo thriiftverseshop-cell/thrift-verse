@@ -1,5 +1,6 @@
 import React from "react";
 import { RefreshControl, ScrollView, ScrollViewProps } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface RefreshScrollViewProps extends ScrollViewProps {
   refreshing: boolean;
@@ -24,8 +25,8 @@ export const RefreshScrollView = React.forwardRef<
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#000000"
-            colors={["#000000"]}
+            tintColor={colors.ink}
+            colors={[colors.ink]}
           />
         }
         {...props}

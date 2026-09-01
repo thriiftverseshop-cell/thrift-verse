@@ -1,6 +1,7 @@
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface WeeklyBarChartProps {
   data: number[]; // length 7, values
@@ -28,7 +29,7 @@ export const WeeklyBarChart: React.FC<WeeklyBarChartProps> = ({
               style={{
                 width: "100%",
                 height: `${heightPct}%`,
-                backgroundColor: isHighlight ? "#D4A373" : "rgba(59,47,47,0.06)",
+                backgroundColor: isHighlight ? colors.amber : alpha(colors.ink, 0.06),
                 borderTopLeftRadius: 6,
                 borderTopRightRadius: 6,
               }}
@@ -37,7 +38,7 @@ export const WeeklyBarChart: React.FC<WeeklyBarChartProps> = ({
               variation="caption"
               style={{
                 fontSize: 10,
-                color: isHighlight ? "#D4A373" : "rgba(59,47,47,0.4)",
+                color: isHighlight ? colors.amber : alpha(colors.ink, 0.4),
                 fontWeight: isHighlight ? "700" : "400",
               }}
             >

@@ -18,6 +18,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 // Build a unique placeholder store_username from the user's name. Must satisfy
 // the DB constraint store_username ~ '^[a-z0-9]{1,63}$' (lowercase alphanumerics
@@ -320,7 +321,7 @@ export default function SignupStep2Screen() {
     return (
       <AuthScreenLayout showHeader headerTitle="Email Verification">
         <View className="flex-1 items-center justify-center">
-          {hydrating && <ActivityIndicator size="large" color="#C08B7B" />}
+          {hydrating && <ActivityIndicator size="large" color={colors.amber} />}
         </View>
       </AuthScreenLayout>
     );
@@ -436,7 +437,7 @@ export default function SignupStep2Screen() {
             isLoading={loading}
             disabled={loading}
             fullWidth
-            icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
+            icon={<ForwardIcon width={20} height={20} color={colors.white} />}
             iconPosition="right"
           />
         </View>

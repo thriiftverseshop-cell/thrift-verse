@@ -6,6 +6,7 @@ import { setReturnTo } from "@/lib/auth-return";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Pressable, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface AuthPromptModalProps {
   visible: boolean;
@@ -57,7 +58,7 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
           {/* Icon badge */}
           <View className="items-center">
             <View className="w-16 h-16 rounded-full bg-brand-beige items-center justify-center">
-              <LockIcon width={28} height={28} color="#3B2F2F" />
+              <LockIcon width={28} height={28} color={colors.ink} />
             </View>
           </View>
 
@@ -65,7 +66,7 @@ export const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
           <View className="items-center gap-1.5">
             <Typography
               variation="h4"
-              className="text-brand-espresso font-folito-bold text-center"
+              className="text-brand-espresso font-sans-bold text-center"
             >
               {title}
             </Typography>

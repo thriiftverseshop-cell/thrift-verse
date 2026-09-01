@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import { SalesChart } from "./SalesChart";
+import { colors } from "@/constants/tokens";
 
 interface SalesAnalyticsSectionProps {
   data: number[];
@@ -28,13 +29,13 @@ export const SalesAnalyticsSection: React.FC<SalesAnalyticsSectionProps> = ({
           onPress={() => router.push("/analytics")}
           className="flex-row items-center"
         >
-          <Typography variation="body-sm" style={{ color: "#6B7280", fontSize: 13 }}>
+          <Typography variation="body-sm" style={{ color: colors.inkSoft, fontSize: 13 }}>
             View All
           </Typography>
           <ChevronRightIcon
             width={14}
             height={14}
-            color="#6B7280"
+            color={colors.inkSoft}
             style={{ marginLeft: 4 }}
           />
         </TouchableOpacity>

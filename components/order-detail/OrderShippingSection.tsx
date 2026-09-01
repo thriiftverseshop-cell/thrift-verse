@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { View } from "react-native";
 import { LocationIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 interface ShippingAddress {
   street: string;
@@ -35,13 +36,13 @@ function InfoRow({
         paddingHorizontal: 16,
         paddingVertical: 11,
         borderBottomWidth: isLast ? 0 : 1,
-        borderBottomColor: "rgba(59,48,48,0.06)",
+        borderBottomColor: alpha(colors.ink, 0.06),
       }}
     >
-      <Typography variation="body-sm" style={{ fontSize: 13, color: "rgba(59,48,48,0.5)" }}>
+      <Typography variation="body-sm" style={{ fontSize: 13, color: alpha(colors.ink, 0.5) }}>
         {label}
       </Typography>
-      <Typography variation="label" style={{ fontSize: 14, color: "#3B2F2F" }}>
+      <Typography variation="label" style={{ fontSize: 14, color: colors.ink }}>
         {value}
       </Typography>
     </View>
@@ -62,10 +63,10 @@ export function OrderShippingSection({
   return (
     <View
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 20,
         overflow: "hidden",
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 10,
@@ -75,7 +76,7 @@ export function OrderShippingSection({
       {/* Section label */}
       <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
         <Typography variation="caption"
-          style={{ fontSize: 11, color: "rgba(59,48,48,0.4)", letterSpacing: 0.8, fontWeight: "700" }}
+          style={{ fontSize: 11, color: alpha(colors.ink, 0.4), letterSpacing: 0.8, fontWeight: "700" }}
         >
           SHIPPING DETAILS
         </Typography>
@@ -95,7 +96,7 @@ export function OrderShippingSection({
             paddingHorizontal: 16,
             paddingVertical: 12,
             borderTopWidth: 1,
-            borderTopColor: "rgba(59,48,48,0.06)",
+            borderTopColor: alpha(colors.ink, 0.06),
           }}
         >
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
@@ -104,21 +105,21 @@ export function OrderShippingSection({
                 width: 30,
                 height: 30,
                 borderRadius: 15,
-                backgroundColor: "#D4A37315",
+                backgroundColor: alpha(colors.amber, 0.08),
                 alignItems: "center",
                 justifyContent: "center",
                 marginTop: 2,
               }}
             >
-              <LocationIcon width={14} height={14} color="#D4A373" />
+              <LocationIcon width={14} height={14} color={colors.amber} />
             </View>
             <View style={{ flex: 1 }}>
               <Typography variation="caption"
-                style={{ fontSize: 11, color: "rgba(59,48,48,0.4)", letterSpacing: 0.5, marginBottom: 4 }}
+                style={{ fontSize: 11, color: alpha(colors.ink, 0.4), letterSpacing: 0.5, marginBottom: 4 }}
               >
                 DELIVERY ADDRESS
               </Typography>
-              <Typography variation="body-sm" style={{ fontSize: 14, color: "#3B2F2F", lineHeight: 20 }}>
+              <Typography variation="body-sm" style={{ fontSize: 14, color: colors.ink, lineHeight: 20 }}>
                 {fullAddress}
               </Typography>
             </View>
@@ -128,7 +129,7 @@ export function OrderShippingSection({
 
       {!address && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
-          <Typography variation="body-sm" style={{ fontSize: 13, color: "rgba(59,48,48,0.4)", fontStyle: "italic" }}>
+          <Typography variation="body-sm" style={{ fontSize: 13, color: alpha(colors.ink, 0.4), fontStyle: "italic" }}>
             No delivery address provided
           </Typography>
         </View>

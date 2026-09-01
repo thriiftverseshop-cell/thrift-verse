@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface ThriftCoinCardProps {
   /** The owner's current ThriftCoin balance. */
@@ -21,14 +22,14 @@ interface ThriftCoinCardProps {
 export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
   return (
     <LinearGradient
-      colors={["#4A3B36", "#3B2F2F", "#2C2220"]}
+      colors={[colors.inkLift, colors.ink, colors.inkDeep]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{
         borderRadius: 24,
         padding: 20,
         overflow: "hidden",
-        shadowColor: "#3B2F2F",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.25,
         shadowRadius: 14,
@@ -45,7 +46,7 @@ export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
           width: 150,
           height: 150,
           borderRadius: 75,
-          backgroundColor: "rgba(212,163,115,0.10)",
+          backgroundColor: alpha(colors.amber, 0.10),
         }}
       />
       <View
@@ -57,7 +58,7 @@ export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
           width: 84,
           height: 84,
           borderRadius: 42,
-          backgroundColor: "rgba(212,163,115,0.08)",
+          backgroundColor: alpha(colors.amber, 0.08),
         }}
       />
 
@@ -74,7 +75,7 @@ export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
           <View className="flex-row items-end gap-1.5 mt-1.5">
             <Typography
               variation="h1"
-              className="text-brand-off-white font-folito-bold"
+              className="text-brand-off-white font-sans-bold"
               style={{ lineHeight: 38 }}
             >
               {balance.toLocaleString()}
@@ -103,16 +104,16 @@ export function ThriftCoinCard({ balance }: ThriftCoinCardProps) {
             width: 60,
             height: 60,
             borderRadius: 30,
-            backgroundColor: "#D4A373",
+            backgroundColor: colors.amber,
             borderWidth: 3,
-            borderColor: "rgba(250,247,242,0.18)",
-            shadowColor: "#000",
+            borderColor: alpha(colors.canvas, 0.18),
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 3 },
             shadowOpacity: 0.2,
             shadowRadius: 6,
           }}
         >
-          <CoinsIcon width={28} height={28} color="#3B2F2F" />
+          <CoinsIcon width={28} height={28} color={colors.ink} />
         </View>
       </View>
     </LinearGradient>

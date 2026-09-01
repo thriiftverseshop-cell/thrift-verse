@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { alpha, colors } from "@/constants/tokens";
 
 interface OrderBottomActionsProps {
   /** "pending" shows Edit + Send to NCM. Other statuses render nothing. */
@@ -30,10 +31,10 @@ export function OrderBottomActions({
         bottom: 0,
         left: 0,
         right: 0,
-        backgroundColor: "#FAF7F2",
+        backgroundColor: colors.canvas,
         borderTopWidth: 1,
-        borderTopColor: "rgba(59,48,48,0.08)",
-        shadowColor: "#000",
+        borderTopColor: alpha(colors.ink, 0.08),
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: -4 },
         shadowOpacity: 0.06,
         shadowRadius: 12,
@@ -56,13 +57,13 @@ export function OrderBottomActions({
                 gap: 8,
                 paddingVertical: 16,
                 borderRadius: 16,
-                backgroundColor: "#FFFFFF",
+                backgroundColor: colors.white,
                 borderWidth: 1.5,
-                borderColor: "rgba(59,48,48,0.15)",
+                borderColor: alpha(colors.ink, 0.15),
               }}
             >
-              <PencilIcon width={16} height={16} color="#3B2F2F" />
-              <Typography variation="label" style={{ fontSize: 15, color: "#3B2F2F" }}>
+              <PencilIcon width={16} height={16} color={colors.ink} />
+              <Typography variation="label" style={{ fontSize: 15, color: colors.ink }}>
                 Edit Order
               </Typography>
             </TouchableOpacity>
@@ -81,8 +82,8 @@ export function OrderBottomActions({
               gap: 8,
               paddingVertical: 16,
               borderRadius: 16,
-              backgroundColor: "#3B2F2F",
-              shadowColor: "#3B2F2F",
+              backgroundColor: colors.ink,
+              shadowColor: colors.ink,
               shadowOffset: { width: 0, height: 4 },
               shadowOpacity: 0.3,
               shadowRadius: 10,
@@ -91,11 +92,11 @@ export function OrderBottomActions({
             }}
           >
             {submitting ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={colors.white} />
             ) : (
-              <ShippingBoxIcon width={16} height={16} color="#FFFFFF" />
+              <ShippingBoxIcon width={16} height={16} color={colors.white} />
             )}
-            <Typography variation="label" style={{ fontSize: 15, color: "#FFFFFF" }}>
+            <Typography variation="label" style={{ fontSize: 15, color: colors.white }}>
               {submitting ? "Processing..." : "Send to NCM"}
             </Typography>
           </TouchableOpacity>

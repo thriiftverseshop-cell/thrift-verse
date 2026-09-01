@@ -17,6 +17,7 @@ import { useForm } from "react-hook-form";
 import { View } from "react-native";
 import { RHFInput } from "../ReactHookForm";
 import { RHFCheckbox } from "../ReactHookForm/RHFCheckbox";
+import { colors } from "@/constants/tokens";
 
 const SAVED_EMAIL_KEY = "@thriftverse:saved_email";
 const REMEMBER_ME_KEY = "@thriftverse:remember_me";
@@ -224,7 +225,7 @@ export function LoginForm({
           onPress={handleSubmit(onSubmit)}
           fullWidth
           iconPosition="right"
-          icon={<DoorInIcon width={16} height={16} color={"#ffffff"} />}
+          icon={<DoorInIcon width={16} height={16} color={colors.white} />}
         />
       </View>
     </View>

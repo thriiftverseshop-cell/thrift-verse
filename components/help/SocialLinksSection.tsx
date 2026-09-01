@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { Linking, Pressable, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface SocialLink {
   icon: string;
@@ -33,9 +34,9 @@ export function SocialLinksSection({ links }: SocialLinksSectionProps) {
             key={index}
             onPress={() => handlePress(link.url)}
             className="w-12 h-12 rounded-full items-center justify-center active:opacity-60"
-            style={{ backgroundColor: "rgba(107, 112, 92, 0.1)" }}
+            style={{ backgroundColor: alpha(colors.inkSoft, 0.1) }}
           >
-            <Ionicons name={link.icon as any} size={22} color="#3B3030" />
+            <Ionicons name={link.icon as any} size={22} color={colors.ink} />
           </Pressable>
         ))}
       </View>

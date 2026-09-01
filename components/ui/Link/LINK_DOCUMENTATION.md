@@ -18,8 +18,8 @@ import { Link } from "@/components/Link";
 
 **Styles:**
 
-- Color: Espresso (#3B3030)
-- Font: Nunito Sans Bold (700)
+- Color: Caramel (`colors.caramel`) — the text-safe accent
+- Font: Plus Jakarta Sans Bold (700)
 - Opacity on press: 0.7
 
 ---
@@ -34,8 +34,8 @@ Used for additional information and less prominent links
 
 **Styles:**
 
-- Color: Secondary Gray (#6B7280)
-- Font: Nunito Sans SemiBold (600)
+- Color: Secondary Gray (`colors.inkSoft`)
+- Font: Plus Jakarta Sans SemiBold (600)
 - Opacity on press: 0.7
 
 ---
@@ -50,8 +50,8 @@ Used for delete, remove, or danger actions
 
 **Styles:**
 
-- Color: Error Red (#DC2626)
-- Font: Nunito Sans Bold (700)
+- Color: Error Red (`colors.error`)
+- Font: Plus Jakarta Sans Bold (700)
 - Warning indicator of destructive action
 - Opacity on press: 0.7
 
@@ -306,10 +306,10 @@ export function FooterLinks() {
 
 | Variant     | Color          | Hex     |
 | ----------- | -------------- | ------- |
-| Primary     | Espresso       | #3B3030 |
-| Secondary   | Secondary Gray | #6B7280 |
-| Destructive | Error Red      | #DC2626 |
-| Disabled    | Tertiary Gray  | #9CA3AF |
+| Primary     | Caramel   | `colors.caramel` |
+| Secondary   | Secondary Gray | `colors.inkSoft` |
+| Destructive | Error Red      | `colors.error` |
+| Disabled    | Tertiary Gray  | `colors.inkFaint` |
 
 ---
 

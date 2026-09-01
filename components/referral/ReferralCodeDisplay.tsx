@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface ReferralCodeDisplayProps {
   code: string;
@@ -34,7 +35,7 @@ export function ReferralCodeDisplay({
           </Typography>
           <Typography
             variation="h2"
-            className="text-white font-folito-bold tracking-widest"
+            className="text-white font-sans-bold tracking-widest"
           >
             {code}
           </Typography>
@@ -57,7 +58,7 @@ export function ReferralCodeDisplay({
               onPress={onShare}
               variant="secondary"
               size="compact"
-              icon={<Ionicons name="share-social" size={16} color="#3B2F2F" />}
+              icon={<Ionicons name="share-social" size={16} color={colors.ink} />}
               iconPosition="left"
             />
           </View>

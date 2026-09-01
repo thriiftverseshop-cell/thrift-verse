@@ -13,6 +13,7 @@ import { useForm } from "react-hook-form";
 import { Alert, View } from "react-native";
 import * as yup from "yup";
 import { EsewaPaymentFields } from "./EsewaPaymentFields";
+import { colors } from "@/constants/tokens";
 
 const schema = yup.object({
   paymentUsername: yup
@@ -193,11 +194,11 @@ export function EsewaPaymentForm({
       />
 
       {/* Info box */}
-      <View className="p-4 bg-[#FEF3C7] rounded-2xl flex-row items-start gap-3">
+      <View className="p-4 bg-status-warning-bg rounded-2xl flex-row items-start gap-3">
         <View className="text-xl pt-0.5">
-          <IIcon color="#92400E" />
+          <IIcon color={colors.warningText} />
         </View>
-        <Typography variation="body-sm" className="text-[#92400E] flex-1">
+        <Typography variation="body-sm" className="text-status-warning-text flex-1">
           Your eSewa details are used only to process your withdrawals. Make
           sure your QR code is clear and up to date.
         </Typography>
@@ -226,7 +227,7 @@ export function EsewaPaymentForm({
       {/* Confirmation modal */}
       <ActionModal
         visible={showConfirmModal}
-        icon={<CreditCardFillIcon width={24} height={24} color="#3B3030" />}
+        icon={<CreditCardFillIcon width={24} height={24} color={colors.ink} />}
         title={isEditing ? "Update Payment Details?" : "Save Payment Details?"}
         description={
           isEditing

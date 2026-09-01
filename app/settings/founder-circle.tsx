@@ -12,6 +12,7 @@ import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { ScrollView } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function FounderCircleScreen() {
   const router = useRouter();
@@ -43,7 +44,7 @@ export default function FounderCircleScreen() {
   };
 
   return (
-    <ScreenLayout title="Founder Circle" contentBackgroundColor="#F5F5F5">
+    <ScreenLayout title="Founder Circle" contentBackgroundColor={colors.canvasSunk}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 }}

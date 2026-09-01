@@ -3,8 +3,9 @@ import { formatAmount } from "@/lib/format-currency";
 import React from "react";
 import { View } from "react-native";
 import { BagIcon, ReceiptIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
-const SECONDARY = "#D4A373";
+const SECONDARY = colors.amber;
 
 interface PerformanceMetricGridProps {
   ordersCount: number;
@@ -22,16 +23,16 @@ export function PerformanceMetricGrid({
       <View
         style={{
           flex: 1,
-          backgroundColor: "#FFFFFF",
+          backgroundColor: colors.white,
           borderRadius: 16,
           padding: 16,
-          shadowColor: "#3B2F2F",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.05,
           shadowRadius: 8,
           elevation: 2,
           borderWidth: 1,
-          borderColor: "rgba(59,47,47,0.05)",
+          borderColor: alpha(colors.ink, 0.05),
         }}
       >
         <View
@@ -49,19 +50,19 @@ export function PerformanceMetricGrid({
         </View>
         <Typography
           variation="caption"
-          style={{ fontSize: 11, color: "rgba(59,47,47,0.5)", fontWeight: "600" }}
+          style={{ fontSize: 11, color: alpha(colors.ink, 0.5), fontWeight: "600" }}
         >
           Orders
         </Typography>
         <Typography
           variation="h4"
-          style={{ fontSize: 22, color: "#3B2F2F", marginTop: 4, fontWeight: "700" }}
+          style={{ fontSize: 22, color: colors.ink, marginTop: 4, fontWeight: "700" }}
         >
           {ordersCount}
         </Typography>
         <Typography
           variation="caption"
-          style={{ fontSize: 11, color: "rgba(59,47,47,0.4)", marginTop: 2 }}
+          style={{ fontSize: 11, color: alpha(colors.ink, 0.4), marginTop: 2 }}
         >
           items sold
         </Typography>
@@ -70,16 +71,16 @@ export function PerformanceMetricGrid({
       <View
         style={{
           flex: 1,
-          backgroundColor: "#FFFFFF",
+          backgroundColor: colors.white,
           borderRadius: 16,
           padding: 16,
-          shadowColor: "#3B2F2F",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.05,
           shadowRadius: 8,
           elevation: 2,
           borderWidth: 1,
-          borderColor: "rgba(59,47,47,0.05)",
+          borderColor: alpha(colors.ink, 0.05),
         }}
       >
         <View
@@ -97,19 +98,19 @@ export function PerformanceMetricGrid({
         </View>
         <Typography
           variation="caption"
-          style={{ fontSize: 11, color: "rgba(59,47,47,0.5)", fontWeight: "600" }}
+          style={{ fontSize: 11, color: alpha(colors.ink, 0.5), fontWeight: "600" }}
         >
           Avg. Value
         </Typography>
         <Typography
           variation="h4"
-          style={{ fontSize: 22, color: "#3B2F2F", marginTop: 4, fontWeight: "700" }}
+          style={{ fontSize: 22, color: colors.ink, marginTop: 4, fontWeight: "700" }}
         >
           {formatAmount(avgOrderValue, currencySymbol)}
         </Typography>
         <Typography
           variation="caption"
-          style={{ fontSize: 11, color: "rgba(59,47,47,0.4)", marginTop: 2 }}
+          style={{ fontSize: 11, color: alpha(colors.ink, 0.4), marginTop: 2 }}
         >
           per order
         </Typography>

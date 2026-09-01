@@ -19,6 +19,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { FormProvider } from "react-hook-form";
 import { ScrollView, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function CheckoutStep2() {
   const router = useRouter();
@@ -61,10 +62,10 @@ export default function CheckoutStep2() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#FAFAFA" }}>
+    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
       <ScreenLayout
         title="Checkout"
-        contentBackgroundColor="#F5F5F5"
+        contentBackgroundColor={colors.canvasSunk}
         paddingHorizontal={0}
         scrollable={false}
       >

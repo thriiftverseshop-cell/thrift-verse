@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import React from "react";
 import { Animated, Platform, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { alpha, colors } from "@/constants/tokens";
 
 const CENTER_TAB_INDEX = 2;
 const BAR_HEIGHT = 72;
@@ -63,10 +64,10 @@ function CenterTabButton({
           width: CENTER_BUTTON_SIZE + 8,
           height: CENTER_BUTTON_SIZE + 8,
           borderRadius: (CENTER_BUTTON_SIZE + 8) / 2,
-          backgroundColor: "#ffffff",
+          backgroundColor: colors.white,
           alignItems: "center",
           justifyContent: "center",
-          shadowColor: "#000",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 0.2,
           shadowRadius: 12,
@@ -80,7 +81,7 @@ function CenterTabButton({
             width: CENTER_BUTTON_SIZE,
             height: CENTER_BUTTON_SIZE,
             borderRadius: CENTER_BUTTON_SIZE / 2,
-            backgroundColor: "#D4A373",
+            backgroundColor: colors.amber,
             opacity: inverseProgress,
           }}
         />
@@ -91,14 +92,14 @@ function CenterTabButton({
             width: CENTER_BUTTON_SIZE,
             height: CENTER_BUTTON_SIZE,
             borderRadius: CENTER_BUTTON_SIZE / 2,
-            backgroundColor: "#3B2F2F",
+            backgroundColor: colors.ink,
             opacity: progress,
           }}
         />
         <View style={{ zIndex: 1 }}>
           {options.tabBarIcon?.({
             focused: isFocused,
-            color: "#FFFFFF",
+            color: colors.white,
             size: 24,
           })}
         </View>
@@ -150,7 +151,7 @@ function TabButton({
             width: 52,
             height: 52,
             borderRadius: 26,
-            backgroundColor: "#3B2F2F",
+            backgroundColor: colors.ink,
             opacity: progress,
           }}
         />
@@ -159,12 +160,12 @@ function TabButton({
         <Animated.View
           style={{ position: "absolute", opacity: inverseProgress }}
         >
-          {options.tabBarIcon?.({ focused: false, color: "#3B2F2F", size: 18 })}
+          {options.tabBarIcon?.({ focused: false, color: colors.inkSoft, size: 18 })}
         </Animated.View>
 
         {/* Active icon (white color) — fades in as tab activates */}
         <Animated.View style={{ position: "absolute", opacity: progress }}>
-          {options.tabBarIcon?.({ focused: true, color: "#FFFFFF", size: 18 })}
+          {options.tabBarIcon?.({ focused: true, color: colors.white, size: 18 })}
         </Animated.View>
       </View>
     </TouchableOpacity>
@@ -267,10 +268,10 @@ export function FloatingTabBar({
           bottom: 0,
           left: 0,
           right: 0,
-          backgroundColor: "#FFFFFF",
+          backgroundColor: colors.white,
           paddingBottom: insets.bottom,
-          borderTopColor: "rgba(59, 47, 47, 0.06)",
-          shadowColor: "#3B2F2F",
+          borderTopColor: alpha(colors.ink, 0.06),
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: -2 },
           shadowOpacity: 0.06,
           shadowRadius: 8,
@@ -283,7 +284,7 @@ export function FloatingTabBar({
           style={{
             height: BAR_HEIGHT,
             flexDirection: "row",
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.white,
           }}
         >
           {leftItems.map(renderTabButton)}
@@ -323,8 +324,8 @@ export function FloatingTabBar({
             borderRadius: BAR_HEIGHT / 2,
             overflow: "hidden",
             borderWidth: 1,
-            borderColor: "rgba(255, 255, 255, 0.4)",
-            shadowColor: "#3B2F2F",
+            borderColor: alpha(colors.white, 0.4),
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 8 },
             shadowOpacity: 0.1,
             shadowRadius: 30,
@@ -335,7 +336,7 @@ export function FloatingTabBar({
             style={{
               flex: 1,
               flexDirection: "row",
-              backgroundColor: "rgba(255, 255, 255, 0.25)",
+              backgroundColor: alpha(colors.white, 0.25),
             }}
           >
             {leftItems.map(renderTabButton)}

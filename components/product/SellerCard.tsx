@@ -4,6 +4,7 @@ import { getProfileImageUrl } from "@/lib/storage-helpers";
 import { ProductWithStore } from "@/lib/types/database";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface Props {
   store: ProductWithStore["store"];
@@ -24,7 +25,7 @@ export function SellerCard({ store, onPress }: Props) {
         />
       ) : (
         <View className="w-11 h-11 rounded-full bg-brand-beige items-center justify-center">
-          <UserIcon width={20} height={20} color="#3B3030" />
+          <UserIcon width={20} height={20} color={colors.ink} />
         </View>
       )}
       <View className="flex-1">
@@ -44,7 +45,7 @@ export function SellerCard({ store, onPress }: Props) {
         <Typography variation="caption" className="text-brand-tan font-semibold">
           View Store
         </Typography>
-        <ChevronRightIcon width={14} height={14} color="#B8860B" />
+        <ChevronRightIcon width={14} height={14} color={colors.goldDeep} />
       </View>
     </TouchableOpacity>
   );

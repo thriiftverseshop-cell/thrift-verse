@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { Image, ImageSourcePropType, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface OnboardingCardProps {
   image: ImageSourcePropType;
@@ -24,9 +25,9 @@ export function OnboardingCard({
       {/* Gradient Overlay - transparent at top, dark at bottom */}
       <LinearGradient
         colors={[
-          "rgba(59, 48, 48, 0)",
-          "rgba(59, 48, 48, 0.3)",
-          "rgba(59, 48, 48, 1)",
+          alpha(colors.ink, 0),
+          alpha(colors.ink, 0.3),
+          alpha(colors.ink, 1),
         ]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}

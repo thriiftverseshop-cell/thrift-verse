@@ -12,7 +12,7 @@ function StatItem({ value, label }: StatItemProps) {
     <View className="flex-1 items-center justify-center py-3.5 bg-brand-surface rounded-2xl shadow-sm border border-primary/5">
       <Typography
         variation="h4"
-        className="text-brand-espresso font-folito-bold"
+        className="text-brand-espresso font-sans-bold"
       >
         {value}
       </Typography>

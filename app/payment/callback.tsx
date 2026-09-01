@@ -11,9 +11,10 @@ import { useAppDispatch } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef } from "react";
 import { ActivityIndicator, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 /** eSewa brand green. */
-const ESEWA_GREEN = "#60BB46";
+const ESEWA_GREEN = colors.esewa;
 
 /**
  * eSewa Intent return target. eSewa redirects here (via the deeplink we passed
@@ -125,14 +126,14 @@ export default function PaymentCallbackScreen() {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         paddingHorizontal: 32,
       }}
     >
       <ActivityIndicator size="large" color={ESEWA_GREEN} />
       <Typography
         variation="body-sm"
-        style={{ marginTop: 12, color: "#6B6B6B" }}
+        style={{ marginTop: 12, color: colors.inkSoft }}
       >
         Confirming your payment…
       </Typography>

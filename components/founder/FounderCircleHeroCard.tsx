@@ -9,7 +9,7 @@ export function FounderCircleHeroCard() {
         <View className="flex-1">
           <Typography
             variation="h3"
-            className="text-white font-folito-bold mb-1"
+            className="text-white font-sans-bold mb-1"
           >
             Join the Inner Circle
           </Typography>

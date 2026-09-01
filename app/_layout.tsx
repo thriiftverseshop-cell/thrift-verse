@@ -1,13 +1,12 @@
 import {
-  NunitoSans_200ExtraLight,
-  NunitoSans_300Light,
-  NunitoSans_400Regular,
-  NunitoSans_500Medium,
-  NunitoSans_600SemiBold,
-  NunitoSans_700Bold,
-  NunitoSans_800ExtraBold,
-  NunitoSans_900Black,
-} from "@expo-google-fonts/nunito-sans";
+  PlusJakartaSans_200ExtraLight,
+  PlusJakartaSans_300Light,
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from "@expo-google-fonts/plus-jakarta-sans";
 import {
   DarkTheme,
   DefaultTheme,
@@ -45,6 +44,7 @@ import { PostHogProvider } from "posthog-react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
+import { colors } from "@/constants/tokens";
 
 Sentry.init({
   dsn: "https://ab2b2f8db939702cd141915db19a54eb@o4510834233114624.ingest.us.sentry.io/4510834234425344",
@@ -85,21 +85,14 @@ export default Sentry.wrap(function RootLayout() {
   const colorScheme = useColorScheme();
 
   const [fontsLoaded] = useFonts({
-    Folito_300Light: require("../assets/fonts/Folito-Light.ttf"),
-    Folito_400Regular: require("../assets/fonts/Folito-Regular.ttf"),
-    Folito_500Medium: require("../assets/fonts/Folito-Medium.ttf"),
-    Folito_600SemiBold: require("../assets/fonts/Folito-Bold.ttf"),
-    Folito_700Bold: require("../assets/fonts/Folito-Bold.ttf"),
-    Folito_800ExtraBold: require("../assets/fonts/Folito-Black.ttf"),
-    Folito_900Black: require("../assets/fonts/Folito-Black.ttf"),
-    NunitoSans_200ExtraLight,
-    NunitoSans_300Light,
-    NunitoSans_400Regular,
-    NunitoSans_500Medium,
-    NunitoSans_600SemiBold,
-    NunitoSans_700Bold,
-    NunitoSans_800ExtraBold,
-    NunitoSans_900Black,
+    // Design system v2.1 — Plus Jakarta Sans is the only family.
+    PlusJakartaSans_200ExtraLight,
+    PlusJakartaSans_300Light,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
   });
 
   // Initialize push notifications on app launch (request permission + get token)
@@ -194,7 +187,7 @@ export default Sentry.wrap(function RootLayout() {
                   <StatusBar style="dark" />
                   <Stack
                     screenOptions={{
-                      contentStyle: { backgroundColor: "#C08B7B" },
+                      contentStyle: { backgroundColor: colors.launch },
                     }}
                   >
                     <Stack.Screen

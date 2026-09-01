@@ -20,6 +20,7 @@ import { clearProfile } from "@/store/profileSlice";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function SettingsScreen() {
   const dispatch = useAppDispatch();
@@ -70,7 +71,7 @@ export default function SettingsScreen() {
     : "THRIFT24";
 
   return (
-    <ScreenLayout title="Settings" contentBackgroundColor="#F5F5F5">
+    <ScreenLayout title="Settings" contentBackgroundColor={colors.canvasSunk}>
       {/* Account */}
       <View className="gap-2 my-6">
         <SettingsSectionHeader title="Account" />
@@ -254,7 +255,7 @@ export default function SettingsScreen() {
       {/* Sign Out Modal */}
       <ActionModal
         visible={showSignOutModal}
-        icon={<DoorInIcon width={24} height={24} color="#3B3030" />}
+        icon={<DoorInIcon width={24} height={24} color={colors.ink} />}
         title="Sign Out?"
         description="Are you sure you want to sign out of Thriftverse? You'll need to log back in to access your saved items. You can always log back in later."
         primaryLabel={authLoading ? "Signing out…" : "Sign Out"}

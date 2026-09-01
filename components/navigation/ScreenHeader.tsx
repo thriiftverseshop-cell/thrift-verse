@@ -4,6 +4,7 @@ import React from "react";
 import { StatusBar, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import BackIcon from "../icons/BackIcon";
+import { colors } from "@/constants/tokens";
 
 interface ScreenHeaderProps {
   title: string;
@@ -22,7 +23,7 @@ export function ScreenHeader({
   showBackButton = true,
   backRoute,
   rightComponent,
-  backgroundColor = "#FFFFFF",
+  backgroundColor = colors.white,
 }: ScreenHeaderProps) {
   const router = useRouter();
 
@@ -38,7 +39,7 @@ export function ScreenHeader({
     <SafeAreaView edges={["top"]} style={{ backgroundColor }}>
       <StatusBar barStyle="dark-content" backgroundColor={backgroundColor} />
       <View
-        className="px-4 pt-2 pb-4 border-b border-[#F3F4F6]"
+        className="px-4 pt-2 pb-4 border-b border-canvas-sunk"
         style={{ backgroundColor }}
       >
         <View className="flex-row items-center justify-between">
@@ -50,7 +51,7 @@ export function ScreenHeader({
               activeOpacity={0.7}
               hitSlop={{ top: 8, bottom: 8, left: 0, right: 8 }}
             >
-              <BackIcon color={"#3B3030"} />
+              <BackIcon color={colors.ink} />
             </TouchableOpacity>
           ) : (
             <View className="w-10" />

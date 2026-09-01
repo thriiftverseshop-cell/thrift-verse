@@ -1,5 +1,6 @@
 import * as React from "react";
 import Svg, { Circle, Path, SvgProps } from "react-native-svg";
+import { colors } from "@/constants/tokens";
 
 interface CoinsIconProps extends SvgProps {
   size?: number;
@@ -10,7 +11,7 @@ interface CoinsIconProps extends SvgProps {
  * chip, top-up header). Stroke-based so it inherits its colour from `color`.
  */
 const CoinsIcon: React.FC<CoinsIconProps> = ({ size, ...props }) => {
-  const stroke = props.color || "#3B2F2F";
+  const stroke = props.color || colors.ink;
   const dimension = size || (props.width as number) || 24;
   return (
     <Svg

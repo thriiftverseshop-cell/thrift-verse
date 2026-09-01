@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { View } from "react-native";
 import { CashIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 /**
  * Buyer-facing payment summary. Deliberately mirrors the seller
@@ -45,18 +46,18 @@ function SummaryRow({
         paddingHorizontal: 16,
         paddingVertical: 11,
         borderBottomWidth: 1,
-        borderBottomColor: "rgba(59,48,48,0.06)",
+        borderBottomColor: alpha(colors.ink, 0.06),
       }}
     >
       <Typography
         variation="body-sm"
-        style={{ fontSize: 13, color: "rgba(59,48,48,0.55)" }}
+        style={{ fontSize: 13, color: alpha(colors.ink, 0.55) }}
       >
         {label}
       </Typography>
       <Typography
         variation={bold ? "label" : "body-sm"}
-        style={{ fontSize: 14, color: valueColor ?? "#3B2F2F" }}
+        style={{ fontSize: 14, color: valueColor ?? colors.ink }}
       >
         {value}
       </Typography>
@@ -88,10 +89,10 @@ export function PurchasePaymentSummary({
   return (
     <View
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 20,
         overflow: "hidden",
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 10,
@@ -105,7 +106,7 @@ export function PurchasePaymentSummary({
           variation="caption"
           style={{
             fontSize: 11,
-            color: "rgba(59,48,48,0.4)",
+            color: alpha(colors.ink, 0.4),
             letterSpacing: 0.8,
             fontWeight: "700",
           }}
@@ -122,7 +123,7 @@ export function PurchasePaymentSummary({
       <View
         style={{
           height: 1,
-          backgroundColor: "rgba(59,48,48,0.06)",
+          backgroundColor: alpha(colors.ink, 0.06),
           marginHorizontal: 16,
         }}
       />
@@ -154,13 +155,13 @@ export function PurchasePaymentSummary({
                     ? `${offerDiscountPercent}% OFF`
                     : "Applied")
             }
-            valueColor="#059669"
+            valueColor={colors.success}
           />
           {offerDiscountAmount > 0 && (
             <SummaryRow
               label="Discount"
               value={`- Rs. ${offerDiscountAmount.toLocaleString()}`}
-              valueColor="#059669"
+              valueColor={colors.success}
             />
           )}
           {discountedSubtotal < subtotal && (
@@ -189,16 +190,16 @@ export function PurchasePaymentSummary({
           paddingHorizontal: 16,
           paddingVertical: 18,
           borderTopWidth: 1,
-          borderTopColor: "rgba(59,48,48,0.08)",
+          borderTopColor: alpha(colors.ink, 0.08),
           borderStyle: "dashed",
-          backgroundColor: "#FFFFFF",
+          backgroundColor: colors.white,
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <CashIcon width={16} height={16} color="#D4A373" />
+          <CashIcon width={16} height={16} color={colors.amber} />
           <Typography
             variation="label"
-            style={{ fontSize: 14, color: "#3B2F2F" }}
+            style={{ fontSize: 14, color: colors.ink }}
           >
             {paidWithThriftcoin ? "Paid with Thrift Coin" : "Total Paid"}
           </Typography>
@@ -208,13 +209,13 @@ export function PurchasePaymentSummary({
             <>
               <Typography
                 variation="h2"
-                style={{ fontSize: 20, color: "#D4A373" }}
+                style={{ fontSize: 20, color: colors.amber }}
               >
                 {thriftcoinSpent.toLocaleString()} coins
               </Typography>
               <Typography
                 variation="caption"
-                style={{ fontSize: 12, color: "rgba(59,48,48,0.5)" }}
+                style={{ fontSize: 12, color: alpha(colors.ink, 0.5) }}
               >
                 worth Rs. {Math.round(total).toLocaleString()}
               </Typography>
@@ -222,7 +223,7 @@ export function PurchasePaymentSummary({
           ) : (
             <Typography
               variation="h2"
-              style={{ fontSize: 20, color: "#D4A373" }}
+              style={{ fontSize: 20, color: colors.amber }}
             >
               Rs. {Math.round(total).toLocaleString()}
             </Typography>

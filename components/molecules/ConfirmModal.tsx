@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { colors } from "@/constants/tokens";
 
 type ConfirmModalVariant = "default" | "danger" | "success" | "warning";
 
@@ -26,31 +27,31 @@ interface ConfirmModalProps {
 
 const variantConfig = {
   default: {
-    iconBg: "#3B2F2F",
-    iconColor: "#FFFFFF",
-    confirmBg: "#3B2F2F",
-    confirmText: "#FFFFFF",
+    iconBg: colors.ink,
+    iconColor: colors.white,
+    confirmBg: colors.ink,
+    confirmText: colors.white,
     defaultIcon: "questionmark.circle",
   },
   danger: {
-    iconBg: "#FEE2E2",
-    iconColor: "#DC2626",
-    confirmBg: "#DC2626",
-    confirmText: "#FFFFFF",
+    iconBg: colors.errorFill,
+    iconColor: colors.error,
+    confirmBg: colors.error,
+    confirmText: colors.white,
     defaultIcon: "exclamationmark.triangle",
   },
   success: {
-    iconBg: "#D1FAE5",
-    iconColor: "#059669",
-    confirmBg: "#059669",
-    confirmText: "#FFFFFF",
+    iconBg: colors.successFill,
+    iconColor: colors.success,
+    confirmBg: colors.success,
+    confirmText: colors.white,
     defaultIcon: "checkmark.circle",
   },
   warning: {
-    iconBg: "#FEF3C7",
-    iconColor: "#D97706",
-    confirmBg: "#D97706",
-    confirmText: "#FFFFFF",
+    iconBg: colors.warningFill,
+    iconColor: colors.warning,
+    confirmBg: colors.warning,
+    confirmText: colors.white,
     defaultIcon: "exclamationmark.circle",
   },
 };
@@ -102,7 +103,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           {/* Message */}
           <Typography variation="body"
             className="text-center mb-6"
-            style={{ color: "#6B7280", lineHeight: 22 }}
+            style={{ color: colors.inkSoft, lineHeight: 22 }}
           >
             {message}
           </Typography>
@@ -141,13 +142,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: "#F3F4F6",
+                backgroundColor: colors.canvasSunk,
                 paddingVertical: 14,
                 borderRadius: 12,
               }}
               activeOpacity={0.8}
             >
-              <Typography variation="label" style={{ color: "#3B2F2F" }}>
+              <Typography variation="label" style={{ color: colors.ink }}>
                 {cancelText}
               </Typography>
             </TouchableOpacity>

@@ -12,6 +12,7 @@ import {
   Dimensions,
   ListRenderItem,
 } from "react-native";
+import { colors, fonts } from "@/constants/tokens";
 
 export interface PickerOption {
   label: string;
@@ -75,14 +76,14 @@ export const FormPicker: React.FC<FormPickerProps> = ({
       <TouchableOpacity
         onPress={() => handleSelect(option.value)}
         className={`py-4 px-4 rounded-xl my-1 flex-row items-center justify-between ${
-          isSelected ? "bg-[#3B2F2F]" : "bg-transparent"
+          isSelected ? "bg-ink" : "bg-transparent"
         }`}
         activeOpacity={0.7}
       >
         <View className="flex-1 mr-2">
           <Typography variation="body"
             style={{
-              color: isSelected ? "#FFFFFF" : "#3B2F2F",
+              color: isSelected ? colors.white : colors.ink,
               fontSize: 16,
             }}
           >
@@ -91,7 +92,7 @@ export const FormPicker: React.FC<FormPickerProps> = ({
           {option.description && (
             <Typography variation="body"
               style={{
-                color: isSelected ? "#E5E7EB" : "#6B7280",
+                color: isSelected ? colors.line : colors.inkSoft,
                 fontSize: 13,
                 marginTop: 4,
                 lineHeight: 18,
@@ -102,7 +103,7 @@ export const FormPicker: React.FC<FormPickerProps> = ({
           )}
         </View>
         {isSelected && (
-          <CheckmarkIcon width={20} height={20} color="#FFFFFF" />
+          <CheckmarkIcon width={20} height={20} color={colors.white} />
         )}
       </TouchableOpacity>
     );
@@ -114,7 +115,7 @@ export const FormPicker: React.FC<FormPickerProps> = ({
       {label && (
         <Typography variation="label" className="mb-3" style={{ fontSize: 13 }}>
           {label}
-          {required && <Typography variation="label" style={{ color: "#EF4444", fontSize: 13 }}> *</Typography>}
+          {required && <Typography variation="label" style={{ color: colors.error, fontSize: 13 }}> *</Typography>}
         </Typography>
       )}
 
@@ -124,27 +125,27 @@ export const FormPicker: React.FC<FormPickerProps> = ({
         disabled={disabled}
         className={`h-[58px] px-4 rounded-2xl border-[2px] flex-row items-center justify-between ${
           error
-            ? "border-[#EF4444] bg-[#FEF2F2]"
+            ? "border-status-error bg-status-error-bg"
             : disabled
-              ? "border-[#E5E7EB] bg-[#F9FAFB]"
+              ? "border-line bg-canvas"
               : isOpen || selectedOption
-                ? "border-[#3B2F2F] bg-white"
-                : "border-[#E5E7EB] bg-white"
+                ? "border-ink bg-white"
+                : "border-line bg-white"
         }`}
         activeOpacity={0.7}
       >
         <Typography variation="body"
           className="flex-1"
-          style={{ color: disabled ? '#6B7280' : (selectedOption ? '#3B2F2F' : '#9CA3AF'), fontSize: 15 }}
+          style={{ color: disabled ? colors.inkSoft : (selectedOption ? colors.ink : colors.inkFaint), fontSize: 15 }}
         >
           {selectedOption?.label || placeholder}
         </Typography>
-        <ChevronRightIcon width={20} height={20} color={disabled ? "#9CA3AF" : "#6B705C"} />
+        <ChevronRightIcon width={20} height={20} color={disabled ? colors.inkFaint : colors.inkSoft} />
       </TouchableOpacity>
 
       {/* Error Message */}
       {error && (
-        <Typography variation="caption" className="mt-2" style={{ color: "#EF4444", fontSize: 13 }}>
+        <Typography variation="caption" className="mt-2" style={{ color: colors.error, fontSize: 13 }}>
           {error}
         </Typography>
       )}
@@ -157,7 +158,7 @@ export const FormPicker: React.FC<FormPickerProps> = ({
         onRequestClose={handleClose}
       >
         <Pressable
-          className="flex-1 bg-black/50 justify-end"
+          className="flex-1 bg-ink/50 justify-end"
           onPress={handleClose}
         >
             <Pressable
@@ -166,7 +167,7 @@ export const FormPicker: React.FC<FormPickerProps> = ({
               onPress={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
-              <View className="border-b border-[#E5E7EB] px-6 py-4">
+              <View className="border-b border-line px-6 py-4">
                 <View className="flex-row items-center justify-between mb-3">
                   <Typography variation="h2" style={{ fontSize: 18 }}>
                     {label || "Select an option"}
@@ -175,24 +176,24 @@ export const FormPicker: React.FC<FormPickerProps> = ({
                     onPress={handleClose}
                     className="w-8 h-8 items-center justify-center"
                   >
-                    <XIcon width={20} height={20} color="#6B7280" />
+                    <XIcon width={20} height={20} color={colors.inkSoft} />
                   </TouchableOpacity>
                 </View>
 
                 {/* Search Input */}
                 {options.length > 5 && (
-                  <View className="flex-row items-center bg-[#F3F4F6] rounded-xl px-4 py-2">
-                    <SearchIcon width={18} height={18} color="#6B7280" />
+                  <View className="flex-row items-center bg-canvas-sunk rounded-xl px-4 py-2">
+                    <SearchIcon width={18} height={18} color={colors.inkSoft} />
                     <TextInput
                       ref={searchInputRef}
                       value={searchQuery}
                       onChangeText={setSearchQuery}
                       placeholder="Search by name or area..."
-                      placeholderTextColor="#9CA3AF"
-                      className="flex-1 ml-2 text-[#3B2F2F]"
+                      placeholderTextColor={colors.inkFaint}
+                      className="flex-1 ml-2 text-ink"
                       style={{
                         fontSize: 15,
-                        fontFamily: "NunitoSans_400Regular",
+                        fontFamily: fonts.regular,
                       }}
                       autoCorrect={false}
                     />
@@ -203,7 +204,7 @@ export const FormPicker: React.FC<FormPickerProps> = ({
                           searchInputRef.current?.focus();
                         }}
                       >
-                        <XIcon width={18} height={18} color="#9CA3AF" />
+                        <XIcon width={18} height={18} color={colors.inkFaint} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -219,10 +220,10 @@ export const FormPicker: React.FC<FormPickerProps> = ({
                 keyboardShouldPersistTaps="handled"
                 ListEmptyComponent={
                   <View className="flex-1 justify-center items-center py-12">
-                    <SearchIcon width={40} height={40} color="#D1D5DB" />
+                    <SearchIcon width={40} height={40} color={colors.lineStrong} />
                     <Typography variation="label"
                       style={{
-                        color: "#6B7280",
+                        color: colors.inkSoft,
                         fontSize: 15,
                         marginTop: 12,
                       }}
@@ -234,7 +235,7 @@ export const FormPicker: React.FC<FormPickerProps> = ({
                     {searchQuery.trim() && (
                       <Typography variation="body"
                         style={{
-                          color: "#9CA3AF",
+                          color: colors.inkFaint,
                           fontSize: 13,
                           marginTop: 4,
                         }}

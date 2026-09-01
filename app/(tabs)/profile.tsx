@@ -19,6 +19,7 @@ import { fetchUserProfile } from "@/store/profileSlice";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { Alert, Share, TouchableOpacity } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function ProfileV2Screen() {
   const { user, isGuest } = useAuth();
@@ -95,7 +96,7 @@ export default function ProfileV2Screen() {
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       style={TAB_ICON_BTN_STYLE}
     >
-      <GearIcon width={20} height={20} color="#3B2F2F" />
+      <GearIcon width={20} height={20} color={colors.ink} />
     </TouchableOpacity>
   );
 
@@ -117,7 +118,7 @@ export default function ProfileV2Screen() {
       title="Profile"
       headerVariant="light"
       onRefresh={loadData}
-      backgroundColor="#FAF7F2"
+      backgroundColor={colors.canvas}
       rightComponent={settingsButton}
     >
       <StoreProfileHeader

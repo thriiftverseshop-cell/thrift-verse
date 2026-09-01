@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface FormMultipleImageUploadProps {
   label?: string;
@@ -125,7 +126,7 @@ export const FormMultipleImageUpload: React.FC<
           {label}
         </Typography>
         <Typography variation="label"
-          style={{ color: value.length >= maxImages ? "#EF4444" : "#6B7280", fontSize: 12 }}
+          style={{ color: value.length >= maxImages ? colors.error : colors.inkSoft, fontSize: 12 }}
         >
           {value.length}/{maxImages}
         </Typography>
@@ -147,7 +148,7 @@ export const FormMultipleImageUpload: React.FC<
                 borderRadius: 16,
                 overflow: "hidden",
                 position: "relative",
-                backgroundColor: "#F3F4F6",
+                backgroundColor: colors.canvasSunk,
               }}
             >
               <Image
@@ -165,17 +166,17 @@ export const FormMultipleImageUpload: React.FC<
                   width: 28,
                   height: 28,
                   borderRadius: 14,
-                  backgroundColor: "rgba(255, 255, 255, 0.95)",
+                  backgroundColor: alpha(colors.white, 0.95),
                   justifyContent: "center",
                   alignItems: "center",
-                  shadowColor: "#000",
+                  shadowColor: colors.ink,
                   shadowOffset: { width: 0, height: 2 },
                   shadowOpacity: 0.1,
                   shadowRadius: 3,
                 }}
                 activeOpacity={0.8}
               >
-                <XIcon width={14} height={14} color="#EF4444" />
+                <XIcon width={14} height={14} color={colors.error} />
               </TouchableOpacity>
             </View>
           ))}
@@ -192,8 +193,8 @@ export const FormMultipleImageUpload: React.FC<
             borderRadius: 20,
             borderWidth: 3,
             borderStyle: "dashed",
-            borderColor: error ? "#EF4444" : "#E5E1DB",
-            backgroundColor: "#FAFAFA",
+            borderColor: error ? colors.error : colors.line,
+            backgroundColor: colors.canvas,
             justifyContent: "center",
             alignItems: "center",
             opacity: uploading ? 0.6 : 1,
@@ -202,7 +203,7 @@ export const FormMultipleImageUpload: React.FC<
         >
           {uploading ? (
             <View className="items-center">
-              <ActivityIndicator size="large" color="#3B2F2F" />
+              <ActivityIndicator size="large" color={colors.ink} />
               <Typography variation="label" className="mt-3" style={{ fontSize: 14 }}>
                 Uploading...
               </Typography>
@@ -214,20 +215,20 @@ export const FormMultipleImageUpload: React.FC<
                   width: 60,
                   height: 60,
                   borderRadius: 30,
-                  backgroundColor: "#FFFFFF",
+                  backgroundColor: colors.white,
                   justifyContent: "center",
                   alignItems: "center",
                   marginBottom: 12,
                 }}
               >
-                <PhotoStackIcon width={32} height={32} color="#3B2F2F" />
+                <PhotoStackIcon width={32} height={32} color={colors.ink} />
               </View>
               <Typography variation="h2" className="mb-1" style={{ fontSize: 16 }}>
                 {value.length > 0
                   ? "Add More Photos"
                   : "Upload Additional Photos"}
               </Typography>
-              <Typography variation="body" className="text-center" style={{ color: "#6B7280", fontSize: 13 }}>
+              <Typography variation="body" className="text-center" style={{ color: colors.inkSoft, fontSize: 13 }}>
                 {value.length > 0
                   ? `Add ${maxImages - value.length} more`
                   : `Select up to ${maxImages} images`}
@@ -239,14 +240,14 @@ export const FormMultipleImageUpload: React.FC<
 
       {/* Hint - only show when no images uploaded */}
       {hint && !error && value.length === 0 && (
-        <Typography variation="caption" className="mt-2" style={{ color: "#6B7280" }}>
+        <Typography variation="caption" className="mt-2" style={{ color: colors.inkSoft }}>
           {hint}
         </Typography>
       )}
 
       {/* Error Message */}
       {error && (
-        <Typography variation="label" className="mt-2" style={{ color: "#EF4444", fontSize: 13 }}>
+        <Typography variation="label" className="mt-2" style={{ color: colors.error, fontSize: 13 }}>
           {error}
         </Typography>
       )}

@@ -38,7 +38,7 @@ export default function SingleOrderScreen() {
     order.type === "order";
 
   return (
-    <View className="flex-1 bg-[#FAF7F2]">
+    <View className="flex-1 bg-canvas">
       {/* Header always visible regardless of loading / error state */}
       <OrderDetailHeader
         orderCode={order?.orderCode ?? ""}

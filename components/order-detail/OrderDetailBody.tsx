@@ -9,6 +9,7 @@ import { OrderItemsList } from "./OrderItemsList";
 import { OrderPaymentSummary } from "./OrderPaymentSummary";
 import { OrderShippingSection } from "./OrderShippingSection";
 import { RefundStatusCard } from "./RefundStatusCard";
+import { colors } from "@/constants/tokens";
 
 interface OrderDetailBodyProps {
   order: OrderDetail;
@@ -45,8 +46,8 @@ export function OrderDetailBody({
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor="#3B2F2F"
-          colors={["#3B2F2F"]}
+          tintColor={colors.ink}
+          colors={[colors.ink]}
         />
       }
     >
@@ -54,7 +55,7 @@ export function OrderDetailBody({
       order.cancellation?.cancelledBy === "buyer" ? (
         <View
           style={{
-            backgroundColor: "#FEE2E2",
+            backgroundColor: colors.errorFill,
             borderRadius: 16,
             padding: 16,
             gap: 4,
@@ -62,13 +63,13 @@ export function OrderDetailBody({
             alignItems: "flex-start",
           }}
         >
-          <XCircleFillIcon width={18} height={18} color="#DC2626" />
+          <XCircleFillIcon width={18} height={18} color={colors.error} />
           <View style={{ flex: 1, marginLeft: 8, gap: 2 }}>
-            <Typography variation="label" style={{ fontSize: 14, color: "#B91C1C" }}>
+            <Typography variation="label" style={{ fontSize: 14, color: colors.error }}>
               Cancelled by buyer
             </Typography>
             {order.cancellation.reason ? (
-              <Typography variation="body-sm" style={{ color: "#7F1D1D" }}>
+              <Typography variation="body-sm" style={{ color: colors.errorDeep }}>
                 Reason: {order.cancellation.reason}
               </Typography>
             ) : null}

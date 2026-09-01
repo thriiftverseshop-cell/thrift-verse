@@ -5,6 +5,7 @@ import { uploadProfileImage } from "@/lib/storage-helpers";
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, TextInput, TouchableOpacity, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface SignupStep2Props {
   email: string;
@@ -255,10 +256,10 @@ export const SignupStep2: React.FC<SignupStep2Props> = ({
               ref={(ref) => {
                 inputRefs.current[index] = ref;
               }}
-              className="w-[52px] h-[58px] border-[2px] border-transparent bg-[#FAFAFA] rounded-2xl text-center text-[22px] font-[NunitoSans_700Bold] text-[#3B2F2F]"
+              className="w-[52px] h-[58px] border-[2px] border-transparent bg-canvas rounded-2xl text-center text-[22px] font-sans-bold text-ink"
               style={{
-                borderColor: "#3B2F2F",
-                backgroundColor: digit ? "#FFFFFF" : "#FAFAFA",
+                borderColor: colors.ink,
+                backgroundColor: digit ? colors.white : colors.canvas,
               }}
               value={digit}
               onChangeText={(value) => handleOtpChange(value, index)}
@@ -284,7 +285,7 @@ export const SignupStep2: React.FC<SignupStep2Props> = ({
               </Typography>
             </TouchableOpacity>
           ) : (
-            <Typography variation="body-sm" style={{ color: "#9CA3AF" }}>
+            <Typography variation="body-sm" style={{ color: colors.inkFaint }}>
               Resend code in {timer}s
             </Typography>
           )}
@@ -292,11 +293,11 @@ export const SignupStep2: React.FC<SignupStep2Props> = ({
       </View>
 
       {/* Info */}
-      <View className="mb-8 p-5 bg-[#FAFAFA] rounded-2xl border-[2px] border-[#E5E1DB]">
+      <View className="mb-8 p-5 bg-canvas rounded-2xl border-[2px] border-line">
         <Typography
           variation="body-sm"
           className="leading-6"
-          style={{ color: "#6B7280" }}
+          style={{ color: colors.inkSoft }}
         >
           Check your spam folder if you don&apos;t see the email. The code will
           expire in 60 minutes.

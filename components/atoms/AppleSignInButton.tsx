@@ -2,6 +2,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { Typography } from "@/components/ui/Typography";
 import Constants from "expo-constants";
 import { Platform, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface AppleSignInButtonProps {
   onPress: () => void;
@@ -34,7 +35,7 @@ export function AppleSignInButton({ onPress }: AppleSignInButtonProps) {
         />
         <Typography variation="body"
           style={{
-            color: "#9CA3AF",
+            color: colors.inkFaint,
             fontSize: 12,
             marginTop: 8,
             textAlign: "center",

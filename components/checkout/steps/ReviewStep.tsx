@@ -9,6 +9,7 @@ import {
   ShippingOption,
   formatPrice,
 } from "@/lib/validations/checkout";
+import { alpha, colors } from "@/constants/tokens";
 
 interface Props {
   unitPrice: number;
@@ -161,7 +162,7 @@ export function ReviewStep({
               onPress={onRemoveOffer}
               activeOpacity={0.7}
               className="px-3 py-2 rounded-lg"
-              style={{ backgroundColor: "rgba(59,47,47,0.06)" }}
+              style={{ backgroundColor: alpha(colors.ink, 0.06) }}
             >
               <Typography
                 variation="caption"
@@ -185,10 +186,10 @@ export function ReviewStep({
                   autoCapitalize="characters"
                   autoCorrect={false}
                   editable={!offerLoading}
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor={colors.inkFaint}
                   style={{
                     fontSize: 14,
-                    color: "#3B2F2F",
+                    color: colors.ink,
                     paddingVertical: 12,
                   }}
                 />
@@ -201,16 +202,16 @@ export function ReviewStep({
                 style={{
                   backgroundColor:
                     offerLoading || offerInput.trim().length === 0
-                      ? "rgba(59,47,47,0.3)"
-                      : "#3B2F2F",
+                      ? alpha(colors.ink, 0.3)
+                      : colors.ink,
                 }}
               >
                 {offerLoading ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={colors.white} />
                 ) : (
                   <Typography
                     variation="label"
-                    style={{ color: "#FFFFFF", fontSize: 14 }}
+                    style={{ color: colors.white, fontSize: 14 }}
                   >
                     Apply
                   </Typography>

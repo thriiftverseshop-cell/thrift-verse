@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React from "react";
 import { Pressable, TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface WorkInProgressModalProps {
   visible: boolean;
@@ -26,15 +27,15 @@ export function WorkInProgressModal({
           {/* Icon */}
           <View
             className="w-16 h-16 rounded-full items-center justify-center mb-5"
-            style={{ backgroundColor: "rgba(212, 163, 115, 0.15)" }}
+            style={{ backgroundColor: alpha(colors.amber, 0.15) }}
           >
-            <Ionicons name="construct-outline" size={32} color="#D4A373" />
+            <Ionicons name="construct-outline" size={32} color={colors.amber} />
           </View>
 
           {/* Title */}
           <Typography
             variation="h4"
-            className="text-brand-espresso font-folito-bold text-center mb-2"
+            className="text-brand-espresso font-sans-bold text-center mb-2"
           >
             Coming Soon
           </Typography>
@@ -54,7 +55,7 @@ export function WorkInProgressModal({
             onPress={onClose}
             activeOpacity={0.85}
             className="w-full items-center justify-center rounded-2xl py-4"
-            style={{ backgroundColor: "#3B3030" }}
+            style={{ backgroundColor: colors.ink }}
           >
             <Typography
               variation="button"

@@ -40,8 +40,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PhotoCarousel } from "./PhotoCarousel";
 import { PriceStockRow } from "./PriceStockRow";
+import { colors } from "@/constants/tokens";
 
-const BG = "#FAF7F2";
+const BG = colors.canvas;
 
 export function AddProductForm() {
   const router = useRouter();

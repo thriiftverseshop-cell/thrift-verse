@@ -4,6 +4,7 @@ import { Image, ScrollView, TouchableOpacity, View } from "react-native";
 import AddCameraIcon from "../icons/AddCameraIcon";
 import PlusIcon from "../icons/PlusIcon";
 import { XIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 export interface PhotoCarouselProps {
   coverUri: string | null;
@@ -31,12 +32,12 @@ const RemoveButton = ({ onPress }: { onPress: () => void }) => (
       width: 28,
       height: 28,
       borderRadius: 14,
-      backgroundColor: "rgba(0,0,0,0.55)",
+      backgroundColor: alpha(colors.ink, 0.55),
       alignItems: "center",
       justifyContent: "center",
     }}
   >
-    <XIcon width={12} height={12} color="#FFFFFF" />
+    <XIcon width={12} height={12} color={colors.white} />
   </TouchableOpacity>
 );
 
@@ -55,11 +56,11 @@ export function PhotoCarousel({
       <View className="flex-row justify-between items-center px-5 mb-3">
         <Typography
           variation="label"
-          style={{ color: "#0f172a", fontWeight: "600" }}
+          style={{ color: colors.ink, fontWeight: "600" }}
         >
           Upload Photos
         </Typography>
-        <Typography variation="caption" style={{ color: "#64748b" }}>
+        <Typography variation="caption" style={{ color: colors.inkFaint }}>
           Up to {maxAdditional + 1} images
         </Typography>
       </View>
@@ -83,8 +84,8 @@ export function PhotoCarousel({
             !coverUri && {
               borderWidth: 2,
               borderStyle: "dashed",
-              borderColor: coverError ? "#EF4444" : "rgba(59,48,48,0.2)",
-              backgroundColor: coverError ? "#FEF2F2" : "rgba(59,48,48,0.04)",
+              borderColor: coverError ? colors.error : alpha(colors.ink, 0.2),
+              backgroundColor: coverError ? colors.errorFill : alpha(colors.ink, 0.04),
             },
           ]}
         >
@@ -109,12 +110,12 @@ export function PhotoCarousel({
               <AddCameraIcon
                 width={36}
                 height={36}
-                color={coverError ? "#EF4444" : "rgba(59,48,48,0.35)"}
+                color={coverError ? colors.error : alpha(colors.ink, 0.35)}
               />
               <Typography
                 variation="caption"
                 style={{
-                  color: coverError ? "#EF4444" : "rgba(59,48,48,0.5)",
+                  color: coverError ? colors.error : alpha(colors.ink, 0.5),
                   fontWeight: "500",
                 }}
               >
@@ -155,13 +156,13 @@ export function PhotoCarousel({
               borderRadius: 16,
               borderWidth: 2,
               borderStyle: "dashed",
-              borderColor: "rgba(59,48,48,0.2)",
-              backgroundColor: "rgba(59,48,48,0.04)",
+              borderColor: alpha(colors.ink, 0.2),
+              backgroundColor: alpha(colors.ink, 0.04),
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <PlusIcon width={28} height={28} color="rgba(59,48,48,0.35)" />
+            <PlusIcon width={28} height={28} color={alpha(colors.ink, 0.35)} />
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -169,7 +170,7 @@ export function PhotoCarousel({
       {coverError && (
         <Typography
           variation="caption"
-          style={{ color: "#EF4444", paddingHorizontal: 20, marginTop: 6 }}
+          style={{ color: colors.error, paddingHorizontal: 20, marginTop: 6 }}
         >
           {coverError}
         </Typography>

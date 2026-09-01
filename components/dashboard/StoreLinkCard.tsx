@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { Linking, TouchableOpacity, View } from "react-native";
 import { ArrowUpRightIcon, LinkIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 interface StoreLinkCardProps {
   storeUsername: string;
@@ -23,7 +24,7 @@ export const StoreLinkCard: React.FC<StoreLinkCardProps> = ({
         activeOpacity={0.8}
         className="bg-white rounded-2xl p-4 flex-row items-center"
         style={{
-          shadowColor: "#000",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.06,
           shadowRadius: 8,
@@ -32,9 +33,9 @@ export const StoreLinkCard: React.FC<StoreLinkCardProps> = ({
       >
         <View
           className="w-12 h-12 rounded-xl items-center justify-center mr-4"
-          style={{ backgroundColor: "rgba(34, 197, 94, 0.1)" }}
+          style={{ backgroundColor: alpha(colors.success, 0.1) }}
         >
-          <LinkIcon width={22} height={22} color="#22C55E" />
+          <LinkIcon width={22} height={22} color={colors.success} />
         </View>
         <View className="flex-1">
           <Typography variation="label" style={{ fontSize: 14 }}>
@@ -42,13 +43,13 @@ export const StoreLinkCard: React.FC<StoreLinkCardProps> = ({
           </Typography>
           <Typography
             variation="body-sm"
-            style={{ color: "#6B7280", fontSize: 12, marginTop: 2 }}
+            style={{ color: colors.inkSoft, fontSize: 12, marginTop: 2 }}
             numberOfLines={1}
           >
             {storeUsername}.thriftverse.shop
           </Typography>
         </View>
-        <ArrowUpRightIcon width={18} height={18} color="#22C55E" />
+        <ArrowUpRightIcon width={18} height={18} color={colors.success} />
       </TouchableOpacity>
     </View>
   );

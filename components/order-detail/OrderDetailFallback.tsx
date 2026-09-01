@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import React, { useEffect, useRef } from "react";
 import { Animated, ScrollView, View } from "react-native";
 import { WarningFillIcon } from "@/components/icons";
+import { colors } from "@/constants/tokens";
 
 // ─── Animated skeleton block ───
 
@@ -26,7 +27,7 @@ function Bone({ width, height, borderRadius = 8 }: { width: number | string; hei
         width: width as any,
         height,
         borderRadius,
-        backgroundColor: "#E5DDD5",
+        backgroundColor: colors.lineStrong,
         opacity,
       }}
     />
@@ -40,7 +41,7 @@ function SkeletonCard({ children, style }: { children: React.ReactNode; style?: 
     <View
       className="bg-white rounded-[20px] p-4 gap-3"
       style={[{
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 8,
@@ -54,7 +55,7 @@ function SkeletonCard({ children, style }: { children: React.ReactNode; style?: 
 
 export function OrderDetailLoading() {
   return (
-    <View className="flex-1 bg-[#FAF7F2]">
+    <View className="flex-1 bg-canvas">
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
         scrollEnabled={false}
@@ -128,14 +129,14 @@ export function OrderDetailLoading() {
 
 export function OrderDetailError() {
   return (
-    <View className="flex-1 bg-[#FAF7F2]">
+    <View className="flex-1 bg-canvas">
       <Stack.Screen options={{ headerShown: false }} />
       <View className="flex-1 items-center justify-center px-8 gap-4">
         <View
           className="items-center justify-center rounded-full bg-red-100"
           style={{ width: 72, height: 72 }}
         >
-          <WarningFillIcon width={34} height={34} color="#DC2626" />
+          <WarningFillIcon width={34} height={34} color={colors.error} />
         </View>
         <Typography variation="h3" className="text-brand-espresso">Order Not Found</Typography>
         <Typography variation="body" className="text-gray-500 text-center">

@@ -1,5 +1,6 @@
 import React from "react";
 import Svg, { Path, SvgProps } from "react-native-svg";
+import { colors } from "@/constants/tokens";
 
 interface GiftIconProps extends SvgProps {
   size?: number;
@@ -14,7 +15,7 @@ const GiftIcon: React.FC<GiftIconProps> = ({ size, ...props }) => (
     {...props}
   >
     <Path
-      stroke={props.color || "#000000"}
+      stroke={props.color || colors.ink}
       strokeLinecap="round"
       strokeLinejoin="round"
       strokeWidth={2}

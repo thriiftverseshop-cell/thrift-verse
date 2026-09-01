@@ -4,6 +4,7 @@ import dayjs from "dayjs";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
 import { BagIcon, TagFillIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 // ─────────────── Types ───────────────
 export type OrderStatus =
@@ -41,15 +42,15 @@ const STATUS_CONFIG: Record<
   string,
   { bg: string; text: string; label: string }
 > = {
-  pending:    { bg: "#FEF3C7", text: "#D97706", label: "Pending" },
-  processing: { bg: "#DBEAFE", text: "#2563EB", label: "Processing" },
-  completed:  { bg: "#D1FAE5", text: "#059669", label: "Completed" },
-  refund_requested: { bg: "#FEF3C7", text: "#D97706", label: "Refund Requested" },
-  cancelled:  { bg: "#FEE2E2", text: "#E11D48", label: "Cancelled" },
-  refunded:   { bg: "#EDE9FE", text: "#7C3AED", label: "Refunded" },
+  pending:    { bg: colors.warningFill, text: colors.warningText, label: "Pending" },
+  processing: { bg: colors.infoFill, text: colors.infoText, label: "Processing" },
+  completed:  { bg: colors.successFill, text: colors.successText, label: "Completed" },
+  refund_requested: { bg: colors.warningFill, text: colors.warningText, label: "Refund Requested" },
+  cancelled:  { bg: colors.errorFill, text: colors.errorText, label: "Cancelled" },
+  refunded:   { bg: colors.refundFill, text: colors.refundText, label: "Refunded" },
 };
 
-const DEFAULT_STATUS = { bg: "#F3F4F6", text: "#6B7280", label: "Unknown" };
+const DEFAULT_STATUS = { bg: colors.canvasSunk, text: colors.inkSoft, label: "Unknown" };
 
 // Action button config per status
 const ACTION_CONFIG: Record<
@@ -92,11 +93,11 @@ export function OrderCard({
       onPress={onPress}
       activeOpacity={0.75}
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: "rgba(59,48,48,0.05)",
-        shadowColor: "#000",
+        borderColor: alpha(colors.ink, 0.05),
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 10,
@@ -135,7 +136,7 @@ export function OrderCard({
           </Typography>
         </View>
 
-        <Typography variation="caption" style={{ color: "rgba(59,48,48,0.45)", fontSize: 12, fontWeight: "500" }}>
+        <Typography variation="caption" style={{ color: alpha(colors.ink, 0.45), fontSize: 12, fontWeight: "500" }}>
           {dateStr}
         </Typography>
       </View>
@@ -151,7 +152,7 @@ export function OrderCard({
                 width: 80,
                 height: 80,
                 borderRadius: 12,
-                backgroundColor: "#F3F4F6",
+                backgroundColor: colors.canvasSunk,
               }}
               resizeMode="cover"
             />
@@ -161,12 +162,12 @@ export function OrderCard({
                 width: 80,
                 height: 80,
                 borderRadius: 12,
-                backgroundColor: "#F3F4F6",
+                backgroundColor: colors.canvasSunk,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <BagIcon width={28} height={28} color="#9CA3AF" />
+              <BagIcon width={28} height={28} color={colors.inkFaint} />
             </View>
           )}
           {/* Multi-item badge */}
@@ -176,7 +177,7 @@ export function OrderCard({
                 position: "absolute",
                 top: -6,
                 right: -6,
-                backgroundColor: "#3B2F2F",
+                backgroundColor: colors.ink,
                 borderRadius: 11,
                 minWidth: 22,
                 height: 22,
@@ -185,7 +186,7 @@ export function OrderCard({
                 justifyContent: "center",
               }}
             >
-              <Typography variation="caption" style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "800" }}>
+              <Typography variation="caption" style={{ color: colors.white, fontSize: 10, fontWeight: "800" }}>
                 {item.items_count}
               </Typography>
             </View>
@@ -197,12 +198,12 @@ export function OrderCard({
           <View>
             <Typography
               variation="label"
-              style={{ fontSize: 14, color: "#3B2F2F", marginBottom: 3 }}
+              style={{ fontSize: 14, color: colors.ink, marginBottom: 3 }}
               numberOfLines={1}
             >
               {item.product_title}
             </Typography>
-            <Typography variation="caption" style={{ color: "rgba(59,48,48,0.55)", fontSize: 12 }}>
+            <Typography variation="caption" style={{ color: alpha(colors.ink, 0.55), fontSize: 12 }}>
               {counterpartyLabel}: {item.buyer_name} • Qty: {item.quantity}
             </Typography>
           </View>
@@ -216,7 +217,7 @@ export function OrderCard({
               marginTop: 10,
             }}
           >
-            <Typography variation="label" style={{ fontSize: 18, color: "#D4A373" }}>
+            <Typography variation="label" style={{ fontSize: 18, color: colors.amber }}>
               {formatPrice(item.amount)}
             </Typography>
 
@@ -224,7 +225,7 @@ export function OrderCard({
               onPress={onPress}
               activeOpacity={0.8}
               style={{
-                backgroundColor: action.dark ? "#3B2F2F" : "rgba(59,48,48,0.08)",
+                backgroundColor: action.dark ? colors.ink : alpha(colors.ink, 0.08),
                 paddingHorizontal: 14,
                 paddingVertical: 7,
                 borderRadius: 10,
@@ -234,7 +235,7 @@ export function OrderCard({
                 variation="label"
                 style={{
                   fontSize: 12,
-                  color: action.dark ? "#FFFFFF" : "#3B2F2F",
+                  color: action.dark ? colors.white : colors.ink,
                 }}
               >
                 {action.label}
@@ -249,17 +250,17 @@ export function OrderCard({
                 flexDirection: "row",
                 alignItems: "center",
                 alignSelf: "flex-start",
-                backgroundColor: "#ECFDF5",
+                backgroundColor: colors.successFill,
                 borderRadius: 20,
                 paddingHorizontal: 8,
                 paddingVertical: 3,
                 marginTop: 6,
               }}
             >
-              <TagFillIcon width={10} height={10} color="#059669" />
+              <TagFillIcon width={10} height={10} color={colors.success} />
               <Typography
                 variation="caption"
-                style={{ color: "#059669", marginLeft: 4, fontSize: 10, fontWeight: "700" }}
+                style={{ color: colors.success, marginLeft: 4, fontSize: 10, fontWeight: "700" }}
               >
                 {item.offer_code_text}
                 {item.offer_discount_percent

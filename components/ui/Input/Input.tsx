@@ -3,7 +3,6 @@ import EyeIcon from "@/components/icons/EyeIcon";
 import { INPUT_COLORS } from "@/constants/theme";
 import React, { useState } from "react";
 import {
-  Platform,
   Pressable,
   StyleProp,
   TextInput,
@@ -12,6 +11,7 @@ import {
   ViewStyle,
 } from "react-native";
 import Typography from "../Typography";
+import { colors, fonts } from "@/constants/tokens";
 
 export type InputVariant = "default" | "error" | "success" | "disabled";
 
@@ -50,14 +50,11 @@ export function Input({
 
   // Get variant-specific styles
   const getContainerStyle = () => {
-    const verticalPadding = Platform.OS === "ios" ? "py-4" : "";
-    const baseClasses = `flex-row items-center rounded-3xl px-4 bg-white ${verticalPadding}`;
+    // v2.1: pill radius, 46px control height, white ground, 1px hairline.
+    const baseClasses = "flex-row items-center rounded-full h-control px-4 bg-white";
 
     if (variant === "disabled") {
-      return (
-        baseClasses +
-        " border border-ui-border-light bg-brand-off-white opacity-50 "
-      );
+      return baseClasses + " border border-line bg-canvas opacity-50 ";
     }
     if (errorMessage) {
       return baseClasses + " border border-status-error";
@@ -79,16 +76,16 @@ export function Input({
   const borderColor = isFocused
     ? INPUT_COLORS.borderFocus
     : errorMessage
-      ? "#DC2626"
+      ? colors.error
       : INPUT_COLORS.border;
 
   return (
     <View>
       {label && (
         <Typography
-          variation="body"
+          variation="label"
           className={
-            labelClassName || "text-input-label font-sans-semibold mb-2"
+            labelClassName || "text-ink font-sans-semibold mb-2"
           }
         >
           {label}
@@ -116,13 +113,13 @@ export function Input({
           style={{
             flex: 1,
             textAlignVertical: "center",
-            minHeight: 26,
             color: INPUT_COLORS.text,
-            fontSize: Platform.OS === "ios" ? 20 : 16,
+            fontSize: 15,
+            fontFamily: fonts.regular,
           }}
           className={
             inputClassName ||
-            "flex-1 font-sans-regular flex-row items-center text-input-text"
+            "flex-1 font-sans-regular flex-row items-center text-ink"
           }
           placeholder={placeholder}
           placeholderTextColor={INPUT_COLORS.placeholder}

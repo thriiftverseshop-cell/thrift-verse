@@ -11,6 +11,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function ForgotPasswordVerificationScreen() {
   const router = useRouter();
@@ -223,7 +224,7 @@ export default function ForgotPasswordVerificationScreen() {
             isLoading={loading}
             disabled={loading}
             fullWidth
-            icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
+            icon={<ForwardIcon width={20} height={20} color={colors.white} />}
             iconPosition="right"
           />
         </View>

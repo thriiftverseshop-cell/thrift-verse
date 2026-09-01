@@ -3,8 +3,9 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { Image, Pressable, View } from "react-native";
 import { ChevronRightIcon, CubeBoxIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
-const SECONDARY = "#D4A373";
+const SECONDARY = colors.amber;
 
 export interface TopSellingItem {
   id: string;
@@ -20,11 +21,13 @@ interface TopSellingItemsProps {
   previewCount?: number;
 }
 
+// Gold / silver / bronze — must stay distinguishable from each other.
 const RANK_COLORS: Record<number, { bg: string; text: string }> = {
-  0: { bg: "#FEF3C7", text: "#B45309" },
-  1: { bg: "#F1F5F9", text: "#475569" },
-  2: { bg: "#FFF7ED", text: "#C2410C" },
+  0: { bg: colors.warningFill, text: colors.warningText }, // gold
+  1: { bg: colors.canvasSunk, text: colors.ink }, // silver
+  2: { bg: colors.tanWash, text: colors.caramel }, // bronze
 };
+const DEFAULT_RANK_COLOR = { bg: colors.line, text: colors.inkSoft };
 
 export function TopSellingItems({
   items,
@@ -46,7 +49,7 @@ export function TopSellingItems({
         style={{
           fontSize: 11,
           fontWeight: "700",
-          color: "rgba(59,47,47,0.4)",
+          color: alpha(colors.ink, 0.4),
           textTransform: "uppercase",
           letterSpacing: 1.2,
           marginBottom: 10,
@@ -60,14 +63,14 @@ export function TopSellingItems({
         /* ── Empty state ── */
         <View
           style={{
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.white,
             borderRadius: 16,
             paddingVertical: 36,
             paddingHorizontal: 24,
             alignItems: "center",
             borderWidth: 1,
-            borderColor: "rgba(59,47,47,0.05)",
-            shadowColor: "#3B2F2F",
+            borderColor: alpha(colors.ink, 0.05),
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: 0.04,
             shadowRadius: 8,
@@ -92,7 +95,7 @@ export function TopSellingItems({
             style={{
               fontSize: 14,
               fontWeight: "600",
-              color: "#3B2F2F",
+              color: colors.ink,
               textAlign: "center",
               marginBottom: 4,
             }}
@@ -103,7 +106,7 @@ export function TopSellingItems({
             variation="caption"
             style={{
               fontSize: 12,
-              color: "rgba(59,47,47,0.45)",
+              color: alpha(colors.ink, 0.45),
               textAlign: "center",
               lineHeight: 18,
             }}
@@ -116,23 +119,20 @@ export function TopSellingItems({
           {/* Card */}
           <View
             style={{
-              backgroundColor: "#FFFFFF",
+              backgroundColor: colors.white,
               borderRadius: 16,
               overflow: "hidden",
-              shadowColor: "#3B2F2F",
+              shadowColor: colors.ink,
               shadowOffset: { width: 0, height: 2 },
               shadowOpacity: 0.05,
               shadowRadius: 8,
               elevation: 2,
               borderWidth: 1,
-              borderColor: "rgba(59,47,47,0.05)",
+              borderColor: alpha(colors.ink, 0.05),
             }}
           >
             {preview.map((item, index) => {
-              const rank = RANK_COLORS[index] ?? {
-                bg: `${SECONDARY}18`,
-                text: SECONDARY,
-              };
+              const rank = RANK_COLORS[index] ?? DEFAULT_RANK_COLOR;
               const barWidth = (item.totalQuantity / maxQty) * 100;
               const isTop = index === 0;
 
@@ -207,7 +207,7 @@ export function TopSellingItems({
                           flex: 1,
                           fontSize: 14,
                           fontWeight: "600",
-                          color: isTop ? "#3B2F2F" : "rgba(59,47,47,0.75)",
+                          color: isTop ? colors.ink : alpha(colors.ink, 0.75),
                         }}
                       >
                         {item.title}
@@ -220,7 +220,7 @@ export function TopSellingItems({
                           style={{
                             fontSize: 14,
                             fontWeight: "700",
-                            color: isTop ? SECONDARY : "#3B2F2F",
+                            color: isTop ? SECONDARY : colors.ink,
                           }}
                         >
                           {item.totalQuantity}{" "}
@@ -229,7 +229,7 @@ export function TopSellingItems({
                             style={{
                               fontSize: 11,
                               fontWeight: "400",
-                              color: "rgba(59,47,47,0.4)",
+                              color: alpha(colors.ink, 0.4),
                             }}
                           >
                             {item.totalQuantity === 1 ? "order" : "orders"}
@@ -240,7 +240,7 @@ export function TopSellingItems({
                           style={{
                             fontSize: 12,
                             fontWeight: "600",
-                            color: "#059669",
+                            color: colors.success,
                             marginTop: 2,
                           }}
                         >
@@ -254,7 +254,7 @@ export function TopSellingItems({
                     <View
                       style={{
                         height: 4,
-                        backgroundColor: "rgba(59,47,47,0.06)",
+                        backgroundColor: alpha(colors.ink, 0.06),
                         borderRadius: 4,
                         overflow: "hidden",
                       }}
@@ -274,7 +274,7 @@ export function TopSellingItems({
                     <View
                       style={{
                         height: 1,
-                        backgroundColor: "rgba(59,47,47,0.06)",
+                        backgroundColor: alpha(colors.ink, 0.06),
                         marginHorizontal: 16,
                       }}
                     />
@@ -300,10 +300,10 @@ export function TopSellingItems({
                 gap: 6,
                 marginTop: 8,
                 paddingVertical: 13,
-                backgroundColor: "#FFFFFF",
+                backgroundColor: colors.white,
                 borderRadius: 16,
                 borderWidth: 1,
-                borderColor: "rgba(59,47,47,0.08)",
+                borderColor: alpha(colors.ink, 0.08),
                 opacity: pressed ? 0.6 : 1,
               })}
             >

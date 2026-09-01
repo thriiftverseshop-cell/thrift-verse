@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface InfoTooltipProps {
   /** Body copy shown inside the tooltip bubble. */
@@ -45,8 +46,8 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
   learnMoreUrl,
   learnMoreLabel = "Learn more",
   size = 18,
-  iconColor = "rgba(59,47,47,0.6)",
-  chipBg = "rgba(59,47,47,0.08)",
+  iconColor = alpha(colors.ink, 0.6),
+  chipBg = alpha(colors.ink, 0.08),
   accessibilityLabel = "More information",
 }) => {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
@@ -141,7 +142,7 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
                   left: caretLeft,
                   width: 12,
                   height: 12,
-                  backgroundColor: "#3B2F2F",
+                  backgroundColor: colors.ink,
                   transform: [{ rotate: "45deg" }],
                   borderRadius: 2,
                 }}
@@ -150,11 +151,11 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
 
             <View
               style={{
-                backgroundColor: "#3B2F2F",
+                backgroundColor: colors.ink,
                 borderRadius: 14,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
-                shadowColor: "#000",
+                shadowColor: colors.ink,
                 shadowOffset: { width: 0, height: 6 },
                 shadowOpacity: 0.2,
                 shadowRadius: 16,
@@ -165,7 +166,7 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
                 <Typography
                   variation="label"
                   style={{
-                    color: "#D4A373",
+                    color: colors.amber,
                     fontSize: 13,
                     marginBottom: 4,
                   }}
@@ -175,7 +176,7 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
               )}
               <Typography
                 variation="body-sm"
-                style={{ color: "#FAF7F2", fontSize: 13, lineHeight: 19 }}
+                style={{ color: colors.canvas, fontSize: 13, lineHeight: 19 }}
               >
                 {description}
               </Typography>
@@ -194,11 +195,11 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
                 >
                   <Typography
                     variation="label"
-                    style={{ color: "#D4A373", fontSize: 13 }}
+                    style={{ color: colors.amber, fontSize: 13 }}
                   >
                     {learnMoreLabel}
                   </Typography>
-                  <ChevronRightIcon width={14} height={14} color="#D4A373" />
+                  <ChevronRightIcon width={14} height={14} color={colors.amber} />
                 </Pressable>
               )}
             </View>
@@ -212,7 +213,7 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
                   left: caretLeft,
                   width: 12,
                   height: 12,
-                  backgroundColor: "#3B2F2F",
+                  backgroundColor: colors.ink,
                   transform: [{ rotate: "45deg" }],
                   borderRadius: 2,
                 }}

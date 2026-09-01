@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Typography } from "@/components/ui/Typography";
 import { TextInput, TextInputProps, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export interface FormTextareaProps extends TextInputProps {
   label?: string;
@@ -15,7 +16,7 @@ export const FormTextarea = React.forwardRef<TextInput, FormTextareaProps>(
     const [charCount, setCharCount] = useState(
       props.value?.toString().length || 0,
     );
-    const textColor = "#3B2F2F";
+    const textColor = colors.ink;
 
     const handleTextChange = (text: string) => {
       setCharCount(text.length);
@@ -30,7 +31,7 @@ export const FormTextarea = React.forwardRef<TextInput, FormTextareaProps>(
             <Typography variation="label" style={{ fontSize: 13 }}>
               {label}
               {required && (
-                <Typography variation="label" style={{ color: "#EF4444", fontSize: 13 }}>
+                <Typography variation="label" style={{ color: colors.error, fontSize: 13 }}>
                   {" "}
                   *
                 </Typography>
@@ -40,7 +41,7 @@ export const FormTextarea = React.forwardRef<TextInput, FormTextareaProps>(
           {maxLength && (
             <Typography variation="label"
               style={{
-                color: charCount > maxLength ? "#EF4444" : "#6B7280",
+                color: charCount > maxLength ? colors.error : colors.inkSoft,
                 fontSize: 12,
               }}
             >
@@ -59,15 +60,15 @@ export const FormTextarea = React.forwardRef<TextInput, FormTextareaProps>(
             setIsFocused(false);
             props.onBlur?.(e);
           }}
-          className={`min-h-[120px] px-4 py-4 rounded-2xl border-[2px] text-[15px] font-[NunitoSans_400Regular] ${
+          className={`min-h-[120px] px-4 py-4 rounded-2xl border-[2px] text-[15px] font-sans-regular ${
             error
               ? "border-red-500 bg-red-50"
               : isFocused
-                ? "border-[#3B2F2F] bg-white"
-                : "border-[#E5E7EB] bg-white"
+                ? "border-ink bg-white"
+                : "border-line bg-white"
           } ${className || ""}`}
           style={{ color: textColor, textAlignVertical: "top" }}
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={colors.inkFaint}
           multiline
           numberOfLines={5}
           maxLength={maxLength}
@@ -79,7 +80,7 @@ export const FormTextarea = React.forwardRef<TextInput, FormTextareaProps>(
         {error && (
           <Typography variation="caption"
             className="mt-2"
-            style={{ color: "#EF4444", fontSize: 13 }}
+            style={{ color: colors.error, fontSize: 13 }}
           >
             {error}
           </Typography>

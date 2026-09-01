@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import { BagIcon, ChevronRightIcon } from "@/components/icons";
+import { colors } from "@/constants/tokens";
 
 interface OrderData {
   id: string;
@@ -39,17 +40,17 @@ export const RecentOrdersSection: React.FC<RecentOrdersSectionProps> = ({
           onPress={() => router.push("/(tabs)/orders")}
           className="flex-row items-center"
         >
-          <Typography variation="body-sm" style={{ color: "#6B7280", fontSize: 13 }}>
+          <Typography variation="body-sm" style={{ color: colors.inkSoft, fontSize: 13 }}>
             View All
           </Typography>
-          <ChevronRightIcon width={14} height={14} color="#6B7280" style={{ marginLeft: 4 }} />
+          <ChevronRightIcon width={14} height={14} color={colors.inkSoft} style={{ marginLeft: 4 }} />
         </TouchableOpacity>
       </View>
 
       <View
         className="bg-white rounded-2xl overflow-hidden"
         style={{
-          shadowColor: "#000",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.06,
           shadowRadius: 8,
@@ -64,7 +65,7 @@ export const RecentOrdersSection: React.FC<RecentOrdersSectionProps> = ({
                 onPress={() => router.push(`/order/${order.id}` as any)}
               />
               {index < orders.length - 1 && (
-                <View className="h-px bg-[#F3F4F6] ml-[68px]" />
+                <View className="h-px bg-canvas-sunk ml-[68px]" />
               )}
             </View>
           ))
@@ -72,16 +73,16 @@ export const RecentOrdersSection: React.FC<RecentOrdersSectionProps> = ({
           <View className="py-12 items-center">
             <View
               className="w-16 h-16 rounded-full items-center justify-center mb-4"
-              style={{ backgroundColor: "#F3F4F6" }}
+              style={{ backgroundColor: colors.canvasSunk }}
             >
-              <BagIcon width={28} height={28} color="#9CA3AF" />
+              <BagIcon width={28} height={28} color={colors.inkFaint} />
             </View>
-            <Typography variation="label" style={{ color: "#6B7280", fontSize: 14 }}>
+            <Typography variation="label" style={{ color: colors.inkSoft, fontSize: 14 }}>
               No orders yet
             </Typography>
             <Typography
               variation="body-sm"
-              style={{ color: "#9CA3AF", fontSize: 13, marginTop: 4 }}
+              style={{ color: colors.inkFaint, fontSize: 13, marginTop: 4 }}
             >
               Orders will appear here
             </Typography>

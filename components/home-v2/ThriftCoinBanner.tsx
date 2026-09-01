@@ -6,6 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 /** Blog post explaining how ThriftCoin is earned and spent. */
 const THRIFTCOIN_LEARN_MORE_URL = "https://www.thriftverse.shop/blog/thrift-coin";
@@ -35,7 +36,7 @@ export const ThriftCoinBanner: React.FC = () => {
         accessibilityLabel={`Thrift Coin balance ${balance}`}
       >
         <LinearGradient
-          colors={["#4A3B36", "#3B2F2F", "#2C2220"]}
+          colors={[colors.inkLift, colors.ink, colors.inkDeep]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={{
@@ -45,7 +46,7 @@ export const ThriftCoinBanner: React.FC = () => {
             overflow: "hidden",
             flexDirection: "row",
             alignItems: "center",
-            shadowColor: "#3B2F2F",
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 4 },
             shadowOpacity: 0.2,
             shadowRadius: 10,
@@ -62,7 +63,7 @@ export const ThriftCoinBanner: React.FC = () => {
               width: 120,
               height: 120,
               borderRadius: 60,
-              backgroundColor: "rgba(212,163,115,0.10)",
+              backgroundColor: alpha(colors.amber, 0.10),
             }}
           />
 
@@ -73,12 +74,12 @@ export const ThriftCoinBanner: React.FC = () => {
               width: 44,
               height: 44,
               borderRadius: 22,
-              backgroundColor: "#D4A373",
+              backgroundColor: colors.amber,
               borderWidth: 2,
-              borderColor: "rgba(250,247,242,0.18)",
+              borderColor: alpha(colors.canvas, 0.18),
             }}
           >
-            <CoinsIcon width={22} height={22} color="#3B2F2F" />
+            <CoinsIcon width={22} height={22} color={colors.ink} />
           </View>
 
           <View className="flex-1">
@@ -95,15 +96,15 @@ export const ThriftCoinBanner: React.FC = () => {
                 description="Earn coins on every order and use them to purchase products directly."
                 learnMoreUrl={THRIFTCOIN_LEARN_MORE_URL}
                 size={18}
-                iconColor="#D4A373"
-                chipBg="rgba(212,163,115,0.18)"
+                iconColor={colors.amber}
+                chipBg={alpha(colors.amber, 0.18)}
                 accessibilityLabel="What is Thrift Coin?"
               />
             </View>
             <View className="flex-row items-end gap-1">
               <Typography
                 variation="h3"
-                className="text-brand-off-white font-folito-bold"
+                className="text-brand-off-white font-sans-bold"
                 style={{ lineHeight: 26 }}
               >
                 {balance.toLocaleString()}
@@ -125,7 +126,7 @@ export const ThriftCoinBanner: React.FC = () => {
             >
               Top up
             </Typography>
-            <ChevronRightIcon width={16} height={16} color="#D4A373" />
+            <ChevronRightIcon width={16} height={16} color={colors.amber} />
           </View>
         </LinearGradient>
       </TouchableOpacity>

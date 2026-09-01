@@ -29,6 +29,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { alpha, colors } from "@/constants/tokens";
 
 interface NCMOrderModalProps {
   visible: boolean;
@@ -235,7 +236,7 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
         <View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: "rgba(0,0,0,0.45)" },
+            { backgroundColor: alpha(colors.ink, 0.45) },
           ]}
         />
         {/* Tap-to-dismiss area above the sheet */}
@@ -245,7 +246,7 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
         <View
           style={{
             height: "80%",
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.white,
             borderTopLeftRadius: 24,
             borderTopRightRadius: 24,
             overflow: "hidden",
@@ -258,7 +259,7 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
                 width: 36,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: "#E5E7EB",
+                backgroundColor: colors.line,
               }}
             />
           </View>
@@ -278,7 +279,7 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
             <TouchableOpacity
               onPress={onClose}
               className="ml-4 w-9 h-9 rounded-full items-center justify-center"
-              style={{ backgroundColor: "#F3F4F6" }}
+              style={{ backgroundColor: colors.canvasSunk }}
             >
               <XIcon width={15} height={15} />
             </TouchableOpacity>
@@ -286,7 +287,7 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
 
           {loadingBranches ? (
             <View className="flex-1 justify-center items-center">
-              <ActivityIndicator size="large" color="#3B2F2F" />
+              <ActivityIndicator size="large" color={colors.ink} />
               <Typography variation="body-sm" intent="muted" className="mt-3">
                 Loading NCM branches...
               </Typography>
@@ -439,9 +440,9 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
                 bottom: 0,
                 left: 0,
                 right: 0,
-                backgroundColor: "#FFFFFF",
+                backgroundColor: colors.white,
                 borderTopWidth: 1,
-                borderTopColor: "#F3F4F6",
+                borderTopColor: colors.canvasSunk,
                 paddingHorizontal: 20,
                 paddingTop: 12,
                 paddingBottom: insets.bottom + 12,

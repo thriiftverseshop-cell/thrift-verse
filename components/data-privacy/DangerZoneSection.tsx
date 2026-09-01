@@ -7,6 +7,7 @@ import { Typography } from "@/components/ui/Typography";
 import { PrivacyRow } from "./PrivacyRow";
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface DangerZoneSectionProps {
   onDeletePress: () => void;
@@ -18,7 +19,7 @@ export function DangerZoneSection({ onDeletePress }: DangerZoneSectionProps) {
       <SettingsSectionHeader title="Danger Zone" />
       <SettingsCard>
         <PrivacyRow
-          icon={<TrashIcon width={18} height={18} color="#DC2626" />}
+          icon={<TrashIcon width={18} height={18} color={colors.error} />}
           title="Delete Account"
           subtitle="Permanently removes all your data"
           onPress={onDeletePress}
@@ -29,7 +30,7 @@ export function DangerZoneSection({ onDeletePress }: DangerZoneSectionProps) {
         <WarningFillIcon
           width={13}
           height={13}
-          color="#F59E0B"
+          color={colors.warning}
           style={{ marginTop: 2 }}
         />
         <Typography

@@ -2,6 +2,7 @@ import RightArrowIcon from "@/components/icons/RightArrowIcon";
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { LayoutAnimation, Pressable, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface TopQuestionItemProps {
   question: string;
@@ -21,7 +22,7 @@ export function TopQuestionItem({
       onPress={onToggle}
       className="bg-white rounded-2xl border border-brand-beige overflow-hidden active:opacity-80"
       style={{
-        shadowColor: "#3B3030",
+        shadowColor: colors.ink,
         shadowOpacity: 0.04,
         shadowRadius: 4,
         shadowOffset: { width: 0, height: 1 },
@@ -41,14 +42,14 @@ export function TopQuestionItem({
             transform: [{ rotate: isOpen ? "90deg" : "0deg" }],
           }}
         >
-          <RightArrowIcon width={18} height={18} color={isOpen ? "#D4A373" : "#9CA3AF"} />
+          <RightArrowIcon width={18} height={18} color={isOpen ? colors.amber : colors.inkFaint} />
         </View>
       </View>
 
       {/* Answer */}
       {isOpen && answer && (
         <View className="px-4 pb-4">
-          <View className="h-px w-full mb-3" style={{ backgroundColor: "#F3F4F6" }} />
+          <View className="h-px w-full mb-3" style={{ backgroundColor: colors.canvasSunk }} />
           <Typography
             variation="body-sm"
             className="text-ui-secondary"

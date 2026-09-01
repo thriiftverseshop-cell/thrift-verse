@@ -2,6 +2,7 @@ import { UserIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { ActivityIndicator, Modal, Pressable, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 export interface DataSummary {
   name: string;
@@ -35,7 +36,7 @@ export function DataSummarySheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <Pressable className="flex-1 bg-black/40" onPress={onClose} />
+      <Pressable className="flex-1 bg-ink/40" onPress={onClose} />
       <View
         className="bg-white rounded-t-3xl px-5 pt-5"
         style={{ paddingBottom: Math.max(bottomInset, 24) }}
@@ -45,9 +46,9 @@ export function DataSummarySheet({
         <View className="flex-row items-center gap-3 mb-5">
           <View
             className="w-10 h-10 rounded-xl items-center justify-center"
-            style={{ backgroundColor: "rgba(59,48,48,0.07)" }}
+            style={{ backgroundColor: alpha(colors.ink, 0.07) }}
           >
-            <UserIcon width={20} height={20} color="#3B3030" />
+            <UserIcon width={20} height={20} color={colors.ink} />
           </View>
           <View>
             <Typography variation="h3" className="text-brand-espresso">
@@ -61,7 +62,7 @@ export function DataSummarySheet({
 
         {loading || !summary ? (
           <View className="py-12 items-center">
-            <ActivityIndicator color="#3B3030" />
+            <ActivityIndicator color={colors.ink} />
           </View>
         ) : (
           <>
@@ -130,7 +131,7 @@ function SummaryRow({
   return (
     <View
       className="flex-row items-center justify-between px-4 py-3"
-      style={!last ? { borderBottomWidth: 1, borderBottomColor: "#F3F4F6" } : undefined}
+      style={!last ? { borderBottomWidth: 1, borderBottomColor: colors.canvasSunk } : undefined}
     >
       <Typography variation="body-sm" className="text-slate-500">
         {label}

@@ -8,6 +8,7 @@ import { useAppSelector } from "@/store/hooks";
 import { CommonActions, useNavigation } from "@react-navigation/native";
 import React from "react";
 import { ScrollView, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function SignupSuccessScreen() {
   const navigation = useNavigation();
@@ -52,18 +53,18 @@ export default function SignupSuccessScreen() {
         <View className="flex-1 justify-center">
           <View className="px-4 py-6 gap-8 items-center justify-center">
             {/* Icon Circle - Shop Icon with Decorative Icons Below */}
-            <View className="w-72 h-72 items-center border-6 border-slate-200 bg-[#d4a37314] rounded-full justify-center p-4">
+            <View className="w-72 h-72 items-center border-6 border-slate-200 bg-tanwash rounded-full justify-center p-4">
               {/* Large Shop Icon Circle */}
-              <View className="w-64 h-64 items-center justify-center bg-[#d4a3731a] rounded-full p-6">
+              <View className="w-64 h-64 items-center justify-center bg-tanwash rounded-full p-6">
                 <View className="">
-                  <ShopIcon color="#2D2D2D" />
+                  <ShopIcon color={colors.ink} />
                 </View>
 
                 {/* Decorative Icons Below */}
                 <View className="flex-row items-center justify-center gap-2">
-                  <PartyIcon color="#D4A373" />
-                  <BagIcon color="#D4A373" />
-                  <ThreeStarsIcon color="#D4A373" />
+                  <PartyIcon color={colors.amber} />
+                  <BagIcon color={colors.amber} />
+                  <ThreeStarsIcon color={colors.amber} />
                 </View>
               </View>
             </View>
@@ -71,7 +72,7 @@ export default function SignupSuccessScreen() {
             {/* Referral Bonus Badge — only when a referral code was applied */}
             {showReferralBonus && (
               <View className="flex-row items-center justify-center px-6 border border-brand-tan py-3 bg-brand-surface rounded-full mx-4 gap-2">
-                <ThreeStarsIcon width={20} height={20} color="#D4A373" />
+                <ThreeStarsIcon width={20} height={20} color={colors.amber} />
                 <Typography
                   variation="body-sm"
                   className="text-brand-tan text-center font-sans-bold"

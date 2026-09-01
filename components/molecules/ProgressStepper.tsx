@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Typography } from '@/components/ui/Typography';
+import { colors, fonts } from "@/constants/tokens";
 
 export interface StepperStep {
   id: number;
@@ -21,16 +22,16 @@ export const ProgressStepper: React.FC<ProgressStepperProps> = ({ steps, current
         const isLast = index === steps.length - 1;
 
         const circleColor = isCompleted
-          ? 'bg-[#6B705C]'
+          ? 'bg-ink-soft'
           : isActive
-          ? 'bg-[#D4A373]'
-          : 'bg-[#C7BFB3]';
+          ? 'bg-brand-amber'
+          : 'bg-line-strong';
 
         const textColor = isActive
-          ? 'text-[#D4A373]'
+          ? 'text-brand-amber'
           : isCompleted
-          ? 'text-[#6B705C]'
-          : 'text-[#C7BFB3]';
+          ? 'text-ink-soft'
+          : 'text-line-strong';
 
         return (
           <View key={step.id} className="flex-1 flex-row items-start">
@@ -38,11 +39,11 @@ export const ProgressStepper: React.FC<ProgressStepperProps> = ({ steps, current
               {/* Circle */}
               <View
                 className={`w-9 h-9 rounded-full justify-center items-center mb-2 ${circleColor} ${
-                  isActive ? 'border-2 border-[#D4A373]' : ''
+                  isActive ? 'border-2 border-brand-amber' : ''
                 }`}>
                 <Typography
                   variation="label"
-                  style={{ color: isActive || isCompleted ? '#FFFFFF' : '#3B2F2F', fontSize: 14 }}>
+                  style={{ color: isActive || isCompleted ? colors.white : colors.ink, fontSize: 14 }}>
                   {isCompleted ? '✓' : step.id}
                 </Typography>
               </View>
@@ -52,8 +53,12 @@ export const ProgressStepper: React.FC<ProgressStepperProps> = ({ steps, current
                 variation="caption"
                 className="text-center"
                 style={{
-                  color: isActive ? '#D4A373' : isCompleted ? '#6B705C' : '#C7BFB3',
-                  fontWeight: isActive ? '600' : '400',
+                  color: isActive
+                    ? colors.caramel
+                    : isCompleted
+                      ? colors.inkSoft
+                      : colors.inkFaint,
+                  fontFamily: isActive ? fonts.semibold : fonts.regular,
                 }}>
                 {step.label}
               </Typography>
@@ -63,7 +68,7 @@ export const ProgressStepper: React.FC<ProgressStepperProps> = ({ steps, current
             {!isLast && (
               <View
                 className={`h-0.5 flex-[0.5] mt-[17px] -mx-2 ${
-                  isCompleted ? 'bg-[#6B705C]' : 'bg-[#C7BFB3]'
+                  isCompleted ? 'bg-ink-soft' : 'bg-line-strong'
                 }`}
               />
             )}

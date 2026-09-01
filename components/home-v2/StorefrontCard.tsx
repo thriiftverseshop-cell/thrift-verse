@@ -9,6 +9,7 @@ import * as WebBrowser from "expo-web-browser";
 import React, { useState } from "react";
 import { TouchableOpacity, View } from "react-native";
 import { StoreQRModal } from "./StoreQRModal";
+import { alpha, colors } from "@/constants/tokens";
 
 interface StorefrontCardProps {
   storeUsername: string;
@@ -41,13 +42,13 @@ export const StorefrontCard: React.FC<StorefrontCardProps> = ({
         <View
           className="bg-white p-5 rounded-2xl"
           style={{
-            shadowColor: "#000",
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: 0.05,
             shadowRadius: 8,
             elevation: 3,
             borderWidth: 1,
-            borderColor: "rgba(59,47,47,0.05)",
+            borderColor: alpha(colors.ink, 0.05),
           }}
         >
           <View className="flex-row items-start justify-between mb-4">
@@ -55,7 +56,7 @@ export const StorefrontCard: React.FC<StorefrontCardProps> = ({
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <Typography
                   variation="h4"
-                  style={{ fontSize: 18, color: "#3B2F2F" }}
+                  style={{ fontSize: 18, color: colors.ink }}
                 >
                   Your Storefront
                 </Typography>
@@ -76,7 +77,7 @@ export const StorefrontCard: React.FC<StorefrontCardProps> = ({
                   variation="body-sm"
                   numberOfLines={1}
                   style={{
-                    color: "rgba(59,47,47,0.6)",
+                    color: alpha(colors.ink, 0.6),
                     fontSize: 13,
                     fontStyle: "italic",
                     flexShrink: 1,
@@ -87,13 +88,13 @@ export const StorefrontCard: React.FC<StorefrontCardProps> = ({
                 <CopyIcon
                   width={13}
                   height={13}
-                  color="rgba(59,47,47,0.45)"
+                  color={alpha(colors.ink, 0.45)}
                 />
               </TouchableOpacity>
             </View>
             <View
               className="p-2 rounded-lg"
-              style={{ backgroundColor: "rgba(59,47,47,0.05)" }}
+              style={{ backgroundColor: alpha(colors.ink, 0.05) }}
             >
               <StoreIcon width={22} height={22} />
             </View>
@@ -105,11 +106,11 @@ export const StorefrontCard: React.FC<StorefrontCardProps> = ({
               activeOpacity={0.85}
               accessibilityLabel="Visit store"
               className="flex-1 flex-row items-center justify-center py-3 rounded-xl"
-              style={{ backgroundColor: "#3B2F2F" }}
+              style={{ backgroundColor: colors.ink }}
             >
               <Typography
                 variation="label"
-                style={{ color: "#FFFFFF", fontSize: 14 }}
+                style={{ color: colors.white, fontSize: 14 }}
               >
                 Visit Store
               </Typography>
@@ -120,7 +121,7 @@ export const StorefrontCard: React.FC<StorefrontCardProps> = ({
               activeOpacity={0.85}
               accessibilityLabel="Show store QR code"
               className="px-4 items-center justify-center rounded-xl"
-              style={{ backgroundColor: "rgba(59,47,47,0.08)" }}
+              style={{ backgroundColor: alpha(colors.ink, 0.08) }}
             >
               <QRCodeIcon width={22} height={22} />
             </TouchableOpacity>

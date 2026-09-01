@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import { router } from "expo-router";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 export type PaymentRequestStatus =
   | "pending"
@@ -36,27 +37,27 @@ const STATUS_META: Record<
 > = {
   pending: {
     label: "Under review",
-    color: "#B45309",
-    bg: "#FFFBEB",
-    dot: "#D97706",
+    color: colors.warningDeep,
+    bg: colors.warningFill,
+    dot: colors.warning,
   },
   approved: {
     label: "Payment coming soon",
-    color: "#1D4ED8",
-    bg: "#EFF6FF",
-    dot: "#3B82F6",
+    color: colors.info,
+    bg: colors.infoFill,
+    dot: colors.info,
   },
   released: {
     label: "Payment sent to your eSewa",
-    color: "#065F46",
-    bg: "#ECFDF5",
-    dot: "#10B981",
+    color: colors.successText,
+    bg: colors.successFill,
+    dot: colors.success,
   },
   rejected: {
     label: "Request rejected",
-    color: "#B91C1C",
-    bg: "#FEF2F2",
-    dot: "#EF4444",
+    color: colors.error,
+    bg: colors.errorFill,
+    dot: colors.error,
   },
 };
 
@@ -75,12 +76,12 @@ export function PaymentHistoryItem({
       activeOpacity={0.82}
       onPress={() => router.push(`/earnings/payment/${id}` as never)}
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 16,
         padding: 16,
         borderWidth: 1,
-        borderColor: "rgba(59,48,48,0.07)",
-        shadowColor: "#000",
+        borderColor: alpha(colors.ink, 0.07),
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
         shadowRadius: 6,
@@ -97,11 +98,11 @@ export function PaymentHistoryItem({
       >
         <Typography
           variation="h2"
-          style={{ color: "#3B2F2F", fontWeight: "700" }}
+          style={{ color: colors.ink, fontWeight: "700" }}
         >
           {formatAmount(amount)}
         </Typography>
-        <Typography variation="caption" style={{ color: "rgba(59,48,48,0.4)" }}>
+        <Typography variation="caption" style={{ color: alpha(colors.ink, 0.4) }}>
           {formatShortDate(createdAt)}
         </Typography>
       </View>
@@ -147,12 +148,12 @@ export function PaymentHistoryItem({
             marginBottom: 12,
             paddingTop: 10,
             borderTopWidth: 1,
-            borderTopColor: "rgba(59,48,48,0.06)",
+            borderTopColor: alpha(colors.ink, 0.06),
           }}
         >
           <Typography
             variation="caption"
-            style={{ color: "rgba(59,48,48,0.5)", fontSize: 12 }}
+            style={{ color: alpha(colors.ink, 0.5), fontSize: 12 }}
             numberOfLines={1}
           >
             Reason: {adminNotes}
@@ -168,13 +169,13 @@ export function PaymentHistoryItem({
           justifyContent: "space-between",
           paddingTop: 10,
           borderTopWidth: 1,
-          borderTopColor: "rgba(59,48,48,0.06)",
+          borderTopColor: alpha(colors.ink, 0.06),
         }}
       >
         {transactionId && status === "released" ? (
           <Typography
             variation="caption"
-            style={{ color: "rgba(59,48,48,0.4)", fontSize: 11 }}
+            style={{ color: alpha(colors.ink, 0.4), fontSize: 11 }}
           >
             {"TXN: " +
               (transactionId.length > 20
@@ -187,7 +188,7 @@ export function PaymentHistoryItem({
         <Typography
           variation="caption"
           style={{
-            color: "#3B2F2F",
+            color: colors.ink,
             fontSize: 11,
             fontWeight: "600",
             opacity: 0.35,

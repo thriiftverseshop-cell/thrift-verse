@@ -1,5 +1,6 @@
 import React from "react";
 import Svg, { Path, Rect, SvgProps } from "react-native-svg";
+import { colors } from "@/constants/tokens";
 
 const CreditCardIcon: React.FC<SvgProps> = (props) => (
   <Svg
@@ -15,7 +16,7 @@ const CreditCardIcon: React.FC<SvgProps> = (props) => (
       width="20"
       height="14"
       rx="2"
-      fill={props.color || "#000000"}
+      fill={props.color || colors.ink}
       opacity="0.1"
     />
     <Rect
@@ -24,11 +25,11 @@ const CreditCardIcon: React.FC<SvgProps> = (props) => (
       width="20"
       height="4"
       rx="2"
-      fill={props.color || "#000000"}
+      fill={props.color || colors.ink}
     />
     <Path
       d="M6 14H6.01"
-      stroke={props.color || "#000000"}
+      stroke={props.color || colors.ink}
       strokeWidth="2"
       strokeLinecap="round"
     />

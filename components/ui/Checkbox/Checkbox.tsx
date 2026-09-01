@@ -3,6 +3,7 @@ import ExpoCheckbox from "expo-checkbox";
 import React, { ReactNode } from "react";
 import { Pressable, StyleProp, View, ViewStyle } from "react-native";
 import Typography from "../Typography";
+import { colors } from "@/constants/tokens";
 
 export type CheckboxVariant = "default" | "disabled";
 
@@ -67,17 +68,17 @@ export function Checkbox({
             color={
               checked
                 ? errorMessage
-                  ? "#EF4444"
+                  ? colors.error
                   : INPUT_COLORS.borderFocus
                 : errorMessage
-                  ? "#EF4444"
+                  ? colors.error
                   : INPUT_COLORS.border
             }
             disabled={isDisabled}
             style={{
               width: 20,
               height: 20,
-              borderRadius: 5,
+              borderRadius: 6,
             }}
           />
         </View>
@@ -114,7 +115,7 @@ export function Checkbox({
         <Typography
           variation="caption"
           className="text-red-600 mt-2"
-          style={{ color: "#EF4444", marginLeft: 28, marginTop: 8 }}
+          style={{ color: colors.error, marginLeft: 28, marginTop: 8 }}
         >
           {errorMessage}
         </Typography>

@@ -28,6 +28,7 @@ import {
   RefreshControl,
   View,
 } from "react-native";
+import { colors } from "@/constants/tokens";
 
 const PAGE_SIZE = 10;
 
@@ -51,7 +52,7 @@ function ProductsListHeader({
   onClearFilters,
 }: HeaderProps) {
   return (
-    <View style={{ backgroundColor: "#FAF7F2", paddingBottom: 8 }}>
+    <View style={{ backgroundColor: colors.canvas, paddingBottom: 8 }}>
       <ExploreCategoryChips
         selected={selectedCategories}
         onToggle={onToggle}
@@ -78,13 +79,13 @@ function ProductsEmptyLoading() {
 function ProductsEmptyState() {
   return (
     <View className="py-16 items-center px-4">
-      <Ionicons name="cube-outline" size={56} color="#CCCCCC" />
-      <Typography variation="h4" style={{ color: "#3B2F2F", marginTop: 12 }}>
+      <Ionicons name="cube-outline" size={56} color={colors.lineStrong} />
+      <Typography variation="h4" style={{ color: colors.ink, marginTop: 12 }}>
         No products found
       </Typography>
       <Typography
         variation="body-sm"
-        style={{ color: "#9CA3AF", marginTop: 4 }}
+        style={{ color: colors.inkFaint, marginTop: 4 }}
       >
         Try adjusting your filters
       </Typography>
@@ -228,7 +229,7 @@ export function ExploreProductsTab() {
       loadingMore ? (
         <ActivityIndicator
           size="small"
-          color="#3B2F2F"
+          color={colors.ink}
           style={{ marginVertical: 16 }}
         />
       ) : null,
@@ -255,7 +256,7 @@ export function ExploreProductsTab() {
       {/* Search bar is outside FlatList so it never remounts on keystroke */}
       <View
         style={{
-          backgroundColor: "#FAF7F2",
+          backgroundColor: colors.canvas,
           paddingHorizontal: 16,
           paddingTop: 12,
           paddingBottom: 8,
@@ -288,8 +289,8 @@ export function ExploreProductsTab() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor="#3B2F2F"
-            colors={["#3B2F2F"]}
+            tintColor={colors.ink}
+            colors={[colors.ink]}
           />
         }
         // Keep false: with numColumns + images, clipping recycled subviews

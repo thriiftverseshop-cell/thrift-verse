@@ -1,6 +1,7 @@
 import React from "react";
 import { TextInput, View } from "react-native";
 import { Button } from "../ui/Button";
+import { colors } from "@/constants/tokens";
 
 interface ReferralCodeInputProps {
   value: string;
@@ -29,7 +30,7 @@ export function ReferralCodeInput({
         placeholder={placeholder}
         autoCapitalize="characters"
         autoCorrect={false}
-        placeholderTextColor="#B8AFA7"
+        placeholderTextColor={colors.lineStrong}
         className="flex-1 text-slate-900 font-sans-medium text-base"
         style={{
           paddingVertical: 0,
@@ -48,7 +49,7 @@ export function ReferralCodeInput({
           className="flex-row items-center justify-center px-8 py-3 rounded-full bg-brand-espresso active:opacity-80"
           textClassName="text-white font-sans-bold !text-xs"
           style={{
-            backgroundColor: shouldDisableButton ? "#D4CCC5" : "#3B2F2F",
+            backgroundColor: shouldDisableButton ? colors.lineStrong : colors.ink,
             shadowOpacity: 0,
           }}
           fullWidth={false}

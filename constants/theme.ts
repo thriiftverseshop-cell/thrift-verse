@@ -1,62 +1,109 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * Color palette inspired by vintage thrift stores with warm, earthy tones.
+ * ============================================================================
+ * theme.ts — COMPATIBILITY LAYER over constants/tokens.js
+ * ============================================================================
+ *
+ * There are NO values in this file. Everything is derived from
+ * `constants/tokens.js`, the single source of truth.
+ *
+ * NEW CODE SHOULD IMPORT FROM tokens DIRECTLY:
+ *
+ *     import { colors, fonts, alpha } from "@/constants/tokens";
+ *
+ * This file exists so the ~20 places that already import `Colors`,
+ * `INPUT_COLORS`, `typography` etc. keep working. It re-exports the same
+ * shapes, now backed by tokens.
  */
 
 import { Platform } from "react-native";
+import {
+  alpha,
+  colors,
+  controlHeights,
+  fonts,
+  radius,
+  shadows,
+  spacing,
+  typeScale,
+} from "./tokens";
 
-// Thriftverse Color Palette
-const primary = "#3B2F2F"; // Rich espresso brown
-const secondary = "#D4A373"; // Warm tan
-const background = "#FAF7F2"; // Soft off-white
-const surface = "#FFFFFF"; // Clean white
-const border = "#C7BFB3"; // Subtle neutral
-const accent1 = "#6B705C"; // Muted olive
-const accent2 = "#CB997E"; // Clay blush
+// Re-export the source of truth so `@/constants/theme` callers can reach it too.
+export {
+  alpha,
+  colors,
+  controlHeights,
+  fonts,
+  radius,
+  shadows,
+  spacing,
+  typeScale,
+};
 
-const tintColorLight = secondary; // Warm tan for light mode
-const tintColorDark = accent2; // Clay blush for dark mode
+/** @deprecated Import `colors` from `@/constants/tokens` instead. */
+export const palette = {
+  surface: colors.surface,
+  canvas: colors.canvas,
+  tanWash: colors.tanWash,
+  ink: colors.ink,
+  inkSoft: colors.inkSoft,
+  inkFaint: colors.inkFaint,
+  line: colors.line,
+  lineStrong: colors.lineStrong,
+  amber: colors.amber,
+  caramel: colors.caramel,
+  gold: colors.gold,
+  esewa: colors.esewa,
+} as const;
+
+/** @deprecated Import `colors` from `@/constants/tokens` instead. */
+export const statusColors = {
+  success: colors.success,
+  successBg: colors.successFill,
+  error: colors.error,
+  errorBg: colors.errorFill,
+  warning: colors.warning,
+  warningBg: colors.warningFill,
+  info: colors.info,
+  infoBg: colors.infoFill,
+  refund: colors.refund,
+  refundBg: colors.refundFill,
+} as const;
 
 export const Colors = {
   light: {
-    text: primary, // Rich espresso brown text
-    background: background, // Soft off-white background
-    tint: tintColorLight,
-    icon: accent1, // Muted olive icons
-    tabIconDefault: border, // Subtle neutral for inactive tabs
-    tabIconSelected: secondary, // Warm tan for active tabs
-    border: "#3b303033",
+    text: colors.ink,
+    background: colors.canvas,
+    tint: colors.amber,
+    icon: colors.inkSoft,
+    tabIconDefault: colors.inkFaint,
+    tabIconSelected: colors.ink,
+    border: colors.line,
   },
   dark: {
-    text: background, // Light text on dark background
-    background: primary, // Rich espresso brown background
-    tint: tintColorDark,
-    icon: accent2, // Clay blush icons
-    tabIconDefault: border, // Subtle neutral for inactive tabs
-    tabIconSelected: accent2, // Clay blush for active tabs
-    border: "#3b303033",
+    text: colors.surface,
+    background: colors.ink,
+    tint: colors.amber,
+    icon: colors.inkFaint,
+    tabIconDefault: colors.inkSoft,
+    tabIconSelected: colors.surface,
+    border: alpha(colors.white, 0.12),
   },
 };
 
-// Input Field Color Palette
 export const INPUT_COLORS = {
-  label: "#3B3030", // Label text 100%
-  border: "#3b303033", // Border 20%
-  borderFocus: "#3B3030", // Border on focus 100%
-  placeholder: "#3b303066", // Placeholder 40%
-  text: "#3B3030", // Input text 100%
-  icon: "#3b303099", // Icon 60%
+  label: colors.ink,
+  border: colors.lineStrong,
+  borderFocus: colors.ink,
+  placeholder: colors.inkFaint,
+  text: colors.ink,
+  icon: colors.inkSoft,
 };
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: "system-ui",
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: "ui-serif",
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: "ui-rounded",
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: "ui-monospace",
   },
   default: {
@@ -66,187 +113,128 @@ export const Fonts = Platform.select({
     mono: "monospace",
   },
   web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded:
-      "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    sans: `'Plus Jakarta Sans', system-ui, -apple-system, sans-serif`,
+    serif: `'Plus Jakarta Sans', Georgia, serif`,
+    rounded: `'Plus Jakarta Sans', 'SF Pro Rounded', sans-serif`,
+    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
   },
 });
 
-// Font family definitions
+/** @deprecated Import `fonts` from `@/constants/tokens` instead. */
 export const fontFamilies = {
-  // Folito - Used for headings
-  folito: {
-    light: "Folito_300Light",
-    regular: "Folito_400Regular",
-    medium: "Folito_500Medium",
-    semibold: "Folito_600SemiBold",
-    bold: "Folito_700Bold",
-    extrabold: "Folito_800ExtraBold",
-    black: "Folito_900Black",
-  },
-  // Nunito Sans - Used for body text
-  nunitoSans: {
-    extralight: "NunitoSans_200ExtraLight",
-    light: "NunitoSans_300Light",
-    regular: "NunitoSans_400Regular",
-    medium: "NunitoSans_500Medium",
-    semibold: "NunitoSans_600SemiBold",
-    bold: "NunitoSans_700Bold",
-    extrabold: "NunitoSans_800ExtraBold",
-    black: "NunitoSans_900Black",
-  },
+  jakarta: fonts,
+  // Both legacy families now resolve to Jakarta.
+  folito: fonts,
+  nunitoSans: fonts,
 };
 
-// Standard font sizes
+/** @deprecated Use `typeScale` / the `Typography` component. */
 export const fontSizes = {
-  // Heading sizes
-  h1: 32, // Large page titles
-  h2: 24, // Page headers
-  h3: 20, // Section headers / Tab headers
-  h4: 18, // Sub-section headers
-  h5: 16, // Small headers
-
-  // Body sizes
-  xl: 18, // Extra large body
-  lg: 16, // Large body
-  md: 15, // Medium body (default)
-  base: 14, // Base body text
-  sm: 13, // Small text
-  xs: 12, // Extra small text
-  xxs: 11, // Tiny text (labels, captions)
+  display: typeScale.display.fontSize,
+  h1: typeScale.h1.fontSize,
+  h2: typeScale.h2.fontSize,
+  h3: typeScale.h3.fontSize,
+  h4: typeScale.h4.fontSize,
+  h5: typeScale.h5.fontSize,
+  xl: typeScale.h3.fontSize,
+  lg: typeScale.body.fontSize,
+  md: typeScale.body.fontSize,
+  base: typeScale.body.fontSize,
+  sm: typeScale["body-sm"].fontSize,
+  xs: typeScale.caption.fontSize,
+  xxs: typeScale.overline.fontSize,
 };
 
-// Line heights
-export const lineHeights = {
-  tight: 1.2, // For headings
-  normal: 1.5, // For body text
-  relaxed: 1.75, // For readable paragraphs
-};
+export const lineHeights = { tight: 1.2, normal: 1.55, relaxed: 1.75 };
 
-// Typography styles with default sizes
+/** @deprecated Use the `Typography` component. */
 export const typography = {
-  // Heading styles - Folito Font
+  displayText: { ...typeScale.display, color: colors.ink },
   headingLightText: {
-    fontFamily: fontFamilies.folito.light,
-    fontSize: fontSizes.h3,
-    color: primary,
+    fontFamily: fonts.light,
+    fontSize: typeScale.h3.fontSize,
+    color: colors.ink,
   },
   headingRegularText: {
-    fontFamily: fontFamilies.folito.regular,
-    fontSize: fontSizes.h3,
-    color: primary,
+    fontFamily: fonts.regular,
+    fontSize: typeScale.h3.fontSize,
+    color: colors.ink,
   },
   headingMediumText: {
-    fontFamily: fontFamilies.folito.medium,
-    fontSize: fontSizes.h3,
-    color: primary,
+    fontFamily: fonts.medium,
+    fontSize: typeScale.h3.fontSize,
+    color: colors.ink,
   },
-  headingSemiboldText: {
-    fontFamily: fontFamilies.folito.semibold,
-    fontSize: fontSizes.h3,
-    color: primary,
-  },
-  headingBoldText: {
-    fontFamily: fontFamilies.folito.bold,
-    fontSize: fontSizes.h3,
-    color: primary,
-  },
-  headingExtraboldText: {
-    fontFamily: fontFamilies.folito.extrabold,
-    fontSize: fontSizes.h2,
-    color: primary,
-  },
-  headingBlackText: {
-    fontFamily: fontFamilies.folito.black,
-    fontSize: fontSizes.h1,
-    color: primary,
-  },
+  headingSemiboldText: { ...typeScale.h3, color: colors.ink },
+  headingBoldText: { ...typeScale.h2, color: colors.ink },
+  headingExtraboldText: { ...typeScale.h1, color: colors.ink },
+  headingBlackText: { ...typeScale.display, color: colors.ink },
 
-  // Body styles - Nunito Sans Font
   bodyExtralightText: {
-    fontFamily: fontFamilies.nunitoSans.extralight,
-    fontSize: fontSizes.base,
-    color: primary,
+    fontFamily: fonts.extralight,
+    fontSize: typeScale.body.fontSize,
+    color: colors.ink,
   },
   bodyLightText: {
-    fontFamily: fontFamilies.nunitoSans.light,
-    fontSize: fontSizes.base,
-    color: primary,
+    fontFamily: fonts.light,
+    fontSize: typeScale.body.fontSize,
+    color: colors.ink,
   },
-  bodyRegularText: {
-    fontFamily: fontFamilies.nunitoSans.regular,
-    fontSize: fontSizes.base,
-    color: primary,
-  },
+  bodyRegularText: { ...typeScale.body, color: colors.ink },
   bodyMediumText: {
-    fontFamily: fontFamilies.nunitoSans.medium,
-    fontSize: fontSizes.base,
-    color: primary,
+    fontFamily: fonts.medium,
+    fontSize: typeScale.body.fontSize,
+    color: colors.ink,
   },
   bodySemiboldText: {
-    fontFamily: fontFamilies.nunitoSans.semibold,
-    fontSize: fontSizes.base,
-    color: primary,
+    fontFamily: fonts.semibold,
+    fontSize: typeScale.body.fontSize,
+    color: colors.ink,
   },
   bodyBoldText: {
-    fontFamily: fontFamilies.nunitoSans.bold,
-    fontSize: fontSizes.base,
-    color: primary,
+    fontFamily: fonts.bold,
+    fontSize: typeScale.body.fontSize,
+    color: colors.ink,
   },
   bodyExtraboldText: {
-    fontFamily: fontFamilies.nunitoSans.extrabold,
-    fontSize: fontSizes.base,
-    color: primary,
+    fontFamily: fonts.extrabold,
+    fontSize: typeScale.body.fontSize,
+    color: colors.ink,
   },
   bodyBlackText: {
-    fontFamily: fontFamilies.nunitoSans.black,
-    fontSize: fontSizes.base,
-    color: primary,
+    fontFamily: fonts.black,
+    fontSize: typeScale.body.fontSize,
+    color: colors.ink,
   },
 
-  // Small text variants
-  bodySmallText: {
-    fontFamily: fontFamilies.nunitoSans.regular,
-    fontSize: fontSizes.sm,
-    color: primary,
-  },
+  bodySmallText: { ...typeScale["body-sm"], color: colors.inkSoft },
   bodySmallSemiboldText: {
-    fontFamily: fontFamilies.nunitoSans.semibold,
-    fontSize: fontSizes.sm,
-    color: primary,
+    fontFamily: fonts.semibold,
+    fontSize: typeScale["body-sm"].fontSize,
+    color: colors.ink,
   },
-  captionText: {
-    fontFamily: fontFamilies.nunitoSans.regular,
-    fontSize: fontSizes.xs,
-    color: border, // Muted color for captions
-  },
+  captionText: { ...typeScale.caption, color: colors.inkSoft },
+  labelText: { ...typeScale.overline, color: colors.inkSoft },
+  priceText: { ...typeScale.price, color: colors.ink },
 
-  // Legacy aliases for backward compatibility
-  mainRegularText: {
-    fontFamily: fontFamilies.nunitoSans.regular,
-    fontSize: fontSizes.base,
-    color: primary,
-  },
+  mainRegularText: { ...typeScale.body, color: colors.ink },
   mainMediumText: {
-    fontFamily: fontFamilies.nunitoSans.medium,
-    fontSize: fontSizes.base,
-    color: primary,
+    fontFamily: fonts.medium,
+    fontSize: typeScale.body.fontSize,
+    color: colors.ink,
   },
   mainSemiboldText: {
-    fontFamily: fontFamilies.nunitoSans.semibold,
-    fontSize: fontSizes.base,
-    color: primary,
+    fontFamily: fonts.semibold,
+    fontSize: typeScale.body.fontSize,
+    color: colors.ink,
   },
   mainBoldText: {
-    fontFamily: fontFamilies.nunitoSans.bold,
-    fontSize: fontSizes.base,
-    color: primary,
+    fontFamily: fonts.bold,
+    fontSize: typeScale.body.fontSize,
+    color: colors.ink,
   },
 };
 
-// Typography Intent Variants - Used by Typography component for semantic styling
 export type TextIntent =
   | "default"
   | "success"
@@ -254,14 +242,19 @@ export type TextIntent =
   | "warning"
   | "info"
   | "muted"
+  | "faint"
+  | "accent"
   | "inverse";
 
+/** Token utility classes — generated from tokens via tailwind.config.js. */
 export const TYPOGRAPHY_VARIANTS: Record<TextIntent, string> = {
-  default: "text-semantic-text-primary dark:text-semantic-text-inverse",
+  default: "text-ink dark:text-white",
   success: "text-status-success",
   error: "text-status-error",
   warning: "text-status-warning",
   info: "text-status-info",
-  muted: "text-semantic-text-secondary",
-  inverse: "text-semantic-text-inverse",
+  muted: "text-ink-soft",
+  faint: "text-ink-faint",
+  accent: "text-caramel",
+  inverse: "text-white",
 } as const;

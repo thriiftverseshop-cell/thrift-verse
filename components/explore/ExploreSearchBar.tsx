@@ -2,6 +2,7 @@ import SearchIcon from "@/components/icons/SearchIcon";
 import XIcon from "@/components/icons/XIcon";
 import React, { useEffect, useRef, useState } from "react";
 import { Platform, TextInput, TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface Props {
   onDebouncedChange: (text: string) => void;
@@ -43,25 +44,25 @@ export function ExploreSearchBar({
       className="flex-row items-center rounded-full px-5 bg-white"
       style={{
         height: 50,
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 8,
         elevation: 2,
         borderWidth: 1,
-        borderColor: "rgba(59,47,47,0.08)",
+        borderColor: alpha(colors.ink, 0.08),
       }}
     >
-      <SearchIcon width={18} height={18} color="#9CA3AF" />
+      <SearchIcon width={18} height={18} color={colors.inkFaint} />
       <TextInput
         value={value}
         onChangeText={setValue}
         placeholder={placeholder}
-        placeholderTextColor="#9CA3AF"
+        placeholderTextColor={colors.inkFaint}
         className="flex-1 ml-2.5"
         style={{
           fontSize: 15,
-          color: "#3B2F2F",
+          color: colors.ink,
           height: Platform.OS === "android" ? 50 : "100%",
           paddingVertical: Platform.OS === "android" ? 0 : undefined,
         }}
@@ -73,7 +74,7 @@ export function ExploreSearchBar({
           onPress={handleClear}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}
         >
-          <XIcon width={16} height={16} color="#9CA3AF" />
+          <XIcon width={16} height={16} color={colors.inkFaint} />
         </TouchableOpacity>
       )}
     </View>

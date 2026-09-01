@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { colors } from "@/constants/tokens";
 
 interface AuthScreenLayoutProps {
   children: React.ReactNode;
@@ -51,7 +52,7 @@ interface AuthScreenLayoutProps {
 export function AuthScreenLayout({
   children,
   statusBarStyle = "dark-content",
-  backgroundColor = "#FAF7F2",
+  backgroundColor = colors.canvas,
   showScrollView = true,
   showHeader = false,
   headerTitle = "",
@@ -87,7 +88,7 @@ export function AuthScreenLayout({
           <View className="w-6">
             {showBackButton && (
               <Pressable onPress={handleBackPress}>
-                <BackIcon width={24} height={24} color={"#000"} />
+                <BackIcon width={24} height={24} color={colors.ink} />
               </Pressable>
             )}
           </View>

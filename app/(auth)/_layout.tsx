@@ -1,11 +1,12 @@
 import { Stack } from "expo-router";
+import { colors } from "@/constants/tokens";
 
 export default function AuthLayout() {
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: "#FAF7F2" },
+        contentStyle: { backgroundColor: colors.canvas },
       }}
     >
       <Stack.Screen name="signin" />
@@ -16,7 +17,7 @@ export default function AuthLayout() {
       <Stack.Screen name="google-profile-setup" />
       <Stack.Screen
         name="signup-success"
-        options={{ contentStyle: { backgroundColor: "#FFFFFF" } }}
+        options={{ contentStyle: { backgroundColor: colors.white } }}
       />
     </Stack>
   );

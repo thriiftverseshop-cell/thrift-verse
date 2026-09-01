@@ -2,6 +2,7 @@ import { MinusIcon, PlusIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface Props {
   quantity: number;
@@ -28,7 +29,7 @@ export function QuantityStepper({ quantity, max, onChange }: Props) {
           <MinusIcon
             width={16}
             height={16}
-            color={quantity <= 1 ? "#C4B5A5" : "#3B3030"}
+            color={quantity <= 1 ? colors.lineStrong : colors.ink}
           />
         </TouchableOpacity>
         <Typography
@@ -46,7 +47,7 @@ export function QuantityStepper({ quantity, max, onChange }: Props) {
           <PlusIcon
             width={16}
             height={16}
-            color={quantity >= max ? "#C4B5A5" : "#3B3030"}
+            color={quantity >= max ? colors.lineStrong : colors.ink}
           />
         </TouchableOpacity>
       </View>

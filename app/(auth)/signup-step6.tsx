@@ -17,6 +17,7 @@ import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import * as yup from "yup";
+import { colors } from "@/constants/tokens";
 
 // Validation schema for step 6
 const step6Schema = yup.object({
@@ -221,7 +222,7 @@ export default function SignupStep6Screen() {
     return (
       <AuthScreenLayout showHeader headerTitle="Almost there!" onBack={handleBack}>
         <View className="flex-1 items-center justify-center gap-4">
-          <ActivityIndicator size="large" color="#C08B7B" />
+          <ActivityIndicator size="large" color={colors.amber} />
           <Typography variation="body" className="text-slate-500">
             Completing your signup…
           </Typography>
@@ -298,8 +299,8 @@ export default function SignupStep6Screen() {
             <View className="p-6 bg-white rounded-2xl border border-slate-200">
               {/* Benefits Header */}
               <View className="flex-row items-center gap-4 mb-8">
-                <View className="w-16 h-16 bg-[#F5EDE3] rounded-full items-center justify-center">
-                  <GiftIcon width={28} height={28} color="#D4A373" />
+                <View className="w-16 h-16 bg-tanwash rounded-full items-center justify-center">
+                  <GiftIcon width={28} height={28} color={colors.amber} />
                 </View>
                 <Typography
                   variation="h3"
@@ -314,7 +315,7 @@ export default function SignupStep6Screen() {
                 {REFERRAL_BENEFITS.map((benefit, index) => (
                   <View key={index} className="flex-row gap-3">
                     <View className="pt-1">
-                      <CheckmarkIcon width={24} height={24} color="#D4A373" />
+                      <CheckmarkIcon width={24} height={24} color={colors.amber} />
                     </View>
                     <Typography
                       variation="body"
@@ -354,7 +355,7 @@ export default function SignupStep6Screen() {
               disabled={loading || isSkipping}
               fullWidth
               iconPosition="right"
-              icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
+              icon={<ForwardIcon width={20} height={20} color={colors.white} />}
             />
           </View>
         </View>

@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, TouchableOpacity, View } from "react-native";
 import { ClockIcon, CopyIcon, RefreshIcon, ShippingBoxIcon, TrendingUpIcon, WifiSlashIcon } from "@/components/icons";
 import { renderSFSymbolIcon } from "@/lib/icon-mapper";
+import { alpha, colors } from "@/constants/tokens";
 
 // ============================================================================
 // TYPES
@@ -42,12 +43,12 @@ interface NCMTrackingSectionProps {
 // ============================================================================
 
 const NCM = {
-  primary: "#D32F2F",
-  primaryDark: "#B71C1C",
-  primaryLight: "#FFEBEE",
-  accent: "#FF3C26",
-  surface: "#FFF5F5",
-  white: "#FFFFFF",
+  primary: colors.error,
+  primaryDark: colors.error,
+  primaryLight: colors.errorFill,
+  accent: colors.error,
+  surface: colors.errorFill,
+  white: colors.white,
 };
 
 // ============================================================================
@@ -60,61 +61,61 @@ const getStatusConfig = (status: string) => {
     { color: string; bgColor: string; icon: string }
   > = {
     "Pickup Order Created": {
-      color: "#D97706",
-      bgColor: "#FEF3C7",
+      color: colors.warning,
+      bgColor: colors.warningFill,
       icon: "doc.text.fill",
     },
     "Drop off Order Created": {
-      color: "#D97706",
-      bgColor: "#FEF3C7",
+      color: colors.warning,
+      bgColor: colors.warningFill,
       icon: "doc.text.fill",
     },
     "Sent for Pickup": {
-      color: "#2563EB",
-      bgColor: "#DBEAFE",
+      color: colors.info,
+      bgColor: colors.infoFill,
       icon: "shippingbox.fill",
     },
     "Pickup Complete": {
-      color: "#0891B2",
-      bgColor: "#CFFAFE",
+      color: colors.info,
+      bgColor: colors.infoFill,
       icon: "checkmark.circle.fill",
     },
     "In Transit": {
-      color: "#7C3AED",
-      bgColor: "#EDE9FE",
+      color: colors.refund,
+      bgColor: colors.refundFill,
       icon: "arrow.right.circle.fill",
     },
     Arrived: {
-      color: "#0891B2",
-      bgColor: "#CFFAFE",
+      color: colors.info,
+      bgColor: colors.infoFill,
       icon: "mappin.circle.fill",
     },
     "Sent for Delivery": {
-      color: "#2563EB",
-      bgColor: "#DBEAFE",
+      color: colors.info,
+      bgColor: colors.infoFill,
       icon: "paperplane.fill",
     },
     Delivered: {
-      color: "#059669",
-      bgColor: "#D1FAE5",
+      color: colors.success,
+      bgColor: colors.successFill,
       icon: "checkmark.seal.fill",
     },
     Returned: {
-      color: "#DC2626",
-      bgColor: "#FEE2E2",
+      color: colors.error,
+      bgColor: colors.errorFill,
       icon: "arrow.uturn.backward.circle.fill",
     },
     Cancelled: {
-      color: "#DC2626",
-      bgColor: "#FEE2E2",
+      color: colors.error,
+      bgColor: colors.errorFill,
       icon: "xmark.circle.fill",
     },
   };
 
   return (
     configs[status] || {
-      color: "#6B7280",
-      bgColor: "#F3F4F6",
+      color: colors.inkSoft,
+      bgColor: colors.canvasSunk,
       icon: "clock",
     }
   );
@@ -221,7 +222,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
       <View
         className="rounded-2xl overflow-hidden"
         style={{
-          shadowColor: "#000",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 3 },
           shadowOpacity: 0.08,
           shadowRadius: 12,
@@ -235,7 +236,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
             <View className="flex-row items-center">
               <View
                 className="w-7 h-7 rounded-lg items-center justify-center"
-                style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+                style={{ backgroundColor: alpha(colors.white, 0.2) }}
               >
                 <ShippingBoxIcon width={15} height={15} color={NCM.white} />
               </View>
@@ -253,7 +254,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                 onPress={handleSync}
                 disabled={syncing}
                 className="flex-row items-center px-3 py-1.5 rounded-full"
-                style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+                style={{ backgroundColor: alpha(colors.white, 0.15) }}
                 activeOpacity={0.7}
               >
                 {syncing ? (
@@ -282,13 +283,13 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                   Alert.alert("Copied!", "NCM ID copied to clipboard");
                 }}
                 className="flex-1 rounded-xl px-3 py-2.5"
-                style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+                style={{ backgroundColor: alpha(colors.white, 0.15) }}
                 activeOpacity={0.6}
               >
                 <Typography
                   variation="caption"
                   style={{
-                    color: "rgba(255,255,255,0.6)",
+                    color: alpha(colors.white, 0.6),
                     fontSize: 10,
                     letterSpacing: 0.5,
                   }}
@@ -308,7 +309,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                   </Typography>
                   <View
                     className="ml-2 px-1.5 py-1 rounded"
-                    style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+                    style={{ backgroundColor: alpha(colors.white, 0.2) }}
                   >
                     <CopyIcon width={11} height={11} color={NCM.white} />
                   </View>
@@ -324,13 +325,13 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                 Alert.alert("Copied!", "NCM Order ID copied to clipboard");
               }}
               className="flex-1 rounded-xl px-3 py-2.5"
-              style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+              style={{ backgroundColor: alpha(colors.white, 0.15) }}
               activeOpacity={0.6}
             >
               <Typography
                 variation="caption"
                 style={{
-                  color: "rgba(255,255,255,0.6)",
+                  color: alpha(colors.white, 0.6),
                   fontSize: 10,
                   letterSpacing: 0.5,
                 }}
@@ -346,7 +347,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                 </Typography>
                 <View
                   className="ml-2 px-1.5 py-1 rounded"
-                  style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
+                  style={{ backgroundColor: alpha(colors.white, 0.2) }}
                 >
                   <CopyIcon width={11} height={11} color={NCM.white} />
                 </View>
@@ -358,7 +359,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
           <View className="px-4 pt-2 pb-4">
             <View
               className="flex-row items-center px-3 py-2.5 rounded-xl"
-              style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+              style={{ backgroundColor: alpha(colors.white, 0.15) }}
             >
               <View
                 className="w-8 h-8 rounded-full items-center justify-center"
@@ -369,7 +370,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
               <View className="ml-3 flex-1">
                 <Typography
                   variation="caption"
-                  style={{ color: "rgba(255,255,255,0.6)", fontSize: 10 }}
+                  style={{ color: alpha(colors.white, 0.6), fontSize: 10 }}
                 >
                   CURRENT STATUS
                 </Typography>
@@ -391,10 +392,10 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
             whole row is seller-only. */}
         {isSellerView && (
           <View className="flex-row" style={{ backgroundColor: NCM.white }}>
-            <View className="flex-1 px-4 py-3.5 border-r border-[#F3F4F6]">
+            <View className="flex-1 px-4 py-3.5 border-r border-canvas-sunk">
               <Typography
                 variation="caption"
-                style={{ color: "#9CA3AF", fontSize: 10, letterSpacing: 0.5 }}
+                style={{ color: colors.inkFaint, fontSize: 10, letterSpacing: 0.5 }}
               >
                 PAYMENT
               </Typography>
@@ -403,19 +404,19 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                   className="w-5 h-5 rounded-full items-center justify-center mr-2"
                   style={{
                     backgroundColor:
-                      paymentStatus === "Completed" ? "#D1FAE5" : "#FEF3C7",
+                      paymentStatus === "Completed" ? colors.successFill : colors.warningFill,
                   }}
                 >
                   {renderSFSymbolIcon(
                     paymentStatus === "Completed" ? "checkmark" : "clock",
-                    { size: 10, color: paymentStatus === "Completed" ? "#059669" : "#D97706" },
+                    { size: 10, color: paymentStatus === "Completed" ? colors.success : colors.warning },
                   )}
                 </View>
                 <Typography
                   variation="label"
                   style={{
                     fontSize: 14,
-                    color: paymentStatus === "Completed" ? "#059669" : "#D97706",
+                    color: paymentStatus === "Completed" ? colors.success : colors.warning,
                   }}
                 >
                   {paymentStatus || "Pending"}
@@ -425,13 +426,13 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
             <View className="flex-1 px-4 py-3.5">
               <Typography
                 variation="caption"
-                style={{ color: "#9CA3AF", fontSize: 10, letterSpacing: 0.5 }}
+                style={{ color: colors.inkFaint, fontSize: 10, letterSpacing: 0.5 }}
               >
                 DELIVERY FEE
               </Typography>
               <Typography
                 variation="label"
-                style={{ fontSize: 14, color: "#1F2937", marginTop: 4 }}
+                style={{ fontSize: 14, color: colors.ink, marginTop: 4 }}
               >
                 {deliveryCharge ? `Rs. ${deliveryCharge}` : "—"}
               </Typography>
@@ -444,14 +445,14 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
           style={{
             backgroundColor: NCM.white,
             borderTopWidth: 1,
-            borderTopColor: "#F3F4F6",
+            borderTopColor: colors.canvasSunk,
           }}
         >
           <View className="px-4 py-3 flex-row items-center">
             <TrendingUpIcon width={14} height={14} color={NCM.primary} />
             <Typography
               variation="label"
-              style={{ fontSize: 13, color: "#374151", marginLeft: 8 }}
+              style={{ fontSize: 13, color: colors.ink, marginLeft: 8 }}
             >
               Tracking Updates
             </Typography>
@@ -460,13 +461,13 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
           <View className="px-4 pb-4">
             {error ? (
               <View className="items-center py-6">
-                <WifiSlashIcon width={28} height={28} color="#D1D5DB" />
-                <Typography variation="caption" style={{ color: "#9CA3AF", marginTop: 8 }}>
+                <WifiSlashIcon width={28} height={28} color={colors.lineStrong} />
+                <Typography variation="caption" style={{ color: colors.inkFaint, marginTop: 8 }}>
                   {error}
                 </Typography>
                 <Typography
                   variation="caption"
-                  style={{ color: "#B0B0B0", marginTop: 4, fontSize: 11 }}
+                  style={{ color: colors.inkFaint, marginTop: 4, fontSize: 11 }}
                 >
                   Pull down to retry
                 </Typography>
@@ -474,14 +475,14 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
             ) : loading ? (
               <View className="items-center py-6">
                 <ActivityIndicator size="small" color={NCM.primary} />
-                <Typography variation="caption" style={{ color: "#9CA3AF", marginTop: 8 }}>
+                <Typography variation="caption" style={{ color: colors.inkFaint, marginTop: 8 }}>
                   Loading tracking...
                 </Typography>
               </View>
             ) : statusHistory.length === 0 ? (
               <View className="items-center py-6">
-                <ClockIcon width={28} height={28} color="#D1D5DB" />
-                <Typography variation="caption" style={{ color: "#9CA3AF", marginTop: 8 }}>
+                <ClockIcon width={28} height={28} color={colors.lineStrong} />
+                <Typography variation="caption" style={{ color: colors.inkFaint, marginTop: 8 }}>
                   No updates yet
                 </Typography>
               </View>
@@ -519,7 +520,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                         >
                           {renderSFSymbolIcon(
                             isLast ? config.icon : "checkmark",
-                            { size: isLast ? 14 : 11, color: "#FFFFFF" },
+                            { size: isLast ? 14 : 11, color: colors.white },
                           )}
                         </View>
                         {!isLast && (
@@ -544,7 +545,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                           variation="body-sm"
                           style={{
                             fontSize: isLast ? 14 : 13,
-                            color: isLast ? config.color : "#374151",
+                            color: isLast ? config.color : colors.ink,
                             fontWeight: isLast ? "600" : "500",
                           }}
                         >
@@ -553,7 +554,7 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
                         <Typography
                           variation="caption"
                           style={{
-                            color: "#9CA3AF",
+                            color: colors.inkFaint,
                             marginTop: 2,
                             fontSize: 11,
                           }}
@@ -574,14 +575,14 @@ export const NCMTrackingSection: React.FC<NCMTrackingSectionProps> = ({
           <View
             className="px-4 py-2"
             style={{
-              backgroundColor: "#FAFAFA",
+              backgroundColor: colors.canvas,
               borderTopWidth: 1,
-              borderTopColor: "#F3F4F6",
+              borderTopColor: colors.canvasSunk,
             }}
           >
             <Typography
               variation="caption"
-              style={{ color: "#B0B0B0", fontSize: 10, textAlign: "center" }}
+              style={{ color: colors.inkFaint, fontSize: 10, textAlign: "center" }}
             >
               {isSellerView ? "Last synced" : "Updated"}{" "}
               {dayjs(lastSyncedAt).format("DD MMM, h:mm A")}

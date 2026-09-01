@@ -13,7 +13,7 @@ export function ReferralHeroSection() {
         <View className="relative z-10">
           <Typography
             variation="h3"
-            className="text-white font-folito-bold mb-2"
+            className="text-white font-sans-bold mb-2"
           >
             Earn with Referrals
           </Typography>

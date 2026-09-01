@@ -2,6 +2,7 @@ import { AddPhotoIcon, CameraIcon, XIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 export interface ProductPhotoPickerProps {
   /** Display-ready cover image URI (local or resolved remote URL). */
@@ -47,9 +48,9 @@ export function ProductPhotoPicker({
           aspectRatio: 1.15,
           borderRadius: 16,
           overflow: "hidden",
-          backgroundColor: "#E5E7EB",
+          backgroundColor: colors.line,
           borderWidth: coverError ? 2 : 0,
-          borderColor: coverError ? "#EF4444" : "transparent",
+          borderColor: coverError ? colors.error : "transparent",
           flex: 1,
         }}
       >
@@ -69,13 +70,13 @@ export function ProductPhotoPicker({
                 width: 32,
                 height: 32,
                 borderRadius: 16,
-                backgroundColor: "rgba(59, 47, 47, 0.85)",
+                backgroundColor: alpha(colors.ink, 0.85),
                 justifyContent: "center",
                 alignItems: "center",
               }}
               activeOpacity={0.8}
             >
-              <XIcon width={16} height={16} color="#FFFFFF" />
+              <XIcon width={16} height={16} color={colors.white} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={onPickCover}
@@ -83,7 +84,7 @@ export function ProductPhotoPicker({
                 position: "absolute",
                 bottom: 16,
                 left: 16,
-                backgroundColor: "rgba(0, 0, 0, 0.6)",
+                backgroundColor: alpha(colors.ink, 0.6),
                 paddingHorizontal: 12,
                 paddingVertical: 8,
                 borderRadius: 8,
@@ -92,7 +93,7 @@ export function ProductPhotoPicker({
             >
               <Typography
                 variation="body-sm"
-                style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "600" }}
+                style={{ color: colors.white, fontSize: 13, fontWeight: "600" }}
               >
                 Change Photo
               </Typography>
@@ -109,11 +110,11 @@ export function ProductPhotoPicker({
             activeOpacity={0.7}
           >
             <View className="items-center">
-              <AddPhotoIcon width={48} height={48} color="#9CA3AF" />
+              <AddPhotoIcon width={48} height={48} color={colors.inkFaint} />
               <Typography
                 variation="body-sm"
                 className="mt-3"
-                style={{ color: "#6B7280", fontSize: 16, fontWeight: "600" }}
+                style={{ color: colors.inkSoft, fontSize: 16, fontWeight: "600" }}
               >
                 Tap to add cover photo
               </Typography>
@@ -125,7 +126,7 @@ export function ProductPhotoPicker({
         <Typography
           variation="caption"
           className="mt-2"
-          style={{ color: "#EF4444", fontSize: 13 }}
+          style={{ color: colors.error, fontSize: 13 }}
         >
           {coverError}
         </Typography>
@@ -142,7 +143,7 @@ export function ProductPhotoPicker({
         <Typography
           variation="body-sm"
           style={{
-            color: additionalUris.length >= maxAdditional ? "#EF4444" : "#6B7280",
+            color: additionalUris.length >= maxAdditional ? colors.error : colors.inkSoft,
             fontSize: 12,
             fontWeight: "600",
           }}
@@ -183,13 +184,13 @@ export function ProductPhotoPicker({
                 width: 24,
                 height: 24,
                 borderRadius: 12,
-                backgroundColor: "rgba(59, 47, 47, 0.85)",
+                backgroundColor: alpha(colors.ink, 0.85),
                 justifyContent: "center",
                 alignItems: "center",
               }}
               activeOpacity={0.8}
             >
-              <XIcon width={12} height={12} color="#FFFFFF" />
+              <XIcon width={12} height={12} color={colors.white} />
             </TouchableOpacity>
           </View>
         ))}
@@ -203,19 +204,19 @@ export function ProductPhotoPicker({
               borderRadius: 10,
               borderWidth: 2,
               borderStyle: "dashed",
-              borderColor: "#D1D5DB",
+              borderColor: colors.lineStrong,
               justifyContent: "center",
               alignItems: "center",
-              backgroundColor: "#FAFAFA",
+              backgroundColor: colors.canvas,
             }}
             activeOpacity={0.7}
           >
             <View className="items-center">
-              <CameraIcon width={24} height={24} color="#9CA3AF" />
+              <CameraIcon width={24} height={24} color={colors.inkFaint} />
               <Typography
                 variation="caption"
                 className="mt-1"
-                style={{ color: "#9CA3AF" }}
+                style={{ color: colors.inkFaint }}
               >
                 Add
               </Typography>

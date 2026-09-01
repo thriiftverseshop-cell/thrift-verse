@@ -4,6 +4,7 @@ import { Typography } from "@/components/ui/Typography";
 import { useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface GuestGateProps {
   /** Headline, e.g. "Sign in to view your orders". */
@@ -24,10 +25,10 @@ export function GuestGate({ title, description, icon }: GuestGateProps) {
   return (
     <View
       className="flex-1 items-center justify-center px-8"
-      style={{ backgroundColor: "#FAF7F2" }}
+      style={{ backgroundColor: colors.canvas }}
     >
       <View className="w-16 h-16 rounded-full items-center justify-center bg-brand-beige mb-5">
-        {icon ?? <LockIcon width={28} height={28} color="#3B2F2F" />}
+        {icon ?? <LockIcon width={28} height={28} color={colors.ink} />}
       </View>
 
       <Typography

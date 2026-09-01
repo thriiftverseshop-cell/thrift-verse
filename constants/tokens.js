@@ -1,0 +1,284 @@
+/**
+ * ============================================================================
+ * THRIFTVERSE DESIGN TOKENS — THE SINGLE SOURCE OF TRUTH
+ * ============================================================================
+ *
+ * Design system v2.1.
+ *
+ * THIS IS THE ONLY FILE THAT CONTAINS A COLOR OR A FONT NAME.
+ * Change a value here and it changes everywhere in the app:
+ *
+ *      constants/tokens.js          <-- you edit this
+ *              |
+ *              +--> tailwind.config.js   (all `className` utilities)
+ *              +--> constants/theme.ts   (typed values for props)
+ *              +--> global.css           (web CSS vars — run `npm run tokens:css`)
+ *              +--> every screen + component (imports `colors` / `fonts`)
+ *
+ * RULES
+ *   1. Never write a hex code, an rgba(), or a font-family name anywhere else.
+ *      Import from here instead:  import { colors, fonts } from "@/constants/tokens";
+ *   2. For className, use the token utilities: `bg-canvas`, `text-ink`,
+ *      `border-line`, `font-sans-bold`. They are generated from this file.
+ *   3. For transparency, use alpha(): alpha(colors.ink, 0.06) — never a literal rgba.
+ *
+ * Plain CommonJS on purpose: tailwind.config.js runs in Node and must `require()`
+ * this before TypeScript exists.
+ */
+
+// ============================================================================
+// 1. COLOR
+// ============================================================================
+
+const colors = {
+  // --- Ground -------------------------------------------------------------
+  /** The dominant ground. ~72% of the app. */
+  white: "#FFFFFF",
+  surface: "#FFFFFF",
+  /** App background, and the STORE side's screen ground. */
+  canvas: "#FAF9F7",
+  /** A step down from canvas — quiet fills, inactive chips, skeletons. */
+  canvasSunk: "#F2EFEB",
+  /** Warm promo wash. */
+  tanWash: "#F8EEDD",
+
+  // --- Ink (text) ---------------------------------------------------------
+  /** Primary text and primary buttons. 16.7:1 on white. */
+  ink: "#231C1C",
+  /** Secondary text. */
+  inkSoft: "#6E6462",
+  /** Tertiary text, placeholders, disabled. */
+  inkFaint: "#9A908D",
+  /** Gradient companions of ink — the Thrift Coin surfaces ramp between these. */
+  inkLift: "#4A3B36",
+  inkDeep: "#2C2220",
+
+  // --- Hairlines (this is where depth comes from, not shadows) ------------
+  line: "#ECE7E2",
+  lineStrong: "#DCD5CE",
+
+  // --- Accent -------------------------------------------------------------
+  /** FILLS ONLY. Fails text contrast — use `caramel` for text. */
+  amber: "#C98F4E",
+  /** The text-safe accent. Links, accented labels. */
+  caramel: "#96602A",
+  /** Thrift Coins. Always ink on top, never white. */
+  gold: "#FCD34D",
+  /** Darker gold for text/icons on a light ground. */
+  goldDeep: "#B8860B",
+  /** eSewa. Third-party moment only — never as a general success color. */
+  esewa: "#4CA32E",
+
+  // --- Launch ---------------------------------------------------------------
+  /**
+   * The cold-start ground. Matches the terracotta circle baked into
+   * assets/logo/splash-screen.png so the native splash and the first React
+   * frame are the same color — otherwise launch flashes a seam.
+   * Both ends read this token (app.config.js and the root Stack contentStyle).
+   * When the splash artwork is redesigned, point this at `canvas`.
+   */
+  launch: "#C08B7B",
+
+  // --- Status -------------------------------------------------------------
+  // Each status is a RAMP, not a pair. Use them in this order:
+  //   surface  palest — a banner/card ground
+  //   fill     tinted — a chip/badge ground ON a surface
+  //   border   the hairline that outlines either of the above
+  //   base     the saturated hue — icons and bars, NOT text on a light tint
+  //   text     readable on `fill` / `surface` (>= 4.5:1)
+  //   deep     text one step stronger, for small or secondary labels
+  //
+  // A background and its border must never be the same token.
+  success: "#059669",
+  successSurface: "#ECFDF5",
+  successFill: "#D1FAE5",
+  successBorder: "#A7F3D0",
+  successText: "#065F46",
+  successDeep: "#047857",
+
+  error: "#DC2626",
+  errorSurface: "#FEF2F2",
+  errorFill: "#FEE2E2",
+  errorBorder: "#FECACA",
+  errorText: "#991B1B",
+  errorDeep: "#7F1D1D",
+
+  warning: "#D97706",
+  warningSurface: "#FFFBEB",
+  warningFill: "#FEF3C7",
+  warningBorder: "#FDE68A",
+  warningText: "#92400E",
+  warningDeep: "#B45309",
+
+  info: "#2563EB",
+  infoSurface: "#EFF6FF",
+  infoFill: "#DBEAFE",
+  infoBorder: "#BFDBFE",
+  infoText: "#1E40AF",
+  infoDeep: "#1D4ED8",
+
+  refund: "#7C3AED",
+  refundSurface: "#F5F3FF",
+  refundFill: "#E9D5FF",
+  refundBorder: "#DDD6FE",
+  refundText: "#5B21B6",
+  refundDeep: "#6D28D9",
+
+  // --- Data visualisation -------------------------------------------------
+  // Charts need hues the brand palette does not carry. Kept apart so they are
+  // never mistaken for status or brand colors.
+  chart: {
+    amber: "#C98F4E",
+    ink: "#231C1C",
+    teal: "#0891B2",
+    indigo: "#6366F1",
+    lime: "#84CC16",
+    orange: "#EA580C",
+    green: "#15803D",
+    slate: "#64748B",
+  },
+
+  // --- Third-party brand --------------------------------------------------
+  // Only ever used to represent that company.
+  brandExternal: {
+    twitter: "#1D9BF0",
+    esewa: "#4CA32E",
+  },
+};
+
+// ============================================================================
+// 2. TRANSPARENCY
+// ============================================================================
+
+/**
+ * Build a translucent version of a token color.
+ *
+ *   alpha(colors.ink, 0.06)   ->  "rgba(35, 28, 28, 0.06)"
+ *
+ * Always use this instead of writing rgba() by hand, so that changing `ink`
+ * above also changes every scrim, hairline and shadow derived from it.
+ */
+function alpha(hex, opacity) {
+  const h = String(hex).replace("#", "");
+  // #RGB and #RGBA are shorthand — expand each nibble before slicing, or the
+  // blue channel comes back NaN and React Native drops the color entirely.
+  const full = h.length <= 4 ? h.replace(/./g, (c) => c + c) : h;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+    throw new Error(
+      `alpha(): "${hex}" is not a hex color. Pass a token from constants/tokens.js.`,
+    );
+  }
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
+
+// ============================================================================
+// 3. TYPOGRAPHY
+// ============================================================================
+
+/**
+ * Plus Jakarta Sans is the only family. Weight is carried by the FAMILY NAME,
+ * never by `fontWeight`: the app loads one file per weight, so a numeric weight
+ * would be synthesized or silently dropped on native.
+ *
+ * Registered in app/_layout.tsx — if you add a weight here, load it there too.
+ */
+const fonts = {
+  extralight: "PlusJakartaSans_200ExtraLight",
+  light: "PlusJakartaSans_300Light",
+  regular: "PlusJakartaSans_400Regular",
+  medium: "PlusJakartaSans_500Medium",
+  semibold: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
+  extrabold: "PlusJakartaSans_800ExtraBold",
+  /** Jakarta tops out at 800 — `black` is an alias, not a ninth weight. */
+  black: "PlusJakartaSans_800ExtraBold",
+};
+
+/** The v2.1 type ramp. `Typography variation="…"` reads straight from this. */
+const typeScale = {
+  display: { fontSize: 32, fontFamily: fonts.extrabold, lineHeight: 38 },
+  h1: { fontSize: 24, fontFamily: fonts.bold, lineHeight: 30 },
+  h2: { fontSize: 20, fontFamily: fonts.bold, lineHeight: 26 },
+  h3: { fontSize: 17, fontFamily: fonts.semibold, lineHeight: 24 },
+  // h4/h5 have no spec equivalent — bridge steps between h3 and body.
+  h4: { fontSize: 16, fontFamily: fonts.semibold, lineHeight: 22 },
+  h5: { fontSize: 15, fontFamily: fonts.semibold, lineHeight: 21 },
+  body: { fontSize: 15, fontFamily: fonts.regular, lineHeight: 23 },
+  "body-sm": { fontSize: 13, fontFamily: fonts.medium, lineHeight: 18 },
+  "body-xs": { fontSize: 12, fontFamily: fonts.medium, lineHeight: 16 },
+  button: { fontSize: 15, fontFamily: fonts.bold, lineHeight: 20 },
+  caption: { fontSize: 12, fontFamily: fonts.medium, lineHeight: 16 },
+  /** Form-field label. (The spec's 11/700 caps style is `overline`.) */
+  label: { fontSize: 13, fontFamily: fonts.semibold, lineHeight: 18 },
+  overline: {
+    fontSize: 11,
+    fontFamily: fonts.bold,
+    lineHeight: 14,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+  },
+  /** Prices and dashboard numbers. */
+  price: {
+    fontSize: 15,
+    fontFamily: fonts.extrabold,
+    lineHeight: 20,
+    fontVariant: ["tabular-nums"],
+  },
+};
+
+// ============================================================================
+// 4. GEOMETRY
+// ============================================================================
+
+/** Pills for controls, soft corners for content. */
+const radius = {
+  pill: 9999, // buttons, inputs, search, chips, avatars
+  img: 16, // product images
+  card: 18, // cards, textareas
+  gallery: 20, // full-bleed PDP gallery
+  sheet: 24, // bottom sheets (top corners only)
+};
+
+/** v2.1.1 control heights. */
+const controlHeights = {
+  hero: 48, // hero + docked bars (PDP buy bar)
+  primary: 46, // primary button, input
+  secondary: 44, // secondary button, dense input
+  dense: 42, // OTP cell
+  small: 36, // small button, large chip
+  addBar: 38,
+  chip: 32, // chips range 28–36
+  stepper: 30, // qty stepper circle
+  categoryCircle: 52,
+};
+
+/** 8pt grid. */
+const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 16,
+  gutter: 18, // screen edge padding
+  lg: 24,
+  section: 32,
+  xxl: 48,
+};
+
+/** Elevation is rare in v2.1 — borders and spacing carry depth. */
+const shadows = {
+  L1: `0 4px 20px ${alpha(colors.ink, 0.06)}`,
+  L2: `0 8px 30px ${alpha(colors.ink, 0.1)}`,
+};
+
+module.exports = {
+  colors,
+  alpha,
+  fonts,
+  typeScale,
+  radius,
+  controlHeights,
+  spacing,
+  shadows,
+};

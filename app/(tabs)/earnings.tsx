@@ -23,6 +23,7 @@ import { supabase } from "@/lib/supabase";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 // ─────────────── Types ───────────────
 interface PaymentData {
@@ -207,7 +208,7 @@ export default function EarningsScreen() {
       <GuestGate
         title="Sign in to view earnings"
         description="Sign in or create an account to track your sales, payouts, and Thrift Coin."
-        icon={<CreditCardFillIcon width={28} height={28} color="#3B2F2F" />}
+        icon={<CreditCardFillIcon width={28} height={28} color={colors.ink} />}
       />
     );
   }
@@ -278,11 +279,11 @@ export default function EarningsScreen() {
             gap: 6,
             paddingVertical: 12,
             borderRadius: 12,
-            backgroundColor: "#D4A373",
+            backgroundColor: colors.amber,
           }}
         >
-          <CoinsIcon width={18} height={18} color="#3B2F2F" />
-          <Typography variation="button" style={{ color: "#3B2F2F" }}>
+          <CoinsIcon width={18} height={18} color={colors.ink} />
+          <Typography variation="button" style={{ color: colors.ink }}>
             Buy Thrift Coin
           </Typography>
         </TouchableOpacity>
@@ -292,7 +293,7 @@ export default function EarningsScreen() {
       <Typography
         variation="caption"
         style={{
-          color: "rgba(59,47,47,0.5)",
+          color: alpha(colors.ink, 0.5),
           letterSpacing: 1,
           textTransform: "uppercase",
           fontSize: 11,
@@ -309,14 +310,14 @@ export default function EarningsScreen() {
             label="Total Earned"
             amount={totalEarned}
             iconName="chart.line.uptrend.xyaxis"
-            accentColor="#D4A373"
+            accentColor={colors.amber}
             tooltip="Your total lifetime earnings from sales and referrals on Thriftverse."
           />
           <EarningsStatCard
             label="Pending"
             amount={pendingAmount}
             iconName="clock.fill"
-            accentColor="#D97706"
+            accentColor={colors.warning}
             tooltip="Earnings from orders currently in transit or awaiting delivery confirmation."
           />
         </View>
@@ -325,14 +326,14 @@ export default function EarningsScreen() {
             label="Confirmed"
             amount={confirmedBalance}
             iconName="checkmark.circle.fill"
-            accentColor="#059669"
+            accentColor={colors.success}
             tooltip="Cleared funds available for immediate withdrawal."
           />
           <EarningsStatCard
             label="Withdrawn"
             amount={withdrawnAmount}
             iconName="arrow.up.right"
-            accentColor="#6B7280"
+            accentColor={colors.inkSoft}
             tooltip="Total earnings payouts transferred to your personal account."
           />
         </View>
@@ -344,7 +345,7 @@ export default function EarningsScreen() {
         activeOpacity={0.85}
         disabled={confirmedBalance <= 0}
         style={{
-          backgroundColor: "#3B2F2F",
+          backgroundColor: colors.ink,
           borderRadius: 16,
           paddingVertical: 18,
           flexDirection: "row",
@@ -352,17 +353,17 @@ export default function EarningsScreen() {
           justifyContent: "center",
           gap: 10,
           opacity: confirmedBalance > 0 ? 1 : 0.45,
-          shadowColor: "#3B2F2F",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 0.25,
           shadowRadius: 10,
           elevation: 6,
         }}
       >
-        <CreditCardFillIcon width={20} height={20} color="#FFFFFF" />
+        <CreditCardFillIcon width={20} height={20} color={colors.white} />
         <Typography
           variation="body-sm"
-          style={{ color: "#FFFFFF", fontSize: 17, fontWeight: "600" }}
+          style={{ color: colors.white, fontSize: 17, fontWeight: "600" }}
         >
           Withdraw Request
         </Typography>
@@ -373,7 +374,7 @@ export default function EarningsScreen() {
           variation="caption"
           style={{
             textAlign: "center",
-            color: "rgba(59,48,48,0.4)",
+            color: alpha(colors.ink, 0.4),
             marginTop: -8,
           }}
         >
@@ -401,48 +402,48 @@ export default function EarningsScreen() {
         >
           <Typography
             variation="h3"
-            style={{ fontSize: 18, color: "#3B2F2F", fontWeight: "700" }}
+            style={{ fontSize: 18, color: colors.ink, fontWeight: "700" }}
           >
             Payment History
           </Typography>
           <TouchableOpacity activeOpacity={0.7}>
-            <GearIcon width={20} height={20} color="rgba(59,48,48,0.4)" />
+            <GearIcon width={20} height={20} color={alpha(colors.ink, 0.4)} />
           </TouchableOpacity>
         </View>
 
         {paymentRequests.length === 0 ? (
           <View
             style={{
-              backgroundColor: "#FFFFFF",
+              backgroundColor: colors.white,
               borderRadius: 16,
               padding: 32,
               alignItems: "center",
               borderWidth: 1,
-              borderColor: "rgba(59,48,48,0.06)",
+              borderColor: alpha(colors.ink, 0.06),
             }}
           >
             <View
               style={{
                 width: 56,
                 height: 56,
-                backgroundColor: "#F3F4F6",
+                backgroundColor: colors.canvasSunk,
                 borderRadius: 28,
                 alignItems: "center",
                 justifyContent: "center",
                 marginBottom: 12,
               }}
             >
-              <ClockArrowIcon width={24} height={24} color="#9CA3AF" />
+              <ClockArrowIcon width={24} height={24} color={colors.inkFaint} />
             </View>
             <Typography
               variation="body-sm"
-              style={{ color: "#6B7280", textAlign: "center" }}
+              style={{ color: colors.inkSoft, textAlign: "center" }}
             >
               No withdrawal requests yet
             </Typography>
             <Typography
               variation="caption"
-              style={{ color: "#9CA3AF", textAlign: "center", marginTop: 4 }}
+              style={{ color: colors.inkFaint, textAlign: "center", marginTop: 4 }}
             >
               Your requests will appear here
             </Typography>
@@ -471,7 +472,7 @@ export default function EarningsScreen() {
               >
                 <Typography
                   variation="body-sm"
-                  style={{ color: "#D4A373", fontSize: 14, fontWeight: "600" }}
+                  style={{ color: colors.amber, fontSize: 14, fontWeight: "600" }}
                 >
                   View All Transactions
                 </Typography>

@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { HomeBrowseSection } from "./HomeBrowseSection";
 import { HomeExploreSearchBar } from "./HomeExploreSearchBar";
+import { alpha, colors } from "@/constants/tokens";
 
 const FEATURED_STORE_COUNT = 8;
 
@@ -107,18 +108,18 @@ const CategoryItem: React.FC<CategoryItemProps> = ({
         width: 54,
         height: 54,
         borderRadius: 27,
-        backgroundColor: "rgba(212,163,115,0.18)",
+        backgroundColor: alpha(colors.amber, 0.18),
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Ionicons name={iconName} size={24} color="#3B2F2F" />
+      <Ionicons name={iconName} size={24} color={colors.ink} />
     </View>
     <Typography
       variation="body-sm"
       numberOfLines={1}
       style={{
-        color: "#3B2F2F",
+        color: colors.ink,
         fontSize: 11,
         fontWeight: "600",
         marginTop: 8,
@@ -215,14 +216,14 @@ const StoreCard: React.FC<StoreCardProps> = ({ store, onPress }) => {
       onPress={onPress}
       style={{
         width: STORE_CARD_WIDTH,
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 16,
         paddingVertical: 16,
         paddingHorizontal: 12,
         alignItems: "center",
         borderWidth: 1,
-        borderColor: "rgba(59,47,47,0.05)",
-        shadowColor: "#000",
+        borderColor: alpha(colors.ink, 0.05),
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 6,
@@ -234,7 +235,7 @@ const StoreCard: React.FC<StoreCardProps> = ({ store, onPress }) => {
           width: 64,
           height: 64,
           borderRadius: 32,
-          backgroundColor: "rgba(212,163,115,0.2)",
+          backgroundColor: alpha(colors.amber, 0.2),
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
@@ -250,7 +251,7 @@ const StoreCard: React.FC<StoreCardProps> = ({ store, onPress }) => {
         ) : (
           <Typography
             variation="h3"
-            style={{ color: "#3B2F2F", fontSize: 24 }}
+            style={{ color: colors.ink, fontSize: 24 }}
           >
             {initial}
           </Typography>
@@ -270,7 +271,7 @@ const StoreCard: React.FC<StoreCardProps> = ({ store, onPress }) => {
           variation="body-sm"
           numberOfLines={1}
           style={{
-            color: "#3B2F2F",
+            color: colors.ink,
             fontSize: 13,
             fontWeight: "700",
             flexShrink: 1,
@@ -279,7 +280,7 @@ const StoreCard: React.FC<StoreCardProps> = ({ store, onPress }) => {
           {displayName}
         </Typography>
         {store.is_verified && (
-          <CheckmarkSealFillIcon width={12} height={12} color="#1D9BF0" />
+          <CheckmarkSealFillIcon width={12} height={12} color={colors.brandExternal.twitter} />
         )}
       </View>
 
@@ -288,7 +289,7 @@ const StoreCard: React.FC<StoreCardProps> = ({ store, onPress }) => {
           variation="body-xs"
           numberOfLines={1}
           style={{
-            color: "rgba(59,47,47,0.5)",
+            color: alpha(colors.ink, 0.5),
             fontSize: 11,
             marginTop: 2,
             maxWidth: STORE_CARD_WIDTH - 24,
@@ -305,13 +306,13 @@ const StoreCardSkeleton: React.FC = () => (
   <View
     style={{
       width: STORE_CARD_WIDTH,
-      backgroundColor: "#FFFFFF",
+      backgroundColor: colors.white,
       borderRadius: 16,
       paddingVertical: 16,
       paddingHorizontal: 12,
       alignItems: "center",
       borderWidth: 1,
-      borderColor: "rgba(59,47,47,0.05)",
+      borderColor: alpha(colors.ink, 0.05),
     }}
   >
     <View
@@ -319,7 +320,7 @@ const StoreCardSkeleton: React.FC = () => (
         width: 64,
         height: 64,
         borderRadius: 32,
-        backgroundColor: "rgba(59,47,47,0.06)",
+        backgroundColor: alpha(colors.ink, 0.06),
       }}
     />
     <View
@@ -328,7 +329,7 @@ const StoreCardSkeleton: React.FC = () => (
         width: 80,
         height: 10,
         borderRadius: 4,
-        backgroundColor: "rgba(59,47,47,0.06)",
+        backgroundColor: alpha(colors.ink, 0.06),
       }}
     />
     <View
@@ -337,7 +338,7 @@ const StoreCardSkeleton: React.FC = () => (
         width: 50,
         height: 8,
         borderRadius: 4,
-        backgroundColor: "rgba(59,47,47,0.04)",
+        backgroundColor: alpha(colors.ink, 0.04),
       }}
     />
   </View>
@@ -352,14 +353,14 @@ interface SectionHeaderProps {
 
 const SectionHeader: React.FC<SectionHeaderProps> = ({ title, onViewAll }) => (
   <View className="flex-row items-center justify-between mb-3">
-    <Typography variation="h4" style={{ fontSize: 17, color: "#3B2F2F" }}>
+    <Typography variation="h4" style={{ fontSize: 17, color: colors.ink }}>
       {title}
     </Typography>
     {onViewAll && (
       <TouchableOpacity onPress={onViewAll} activeOpacity={0.7}>
         <Typography
           variation="body-sm"
-          style={{ color: "#D4A373", fontSize: 14, fontWeight: "600" }}
+          style={{ color: colors.amber, fontSize: 14, fontWeight: "600" }}
         >
           View All
         </Typography>

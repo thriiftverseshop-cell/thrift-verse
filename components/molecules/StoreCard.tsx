@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { Image } from "expo-image";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { colors, fonts } from "@/constants/tokens";
 
 interface StoreCardProps {
   store: Profile;
@@ -67,7 +68,7 @@ function StoreCardBase({ store, onPress }: StoreCardProps) {
 
         {/* Arrow Icon */}
         <View style={styles.arrowContainer}>
-          <ChevronRightIcon width={18} height={18} color="#9CA3AF" />
+          <ChevronRightIcon width={18} height={18} color={colors.inkFaint} />
         </View>
       </View>
     </TouchableOpacity>
@@ -80,10 +81,10 @@ export default StoreCard;
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#F3F4F6",
+    borderColor: colors.canvasSunk,
     marginBottom: 10,
   },
   container: {
@@ -105,14 +106,14 @@ const styles = StyleSheet.create({
   placeholderImage: {
     width: "100%",
     height: "100%",
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.canvasSunk,
     justifyContent: "center",
     alignItems: "center",
   },
   placeholderText: {
     fontSize: 20,
-    fontFamily: "NunitoSans_700Bold",
-    color: "#9CA3AF",
+    fontFamily: fonts.bold,
+    color: colors.inkFaint,
   },
   infoContainer: {
     flex: 1,
@@ -120,19 +121,19 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 15,
-    fontFamily: "NunitoSans_700Bold",
-    color: "#1A1A1A",
+    fontFamily: fonts.bold,
+    color: colors.ink,
     marginBottom: 2,
   },
   username: {
     fontSize: 13,
-    fontFamily: "NunitoSans_500Medium",
-    color: "#6B7280",
+    fontFamily: fonts.medium,
+    color: colors.inkSoft,
   },
   bio: {
     fontSize: 13,
-    fontFamily: "NunitoSans_400Regular",
-    color: "#9CA3AF",
+    fontFamily: fonts.regular,
+    color: colors.inkFaint,
     marginTop: 2,
   },
   arrowContainer: {

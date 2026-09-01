@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { Pressable, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface CompleteProfileModalProps {
   visible: boolean;
@@ -47,7 +48,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
           {/* Icon badge */}
           <View className="items-center">
             <View className="w-16 h-16 rounded-full bg-status-warning-bg items-center justify-center">
-              <UserIcon width={30} height={30} color="#D97706" />
+              <UserIcon width={30} height={30} color={colors.warning} />
             </View>
           </View>
 
@@ -55,7 +56,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
           <View className="items-center gap-1.5">
             <Typography
               variation="h4"
-              className="text-brand-espresso font-folito-bold text-center"
+              className="text-brand-espresso font-sans-bold text-center"
             >
               Complete Your Profile
             </Typography>
@@ -77,11 +78,11 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
               Required to proceed:
             </Typography>
             <RequirementRow
-              icon={<UserIcon width={14} height={14} color="#3B3030" />}
+              icon={<UserIcon width={14} height={14} color={colors.ink} />}
               label="Payment Account Holder Name"
             />
             <RequirementRow
-              icon={<QRCodeIcon width={14} height={14} color="#3B3030" />}
+              icon={<QRCodeIcon width={14} height={14} color={colors.ink} />}
               label="Payment QR Code Image"
             />
           </View>
@@ -93,7 +94,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({
               variant="primary"
               fullWidth
               onPress={onGoToProfile}
-              icon={<RightArrowIcon width={16} height={16} color="#FFFFFF" />}
+              icon={<RightArrowIcon width={16} height={16} color={colors.white} />}
               iconPosition="right"
             />
             <Button

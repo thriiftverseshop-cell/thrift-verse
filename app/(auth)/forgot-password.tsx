@@ -10,6 +10,7 @@ import { checkEmailExists, getUserAuthMethod } from "@/lib/database-helpers";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -168,7 +169,7 @@ export default function ForgotPasswordScreen() {
               onPress={() => router.back()}
               className="items-center py-3 gap-2 flex-row justify-center"
             >
-              <BackIcon width={16} height={16} color={"#475569"} />
+              <BackIcon width={16} height={16} color={colors.inkSoft} />
               <Typography variation="body" className="text-slate-600">
                 Back to Sign In
               </Typography>
@@ -182,7 +183,7 @@ export default function ForgotPasswordScreen() {
           animationType="fade"
           onRequestClose={() => setIsGoogleUser(false)}
         >
-          <View className="flex-1 bg-black/50 justify-center items-center">
+          <View className="flex-1 bg-ink/50 justify-center items-center">
             <View className="bg-white rounded-2xl mx-6 p-6 gap-6">
               <View className="items-center">
                 <View className="w-16 h-16 bg-brand-badge rounded-full items-center justify-center">

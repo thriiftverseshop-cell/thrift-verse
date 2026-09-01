@@ -20,6 +20,7 @@ import {
 import Svg, { Path } from "react-native-svg";
 import ViewShot, { captureRef } from "react-native-view-shot";
 import { StoreQRCode } from "./StoreQRCode";
+import { alpha, colors } from "@/constants/tokens";
 
 interface StoreQRModalProps {
   visible: boolean;
@@ -36,7 +37,7 @@ const CloseIcon = () => (
   <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
     <Path
       d="M6 6l12 12M18 6L6 18"
-      stroke="#3B2F2F"
+      stroke={colors.ink}
       strokeWidth={2.2}
       strokeLinecap="round"
     />
@@ -47,7 +48,7 @@ const ShareIcon = () => (
   <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
     <Path
       d="M12 16V4M12 4l-4 4M12 4l4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"
-      stroke="#FFFFFF"
+      stroke={colors.white}
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -126,12 +127,12 @@ export const StoreQRModal: React.FC<StoreQRModalProps> = ({
     >
       <StatusBar
         barStyle="light-content"
-        backgroundColor="rgba(0,0,0,0.7)"
+        backgroundColor={alpha(colors.ink, 0.7)}
         translucent
       />
       <Pressable
         className="flex-1"
-        style={{ backgroundColor: "rgba(0,0,0,0.72)" }}
+        style={{ backgroundColor: alpha(colors.ink, 0.72) }}
         onPress={onClose}
       >
         {/* Top bar with close */}
@@ -149,7 +150,7 @@ export const StoreQRModal: React.FC<StoreQRModalProps> = ({
             accessibilityLabel="Close QR code"
             className="w-10 h-10 rounded-full items-center justify-center"
             style={{
-              backgroundColor: "#FFFFFF",
+              backgroundColor: colors.white,
             }}
           >
             <CloseIcon />
@@ -172,7 +173,7 @@ export const StoreQRModal: React.FC<StoreQRModalProps> = ({
             <Typography
               variation="h5"
               style={{
-                color: "#FFFFFF",
+                color: colors.white,
                 fontSize: 16,
                 marginTop: 24,
                 textAlign: "center",
@@ -183,7 +184,7 @@ export const StoreQRModal: React.FC<StoreQRModalProps> = ({
             <Typography
               variation="body-sm"
               style={{
-                color: "rgba(255,255,255,0.7)",
+                color: alpha(colors.white, 0.7),
                 fontSize: 13,
                 marginTop: 4,
                 textAlign: "center",
@@ -206,12 +207,12 @@ export const StoreQRModal: React.FC<StoreQRModalProps> = ({
                 disabled={copying}
                 accessibilityLabel="Copy store link"
                 className="flex-1 flex-row items-center justify-center py-4 rounded-2xl"
-                style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+                style={{ backgroundColor: alpha(colors.white, 0.15) }}
               >
-                <CopyIcon width={14} height={16} color="#FFFFFF" />
+                <CopyIcon width={14} height={16} color={colors.white} />
                 <Typography
                   variation="label"
-                  style={{ color: "#FFFFFF", fontSize: 14, marginLeft: 8 }}
+                  style={{ color: colors.white, fontSize: 14, marginLeft: 8 }}
                 >
                   Copy Link
                 </Typography>
@@ -223,17 +224,17 @@ export const StoreQRModal: React.FC<StoreQRModalProps> = ({
                 disabled={sharing}
                 accessibilityLabel="Share QR code"
                 className="flex-1 flex-row items-center justify-center py-4 rounded-2xl"
-                style={{ backgroundColor: "#D4A373" }}
+                style={{ backgroundColor: colors.amber }}
               >
                 {sharing ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={colors.white} size="small" />
                 ) : (
                   <>
                     <ShareIcon />
                     <Typography
                       variation="label"
                       style={{
-                        color: "#FFFFFF",
+                        color: colors.white,
                         fontSize: 14,
                         marginLeft: 8,
                       }}

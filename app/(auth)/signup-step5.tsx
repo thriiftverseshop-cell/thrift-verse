@@ -20,6 +20,7 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Pressable, ScrollView, View } from "react-native";
 import * as yup from "yup";
+import { colors } from "@/constants/tokens";
 
 // Validation schema for step 5
 const step5Schema = yup.object({
@@ -336,7 +337,7 @@ export default function SignupStep5Screen() {
               disabled={loading || isSkipping}
               fullWidth
               iconPosition="right"
-              icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
+              icon={<ForwardIcon width={20} height={20} color={colors.white} />}
             />
           </View>
         </View>

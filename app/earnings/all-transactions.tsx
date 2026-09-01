@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import React, { useCallback, useEffect, useState } from "react";
 import { TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 // ─────────────── Types ───────────────
 interface PaymentRequest {
@@ -38,13 +39,13 @@ function FilterPill({ label, active, onPress }: FilterPillProps) {
       activeOpacity={0.75}
       className="px-4 py-[7px] rounded-full border"
       style={{
-        backgroundColor: active ? "#3B2F2F" : "#FFFFFF",
-        borderColor: active ? "#3B2F2F" : "rgba(59,48,48,0.15)",
+        backgroundColor: active ? colors.ink : colors.white,
+        borderColor: active ? colors.ink : alpha(colors.ink, 0.15),
       }}
     >
       <Typography
         variation="label"
-        style={{ color: active ? "#FFFFFF" : "rgba(59,48,48,0.6)" }}
+        style={{ color: active ? colors.white : alpha(colors.ink, 0.6) }}
       >
         {label}
       </Typography>
@@ -102,8 +103,8 @@ export default function AllTransactionsScreen() {
   return (
     <ScreenLayout
       title="All Transactions"
-      backgroundColor="#FAF7F2"
-      contentBackgroundColor="#FAF7F2"
+      backgroundColor={colors.canvas}
+      contentBackgroundColor={colors.canvas}
       onRefresh={loadRequests}
     >
       {loading ? (
@@ -115,16 +116,16 @@ export default function AllTransactionsScreen() {
             {/* Pending */}
             <View
               className="flex-1 rounded-[14px] p-3.5 border"
-              style={{ backgroundColor: "#FDF2B3", borderColor: "rgba(0,0,0,0.04)" }}
+              style={{ backgroundColor: colors.warningFill, borderColor: alpha(colors.ink, 0.04) }}
             >
               <Typography
                 variation="caption"
                 className="uppercase mb-1"
-                style={{ color: "rgba(59,48,48,0.55)", letterSpacing: 0.8 }}
+                style={{ color: alpha(colors.ink, 0.55), letterSpacing: 0.8 }}
               >
                 Pending
               </Typography>
-              <Typography variation="label" style={{ color: "#3B2F2F" }}>
+              <Typography variation="label" style={{ color: colors.ink }}>
                 {formatAmt(totalPending)}
               </Typography>
             </View>
@@ -132,16 +133,16 @@ export default function AllTransactionsScreen() {
             {/* Released */}
             <View
               className="flex-1 rounded-[14px] p-3.5 border"
-              style={{ backgroundColor: "#D1E7D1", borderColor: "rgba(0,0,0,0.04)" }}
+              style={{ backgroundColor: colors.successFill, borderColor: alpha(colors.ink, 0.04) }}
             >
               <Typography
                 variation="caption"
                 className="uppercase mb-1"
-                style={{ color: "rgba(59,48,48,0.55)", letterSpacing: 0.8 }}
+                style={{ color: alpha(colors.ink, 0.55), letterSpacing: 0.8 }}
               >
                 Released
               </Typography>
-              <Typography variation="label" style={{ color: "#3B2F2F" }}>
+              <Typography variation="label" style={{ color: colors.ink }}>
                 {formatAmt(totalReleased)}
               </Typography>
             </View>
@@ -149,16 +150,16 @@ export default function AllTransactionsScreen() {
             {/* Rejected */}
             <View
               className="flex-1 rounded-[14px] p-3.5 border"
-              style={{ backgroundColor: "#FEE2E2", borderColor: "rgba(0,0,0,0.04)" }}
+              style={{ backgroundColor: colors.errorFill, borderColor: alpha(colors.ink, 0.04) }}
             >
               <Typography
                 variation="caption"
                 className="uppercase mb-1"
-                style={{ color: "rgba(59,48,48,0.55)", letterSpacing: 0.8 }}
+                style={{ color: alpha(colors.ink, 0.55), letterSpacing: 0.8 }}
               >
                 Rejected
               </Typography>
-              <Typography variation="label" style={{ color: "#3B2F2F" }}>
+              <Typography variation="label" style={{ color: colors.ink }}>
                 {formatAmt(totalRejected)}
               </Typography>
             </View>
@@ -182,18 +183,18 @@ export default function AllTransactionsScreen() {
           {filtered.length === 0 ? (
             <View
               className="rounded-2xl p-9 items-center mt-2 border"
-              style={{ backgroundColor: "#FFFFFF", borderColor: "rgba(59,48,48,0.06)" }}
+              style={{ backgroundColor: colors.white, borderColor: alpha(colors.ink, 0.06) }}
             >
               <View
                 className="w-[52px] h-[52px] rounded-full items-center justify-center mb-3"
-                style={{ backgroundColor: "#F3F4F6" }}
+                style={{ backgroundColor: colors.canvasSunk }}
               >
-                <ClockArrowIcon width={22} height={22} color="#9CA3AF" />
+                <ClockArrowIcon width={22} height={22} color={colors.inkFaint} />
               </View>
               <Typography
                 variation="body-sm"
                 className="text-center"
-                style={{ color: "#6B7280" }}
+                style={{ color: colors.inkSoft }}
               >
                 No {filter === "all" ? "" : filter} transactions found
               </Typography>

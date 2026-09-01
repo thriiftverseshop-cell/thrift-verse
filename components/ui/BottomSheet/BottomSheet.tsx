@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { alpha, colors } from "@/constants/tokens";
 
 interface BottomSheetProps {
   visible: boolean;
@@ -42,34 +43,34 @@ export function BottomSheet({
       onRequestClose={onClose}
     >
       <View className="flex-1 justify-end">
-        <Pressable className="flex-1 bg-black/40" onPress={onClose} />
+        <Pressable className="flex-1 bg-ink/40" onPress={onClose} />
         <View
-          className="bg-white rounded-t-3xl px-5 pt-3"
+          className="bg-white rounded-t-sheet px-5 pt-3"
           style={{
             paddingBottom: Math.max(insets.bottom, 24),
             maxHeight: `${Math.round(maxHeightRatio * 100)}%`,
           }}
         >
-          <View className="w-10 h-1 rounded-full bg-gray-200 self-center mb-4" />
+          <View className="w-10 h-1 rounded-full bg-line-strong self-center mb-4" />
 
           {(title || icon) && (
             <View className="flex-row items-center gap-3 mb-4">
               {icon && (
                 <View
                   className="w-10 h-10 rounded-xl items-center justify-center"
-                  style={{ backgroundColor: "rgba(59,48,48,0.07)" }}
+                  style={{ backgroundColor: alpha(colors.ink, 0.06) }}
                 >
                   {icon}
                 </View>
               )}
               <View className="flex-1">
                 {title && (
-                  <Typography variation="h3" className="text-brand-espresso">
+                  <Typography variation="h3" className="text-ink">
                     {title}
                   </Typography>
                 )}
                 {subtitle && (
-                  <Typography variation="body-sm" className="text-slate-400">
+                  <Typography variation="body-sm" className="text-ink-faint">
                     {subtitle}
                   </Typography>
                 )}

@@ -9,6 +9,7 @@ import { fetchUserProfile } from "@/store/profileSlice";
 import { useAppDispatch } from "@/store/hooks";
 import React, { useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 const PHONE_REGEX = /^[0-9]{10}$/;
 
@@ -69,12 +70,12 @@ export function PhoneRequiredModal({
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        className="flex-1 bg-black/60 items-center justify-center px-6"
+        className="flex-1 bg-ink/60 items-center justify-center px-6"
       >
         <View className="w-full bg-white rounded-3xl px-6 pt-8 pb-6 gap-4">
           {/* Icon badge */}
           <View className="w-16 h-16 rounded-full bg-gray-100 items-center justify-center mb-2 self-center">
-            <PhoneFillIcon width={28} height={28} color="#3b3030" />
+            <PhoneFillIcon width={28} height={28} color={colors.ink} />
           </View>
 
           <Typography

@@ -7,6 +7,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface CarouselItem {
   id: string;
@@ -159,7 +160,7 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
                 {
                   borderRadius: 4,
                   backgroundColor:
-                    index === currentIndex ? "#3B3030" : "#D3D3D3",
+                    index === currentIndex ? colors.ink : colors.lineStrong,
                 },
                 index === currentIndex
                   ? activeDotStyle || {

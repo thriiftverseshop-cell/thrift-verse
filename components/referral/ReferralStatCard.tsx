@@ -24,7 +24,7 @@ export function ReferralStatCard({
       </Typography>
       <Typography
         variation="h4"
-        className="text-brand-espresso font-folito-bold"
+        className="text-brand-espresso font-sans-bold"
       >
         {value}
       </Typography>

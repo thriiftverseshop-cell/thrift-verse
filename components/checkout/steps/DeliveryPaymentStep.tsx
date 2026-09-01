@@ -22,6 +22,7 @@ import {
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import { SelectionCard } from "../SelectionCard";
+import { colors } from "@/constants/tokens";
 
 const PAYMENT_OPTIONS: { value: PaymentMethod; title: string; sub: string }[] = [
   { value: "cod", title: "Cash on Delivery", sub: "Pay when your order arrives" },
@@ -99,7 +100,7 @@ export function DeliveryPaymentStep() {
         <SelectionCard
           selected={shipping === "home"}
           onPress={() => selectShipping("home")}
-          icon={<HomeIcon width={20} height={20} color="#3B3030" />}
+          icon={<HomeIcon width={20} height={20} color={colors.ink} />}
           title="Home Delivery"
           subtitle="Delivered to your address"
           trailingText={`+${formatPrice(SHIPPING_FEES.home)}`}
@@ -107,7 +108,7 @@ export function DeliveryPaymentStep() {
         <SelectionCard
           selected={shipping === "branch"}
           onPress={() => selectShipping("branch")}
-          icon={<StoreIcon width={20} height={20} color="#3B3030" />}
+          icon={<StoreIcon width={20} height={20} color={colors.ink} />}
           title="Branch Pickup"
           subtitle="Pick up at nearest branch"
           trailingText={`+${formatPrice(SHIPPING_FEES.branch)}`}
@@ -130,7 +131,7 @@ export function DeliveryPaymentStep() {
             key={opt.value}
             selected={payment === opt.value}
             onPress={() => selectPayment(opt.value)}
-            icon={<CreditCardIcon width={20} height={20} color="#3B3030" />}
+            icon={<CreditCardIcon width={20} height={20} color={colors.ink} />}
             title={opt.title}
             subtitle={opt.sub}
           />
@@ -141,7 +142,7 @@ export function DeliveryPaymentStep() {
         {isGuest ? (
           <View className="rounded-2xl p-4 border border-brand-tan/40 bg-brand-tan/5 gap-3">
             <View className="flex-row items-center gap-2">
-              <CoinsIcon width={20} height={20} color="#D4A373" />
+              <CoinsIcon width={20} height={20} color={colors.amber} />
               <Typography
                 variation="label"
                 className="text-brand-espresso font-sans-semibold"
@@ -166,7 +167,7 @@ export function DeliveryPaymentStep() {
             selected={payment === "thriftcoin"}
             disabled={!canAffordCoins}
             onPress={() => selectPayment("thriftcoin")}
-            icon={<CoinsIcon width={20} height={20} color="#3B3030" />}
+            icon={<CoinsIcon width={20} height={20} color={colors.ink} />}
             title="Pay with Thrift Coin"
             subtitle={
               canAffordCoins

@@ -1,6 +1,7 @@
 import React from "react";
 import { Typography } from "@/components/ui/Typography";
 import { ScrollView, TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 export type StatusFilter =
   | "all"
@@ -40,9 +41,9 @@ export function OrderFilterBar({
   return (
     <View
       style={{
-        backgroundColor: "#FAF7F2",
+        backgroundColor: colors.canvas,
         borderBottomWidth: 1,
-        borderBottomColor: "rgba(59,48,48,0.07)",
+        borderBottomColor: alpha(colors.ink, 0.07),
         paddingVertical: 10,
       }}
     >
@@ -66,13 +67,13 @@ export function OrderFilterBar({
                 paddingHorizontal: 16,
                 paddingVertical: 8,
                 borderRadius: 20,
-                backgroundColor: isActive ? "#3B2F2F" : "rgba(59,48,48,0.06)",
+                backgroundColor: isActive ? colors.ink : alpha(colors.ink, 0.06),
               }}
             >
               <Typography variation="label"
                 style={{
                   fontSize: 13,
-                  color: isActive ? "#FFFFFF" : "rgba(59,48,48,0.65)",
+                  color: isActive ? colors.white : alpha(colors.ink, 0.65),
                 }}
               >
                 {opt.label}
@@ -86,15 +87,15 @@ export function OrderFilterBar({
                   paddingVertical: 2,
                   borderRadius: 10,
                   backgroundColor: isActive
-                    ? "rgba(255,255,255,0.18)"
-                    : "rgba(59,48,48,0.1)",
+                    ? alpha(colors.white, 0.18)
+                    : alpha(colors.ink, 0.1),
                 }}
               >
                 <Typography variation="caption"
                   style={{
                     fontSize: 11,
                     fontWeight: "700",
-                    color: isActive ? "#FFFFFF" : "rgba(59,48,48,0.6)",
+                    color: isActive ? colors.white : alpha(colors.ink, 0.6),
                   }}
                 >
                   {count}

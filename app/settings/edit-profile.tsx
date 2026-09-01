@@ -20,6 +20,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
 import React, { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 // DNS label rules: lowercase alphanumerics and hyphens, no leading/trailing hyphen, max 63 chars
 const USERNAME_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
@@ -221,7 +222,7 @@ export default function EditProfileScreen() {
     <ScreenLayout
       title="Edit Profile"
       paddingHorizontal={0}
-      contentBackgroundColor="#F5F5F5"
+      contentBackgroundColor={colors.canvasSunk}
     >
       <View className="pt-4 pb-8 gap-6">
         {/* ── Profile Photo ─────────────────────────────────────── */}
@@ -276,7 +277,7 @@ export default function EditProfileScreen() {
                   >
                     {user?.email ?? ""}
                   </Typography>
-                  <LockIcon width={24} height={24} color="#9CA3AF" />
+                  <LockIcon width={24} height={24} color={colors.inkFaint} />
                 </View>
                 <Typography variation="caption" intent="muted" className="mt-1">
                   Email cannot be changed
@@ -311,7 +312,7 @@ export default function EditProfileScreen() {
                       {SELLER_TYPE_INFO[sellerType]?.description}
                     </Typography>
                   </View>
-                  <LockIcon width={24} height={24} color="#9CA3AF" />
+                  <LockIcon width={24} height={24} color={colors.inkFaint} />
                 </View>
 
                 <Typography variation="caption" intent="muted">
@@ -435,7 +436,7 @@ export default function EditProfileScreen() {
                 searchable
                 placeholder="Search districts..."
                 searchPlaceholder="Search districts..."
-                leftIcon={<LocationIcon color="#3b303099" />}
+                leftIcon={<LocationIcon color={alpha(colors.ink, 0.6)} />}
               />
 
               <Input

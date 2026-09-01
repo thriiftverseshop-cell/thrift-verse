@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Image, TouchableOpacity, View } from "react-native";
 import { ViewSwitcher } from "./ViewSwitcher";
+import { alpha, colors } from "@/constants/tokens";
 
 interface HomeGreetingHeaderProps {
   name: string;
@@ -36,9 +37,9 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
         <View
           className="w-12 h-12 rounded-full items-center justify-center overflow-hidden mr-3"
           style={{
-            backgroundColor: "rgba(212, 163, 115, 0.25)",
+            backgroundColor: alpha(colors.amber, 0.25),
             borderWidth: 2,
-            borderColor: "#D4A373",
+            borderColor: colors.amber,
           }}
         >
           {avatarUrl ? (
@@ -50,7 +51,7 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
           ) : (
             <Typography
               variation="h4"
-              style={{ color: "#3B2F2F", fontSize: 18 }}
+              style={{ color: colors.ink, fontSize: 18 }}
             >
               {name.charAt(0).toUpperCase()}
             </Typography>
@@ -59,13 +60,13 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
         <View>
           <Typography
             variation="body-sm"
-            style={{ color: "rgba(59,47,47,0.6)", fontSize: 13 }}
+            style={{ color: alpha(colors.ink, 0.6), fontSize: 13 }}
           >
             Welcome back,
           </Typography>
           <Typography
             variation="h2"
-            style={{ fontSize: 22, color: "#3B2F2F" }}
+            style={{ fontSize: 22, color: colors.ink }}
           >
             Hi, {name}! 👋
           </Typography>
@@ -79,16 +80,16 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
           activeOpacity={0.8}
           className="relative p-2.5 rounded-2xl bg-white"
           style={{
-            shadowColor: "#000",
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: 0.05,
             shadowRadius: 6,
             elevation: 2,
             borderWidth: 1,
-            borderColor: "rgba(59,47,47,0.05)",
+            borderColor: alpha(colors.ink, 0.05),
           }}
         >
-          <NotificationIcon width={22} height={22} fill="#3B2F2F" />
+          <NotificationIcon width={22} height={22} fill={colors.ink} />
           {unreadCount > 0 && (
             <View
               style={{
@@ -98,9 +99,9 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
                 minWidth: 16,
                 height: 16,
                 borderRadius: 8,
-                backgroundColor: "#EF4444",
+                backgroundColor: colors.error,
                 borderWidth: 1.5,
-                borderColor: "#FFFFFF",
+                borderColor: colors.white,
                 alignItems: "center",
                 justifyContent: "center",
                 paddingHorizontal: 3,
@@ -108,7 +109,7 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
             >
               <Typography
                 variation="body-xs"
-                style={{ color: "#FFFFFF", fontSize: 9, lineHeight: 12 }}
+                style={{ color: colors.white, fontSize: 9, lineHeight: 12 }}
               >
                 {unreadCount > 99 ? "99+" : unreadCount}
               </Typography>

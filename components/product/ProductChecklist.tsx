@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import { ChecklistConfirmation } from "@/lib/types/database";
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface Props {
   confirmations: ChecklistConfirmation[];
@@ -31,7 +32,7 @@ export function ProductChecklist({ confirmations }: Props) {
             <Typography
               variation="body-sm"
               style={{
-                color: c.checked ? "#16a34a" : "#9ca3af",
+                color: c.checked ? colors.success : colors.inkFaint,
                 fontWeight: "700",
               }}
             >
@@ -40,7 +41,7 @@ export function ProductChecklist({ confirmations }: Props) {
             <Typography
               variation="body-sm"
               className="flex-1"
-              style={{ color: c.checked ? "#1f2937" : "#9ca3af" }}
+              style={{ color: c.checked ? colors.ink : colors.inkFaint }}
             >
               {c.label}
             </Typography>

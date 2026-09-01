@@ -27,6 +27,7 @@ import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Pressable, ScrollView, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 // Use the full schema from validations
 type SignupStep1FormData = UserDetailsFormData;
@@ -44,10 +45,10 @@ const getPasswordStrength = (
   if (/[^a-zA-Z\d]/.test(password)) score++;
 
   if (score === 0) return { score: 0, label: "", color: "" };
-  if (score === 1) return { score: 1, label: "Weak", color: "#EF4444" };
-  if (score === 2) return { score: 2, label: "Fair", color: "#F59E0B" };
-  if (score === 3) return { score: 3, label: "Good", color: "#84CC16" };
-  return { score: 4, label: "Strong", color: "#22C55E" };
+  if (score === 1) return { score: 1, label: "Weak", color: colors.error };
+  if (score === 2) return { score: 2, label: "Fair", color: colors.warning };
+  if (score === 3) return { score: 3, label: "Good", color: colors.success };
+  return { score: 4, label: "Strong", color: colors.successDeep };
 };
 
 export default function SignupStep1Screen() {
@@ -311,7 +312,7 @@ export default function SignupStep1Screen() {
                             backgroundColor:
                               index < passwordStrength.score
                                 ? passwordStrength.color
-                                : "#D1D5DB",
+                                : colors.lineStrong,
                           }}
                         />
                       ))}
@@ -398,7 +399,7 @@ export default function SignupStep1Screen() {
                 isLoading={loading}
                 fullWidth
                 iconPosition="right"
-                icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
+                icon={<ForwardIcon width={20} height={20} color={colors.white} />}
               />
             </View>
           </View>

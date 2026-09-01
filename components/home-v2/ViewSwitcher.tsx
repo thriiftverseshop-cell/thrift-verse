@@ -20,6 +20,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { alpha, colors } from "@/constants/tokens";
 
 const OPTIONS: {
   value: HomeMode;
@@ -31,13 +32,13 @@ const OPTIONS: {
     value: "buyer",
     label: "Buyer view",
     description: "Browse and shop from sellers",
-    icon: <HangerIcon width={20} height={20} color="#3B2F2F" />,
+    icon: <HangerIcon width={20} height={20} color={colors.ink} />,
   },
   {
     value: "seller",
     label: "Seller view",
     description: "Manage your store and orders",
-    icon: <ShopIcon width={20} height={20} color="#3B2F2F" />,
+    icon: <ShopIcon width={20} height={20} color={colors.ink} />,
   },
 ];
 
@@ -101,11 +102,11 @@ export const ViewSwitcher: React.FC = () => {
           paddingHorizontal: 10,
           paddingVertical: 8,
           borderRadius: 14,
-          backgroundColor: "#FFFFFF",
+          backgroundColor: colors.white,
           borderWidth: 1,
-          borderColor: "rgba(59,47,47,0.08)",
+          borderColor: alpha(colors.ink, 0.08),
           marginRight: 8,
-          shadowColor: "#000",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.05,
           shadowRadius: 6,
@@ -116,7 +117,7 @@ export const ViewSwitcher: React.FC = () => {
         <Typography
           variation="label"
           style={{
-            color: "#3B2F2F",
+            color: colors.ink,
             fontSize: 12,
             fontWeight: "600",
             marginLeft: 6,
@@ -141,7 +142,7 @@ export const ViewSwitcher: React.FC = () => {
           <Pressable
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: "rgba(0,0,0,0.6)" },
+              { backgroundColor: alpha(colors.ink, 0.6) },
             ]}
             onPress={() => setOpen(false)}
           />
@@ -152,7 +153,7 @@ export const ViewSwitcher: React.FC = () => {
             <Pressable
               onPress={(e) => e.stopPropagation()}
               style={{
-                backgroundColor: "#FFFFFF",
+                backgroundColor: colors.white,
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
                 paddingBottom: insets.bottom + 12,
@@ -165,7 +166,7 @@ export const ViewSwitcher: React.FC = () => {
                     width: 40,
                     height: 4,
                     borderRadius: 2,
-                    backgroundColor: "rgba(59,47,47,0.15)",
+                    backgroundColor: alpha(colors.ink, 0.15),
                   }}
                 />
               </View>
@@ -177,7 +178,7 @@ export const ViewSwitcher: React.FC = () => {
                   paddingTop: 14,
                   paddingBottom: 12,
                   borderBottomWidth: 1,
-                  borderBottomColor: "#F3F4F6",
+                  borderBottomColor: colors.canvasSunk,
                 }}
               >
                 <Typography variation="h2" className="font-heading-bold">
@@ -204,7 +205,7 @@ export const ViewSwitcher: React.FC = () => {
                         borderRadius: 14,
                         marginVertical: 4,
                         backgroundColor: isActive
-                          ? "rgba(212,163,115,0.15)"
+                          ? alpha(colors.amber, 0.15)
                           : "transparent",
                       }}
                     >
@@ -213,7 +214,7 @@ export const ViewSwitcher: React.FC = () => {
                           width: 40,
                           height: 40,
                           borderRadius: 12,
-                          backgroundColor: "rgba(212,163,115,0.18)",
+                          backgroundColor: alpha(colors.amber, 0.18),
                           alignItems: "center",
                           justifyContent: "center",
                           marginRight: 12,
@@ -225,7 +226,7 @@ export const ViewSwitcher: React.FC = () => {
                         <Typography
                           variation="label"
                           style={{
-                            color: "#3B2F2F",
+                            color: colors.ink,
                             fontSize: 15,
                             fontWeight: "600",
                           }}
@@ -235,7 +236,7 @@ export const ViewSwitcher: React.FC = () => {
                         <Typography
                           variation="body-xs"
                           style={{
-                            color: "rgba(59,47,47,0.55)",
+                            color: alpha(colors.ink, 0.55),
                             fontSize: 12,
                             marginTop: 2,
                           }}
@@ -244,7 +245,7 @@ export const ViewSwitcher: React.FC = () => {
                         </Typography>
                       </View>
                       {isActive && (
-                        <CheckIcon width={18} height={18} color="#3B2F2F" />
+                        <CheckIcon width={18} height={18} color={colors.ink} />
                       )}
                     </TouchableOpacity>
                   );
@@ -286,7 +287,7 @@ const Chevron: React.FC<{ open: boolean }> = ({ open }) => (
         borderTopWidth: 5,
         borderLeftColor: "transparent",
         borderRightColor: "transparent",
-        borderTopColor: "#3B2F2F",
+        borderTopColor: colors.ink,
       }}
     />
   </View>

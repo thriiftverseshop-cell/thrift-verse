@@ -18,10 +18,10 @@ import { Button } from "@/components/Button";
 
 **Styles:**
 
-- Background: Rich Espresso (#3B3030)
+- Background: Ink (`colors.ink`)
 - Text: White, ExtraBold
-- Shadow: Subtle elevation (shadow-md)
-- Height: 56px (default) or 48px (compact)
+- Shadow: none — v2.1 carries depth with 1px borders and spacing
+- Height: 46px (`large`, default) · 48px (`hero`) · 44px (`compact`) · 36px (`small`)
 
 ---
 
@@ -41,9 +41,9 @@ Used for secondary actions or alternatives (Skip, Share, View Details)
 **Styles:**
 
 - Background: Transparent
-- Border: 1px solid Espresso (#3B3030)
-- Text: Espresso, Bold
-- Height: 56px (default) or 48px (compact)
+- Border: 1px solid Ink (`colors.ink`)
+- Text: Ink, Bold
+- Height: 46px (`large`, default) · 48px (`hero`) · 44px (`compact`) · 36px (`small`)
 
 ---
 
@@ -62,18 +62,20 @@ Used for high-conversion highlights and CTAs (View, Available, Highlights)
 
 **Styles:**
 
-- Background: Warm Tan (#D4A373)
+- Background: Amber (`colors.amber`)
 - Text: White, Bold
-- Border Radius: 8px
-- Height: 40px (default) or 48px (large)
+- Border Radius: pill (`rounded-full`) on every variant
+- Height: 46px (`large`, default) · 48px (`hero`) · 44px (`compact`) · 36px (`small`)
 - Note: Not full-width by default
 
 ---
 
 ## Sizes
 
-- **`large`** (default): Height 56px - Perfect for primary CTAs and full-width buttons
-- **`compact`**: Height 48px or 40px depending on variant - Ideal for secondary buttons or limited space
+- **`hero`**: Height 48px - docked bars and hero CTAs (e.g. the PDP buy bar)
+- **`large`** (default): Height 46px - primary CTAs and full-width buttons
+- **`compact`**: Height 44px - secondary buttons
+- **`small`**: Height 36px - inline actions and tight rows
 
 ```tsx
 <Button label="Large Button" size="large" />
@@ -234,18 +236,18 @@ const isFormValid = allFieldsCompleted();
 
 ## Styling Notes
 
-- **Font**: Nunito Sans (via tailwind font-family configuration)
+- **Font**: Plus Jakarta Sans (weight rides on `fontFamily`, set in constants/tokens.js)
   - Primary: `font-sans-extrabold` (weight 800)
   - Secondary/Accent: `font-sans-bold` (weight 700)
 
-- **Spacing**: Uses `h-14` (56px) for large, `h-12` (48px) for secondary compact
+- **Spacing**: Uses the control-height utilities `h-control-hero` / `h-control` / `h-control-sm` / `h-control-xs`, generated from `controlHeights` in constants/tokens.js
 
 - **Colors**: Uses custom brand colors from tailwind config:
-  - `bg-brand-espresso` → #3B3030
-  - `bg-brand-tan` → #D4A373
-  - `text-brand-espresso` → #3B3030
+  - `bg-ink` → `colors.ink`
+  - `bg-brand-amber` → `colors.amber`
+  - `text-ink` → `colors.ink`
 
-- **Shadows**: `shadow-md` on primary variant for elevation
+- **Shadows**: none. Depth is borders + spacing (design system v2.1)
 
 - **Transitions**: Smooth `active:scale-95` and opacity changes for feedback
 
@@ -266,7 +268,7 @@ const isFormValid = allFieldsCompleted();
 - ✅ Primary variant with espresso background
 - ✅ Secondary variant with outline style
 - ✅ Accent variant with warm tan background
-- ✅ Large (56px) and Compact (48px) sizes
+- ✅ Hero (48px), Large (46px), Compact (44px) and Small (36px) sizes
 - ✅ Loading state with spinner
 - ✅ Disabled state with opacity
 - ✅ Active/pressed feedback with scale

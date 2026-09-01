@@ -19,6 +19,7 @@ import {
   UIManager,
   View,
 } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 // Enable LayoutAnimation on Android
 if (
@@ -30,12 +31,12 @@ if (
 
 // Mapping for custom icon names to SVG components
 const ICON_MAPPING: Record<string, React.ReactNode> = {
-  rocket_launch: <RocketIcon width={24} height={24} color="#6B705C" />,
-  storefront: <StorefrontFillIcon width={24} height={24} color="#6B705C" />,
-  payments: <CreditCardIcon width={24} height={24} color="#6B705C" />,
-  shopping_cart: <ShopIcon width={24} height={24} color="#6B705C" />,
-  email: <MailIcon width={24} height={24} color="#6B705C" />,
-  support: <HelpIcon width={24} height={24} color="#6B705C" />,
+  rocket_launch: <RocketIcon width={24} height={24} color={colors.inkSoft} />,
+  storefront: <StorefrontFillIcon width={24} height={24} color={colors.inkSoft} />,
+  payments: <CreditCardIcon width={24} height={24} color={colors.inkSoft} />,
+  shopping_cart: <ShopIcon width={24} height={24} color={colors.inkSoft} />,
+  email: <MailIcon width={24} height={24} color={colors.inkSoft} />,
+  support: <HelpIcon width={24} height={24} color={colors.inkSoft} />,
 };
 
 function AccordionItem({
@@ -54,7 +55,7 @@ function AccordionItem({
       onPress={onToggle}
       className="bg-white rounded-2xl border border-brand-beige overflow-hidden"
       style={{
-        shadowColor: "#3B3030",
+        shadowColor: colors.ink,
         shadowOpacity: 0.04,
         shadowRadius: 4,
         shadowOffset: { width: 0, height: 1 },
@@ -74,7 +75,7 @@ function AccordionItem({
             transform: [{ rotate: isOpen ? "90deg" : "0deg" }],
           }}
         >
-          <ChevronRightIcon width={18} height={18} color="#9CA3AF" />
+          <ChevronRightIcon width={18} height={18} color={colors.inkFaint} />
         </View>
       </View>
 
@@ -83,7 +84,7 @@ function AccordionItem({
         <View className="px-4 pb-4 pt-1">
           <View
             className="h-px w-full mb-3"
-            style={{ backgroundColor: "#F3F4F6" }}
+            style={{ backgroundColor: colors.canvasSunk }}
           />
           <Typography
             variation="body-sm"
@@ -114,7 +115,7 @@ export default function FAQCategoryScreen() {
   return (
     <ScreenLayout
       title={category.title}
-      contentBackgroundColor="#F5F5F5"
+      contentBackgroundColor={colors.canvasSunk}
       paddingHorizontal={0}
     >
       {/* Category header */}
@@ -122,13 +123,13 @@ export default function FAQCategoryScreen() {
         <View className="flex-row items-center gap-3 mb-3">
           <View
             className="w-12 h-12 rounded-2xl items-center justify-center"
-            style={{ backgroundColor: "rgba(107, 112, 92, 0.12)" }}
+            style={{ backgroundColor: alpha(colors.inkSoft, 0.12) }}
           >
             {ICON_MAPPING[category.icon] || ICON_MAPPING["support"]}
           </View>
           <Typography
             variation="h4"
-            className="text-brand-espresso font-folito-bold flex-1"
+            className="text-brand-espresso font-sans-bold flex-1"
           >
             {category.title}
           </Typography>

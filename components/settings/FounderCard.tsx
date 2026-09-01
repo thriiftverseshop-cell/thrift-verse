@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { Pressable, View } from "react-native";
 import { CheckmarkSealFillIcon, RightArrowIcon } from "@/components/icons";
+import { colors } from "@/constants/tokens";
 
 interface FounderCardProps {
   onViewBenefits?: () => void;
@@ -14,7 +15,7 @@ export function FounderCard({ onViewBenefits }: FounderCardProps) {
       <View className="flex-row items-start justify-between">
         <View className="gap-1 flex-1">
           <View className="flex-row items-center gap-2">
-            <Typography variation="h4" className="text-brand-espresso font-folito-bold">
+            <Typography variation="h4" className="text-brand-espresso font-sans-bold">
               Founder Dashboard
             </Typography>
             {/* Elite badge */}
@@ -31,7 +32,7 @@ export function FounderCard({ onViewBenefits }: FounderCardProps) {
 
         {/* Verified icon */}
         <View className="w-9 h-9 bg-brand-espresso/5 rounded-xl items-center justify-center">
-          <CheckmarkSealFillIcon width={20} height={20} color="#3B3030" />
+          <CheckmarkSealFillIcon width={20} height={20} color={colors.ink} />
         </View>
       </View>
 
@@ -43,7 +44,7 @@ export function FounderCard({ onViewBenefits }: FounderCardProps) {
         <Typography variation="caption" className="text-brand-espresso/70 font-sans-bold uppercase tracking-widest">
           View Founder Benefits
         </Typography>
-        <RightArrowIcon width={16} height={16} color="#3B3030" style={{ opacity: 0.4 }} />
+        <RightArrowIcon width={16} height={16} color={colors.ink} style={{ opacity: 0.4 }} />
       </Pressable>
     </View>
   );

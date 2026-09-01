@@ -3,6 +3,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import React from "react";
 import { View } from "react-native";
 import { ReferralStatCard } from "./ReferralStatCard";
+import { colors } from "@/constants/tokens";
 
 interface ReferralStatsProps {
   totalReferrals: number;
@@ -28,17 +29,17 @@ export function ReferralStats({
         <ReferralStatCard
           label="Total Referrals"
           value={totalReferrals}
-          icon={<Ionicons name="people" size={20} color="#6B705C" />}
+          icon={<Ionicons name="people" size={20} color={colors.inkSoft} />}
         />
         <ReferralStatCard
           label="Earnings"
           value={totalEarnings}
-          icon={<Ionicons name="cash" size={20} color="#059669" />}
+          icon={<Ionicons name="cash" size={20} color={colors.success} />}
         />
         <ReferralStatCard
           label="Active"
           value={activeReferrals}
-          icon={<Ionicons name="star" size={20} color="#D97706" />}
+          icon={<Ionicons name="star" size={20} color={colors.warning} />}
         />
       </View>
     </View>

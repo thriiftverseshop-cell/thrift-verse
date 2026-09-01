@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { StatusBar, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { alpha, colors } from "@/constants/tokens";
 
 interface CustomHeaderProps {
   title: string;
@@ -43,9 +44,9 @@ export function CustomHeader({
   };
 
   return (
-    <SafeAreaView edges={["top"]} style={{ backgroundColor: "#FFFFFF" }}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      <View className="px-4 pb-4 border-b border-[#F3F4F6] bg-white">
+    <SafeAreaView edges={["top"]} style={{ backgroundColor: colors.white }}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.white} />
+      <View className="px-4 pb-4 border-b border-canvas-sunk bg-white">
         <View className="flex-row items-center justify-between">
           {/* Left Section - Back Button + Title (left-aligned) or just Back Button (centered) */}
           <View className="flex-row items-center flex-1">
@@ -55,7 +56,7 @@ export function CustomHeader({
                 className="w-10 h-10 justify-center items-start"
                 activeOpacity={0.7}
               >
-                <BackIcon width={22} height={22} color="#3B2F2F" />
+                <BackIcon width={22} height={22} color={colors.ink} />
               </TouchableOpacity>
             )}
             <Typography variation="h5" style={{ fontSize: 18 }}>
@@ -74,7 +75,7 @@ export function CustomHeader({
                 style={{
                   backgroundColor: rightAction.color
                     ? `${rightAction.color}15`
-                    : "#3B2F2F15",
+                    : alpha(colors.ink, 0.08),
                 }}
                 activeOpacity={0.7}
               >
@@ -82,14 +83,14 @@ export function CustomHeader({
                   <View style={{ marginRight: 4 }}>
                     {renderSFSymbolIcon(rightAction.icon, {
                       size: 14,
-                      color: rightAction.color || "#3B2F2F",
+                      color: rightAction.color || colors.ink,
                     })}
                   </View>
                 )}
                 <Typography variation="body-sm"
                   style={{
                     fontSize: 13,
-                    color: rightAction.color || "#3B2F2F",
+                    color: rightAction.color || colors.ink,
                   }}
                 >
                   {rightAction.label}
@@ -103,7 +104,7 @@ export function CustomHeader({
               >
                 {renderSFSymbolIcon(rightIcon.name, {
                   size: 24,
-                  color: "#3B2F2F",
+                  color: colors.ink,
                 })}
               </TouchableOpacity>
             ) : (

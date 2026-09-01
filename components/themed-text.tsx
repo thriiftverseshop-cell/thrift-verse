@@ -1,6 +1,7 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { colors, fonts } from "@/constants/tokens";
 
 export type ThemedTextProps = TextProps & {
   lightColor?: string;
@@ -37,26 +38,26 @@ const styles = StyleSheet.create({
   default: {
     fontSize: 16,
     lineHeight: 24,
-    fontFamily: 'NunitoSans_400Regular',
+    fontFamily: fonts.regular,
   },
   defaultSemiBold: {
     fontSize: 16,
     lineHeight: 24,
-    fontFamily: 'NunitoSans_600SemiBold',
+    fontFamily: fonts.semibold,
   },
   title: {
     fontSize: 32,
     lineHeight: 32,
-    fontFamily: 'Folito_700Bold',
+    fontFamily: fonts.bold,
   },
   subtitle: {
     fontSize: 20,
-    fontFamily: 'Folito_600SemiBold',
+    fontFamily: fonts.semibold,
   },
   link: {
     lineHeight: 30,
     fontSize: 16,
-    color: '#D4A373', // Warm tan (secondary color)
-    fontFamily: 'NunitoSans_400Regular',
+    color: colors.amber, // Warm tan (secondary color)
+    fontFamily: fonts.regular,
   },
 });

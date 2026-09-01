@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { Linking, TouchableOpacity, View } from "react-native";
 import { ArrowUpRightIcon, CashIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 interface OrderPaymentSummaryProps {
   method: string;
@@ -40,18 +41,18 @@ function SummaryRow({
         paddingHorizontal: 16,
         paddingVertical: 11,
         borderBottomWidth: isLast ? 0 : 1,
-        borderBottomColor: "rgba(59,48,48,0.06)",
+        borderBottomColor: alpha(colors.ink, 0.06),
       }}
     >
-      <Typography variation="body-sm" style={{ fontSize: 13, color: "rgba(59,48,48,0.55)" }}>
+      <Typography variation="body-sm" style={{ fontSize: 13, color: alpha(colors.ink, 0.55) }}>
         {label}
       </Typography>
       {bold ? (
-        <Typography variation="label" style={{ fontSize: 14, color: valueColor ?? "#3B2F2F" }}>
+        <Typography variation="label" style={{ fontSize: 14, color: valueColor ?? colors.ink }}>
           {value}
         </Typography>
       ) : (
-        <Typography variation="body-sm" style={{ fontSize: 14, color: valueColor ?? "#3B2F2F" }}>
+        <Typography variation="body-sm" style={{ fontSize: 14, color: valueColor ?? colors.ink }}>
           {value}
         </Typography>
       )}
@@ -78,10 +79,10 @@ export function OrderPaymentSummary({
   return (
     <View
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 20,
         overflow: "hidden",
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 10,
@@ -91,7 +92,7 @@ export function OrderPaymentSummary({
       {/* Section label */}
       <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
         <Typography variation="caption"
-          style={{ fontSize: 11, color: "rgba(59,48,48,0.4)", letterSpacing: 0.8, fontWeight: "700" }}
+          style={{ fontSize: 11, color: alpha(colors.ink, 0.4), letterSpacing: 0.8, fontWeight: "700" }}
         >
           PAYMENT SUMMARY
         </Typography>
@@ -102,7 +103,7 @@ export function OrderPaymentSummary({
       {transactionCode && <SummaryRow label="Transaction ID" value={transactionCode} />}
 
       {/* Divider before amounts */}
-      <View style={{ height: 1, backgroundColor: "rgba(59,48,48,0.06)", marginHorizontal: 16 }} />
+      <View style={{ height: 1, backgroundColor: alpha(colors.ink, 0.06), marginHorizontal: 16 }} />
 
       {/* Per-item breakdown (multi-product) */}
       {hasItemBreakdown &&
@@ -132,13 +133,13 @@ export function OrderPaymentSummary({
                 : offerCode ||
                   (offerDiscountPercent ? `${offerDiscountPercent}% OFF` : "Applied")
             }
-            valueColor="#059669"
+            valueColor={colors.success}
           />
           {offerDiscountAmount > 0 && (
             <SummaryRow
               label="Discount"
               value={`- Rs. ${offerDiscountAmount.toLocaleString()}`}
-              valueColor="#059669"
+              valueColor={colors.success}
             />
           )}
           {discountedSubtotal < subtotal && (
@@ -163,7 +164,7 @@ export function OrderPaymentSummary({
       <SummaryRow
         label="Marketplace Fee (5%)"
         value={`- Rs. ${marketplaceFee.toLocaleString()}`}
-        valueColor="#DC2626"
+        valueColor={colors.error}
       />
 
       {/* Total earnings — highlighted row */}
@@ -175,18 +176,18 @@ export function OrderPaymentSummary({
           paddingHorizontal: 16,
           paddingVertical: 18,
           borderTopWidth: 1,
-          borderTopColor: "rgba(59,48,48,0.08)",
+          borderTopColor: alpha(colors.ink, 0.08),
           borderStyle: "dashed",
-          backgroundColor: "#FBF8F4",
+          backgroundColor: colors.canvas,
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <CashIcon width={16} height={16} color="#D4A373" />
-          <Typography variation="label" style={{ fontSize: 14, color: "#3B2F2F" }}>
+          <CashIcon width={16} height={16} color={colors.amber} />
+          <Typography variation="label" style={{ fontSize: 14, color: colors.ink }}>
             Total Earnings
           </Typography>
         </View>
-        <Typography variation="h2" style={{ fontSize: 20, color: "#D4A373" }}>
+        <Typography variation="h2" style={{ fontSize: 20, color: colors.amber }}>
           Rs. {Math.round(sellersEarning).toLocaleString()}
         </Typography>
       </View>
@@ -204,13 +205,13 @@ export function OrderPaymentSummary({
           paddingVertical: 16,
           gap: 4,
           borderTopWidth: 1,
-          borderTopColor: "rgba(59,48,48,0.05)",
+          borderTopColor: alpha(colors.ink, 0.05),
         }}
       >
-        <Typography variation="body-sm" style={{ fontSize: 12, color: "rgba(59,48,48,0.4)" }}>
+        <Typography variation="body-sm" style={{ fontSize: 12, color: alpha(colors.ink, 0.4) }}>
           How does pricing work?
         </Typography>
-        <ArrowUpRightIcon width={11} height={11} color="rgba(59,48,48,0.35)" />
+        <ArrowUpRightIcon width={11} height={11} color={alpha(colors.ink, 0.35)} />
       </TouchableOpacity>
     </View>
   );

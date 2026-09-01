@@ -21,6 +21,7 @@ import dayjs, { Dayjs } from "dayjs";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { TouchableOpacity, View } from "react-native";
 import { CalendarIcon, ChartBarFillIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 // ─────────────────────────────────────────────
 // Types
@@ -454,14 +455,14 @@ export default function PerformanceScreen() {
         paddingVertical: 6,
         borderRadius: 10,
         borderWidth: 1,
-        borderColor: "rgba(212,163,115,0.4)",
-        backgroundColor: "rgba(212,163,115,0.08)",
+        borderColor: alpha(colors.amber, 0.4),
+        backgroundColor: alpha(colors.amber, 0.08),
       }}
     >
-      <CalendarIcon width={13} height={13} color="#D4A373" />
+      <CalendarIcon width={13} height={13} color={colors.amber} />
       <Typography
         variation="label"
-        style={{ fontSize: 12, fontWeight: "600", color: "#D4A373" }}
+        style={{ fontSize: 12, fontWeight: "600", color: colors.amber }}
       >
         {dateLabel}
       </Typography>
@@ -474,8 +475,8 @@ export default function PerformanceScreen() {
         title="Performance"
         showBackButton
         rightComponent={dateFilterButton}
-        backgroundColor="#FAF7F2"
-        contentBackgroundColor="#FAF7F2"
+        backgroundColor={colors.canvas}
+        contentBackgroundColor={colors.canvas}
         onRefresh={loadData}
       >
         <View style={{ gap: 16, paddingTop: 16 }}>
@@ -511,12 +512,12 @@ export default function PerformanceScreen() {
           {!loading && filteredOrders.length === 0 && (
             <View
               style={{
-                backgroundColor: "#FFFFFF",
+                backgroundColor: colors.white,
                 borderRadius: 16,
                 padding: 32,
                 alignItems: "center",
                 borderWidth: 1,
-                borderColor: "rgba(59,47,47,0.05)",
+                borderColor: alpha(colors.ink, 0.05),
               }}
             >
               <View
@@ -524,17 +525,17 @@ export default function PerformanceScreen() {
                   width: 64,
                   height: 64,
                   borderRadius: 32,
-                  backgroundColor: "rgba(212,163,115,0.12)",
+                  backgroundColor: alpha(colors.amber, 0.12),
                   alignItems: "center",
                   justifyContent: "center",
                   marginBottom: 16,
                 }}
               >
-                <ChartBarFillIcon width={28} height={28} color="#D4A373" />
+                <ChartBarFillIcon width={28} height={28} color={colors.amber} />
               </View>
               <Typography
                 variation="h5"
-                style={{ fontSize: 15, color: "#3B2F2F", textAlign: "center" }}
+                style={{ fontSize: 15, color: colors.ink, textAlign: "center" }}
               >
                 No data for this period
               </Typography>
@@ -542,7 +543,7 @@ export default function PerformanceScreen() {
                 variation="body-sm"
                 style={{
                   fontSize: 13,
-                  color: "rgba(59,47,47,0.5)",
+                  color: alpha(colors.ink, 0.5),
                   textAlign: "center",
                   marginTop: 6,
                 }}

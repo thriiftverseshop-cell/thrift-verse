@@ -18,6 +18,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { colors } from "@/constants/tokens";
 
 function StoreHeaderSkeleton() {
   return (
@@ -70,7 +71,7 @@ function StoreAvatar({ store }: { store: Profile }) {
           height: 120,
           borderRadius: 60,
           borderWidth: 3,
-          borderColor: "#E5E7EB",
+          borderColor: colors.line,
         }}
         resizeMode="cover"
         onError={() => setImageFailed(true)}
@@ -83,7 +84,7 @@ function StoreAvatar({ store }: { store: Profile }) {
       className="w-32 h-32 rounded-full items-center justify-center border-4"
       style={{
         backgroundColor: Colors.light.text,
-        borderColor: "#E5E7EB",
+        borderColor: colors.line,
       }}
     >
       <Typography
@@ -225,7 +226,7 @@ export default function StoreDetailsScreen() {
       ) : storeError === "not_found" ? (
         <View className="flex-1 items-center justify-center px-8">
           <View className="w-20 h-20 rounded-full bg-slate-100 items-center justify-center mb-4">
-            <IIcon width={48} height={48} color="#CCCCCC" />
+            <IIcon width={48} height={48} color={colors.lineStrong} />
           </View>
           <Typography
             variation="h3"
@@ -252,7 +253,7 @@ export default function StoreDetailsScreen() {
       ) : storeError === "network_error" ? (
         <View className="flex-1 items-center justify-center px-8">
           <View className="w-20 h-20 rounded-full bg-red-50 items-center justify-center mb-4">
-            <WarningIcon width={36} height={36} color="#EF4444" />
+            <WarningIcon width={36} height={36} color={colors.error} />
           </View>
           <Typography
             variation="h3"
@@ -285,8 +286,8 @@ export default function StoreDetailsScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor="#3B2F2F"
-              progressBackgroundColor="#FFFFFF"
+              tintColor={colors.ink}
+              progressBackgroundColor={colors.white}
             />
           }
         >
@@ -376,7 +377,7 @@ export default function StoreDetailsScreen() {
             ) : productsError ? (
               <View className="py-12 items-center px-8">
                 <View className="w-16 h-16 rounded-full bg-red-50 items-center justify-center mb-3">
-                  <WarningIcon width={28} height={28} color="#EF4444" />
+                  <WarningIcon width={28} height={28} color={colors.error} />
                 </View>
                 <Typography
                   variation="body-sm"
@@ -397,7 +398,7 @@ export default function StoreDetailsScreen() {
             ) : products.length === 0 ? (
               <View className="py-16 items-center px-8">
                 <View className="w-16 h-16 rounded-full bg-slate-100 items-center justify-center mb-4">
-                  <CubeIcon width={32} height={32} color="#CCCCCC" />
+                  <CubeIcon width={32} height={32} color={colors.lineStrong} />
                 </View>
                 <Typography
                   variation="h3"

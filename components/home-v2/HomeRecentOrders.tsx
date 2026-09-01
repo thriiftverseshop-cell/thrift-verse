@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import { HomeOrderCard } from "./HomeOrderCard";
+import { alpha, colors } from "@/constants/tokens";
 
 interface OrderData {
   id: string;
@@ -30,7 +31,7 @@ export const HomeRecentOrders: React.FC<HomeRecentOrdersProps> = ({
   return (
     <View className="px-5 mt-5">
       <View className="flex-row items-center justify-between mb-3">
-        <Typography variation="h5" style={{ fontSize: 16, color: "#3B2F2F" }}>
+        <Typography variation="h5" style={{ fontSize: 16, color: colors.ink }}>
           Recent Orders
         </Typography>
         <TouchableOpacity
@@ -39,7 +40,7 @@ export const HomeRecentOrders: React.FC<HomeRecentOrdersProps> = ({
         >
           <Typography
             variation="label"
-            style={{ fontSize: 12, fontWeight: "700", color: "#D4A373" }}
+            style={{ fontSize: 12, fontWeight: "700", color: colors.amber }}
           >
             View All
           </Typography>
@@ -61,25 +62,25 @@ export const HomeRecentOrders: React.FC<HomeRecentOrdersProps> = ({
           className="bg-white py-10 items-center rounded-2xl"
           style={{
             borderWidth: 1,
-            borderColor: "rgba(59,47,47,0.05)",
+            borderColor: alpha(colors.ink, 0.05),
           }}
         >
           <View
             className="w-14 h-14 rounded-full items-center justify-center mb-3"
-            style={{ backgroundColor: "rgba(59,47,47,0.05)" }}
+            style={{ backgroundColor: alpha(colors.ink, 0.05) }}
           >
             <BagIcon width={24} height={24} />
           </View>
           <Typography
             variation="label"
-            style={{ color: "#3B2F2F", fontSize: 14 }}
+            style={{ color: colors.ink, fontSize: 14 }}
           >
             No orders yet
           </Typography>
           <Typography
             variation="body-sm"
             style={{
-              color: "rgba(59,47,47,0.5)",
+              color: alpha(colors.ink, 0.5),
               fontSize: 12,
               marginTop: 4,
             }}

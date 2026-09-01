@@ -21,12 +21,13 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "@/constants/tokens";
 
 /** eSewa brand green. */
-const ESEWA_GREEN = "#60BB46";
+const ESEWA_GREEN = colors.esewa;
 /** Thriftverse espresso / tan. */
-const ESPRESSO = "#3B2F2F";
-const TAN = "#D4A373";
+const ESPRESSO = colors.ink;
+const TAN = colors.amber;
 
 /** Coin-value bounds (NPR), must match the web coin/book route. */
 const MIN_BASE_NPR = 50;
@@ -129,7 +130,7 @@ export default function BuyThriftCoinScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+    <View style={{ flex: 1, backgroundColor: colors.white }}>
       {/* Header */}
       <View
         style={{
@@ -140,7 +141,7 @@ export default function BuyThriftCoinScreen() {
           paddingTop: insets.top + 10,
           paddingBottom: 12,
           borderBottomWidth: 1,
-          borderBottomColor: "#EFEFEF",
+          borderBottomColor: colors.canvasSunk,
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -171,7 +172,7 @@ export default function BuyThriftCoinScreen() {
             borderRadius: 16,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "#F2F2F2",
+            backgroundColor: colors.canvasSunk,
           }}
         >
           <XIcon width={16} height={16} color={ESPRESSO} />
@@ -180,7 +181,7 @@ export default function BuyThriftCoinScreen() {
 
       {phase === "input" ? (
         <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: 28 }}>
-          <Typography variation="body-sm" style={{ color: "#6B6B6B" }}>
+          <Typography variation="body-sm" style={{ color: colors.inkSoft }}>
             Amount (NPR)
           </Typography>
           <TextInput
@@ -188,12 +189,12 @@ export default function BuyThriftCoinScreen() {
             onChangeText={(t) => setAmountText(t.replace(/[^0-9]/g, ""))}
             keyboardType="number-pad"
             placeholder="0"
-            placeholderTextColor="#C4C4C4"
+            placeholderTextColor={colors.lineStrong}
             autoFocus
             style={{
               marginTop: 6,
               borderWidth: 1,
-              borderColor: "#E3E3E3",
+              borderColor: colors.lineStrong,
               borderRadius: 12,
               paddingHorizontal: 16,
               paddingVertical: 14,
@@ -206,7 +207,7 @@ export default function BuyThriftCoinScreen() {
           <View
             style={{
               marginTop: 20,
-              backgroundColor: "#FAF7F2",
+              backgroundColor: colors.canvas,
               borderRadius: 16,
               padding: 16,
               gap: 10,
@@ -217,7 +218,7 @@ export default function BuyThriftCoinScreen() {
               label={`Gateway fee (${gatewayFeePercent}%)`}
               value={`Rs ${quote.fee.toLocaleString()}`}
             />
-            <View style={{ height: 1, backgroundColor: "#ECE5DB" }} />
+            <View style={{ height: 1, backgroundColor: colors.line }} />
             <Row
               label="Total to pay"
               value={`Rs ${quote.total.toLocaleString()}`}
@@ -232,7 +233,7 @@ export default function BuyThriftCoinScreen() {
 
           <Typography
             variation="caption"
-            style={{ marginTop: 12, color: "#9A9A9A", textAlign: "center" }}
+            style={{ marginTop: 12, color: colors.inkFaint, textAlign: "center" }}
           >
             The {gatewayFeePercent}% gateway fee covers eSewa’s charge. Min Rs
             {MIN_BASE_NPR}, max Rs{MAX_BASE_NPR.toLocaleString()}.
@@ -246,10 +247,10 @@ export default function BuyThriftCoinScreen() {
               paddingVertical: 14,
               borderRadius: 12,
               alignItems: "center",
-              backgroundColor: inRange ? ESEWA_GREEN : "#BFE3B2",
+              backgroundColor: inRange ? ESEWA_GREEN : colors.successFill,
             }}
           >
-            <Typography variation="button" style={{ color: "#FFFFFF" }}>
+            <Typography variation="button" style={{ color: colors.white }}>
               Pay with eSewa
             </Typography>
           </Pressable>
@@ -270,12 +271,12 @@ export default function BuyThriftCoinScreen() {
               </Typography>
               <Typography
                 variation="body-sm"
-                style={{ marginTop: 8, color: "#6B6B6B", textAlign: "center" }}
+                style={{ marginTop: 8, color: colors.inkSoft, textAlign: "center" }}
               >
                 {errorMsg}
               </Typography>
               <Pressable onPress={() => setPhase("input")} style={primaryBtn}>
-                <Typography variation="button" style={{ color: "#FFFFFF" }}>
+                <Typography variation="button" style={{ color: colors.white }}>
                   Try again
                 </Typography>
               </Pressable>
@@ -285,7 +286,7 @@ export default function BuyThriftCoinScreen() {
               <ActivityIndicator size="large" color={ESEWA_GREEN} />
               <Typography
                 variation="body-sm"
-                style={{ marginTop: 12, color: "#6B6B6B" }}
+                style={{ marginTop: 12, color: colors.inkSoft }}
               >
                 Opening eSewa…
               </Typography>
@@ -301,13 +302,13 @@ export default function BuyThriftCoinScreen() {
               </Typography>
               <Typography
                 variation="body-sm"
-                style={{ marginTop: 8, color: "#6B6B6B", textAlign: "center" }}
+                style={{ marginTop: 8, color: colors.inkSoft, textAlign: "center" }}
               >
                 Finish the payment in the eSewa app. If it doesn’t bring you back
                 automatically, tap below.
               </Typography>
               <Pressable onPress={confirm} style={primaryBtn}>
-                <Typography variation="button" style={{ color: "#FFFFFF" }}>
+                <Typography variation="button" style={{ color: colors.white }}>
                   I’ve completed payment
                 </Typography>
               </Pressable>
@@ -339,7 +340,7 @@ function Row({
     <View
       style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}
     >
-      <Typography variation="body-sm" style={{ color: "#6B6B6B" }}>
+      <Typography variation="body-sm" style={{ color: colors.inkSoft }}>
         {label}
       </Typography>
       <Typography

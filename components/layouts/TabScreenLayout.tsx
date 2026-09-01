@@ -11,6 +11,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "@/constants/tokens";
 
 interface TabScreenLayoutProps {
   // ── Header ──────────────────────────────────────────────────
@@ -39,7 +40,7 @@ interface TabScreenLayoutProps {
    * Only meaningful when `scrollable` is true.
    */
   onRefresh?: () => void | Promise<void>;
-  /** Content area background color. Default: "#FAF7F2" (brand off-white). */
+  /** Content area background color. Default: colors.canvas (brand off-white). */
   backgroundColor?: string;
   /**
    * Extra style merged into the ScrollView's `contentContainerStyle`.
@@ -80,7 +81,7 @@ export function TabScreenLayout({
   // Scroll / content
   scrollable = true,
   onRefresh,
-  backgroundColor = "#FAF7F2",
+  backgroundColor = colors.canvas,
   contentContainerStyle,
   tabBarPadding,
   keyboardAvoiding = true,
@@ -106,11 +107,11 @@ export function TabScreenLayout({
   const isLight = headerVariant === "light";
   const safeAreaBgColor =
     statusBarColor ??
-    (showHeader ? (isLight ? "#FAF7F2" : "#3B2F2F") : "#FAF7F2");
+    (showHeader ? (isLight ? colors.canvas : colors.ink) : colors.canvas);
 
   const isDarkBackground =
-    safeAreaBgColor === "#3B2F2F" ||
-    safeAreaBgColor.toLowerCase() === "#000000";
+    safeAreaBgColor === colors.ink ||
+    safeAreaBgColor.toLowerCase() === colors.ink;
 
   // ── Content area ──────────────────────────────────────────
   const contentArea = scrollable ? (
@@ -127,8 +128,8 @@ export function TabScreenLayout({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor="#3B2F2F"
-            colors={["#3B2F2F"]}
+            tintColor={colors.ink}
+            colors={[colors.ink]}
           />
         ) : undefined
       }

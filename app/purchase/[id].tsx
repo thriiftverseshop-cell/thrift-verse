@@ -190,7 +190,7 @@ export default function PurchaseDetailScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#FAF7F2]">
+    <View className="flex-1 bg-canvas">
       <ScreenHeader title="Purchase Details" showBackButton />
 
       {loading ? (

@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { View } from "react-native";
 import { LightbulbFillIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 interface GrowthInsightBannerProps {
   title?: string;
@@ -15,14 +16,14 @@ export function GrowthInsightBanner({
   return (
     <View
       style={{
-        backgroundColor: "#F2EDEC",
+        backgroundColor: colors.canvas,
         borderRadius: 16,
         padding: 16,
         flexDirection: "row",
         alignItems: "flex-start",
         gap: 14,
         borderWidth: 1,
-        borderColor: "rgba(59,47,47,0.06)",
+        borderColor: alpha(colors.ink, 0.06),
       }}
     >
       <View
@@ -30,24 +31,24 @@ export function GrowthInsightBanner({
           width: 40,
           height: 40,
           borderRadius: 12,
-          backgroundColor: "rgba(59,47,47,0.06)",
+          backgroundColor: alpha(colors.ink, 0.06),
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
         }}
       >
-        <LightbulbFillIcon width={20} height={20} color="#3B2F2F" />
+        <LightbulbFillIcon width={20} height={20} color={colors.ink} />
       </View>
       <View style={{ flex: 1 }}>
         <Typography
           variation="label"
-          style={{ fontSize: 13, fontWeight: "700", color: "#3B2F2F", marginBottom: 4 }}
+          style={{ fontSize: 13, fontWeight: "700", color: colors.ink, marginBottom: 4 }}
         >
           {title}
         </Typography>
         <Typography
           variation="body-sm"
-          style={{ fontSize: 12, color: "rgba(59,47,47,0.65)", lineHeight: 18 }}
+          style={{ fontSize: 12, color: alpha(colors.ink, 0.65), lineHeight: 18 }}
         >
           {message}
         </Typography>

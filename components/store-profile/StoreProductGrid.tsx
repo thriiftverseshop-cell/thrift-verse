@@ -5,6 +5,7 @@ import { Product } from "@/lib/types/database";
 import { useRouter } from "expo-router";
 import React from "react";
 import { FlatList, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface StoreProductGridProps {
   products: Product[];
@@ -20,7 +21,7 @@ export function StoreProductGrid({
   if (products.length === 0) {
     return (
       <View className="py-16 items-center">
-        <CubeIcon width={48} height={48} color="#D1D5DB" />
+        <CubeIcon width={48} height={48} color={colors.lineStrong} />
         <Typography
           variation="body"
           className="text-ui-secondary font-sans-semibold mt-3"

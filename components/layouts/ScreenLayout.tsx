@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "@/constants/tokens";
 
 interface ScreenLayoutProps {
   title: string;
@@ -48,12 +49,12 @@ export function ScreenLayout({
   showBackButton = true,
   backRoute,
   rightComponent,
-  backgroundColor = "#FAFAFA",
-  contentBackgroundColor = "#FAFAFA",
+  backgroundColor = colors.canvas,
+  contentBackgroundColor = colors.canvas,
   onRefresh,
   scrollEnabled = true,
   scrollable = true,
-  headerBackgroundColor = "#FFFFFF",
+  headerBackgroundColor = colors.white,
   paddingHorizontal = 16,
 }: ScreenLayoutProps) {
   const [refreshing, setRefreshing] = useState(false);
@@ -109,8 +110,8 @@ export function ScreenLayout({
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={handleRefresh}
-                  tintColor="#3B2F2F"
-                  progressBackgroundColor="#FFFFFF"
+                  tintColor={colors.ink}
+                  progressBackgroundColor={colors.white}
                 />
               ) : undefined
             }

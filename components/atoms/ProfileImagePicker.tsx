@@ -4,6 +4,7 @@ import { getProfileImageUrl } from "@/lib/storage-helpers";
 import * as ImagePicker from "expo-image-picker";
 import React from "react";
 import { Alert, Image, TouchableOpacity, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface ProfileImagePickerProps {
   value?: string | null;
@@ -115,7 +116,7 @@ export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
       <Typography
         variation="label"
         className="mb-3"
-        style={{ color: "#3B2F2F", fontSize: 14 }}
+        style={{ color: colors.ink, fontSize: 14 }}
       >
         {label}
       </Typography>
@@ -124,24 +125,24 @@ export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
         {value ? (
           <Image
             source={{ uri: getProfileImageUrl(value) }}
-            className="w-24 h-24 rounded-full border-[3px] border-[#D4A373]"
+            className="w-24 h-24 rounded-full border-[3px] border-brand-amber"
           />
         ) : (
-          <View className="w-24 h-24 rounded-full bg-[#D4A373] justify-center items-center border-[3px] border-[#C7BFB3]">
-            <UserIcon width={48} height={48} color="#FFFFFF" />
+          <View className="w-24 h-24 rounded-full bg-brand-amber justify-center items-center border-[3px] border-line-strong">
+            <UserIcon width={48} height={48} color={colors.white} />
           </View>
         )}
 
         {/* Add/Edit Icon */}
-        <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#D4A373] border-2 border-white justify-center items-center">
-          <CameraIcon width={12} height={12} color="#FFFFFF" />
+        <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-brand-amber border-2 border-white justify-center items-center">
+          <CameraIcon width={12} height={12} color={colors.white} />
         </View>
       </TouchableOpacity>
 
       <Typography
         variation="caption"
         className="mt-2 text-center"
-        style={{ color: "#6B705C" }}
+        style={{ color: colors.inkSoft }}
       >
         Tap to {value ? "change" : "add"} photo
       </Typography>

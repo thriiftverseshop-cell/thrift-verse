@@ -2,6 +2,7 @@ import { CustomHeader } from "@/components/navigation/CustomHeader";
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 const SUPPORT_EMAIL = "thriiftverse.shop@gmail.com";
 
@@ -31,7 +32,7 @@ export default function RefundScreen() {
           <Typography
             variation="caption"
             className="mb-6"
-            style={{ color: "#6B7280" }}
+            style={{ color: colors.inkSoft }}
           >
             Effective date: July 14, 2026
           </Typography>
@@ -60,14 +61,14 @@ export default function RefundScreen() {
                 <Typography
                   variation="body-sm"
                   className="flex-1 leading-5"
-                  style={{ color: "#4B5563" }}
+                  style={{ color: colors.inkSoft }}
                 >
                   {row.categories}
                 </Typography>
                 <Typography
                   variation="body-sm"
                   className="ml-3 font-sans-semibold"
-                  style={{ color: "#3B2F2F" }}
+                  style={{ color: colors.ink }}
                 >
                   {row.window}
                 </Typography>
@@ -131,7 +132,7 @@ export default function RefundScreen() {
             onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)}
             className="flex-row items-center gap-2 bg-slate-50 p-4 rounded-lg -mt-2"
           >
-            <Typography variation="body-sm" style={{ color: "#3B2F2F" }}>
+            <Typography variation="body-sm" style={{ color: colors.ink }}>
               {SUPPORT_EMAIL}
             </Typography>
           </Pressable>
@@ -150,13 +151,13 @@ function Section({
 }) {
   return (
     <View className="mb-6">
-      <Typography variation="h5" className="mb-2" style={{ color: "#3B2F2F" }}>
+      <Typography variation="h5" className="mb-2" style={{ color: colors.ink }}>
         {title}
       </Typography>
       <Typography
         variation="body-sm"
         className="leading-6"
-        style={{ color: "#4B5563" }}
+        style={{ color: colors.inkSoft }}
       >
         {children}
       </Typography>

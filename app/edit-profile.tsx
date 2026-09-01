@@ -22,6 +22,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface ProfileData {
   name: string;
@@ -212,7 +213,7 @@ export default function EditProfileScreen() {
   };
 
   if (loading) {
-    return <FullScreenLoader backgroundColor="#FFFFFF" />;
+    return <FullScreenLoader backgroundColor={colors.white} />;
   }
 
   return (
@@ -246,7 +247,7 @@ export default function EditProfileScreen() {
                     height: 120,
                     borderRadius: 60,
                     borderWidth: 3,
-                    borderColor: "#E5E7EB",
+                    borderColor: colors.line,
                   }}
                 />
               ) : (
@@ -255,17 +256,17 @@ export default function EditProfileScreen() {
                     width: 120,
                     height: 120,
                     borderRadius: 60,
-                    backgroundColor: "#3B2F2F",
+                    backgroundColor: colors.ink,
                     justifyContent: "center",
                     alignItems: "center",
                     borderWidth: 3,
-                    borderColor: "#E5E7EB",
+                    borderColor: colors.line,
                   }}
                 >
                   <Typography
                     variation="h1"
                     style={{
-                      color: "#FFFFFF",
+                      color: colors.white,
                       fontSize: 36,
                       fontWeight: "700",
                     }}
@@ -284,21 +285,21 @@ export default function EditProfileScreen() {
                   width: 36,
                   height: 36,
                   borderRadius: 18,
-                  backgroundColor: "#3B2F2F",
+                  backgroundColor: colors.ink,
                   justifyContent: "center",
                   alignItems: "center",
                   borderWidth: 3,
-                  borderColor: "#FFFFFF",
+                  borderColor: colors.white,
                 }}
               >
-                <CameraIcon width={16} height={16} color="#FFFFFF" />
+                <CameraIcon width={16} height={16} color={colors.white} />
               </View>
             </TouchableOpacity>
 
             <Typography
               variation="body-sm"
               className="mt-3"
-              style={{ color: "#6B7280", fontSize: 13 }}
+              style={{ color: colors.inkSoft, fontSize: 13 }}
             >
               Tap to change profile photo
             </Typography>
@@ -358,7 +359,7 @@ export default function EditProfileScreen() {
                 variation="caption"
                 className="mt-1"
                 style={{
-                  color: profileData.bio.length > 300 ? "#EF4444" : "#9CA3AF",
+                  color: profileData.bio.length > 300 ? colors.error : colors.inkFaint,
                 }}
               >
                 {profileData.bio.length}/300 characters
@@ -374,23 +375,23 @@ export default function EditProfileScreen() {
               >
                 Username
               </Typography>
-              <View className="h-[58px] px-4 rounded-2xl border-[2px] border-[#E5E7EB] bg-[#F9FAFB] justify-center">
+              <View className="h-[58px] px-4 rounded-2xl border-[2px] border-line bg-canvas justify-center">
                 <View className="flex-row items-center">
                   <Typography
                     variation="body-sm"
-                    style={{ color: "#6B7280", fontSize: 15 }}
+                    style={{ color: colors.inkSoft, fontSize: 15 }}
                   >
                     @{user?.user_metadata?.username || "username"}
                   </Typography>
                   <View className="ml-2">
-                    <LockIcon width={14} height={14} color="#9CA3AF" />
+                    <LockIcon width={14} height={14} color={colors.inkFaint} />
                   </View>
                 </View>
               </View>
               <Typography
                 variation="caption"
                 className="mt-2"
-                style={{ color: "#9CA3AF" }}
+                style={{ color: colors.inkFaint }}
               >
                 Username cannot be changed
               </Typography>
@@ -405,23 +406,23 @@ export default function EditProfileScreen() {
               >
                 Email
               </Typography>
-              <View className="h-[58px] px-4 rounded-2xl border-[2px] border-[#E5E7EB] bg-[#F9FAFB] justify-center">
+              <View className="h-[58px] px-4 rounded-2xl border-[2px] border-line bg-canvas justify-center">
                 <View className="flex-row items-center">
                   <Typography
                     variation="body-sm"
-                    style={{ color: "#6B7280", fontSize: 15 }}
+                    style={{ color: colors.inkSoft, fontSize: 15 }}
                   >
                     {user?.email || "email@example.com"}
                   </Typography>
                   <View className="ml-2">
-                    <LockIcon width={14} height={14} color="#9CA3AF" />
+                    <LockIcon width={14} height={14} color={colors.inkFaint} />
                   </View>
                 </View>
               </View>
               <Typography
                 variation="caption"
                 className="mt-2"
-                style={{ color: "#9CA3AF" }}
+                style={{ color: colors.inkFaint }}
               >
                 Email cannot be changed from here
               </Typography>

@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { Text, View } from "react-native";
 import { ArrowUpCircleFillIcon, ClockIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 interface RevenueCardProps {
   availableBalance: number;
@@ -29,8 +30,8 @@ export const RevenueCard: React.FC<RevenueCardProps> = ({
       <View
         className="rounded-3xl p-5"
         style={{
-          backgroundColor: "#3B2F2F",
-          shadowColor: "#3B2F2F",
+          backgroundColor: colors.ink,
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: 0.3,
           shadowRadius: 16,
@@ -41,22 +42,22 @@ export const RevenueCard: React.FC<RevenueCardProps> = ({
           <View>
             <Typography
               variation="body-sm"
-              style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}
+              style={{ color: alpha(colors.white, 0.6), fontSize: 13 }}
             >
               Available Balance
             </Typography>
             <Typography
               variation="h2"
-              style={{ color: "#FFFFFF", fontSize: 32, marginTop: 4 }}
+              style={{ color: colors.white, fontSize: 32, marginTop: 4 }}
             >
               {formatCurrency(availableBalance)}
             </Typography>
           </View>
           <View
             className="w-14 h-14 rounded-2xl items-center justify-center"
-            style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+            style={{ backgroundColor: alpha(colors.white, 0.15) }}
           >
-            <Text style={{ color: "#FFFFFF", fontSize: 24, fontWeight: "700" }}>
+            <Text style={{ color: colors.white, fontSize: 24, fontWeight: "700" }}>
               रु
             </Text>
           </View>
@@ -66,17 +67,17 @@ export const RevenueCard: React.FC<RevenueCardProps> = ({
           <View className="flex-1 flex-row items-center">
             <View
               className="w-8 h-8 rounded-lg items-center justify-center mr-2"
-              style={{ backgroundColor: "rgba(245, 158, 11, 0.2)" }}
+              style={{ backgroundColor: alpha(colors.warning, 0.2) }}
             >
-              <ClockIcon width={16} height={16} color="#F59E0B" />
+              <ClockIcon width={16} height={16} color={colors.warning} />
             </View>
             <View>
-              <Typography variation="h2" style={{ color: "#FFFFFF", fontSize: 16 }}>
+              <Typography variation="h2" style={{ color: colors.white, fontSize: 16 }}>
                 {formatCurrency(pendingAmount)}
               </Typography>
               <Typography
                 variation="body-sm"
-                style={{ color: "rgba(255,255,255,0.5)", fontSize: 11 }}
+                style={{ color: alpha(colors.white, 0.5), fontSize: 11 }}
               >
                 Pending
               </Typography>
@@ -88,17 +89,17 @@ export const RevenueCard: React.FC<RevenueCardProps> = ({
           <View className="flex-1 flex-row items-center">
             <View
               className="w-8 h-8 rounded-lg items-center justify-center mr-2"
-              style={{ backgroundColor: "rgba(139, 92, 246, 0.2)" }}
+              style={{ backgroundColor: alpha(colors.refund, 0.2) }}
             >
-              <ArrowUpCircleFillIcon width={16} height={16} color="#A78BFA" />
+              <ArrowUpCircleFillIcon width={16} height={16} color={colors.refund} />
             </View>
             <View>
-              <Typography variation="h2" style={{ color: "#FFFFFF", fontSize: 16 }}>
+              <Typography variation="h2" style={{ color: colors.white, fontSize: 16 }}>
                 {formatCurrency(withdrawnAmount)}
               </Typography>
               <Typography
                 variation="body-sm"
-                style={{ color: "rgba(255,255,255,0.5)", fontSize: 11 }}
+                style={{ color: alpha(colors.white, 0.5), fontSize: 11 }}
               >
                 Withdrawn
               </Typography>

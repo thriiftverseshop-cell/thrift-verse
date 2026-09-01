@@ -1,5 +1,6 @@
 import React from "react";
 import { TextInput, TextInputProps } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface OTPInputProps extends Omit<TextInputProps, "value" | "onChangeText"> {
   value: string;
@@ -18,13 +19,13 @@ export const OTPInput: React.FC<OTPInputProps> = ({
   forwardedRef,
   ...props
 }) => {
-  const borderColor = hasError ? "border-red-500" : "border-gray-300";
+  const borderColor = hasError ? "border-status-error" : "border-line-strong";
   const bgColor = "bg-white";
 
   return (
     <TextInput
       ref={forwardedRef}
-      className={`flex-1 border-2 h-16 rounded-3xl text-center text-2xl items-center justify-center font-bold text-slate-900 ${borderColor} ${bgColor}`}
+      className={`flex-1 border h-control-dense rounded-full text-center text-h3 items-center justify-center font-sans-bold text-ink ${borderColor} ${bgColor}`}
       value={value}
       onChangeText={onChangeText}
       keyboardType="number-pad"
@@ -33,7 +34,7 @@ export const OTPInput: React.FC<OTPInputProps> = ({
       autoComplete="one-time-code"
       textContentType="oneTimeCode"
       editable={editable}
-      placeholderTextColor="#D1D5DB"
+      placeholderTextColor={colors.lineStrong}
       {...props}
     />
   );

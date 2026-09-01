@@ -9,6 +9,7 @@ import { Typography } from "@/components/ui/Typography";
 import { useRouter } from "expo-router";
 import React from "react";
 import { ScrollView, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface SellerSetupGateProps {
   /** Optional override headline. */
@@ -24,7 +25,7 @@ interface SetupStep {
 }
 
 const CARD_SHADOW = {
-  shadowColor: "#3B3030",
+  shadowColor: colors.ink,
   shadowOffset: { width: 0, height: 6 },
   shadowOpacity: 0.08,
   shadowRadius: 16,
@@ -43,17 +44,17 @@ export function SellerSetupGate({ title, description }: SellerSetupGateProps) {
 
   const steps: SetupStep[] = [
     {
-      icon: <StoreIcon width={20} height={20} color="#D4A373" />,
+      icon: <StoreIcon width={20} height={20} color={colors.amber} />,
       title: "Your store profile",
       subtitle: "Name, bio, and location",
     },
     {
-      icon: <CashIcon width={20} height={20} color="#D4A373" />,
+      icon: <CashIcon width={20} height={20} color={colors.amber} />,
       title: "Get paid with eSewa",
       subtitle: "Add your payout QR code",
     },
     {
-      icon: <LinkIcon width={20} height={20} color="#D4A373" />,
+      icon: <LinkIcon width={20} height={20} color={colors.amber} />,
       title: "Your shareable store link",
       subtitle: "Start listing right away",
     },
@@ -74,9 +75,9 @@ export function SellerSetupGate({ title, description }: SellerSetupGateProps) {
         <View className="items-center mb-8">
           <View
             className="w-20 h-20 rounded-3xl items-center justify-center mb-5"
-            style={{ backgroundColor: "rgba(212, 163, 115, 0.14)" }}
+            style={{ backgroundColor: alpha(colors.amber, 0.14) }}
           >
-            <StoreIcon width={34} height={34} color="#D4A373" />
+            <StoreIcon width={34} height={34} color={colors.amber} />
           </View>
           <Typography
             variation="h2"
@@ -108,7 +109,7 @@ export function SellerSetupGate({ title, description }: SellerSetupGateProps) {
             >
               <View
                 className="w-11 h-11 rounded-2xl items-center justify-center mr-4"
-                style={{ backgroundColor: "rgba(212, 163, 115, 0.12)" }}
+                style={{ backgroundColor: alpha(colors.amber, 0.12) }}
               >
                 {step.icon}
               </View>
@@ -138,7 +139,7 @@ export function SellerSetupGate({ title, description }: SellerSetupGateProps) {
           variant="primary"
           fullWidth
           iconPosition="right"
-          icon={<ForwardIcon width={20} height={20} color="#FFFFFF" />}
+          icon={<ForwardIcon width={20} height={20} color={colors.white} />}
           onPress={() => router.push("/(auth)/signup-step4?mode=seller-setup")}
         />
         <Typography

@@ -1,5 +1,24 @@
 // tailwind.config.js
 /** @type {import('tailwindcss').Config} */
+
+// ============================================================================
+// Every value here is DERIVED from constants/tokens.js — the single source of
+// truth. There are deliberately NO literal colors, fonts or sizes in this file.
+// To change the look of the app, edit constants/tokens.js.
+// ============================================================================
+
+const {
+  colors: c,
+  fonts,
+  radius,
+  controlHeights,
+  spacing,
+  shadows,
+  typeScale,
+} = require("./constants/tokens");
+
+const px = (n) => `${n}px`;
+
 module.exports = {
   content: [
     "./App.{js,jsx,ts,tsx}",
@@ -9,181 +28,185 @@ module.exports = {
   ],
   theme: {
     fontFamily: {
-      // Set Nunito Sans as default sans-serif (body text)
-      sans: ["NunitoSans_400Regular"],
+      sans: [fonts.regular],
 
-      // Set Folito as default serif (headings)
-      serif: ["Folito_400Regular"],
+      "sans-extralight": [fonts.extralight],
+      "sans-light": [fonts.light],
+      "sans-regular": [fonts.regular],
+      "sans-medium": [fonts.medium],
+      "sans-semibold": [fonts.semibold],
+      "sans-bold": [fonts.bold],
+      "sans-extrabold": [fonts.extrabold],
+      "sans-black": [fonts.black],
 
-      // Nunito Sans font weight variants (body text)
-      "sans-extralight": ["NunitoSans_200ExtraLight"],
-      "sans-light": ["NunitoSans_300Light"],
-      "sans-medium": ["NunitoSans_500Medium"],
-      "sans-semibold": ["NunitoSans_600SemiBold"],
-      "sans-bold": ["NunitoSans_700Bold"],
-      "sans-extrabold": ["NunitoSans_800ExtraBold"],
-      "sans-black": ["NunitoSans_900Black"],
-
-      // Folito font weight variants (headings)
-      folito: ["Folito_400Regular"],
-      "folito-medium": ["Folito_500Medium"],
-      "folito-semibold": ["Folito_600SemiBold"],
-      "folito-bold": ["Folito_700Bold"],
-      "folito-extrabold": ["Folito_800ExtraBold"],
-      "folito-black": ["Folito_900Black"],
+      // Legacy aliases — Folito is gone; these resolve to Jakarta so any
+      // stragglers still render in the right family.
+      serif: [fonts.bold],
+      folito: [fonts.regular],
+      "folito-medium": [fonts.medium],
+      "folito-semibold": [fonts.semibold],
+      "folito-bold": [fonts.bold],
+      "folito-extrabold": [fonts.extrabold],
+      "folito-black": [fonts.black],
     },
     extend: {
       colors: {
-        // ============================================
-        // BRAND COLORS (New Definitive Palette)
-        // ============================================
-        brand: {
-          espresso: "#3B3030", // Primary text, buttons
-          tan: "#D4A373", // Call-to-action, accents
-          beige: "#E5E1DA", // Card backgrounds, borders
-          "off-white": "#FAF7F2", // Main background
-          surface: "#FFFFFF", // Cards, inputs
-          badge: "#E8DCC8", // Badge background (referral, etc)
+        // --- v2.1 core — prefer these -------------------------------------
+        surface: c.surface, //  bg-surface
+        canvas: { DEFAULT: c.canvas, sunk: c.canvasSunk }, //  bg-canvas / bg-canvas-sunk
+        tanwash: c.tanWash, //  bg-tanwash
+
+        ink: {
+          DEFAULT: c.ink, //  text-ink
+          soft: c.inkSoft, //  text-ink-soft
+          faint: c.inkFaint, //  text-ink-faint
+          lift: c.inkLift,
+          deep: c.inkDeep,
+        },
+        line: {
+          DEFAULT: c.line, //  border-line
+          strong: c.lineStrong, //  border-line-strong
         },
 
-        // ============================================
-        // STATUS & FEEDBACK COLORS
-        // ============================================
+        caramel: c.caramel, //  text-caramel
+        gold: { DEFAULT: c.gold, deep: c.goldDeep },
+        esewa: c.esewa,
+
+        // --- Status --------------------------------------------------------
         status: {
-          success: "#059669",
-          "success-bg": "#D1FAE5",
-          error: "#DC2626",
-          "error-bg": "#FEE2E2",
-          warning: "#D97706",
-          "warning-bg": "#FEF3C7",
-          info: "#2563EB",
-          "info-bg": "#DBEAFE",
-          refund: "#7C3AED",
-          "refund-bg": "#E9D5FF",
+          success: c.success,
+          "success-surface": c.successSurface,
+          "success-bg": c.successFill,
+          "success-border": c.successBorder,
+          "success-text": c.successText,
+          "success-deep": c.successDeep,
+          error: c.error,
+          "error-surface": c.errorSurface,
+          "error-bg": c.errorFill,
+          "error-border": c.errorBorder,
+          "error-text": c.errorText,
+          "error-deep": c.errorDeep,
+          warning: c.warning,
+          "warning-surface": c.warningSurface,
+          "warning-bg": c.warningFill,
+          "warning-border": c.warningBorder,
+          "warning-text": c.warningText,
+          "warning-deep": c.warningDeep,
+          info: c.info,
+          "info-surface": c.infoSurface,
+          "info-bg": c.infoFill,
+          "info-border": c.infoBorder,
+          "info-text": c.infoText,
+          "info-deep": c.infoDeep,
+          refund: c.refund,
+          "refund-surface": c.refundSurface,
+          "refund-bg": c.refundFill,
+          "refund-border": c.refundBorder,
+          "refund-text": c.refundText,
+          "refund-deep": c.refundDeep,
         },
 
-        // ============================================
-        // UI ACCENTS & NEUTRALS
-        // ============================================
+        chart: c.chart,
+
+        // --- Brand namespace ----------------------------------------------
+        // `amber` lives here rather than at the top level so Tailwind's own
+        // amber-50…950 scale stays available to status chips.
+        brand: {
+          amber: c.amber,
+          caramel: c.caramel,
+          gold: c.gold,
+          esewa: c.esewa,
+          ink: c.ink,
+          canvas: c.canvas,
+          surface: c.surface,
+          "tan-wash": c.tanWash,
+
+          // Retired v1 names, re-pointed so old screens follow the new system.
+          espresso: c.ink,
+          tan: c.amber,
+          beige: c.line,
+          "off-white": c.canvas,
+          badge: c.tanWash,
+        },
+
+        // --- Legacy aliases, all re-pointed at v2.1 ------------------------
         ui: {
-          secondary: "#6B7280",
-          tertiary: "#9CA3AF",
-          "border-light": "#E5E7EB",
-          "border-themed": "#C7BFB3",
-          elite: "#FCD34D",
-          "referral-reward-bg": "#FDFCFB",
+          secondary: c.inkSoft,
+          tertiary: c.inkFaint,
+          "border-light": c.line,
+          "border-themed": c.lineStrong,
+          elite: c.gold,
+          "referral-reward-bg": c.canvas,
         },
-
-        // ============================================
-        // SCREEN BACKGROUND
-        // ============================================
-        "screen-bg": "#FAF7F2",
-
-        // ============================================
-        // INPUT FIELD COLORS (with opacity variants)
-        // ============================================
+        "screen-bg": c.canvas,
         input: {
-          label: "#3B3030", // Label text 100%
-          border: "rgba(59, 48, 48, 0.2)", // Border 20%
-          "border-focus": "#3B3030", // Border on focus 100%
-          placeholder: "rgba(59, 48, 48, 0.4)", // Placeholder 40%
-          text: "#3B3030", // Input text 100%
-          icon: "rgba(59, 48, 48, 0.6)", // Icon 60%
+          label: c.ink,
+          border: c.lineStrong,
+          "border-focus": c.ink,
+          placeholder: c.inkFaint,
+          text: c.ink,
+          icon: c.inkSoft,
         },
-
-        // ============================================
-        // SEMANTIC COLORS
-        // ============================================
         semantic: {
           text: {
-            primary: "#3B3030",
-            secondary: "#6B7280",
-            tertiary: "#9CA3AF",
-            inverse: "#FFFFFF",
+            primary: c.ink,
+            secondary: c.inkSoft,
+            tertiary: c.inkFaint,
+            inverse: c.surface,
           },
           background: {
-            primary: "#FAF7F2",
-            secondary: "#FFFFFF",
-            tertiary: "#F3F4F6",
+            primary: c.canvas,
+            secondary: c.surface,
+            tertiary: c.tanWash,
           },
-          border: {
-            light: "#E5E7EB",
-            themed: "#C7BFB3",
-            strong: "#9CA3AF",
-          },
+          border: { light: c.line, themed: c.lineStrong, strong: c.inkFaint },
           interactive: {
-            primary: "#D4A373",
-            success: "#059669",
-            warning: "#D97706",
-            error: "#DC2626",
-            info: "#2563EB",
+            primary: c.amber,
+            success: c.success,
+            warning: c.warning,
+            error: c.error,
+            info: c.info,
           },
         },
-
-        // ============================================
-        // LEGACY COLORS (for backward compatibility)
-        // ============================================
-        primary: {
-          DEFAULT: "#3B3030",
-          50: "#F5F3F3",
-          100: "#E8E4E4",
-          200: "#D1C9C9",
-          300: "#B0A3A3",
-          400: "#8A7777",
-          500: "#3B3030",
-          600: "#2F2525",
-          700: "#231C1C",
-          800: "#181313",
-          900: "#0C0A0A",
-        },
-        secondary: {
-          DEFAULT: "#D4A373",
-          50: "#FAF6F1",
-          100: "#F5EDE3",
-          200: "#EBDBC7",
-          300: "#E1C9AB",
-          400: "#D7B68F",
-          500: "#D4A373",
-          600: "#C88F5C",
-          700: "#B07545",
-          800: "#8A5C36",
-          900: "#5C3D24",
-        },
-        background: {
-          DEFAULT: "#FAF7F2",
-          light: "#FFFFFF",
-          dark: "#F5F2ED",
-        },
-        surface: "#FFFFFF",
-        border: "#C7BFB3",
-        muted: "#C7BFB3",
-        accent1: {
-          DEFAULT: "#6B705C",
-          50: "#F4F5F3",
-          100: "#E9EAE7",
-          200: "#D3D5CF",
-          300: "#BDC0B7",
-          400: "#A7AB9F",
-          500: "#6B705C",
-          600: "#565A4A",
-          700: "#404437",
-          800: "#2B2D25",
-          900: "#151712",
-        },
-        accent2: {
-          DEFAULT: "#CB997E",
-          50: "#FAF6F3",
-          100: "#F5EDE7",
-          200: "#EBDBCF",
-          300: "#E1C9B7",
-          400: "#D7B79F",
-          500: "#CB997E",
-          600: "#BC8565",
-          700: "#A86D4C",
-          800: "#86563D",
-          900: "#5A3A29",
-        },
+        primary: { DEFAULT: c.ink, 500: c.ink, 700: c.ink },
+        secondary: { DEFAULT: c.amber, 500: c.amber, 700: c.caramel },
+        background: { DEFAULT: c.canvas, light: c.surface, dark: c.canvasSunk },
+        border: c.line,
+        muted: c.inkFaint,
+        accent1: { DEFAULT: c.inkSoft, 500: c.inkSoft },
+        accent2: { DEFAULT: c.amber, 500: c.amber },
       },
+
+      // --- Control heights, as spacing steps ------------------------------
+      spacing: {
+        "control-hero": px(controlHeights.hero), //  h-control-hero   48
+        control: px(controlHeights.primary), //  h-control        46
+        "control-sm": px(controlHeights.secondary), //  h-control-sm     44
+        "control-dense": px(controlHeights.dense), //  h-control-dense  42
+        "control-xs": px(controlHeights.small), //  h-control-xs     36
+        "add-bar": px(controlHeights.addBar),
+        chip: px(controlHeights.chip),
+        stepper: px(controlHeights.stepper),
+        "category-circle": px(controlHeights.categoryCircle),
+        gutter: px(spacing.gutter),
+        section: px(spacing.section),
+      },
+
+      borderRadius: {
+        img: px(radius.img),
+        card: px(radius.card),
+        gallery: px(radius.gallery),
+        sheet: px(radius.sheet),
+      },
+
+      boxShadow: { L1: shadows.L1, L2: shadows.L2 },
+
+      fontSize: Object.fromEntries(
+        Object.entries(typeScale).map(([name, t]) => [
+          name,
+          [px(t.fontSize), { lineHeight: px(t.lineHeight) }],
+        ]),
+      ),
     },
   },
   plugins: [],

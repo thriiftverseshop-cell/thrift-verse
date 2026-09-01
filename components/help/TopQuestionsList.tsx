@@ -33,7 +33,7 @@ export function TopQuestionsList({ questions }: TopQuestionsListProps) {
     <View className="px-4 py-8">
       <Typography
         variation="h4"
-        className="text-brand-espresso font-folito-bold mb-4 px-1"
+        className="text-brand-espresso font-sans-bold mb-4 px-1"
       >
         Top Questions
       </Typography>

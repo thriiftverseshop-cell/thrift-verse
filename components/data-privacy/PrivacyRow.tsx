@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import ChevronRightIcon from "@/components/icons/ChevronRightIcons";
 import React from "react";
 import { Pressable, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 export interface PrivacyRowProps {
   icon: React.ReactNode;
@@ -30,8 +31,8 @@ export function PrivacyRow({
         className="w-9 h-9 rounded-xl items-center justify-center mr-3"
         style={{
           backgroundColor: destructive
-            ? "rgba(220,38,38,0.08)"
-            : "rgba(59,48,48,0.07)",
+            ? alpha(colors.error, 0.08)
+            : alpha(colors.ink, 0.07),
         }}
       >
         {icon}
@@ -58,7 +59,7 @@ export function PrivacyRow({
           <ChevronRightIcon
             width={16}
             height={16}
-            color={destructive ? "#DC2626" : "#3B3030"}
+            color={destructive ? colors.error : colors.ink}
             style={{ opacity: destructive ? 0.5 : 0.25 }}
           />
         ) : null

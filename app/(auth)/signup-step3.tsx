@@ -15,6 +15,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function SignupStep3Screen() {
   const router = useRouter();
@@ -168,7 +169,7 @@ export default function SignupStep3Screen() {
                   setSelectedType("closet");
                   setErrorMessage(null);
                 }}
-                icon={<HangerIcon width={24} height={24} color="#3B2F2F" />}
+                icon={<HangerIcon width={24} height={24} color={colors.ink} />}
                 title="Buy & Sell Personal Items"
                 description="Browse and buy freely. Sell your own pre-loved pieces whenever you like — set up selling later in seconds."
               />
@@ -179,7 +180,7 @@ export default function SignupStep3Screen() {
                   setSelectedType("store");
                   setErrorMessage(null);
                 }}
-                icon={<ShopIcon width={24} height={24} color="#3B2F2F" />}
+                icon={<ShopIcon width={24} height={24} color={colors.ink} />}
                 title="Own Your Store"
                 description="For professional sellers and curators running a dedicated storefront with a wide variety of items."
               />
@@ -206,7 +207,7 @@ export default function SignupStep3Screen() {
             disabled={loading || !selectedType}
             fullWidth
             iconPosition="right"
-            icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
+            icon={<ForwardIcon width={20} height={20} color={colors.white} />}
           />
         </View>
       </View>

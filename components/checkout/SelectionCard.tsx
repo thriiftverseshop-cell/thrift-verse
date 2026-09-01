@@ -1,6 +1,7 @@
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import { Typography } from "@/components/ui/Typography";
+import { colors } from "@/constants/tokens";
 
 interface Props {
   selected: boolean;
@@ -16,12 +17,12 @@ function RadioDot({ selected }: { selected: boolean }) {
   return (
     <View
       className="w-5 h-5 rounded-full border-2 items-center justify-center"
-      style={{ borderColor: selected ? "#3B2F2F" : "#CBD5E1" }}
+      style={{ borderColor: selected ? colors.ink : colors.lineStrong }}
     >
       {selected && (
         <View
           className="w-2.5 h-2.5 rounded-full"
-          style={{ backgroundColor: "#3B2F2F" }}
+          style={{ backgroundColor: colors.ink }}
         />
       )}
     </View>

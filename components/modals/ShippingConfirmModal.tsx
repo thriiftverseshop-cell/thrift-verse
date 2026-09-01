@@ -5,6 +5,7 @@ import React from "react";
 import { Image, Modal, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CameraIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 interface ShippingConfirmModalProps {
   visible: boolean;
@@ -24,9 +25,9 @@ export function ShippingConfirmModal({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View className="flex-1 justify-end" style={{ backgroundColor: "rgba(0,0,0,0.45)" }}>
-        <View className="bg-[#FAF7F2] rounded-t-[28px] px-5 pt-5" style={{ paddingBottom: insets.bottom + 20 }}>
-          <View className="w-10 h-1 rounded-full self-center mb-5" style={{ backgroundColor: "rgba(59,48,48,0.2)" }} />
+      <View className="flex-1 justify-end" style={{ backgroundColor: alpha(colors.ink, 0.45) }}>
+        <View className="bg-canvas rounded-t-[28px] px-5 pt-5" style={{ paddingBottom: insets.bottom + 20 }}>
+          <View className="w-10 h-1 rounded-full self-center mb-5" style={{ backgroundColor: alpha(colors.ink, 0.2) }} />
 
           <Typography variation="h4" className="text-brand-espresso mb-1">Confirm Shipping</Typography>
           <Typography variation="body-sm" className="text-brand-espresso/50 mb-5">
@@ -46,13 +47,13 @@ export function ShippingConfirmModal({
             onPress={onPickImage}
             activeOpacity={0.75}
             className="rounded-xl h-28 items-center justify-center bg-white mb-5 overflow-hidden"
-            style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(59,48,48,0.15)" }}
+            style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: alpha(colors.ink, 0.15) }}
           >
             {billImageUri ? (
               <Image source={{ uri: billImageUri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
             ) : (
               <View className="items-center gap-1.5">
-                <CameraIcon width={28} height={28} color="rgba(59,48,48,0.3)" />
+                <CameraIcon width={28} height={28} color={alpha(colors.ink, 0.3)} />
                 <Typography variation="body-sm" className="text-brand-espresso/40">Upload bill photo</Typography>
               </View>
             )}

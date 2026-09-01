@@ -13,20 +13,21 @@ import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
 import { Typography } from "@/components/ui/Typography/Typography";
 import React from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 // Icon mapping for policy sections
 const SECTION_ICON_MAP: Record<string, React.ReactNode> = {
-  "info.circle": <HelpIcon width={24} height={24} color="#3B2F2F" />,
-  gear: <GearIcon width={24} height={24} color="#3B2F2F" />,
-  "square.on.square": <LinkIcon width={24} height={24} color="#3B2F2F" />,
-  "lock.shield": <LockIcon width={24} height={24} color="#3B2F2F" />,
+  "info.circle": <HelpIcon width={24} height={24} color={colors.ink} />,
+  gear: <GearIcon width={24} height={24} color={colors.ink} />,
+  "square.on.square": <LinkIcon width={24} height={24} color={colors.ink} />,
+  "lock.shield": <LockIcon width={24} height={24} color={colors.ink} />,
   "checkmark.shield": (
-    <CheckmarkSealFillIcon width={24} height={24} color="#3B2F2F" />
+    <CheckmarkSealFillIcon width={24} height={24} color={colors.ink} />
   ),
-  calendar: <CalendarIcon width={24} height={24} color="#3B2F2F" />,
-  "person.circle": <UserIcon width={24} height={24} color="#3B2F2F" />,
-  "pencil.circle": <PencilIcon width={24} height={24} color="#3B2F2F" />,
-  envelope: <MailIcon width={24} height={24} color="#3B2F2F" />,
+  calendar: <CalendarIcon width={24} height={24} color={colors.ink} />,
+  "person.circle": <UserIcon width={24} height={24} color={colors.ink} />,
+  "pencil.circle": <PencilIcon width={24} height={24} color={colors.ink} />,
+  envelope: <MailIcon width={24} height={24} color={colors.ink} />,
 };
 
 export default function PrivacyScreen() {
@@ -35,7 +36,7 @@ export default function PrivacyScreen() {
       showHeader
       headerTitle="Privacy Policy"
       headerAlignment="center"
-      backgroundColor="#F5F5F5"
+      backgroundColor={colors.canvasSunk}
       showBackButton
     >
       <ScrollView
@@ -238,7 +239,7 @@ export default function PrivacyScreen() {
               }
               className="flex-row items-center gap-2 bg-slate-50 p-4 rounded-lg"
             >
-              <MailIcon width={16} height={16} color="#3B2F2F" />
+              <MailIcon width={16} height={16} color={colors.ink} />
               <Typography variation="body-sm" className="text-slate-800">
                 thriiftverse.shop@gmail.com
               </Typography>
@@ -263,7 +264,7 @@ function SectionWithIcon({
     <View className="mb-8">
       <View className="flex-row items-center gap-3 mb-4">
         {SECTION_ICON_MAP[icon] || (
-          <HelpIcon width={24} height={24} color="#3B2F2F" />
+          <HelpIcon width={24} height={24} color={colors.ink} />
         )}
         <Typography variation="h4" className="font-sans-bold text-slate-800">
           {title}

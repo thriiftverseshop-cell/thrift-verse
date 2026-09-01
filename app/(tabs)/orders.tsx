@@ -17,6 +17,7 @@ import { useAppSelector } from "@/store/hooks";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 // "selling" = orders the user received as a seller → screen shows "Orders"
 // "buying"  = orders the user placed as a buyer    → screen shows "Purchases"
@@ -31,11 +32,11 @@ type OrderMode = "selling" | "buying";
 //       style={{
 //         flexDirection: "row",
 //         alignItems: "center",
-//         backgroundColor: "#FFFBEB",
+//         backgroundColor: colors.warningFill,
 //         borderRadius: 14,
 //         padding: 14,
 //         borderWidth: 1,
-//         borderColor: "#FDE68A",
+//         borderColor: colors.warningFill,
 //       }}
 //     >
 //       <TouchableOpacity
@@ -52,30 +53,30 @@ type OrderMode = "selling" | "buying";
 //             width: 40,
 //             height: 40,
 //             borderRadius: 12,
-//             backgroundColor: "#FEF3C7",
+//             backgroundColor: colors.warningFill,
 //             alignItems: "center",
 //             justifyContent: "center",
 //             marginRight: 12,
 //           }}
 //         >
-//           <ReceiptIcon width={20} height={20} color="#D97706" />
+//           <ReceiptIcon width={20} height={20} color={colors.warning} />
 //         </View>
 //         <View style={{ flex: 1 }}>
-//           <Typography variation="label" style={{ fontSize: 14, color: "#92400E" }}>
+//           <Typography variation="label" style={{ fontSize: 14, color: colors.warningText }}>
 //             New to selling?
 //           </Typography>
-//           <Typography variation="body-sm" style={{ fontSize: 12, color: "#A16207", marginTop: 2 }}>
+//           <Typography variation="body-sm" style={{ fontSize: 12, color: colors.warningDeep, marginTop: 2 }}>
 //             Learn how to handle orders step by step
 //           </Typography>
 //         </View>
-//         <ArrowUpRightIcon width={14} height={14} color="#D97706" style={{ marginRight: 8 }} />
+//         <ArrowUpRightIcon width={14} height={14} color={colors.warning} style={{ marginRight: 8 }} />
 //       </TouchableOpacity>
 //       <TouchableOpacity
 //         onPress={onDismiss}
 //         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
 //         activeOpacity={0.6}
 //       >
-//         <XIcon width={14} height={14} color="#D97706" />
+//         <XIcon width={14} height={14} color={colors.warning} />
 //       </TouchableOpacity>
 //     </View>
 //   );
@@ -340,7 +341,7 @@ export default function OrdersScreen() {
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         className="p-1"
       >
-        <PlusIcon width={22} height={22} color="#3B2F2F" />
+        <PlusIcon width={22} height={22} color={colors.ink} />
       </Pressable>
     ) : null;
 
@@ -358,7 +359,7 @@ export default function OrdersScreen() {
       <GuestGate
         title="Sign in to see your orders"
         description="Track your purchases and sales once you create an account or sign in."
-        icon={<BagIcon width={28} height={28} color="#3B2F2F" />}
+        icon={<BagIcon width={28} height={28} color={colors.ink} />}
       />
     );
   }

@@ -10,8 +10,9 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
-const ESEWA_GREEN = "#60BB46";
+const ESEWA_GREEN = colors.esewa;
 
 export default function PaymentMethodScreen() {
   const dispatch = useAppDispatch();
@@ -56,7 +57,7 @@ export default function PaymentMethodScreen() {
     <ScreenLayout
       title="Payment Method"
       paddingHorizontal={0}
-      contentBackgroundColor="#F5F5F5"
+      contentBackgroundColor={colors.canvasSunk}
     >
       <View className="pt-4 pb-8 gap-6">
         {/* ── Status Card ──────────────────────────────────────── */}
@@ -90,19 +91,19 @@ export default function PaymentMethodScreen() {
                 style={{
                   backgroundColor: isLinked
                     ? `${ESEWA_GREEN}18`
-                    : "rgba(156,163,175,0.12)",
+                    : alpha(colors.inkFaint, 0.12),
                 }}
               >
                 <View
                   className="w-1.5 h-1.5 rounded-full"
                   style={{
-                    backgroundColor: isLinked ? ESEWA_GREEN : "#9CA3AF",
+                    backgroundColor: isLinked ? ESEWA_GREEN : colors.inkFaint,
                   }}
                 />
                 <Typography
                   variation="caption"
                   className="font-sans-semibold"
-                  style={{ color: isLinked ? ESEWA_GREEN : "#9CA3AF" }}
+                  style={{ color: isLinked ? ESEWA_GREEN : colors.inkFaint }}
                 >
                   {isLinked ? "Connected" : "Not set up"}
                 </Typography>
@@ -114,7 +115,7 @@ export default function PaymentMethodScreen() {
                 className="mt-4 pt-4 flex-row items-center gap-3"
                 style={{
                   borderTopWidth: 1,
-                  borderTopColor: "rgba(0,0,0,0.06)",
+                  borderTopColor: alpha(colors.ink, 0.06),
                 }}
               >
                 <CheckMarkCircleIcon

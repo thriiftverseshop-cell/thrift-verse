@@ -20,9 +20,10 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "@/constants/tokens";
 
 /** eSewa brand green. */
-const ESEWA_GREEN = "#60BB46";
+const ESEWA_GREEN = colors.esewa;
 
 type Phase = "booking" | "waiting" | "error";
 
@@ -132,7 +133,7 @@ export default function EsewaPaymentScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+    <View style={{ flex: 1, backgroundColor: colors.white }}>
       {/* eSewa-branded header with our own Close control. */}
       <View
         style={{
@@ -143,7 +144,7 @@ export default function EsewaPaymentScreen() {
           paddingTop: insets.top + 10,
           paddingBottom: 12,
           borderBottomWidth: 1,
-          borderBottomColor: "#EFEFEF",
+          borderBottomColor: colors.canvasSunk,
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -170,10 +171,10 @@ export default function EsewaPaymentScreen() {
             borderRadius: 16,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "#F2F2F2",
+            backgroundColor: colors.canvasSunk,
           }}
         >
-          <XIcon width={16} height={16} color="#3B3030" />
+          <XIcon width={16} height={16} color={colors.ink} />
         </Pressable>
       </View>
 
@@ -187,17 +188,17 @@ export default function EsewaPaymentScreen() {
       >
         {phase === "error" ? (
           <>
-            <Typography variation="h4" style={{ color: "#3B3030" }}>
+            <Typography variation="h4" style={{ color: colors.ink }}>
               Couldn’t start payment
             </Typography>
             <Typography
               variation="body-sm"
-              style={{ marginTop: 8, color: "#6B6B6B", textAlign: "center" }}
+              style={{ marginTop: 8, color: colors.inkSoft, textAlign: "center" }}
             >
               {errorMsg}
             </Typography>
             <Pressable onPress={startBooking} style={primaryBtn}>
-              <Typography variation="button" style={{ color: "#FFFFFF" }}>
+              <Typography variation="button" style={{ color: colors.white }}>
                 Try again
               </Typography>
             </Pressable>
@@ -207,7 +208,7 @@ export default function EsewaPaymentScreen() {
             <ActivityIndicator size="large" color={ESEWA_GREEN} />
             <Typography
               variation="body-sm"
-              style={{ marginTop: 12, color: "#6B6B6B" }}
+              style={{ marginTop: 12, color: colors.inkSoft }}
             >
               Opening eSewa…
             </Typography>
@@ -217,19 +218,19 @@ export default function EsewaPaymentScreen() {
           <>
             <Typography
               variation="h4"
-              style={{ color: "#3B3030", textAlign: "center" }}
+              style={{ color: colors.ink, textAlign: "center" }}
             >
               Complete your payment in eSewa
             </Typography>
             <Typography
               variation="body-sm"
-              style={{ marginTop: 8, color: "#6B6B6B", textAlign: "center" }}
+              style={{ marginTop: 8, color: colors.inkSoft, textAlign: "center" }}
             >
               Finish the payment in the eSewa app. If it doesn’t bring you back
               automatically, tap below.
             </Typography>
             <Pressable onPress={confirm} style={primaryBtn}>
-              <Typography variation="button" style={{ color: "#FFFFFF" }}>
+              <Typography variation="button" style={{ color: colors.white }}>
                 I’ve completed payment
               </Typography>
             </Pressable>

@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { alpha, colors } from "@/constants/tokens";
 
 /** Quick, tappable qualities the buyer can attach to their rating. */
 const REVIEW_TAGS = [
@@ -121,15 +122,15 @@ export function SellerReviewModal({
       >
         <View
           className="flex-1 justify-end"
-          style={{ backgroundColor: "rgba(0,0,0,0.45)" }}
+          style={{ backgroundColor: alpha(colors.ink, 0.45) }}
         >
           <View
-            className="bg-[#FAF7F2] rounded-t-[28px] px-5 pt-5"
+            className="bg-canvas rounded-t-[28px] px-5 pt-5"
             style={{ paddingBottom: insets.bottom + 20 }}
           >
             <View
               className="w-10 h-1 rounded-full self-center mb-5"
-              style={{ backgroundColor: "rgba(59,48,48,0.2)" }}
+              style={{ backgroundColor: alpha(colors.ink, 0.2) }}
             />
 
             <Typography variation="h4" className="text-brand-espresso mb-1">
@@ -151,9 +152,9 @@ export function SellerReviewModal({
               <View
                 className="flex-row items-center rounded-2xl p-3 mb-5"
                 style={{
-                  backgroundColor: "#FFFFFF",
+                  backgroundColor: colors.white,
                   borderWidth: 1,
-                  borderColor: "rgba(59,48,48,0.1)",
+                  borderColor: alpha(colors.ink, 0.1),
                 }}
               >
                 <View className="flex-row">
@@ -165,8 +166,8 @@ export function SellerReviewModal({
                       style={{
                         marginLeft: i === 0 ? 0 : -10,
                         borderWidth: 2,
-                        borderColor: "#FFFFFF",
-                        backgroundColor: "#EFEAE2",
+                        borderColor: colors.white,
+                        backgroundColor: colors.line,
                       }}
                     />
                   ))}
@@ -206,7 +207,7 @@ export function SellerReviewModal({
                       <StarIcon
                         width={40}
                         height={40}
-                        color={active ? "#E8B84B" : "rgba(59,48,48,0.18)"}
+                        color={active ? colors.gold : alpha(colors.ink, 0.18)}
                       />
                     </TouchableOpacity>
                   );
@@ -232,14 +233,14 @@ export function SellerReviewModal({
                     onPress={() => toggleTag(label)}
                     className="rounded-full px-4 py-2"
                     style={{
-                      backgroundColor: selected ? "#3B2F2F" : "#FFFFFF",
+                      backgroundColor: selected ? colors.ink : colors.white,
                       borderWidth: 1,
-                      borderColor: selected ? "#3B2F2F" : "rgba(59,48,48,0.15)",
+                      borderColor: selected ? colors.ink : alpha(colors.ink, 0.15),
                     }}
                   >
                     <Typography
                       variation="body-sm"
-                      style={{ color: selected ? "#FFFFFF" : "#3B2F2F" }}
+                      style={{ color: selected ? colors.white : colors.ink }}
                     >
                       {label}
                     </Typography>
@@ -277,16 +278,16 @@ export function SellerReviewModal({
                   disabled={submitting || rating < 1}
                   className="rounded-full items-center justify-center h-16"
                   style={{
-                    backgroundColor: "#3B2F2F",
+                    backgroundColor: colors.ink,
                     opacity: submitting || rating < 1 ? 0.5 : 1,
                   }}
                 >
                   {submitting ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <ActivityIndicator size="small" color={colors.white} />
                   ) : (
                     <Typography
                       variation="label"
-                      style={{ fontSize: 14, color: "#FFFFFF" }}
+                      style={{ fontSize: 14, color: colors.white }}
                     >
                       Submit &amp; earn {rewardCoins} points
                     </Typography>

@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import { renderSFSymbolIcon } from "@/lib/icon-mapper";
 import React from "react";
 import { Pressable, Switch, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface SettingsToggleRowProps {
   icon: string;
@@ -23,7 +24,7 @@ export function SettingsToggleRow({
     >
       <View className="flex-row items-center gap-4 flex-1">
         <View style={{ opacity: 0.55 }}>
-          {renderSFSymbolIcon(icon, { size: 20, color: "#3B3030" })}
+          {renderSFSymbolIcon(icon, { size: 20, color: colors.ink })}
         </View>
         <Typography
           variation="body"
@@ -35,9 +36,9 @@ export function SettingsToggleRow({
       <Switch
         value={value}
         onValueChange={onValueChange}
-        trackColor={{ false: "#E5E1DA", true: "#3B3030" }}
-        thumbColor="#FFFFFF"
-        ios_backgroundColor="#E5E1DA"
+        trackColor={{ false: colors.line, true: colors.ink }}
+        thumbColor={colors.white}
+        ios_backgroundColor={colors.line}
       />
     </Pressable>
   );

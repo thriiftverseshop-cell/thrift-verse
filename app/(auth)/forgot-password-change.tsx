@@ -15,6 +15,7 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { ScrollView, View } from "react-native";
 import * as yup from "yup";
+import { colors } from "@/constants/tokens";
 
 const passwordSchema = yup.object({
   newPassword: yup
@@ -198,7 +199,7 @@ export default function ForgotPasswordChangeScreen() {
             isLoading={loading}
             disabled={loading || !isValid}
             fullWidth
-            icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
+            icon={<ForwardIcon width={20} height={20} color={colors.white} />}
             iconPosition="right"
           />
         </View>
@@ -212,7 +213,7 @@ function RequirementItem({ met, text }: { met: boolean; text: string }) {
     <View className="flex-row items-center gap-3">
       {met ? (
         <View className="w-5 h-5">
-          <CheckMarkCircleIcon width={20} height={20} color="#22C55E" />
+          <CheckMarkCircleIcon width={20} height={20} color={colors.success} />
         </View>
       ) : (
         <View className="w-5 h-5 rounded-full bg-slate-300" />

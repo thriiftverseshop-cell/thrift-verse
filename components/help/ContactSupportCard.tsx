@@ -1,6 +1,7 @@
 import { Typography } from "@/components/ui/Typography";
 import React, { ReactNode } from "react";
 import { TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface ContactOption {
   label: string;
@@ -26,7 +27,7 @@ export function ContactSupportCard({
       <View
         className="bg-brand-espresso rounded-3xl p-6 overflow-hidden"
         style={{
-          shadowColor: "#3B3030",
+          shadowColor: colors.ink,
           shadowOpacity: 0.25,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: 8 },
@@ -37,18 +38,18 @@ export function ContactSupportCard({
         <View
           className="absolute top-0 right-0 w-40 h-40 rounded-full"
           style={{
-            backgroundColor: "rgba(212, 163, 115, 0.15)",
+            backgroundColor: alpha(colors.amber, 0.15),
             transform: [{ translateX: 48 }, { translateY: -48 }],
           }}
         />
 
         <View className="gap-2 mb-6">
-          <Typography variation="h3" className="text-white font-folito-bold">
+          <Typography variation="h3" className="text-white font-sans-bold">
             {title}
           </Typography>
           <Typography
             variation="body-sm"
-            style={{ color: "rgba(255,255,255,0.75)" }}
+            style={{ color: alpha(colors.white, 0.75) }}
           >
             {description}
           </Typography>
@@ -60,7 +61,7 @@ export function ContactSupportCard({
             onPress={primaryOption.onPress}
             activeOpacity={0.85}
             className="flex-row items-center justify-center gap-2 rounded-2xl py-4"
-            style={{ backgroundColor: "#D4A373" }}
+            style={{ backgroundColor: colors.amber }}
           >
             {primaryOption.icon}
             <Typography
@@ -79,12 +80,12 @@ export function ContactSupportCard({
                 onPress={option.onPress}
                 activeOpacity={0.75}
                 className="flex-1 flex-row items-center justify-center gap-2 rounded-2xl py-4"
-                style={{ backgroundColor: "rgba(255,255,255,0.12)" }}
+                style={{ backgroundColor: alpha(colors.white, 0.12) }}
               >
                 {option.icon}
                 <Typography
                   variation="button"
-                  style={{ color: "#FFFFFF" }}
+                  style={{ color: colors.white }}
                   className="font-sans-semibold"
                 >
                   {option.label}
