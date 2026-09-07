@@ -7,6 +7,7 @@ import {
   setUser,
 } from "@/store";
 import { consumeReturnTo } from "@/lib/auth-return";
+import { resolveOpenStoreResume } from "@/lib/open-store";
 import { enforceRememberMeOnLaunch } from "@/lib/auth/rememberMe";
 import { useAppDispatch } from "@/store/hooks";
 import { router } from "expo-router";
@@ -28,6 +29,10 @@ export default function Index() {
   const dispatch = useAppDispatch();
   const [appStatus, setAppStatus] = useState<AppStatus>("initializing");
   const [resumeStep, setResumeStep] = useState<number | undefined>(undefined);
+  // An unfinished STORE signup (app/open-store). Resolved here where the fresh
+  // profile is in hand, and consumed before any closet branch below — a store
+  // account mid-signup must never be handed to the closet wizard.
+  const [storeResume, setStoreResume] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
 
   // ──────────────────────────────────────────────────────────────
@@ -62,6 +67,7 @@ export default function Index() {
           dispatch(loadFromProfile(result.profile));
         }
 
+        setStoreResume(await resolveOpenStoreResume(result.profile ?? null));
         setAppStatus(result.status as AppStatus);
         setResumeStep(result.resumeStep);
         setInitialized(true);
@@ -82,6 +88,15 @@ export default function Index() {
     if (!initialized) return;
 
     const navigate = async () => {
+      // Store signup left half-finished — drop the user back on the step they
+      // stopped at, whatever the closet resolver made of their account. Null
+      // for every closet user, so nothing below changes for them.
+      if (storeResume) {
+        await SplashScreen.hideAsync();
+        router.replace(storeResume as any);
+        return;
+      }
+
       if (appStatus === "unauthenticated") {
         // Flow 00 · Welcome. Shown to every signed-out launch FOR NOW.
         //
@@ -126,7 +141,7 @@ export default function Index() {
     };
 
     navigate();
-  }, [appStatus, initialized, resumeStep]);
+  }, [appStatus, initialized, resumeStep, storeResume]);
 
   // Native splash screen is visible while loading — no custom UI needed
   return <View />;

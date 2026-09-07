@@ -1,4 +1,4 @@
-import { CameraIcon, UserIcon } from "@/components/icons";
+import { CameraIcon, UploadIcon, UserIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import * as ImagePicker from "expo-image-picker";
@@ -13,6 +13,15 @@ interface ProfileImagePickerProps {
   /** Optional caption above the avatar. Omitted by default — the camera badge
       is the affordance, and a label here just adds a gap above the form. */
   label?: string;
+  /**
+   * "avatar" (default) — the centred 96pt disc with a camera badge.
+   * "row" — compact left-aligned row: dashed upload disc + title/hint. Used on
+   * the onboarding forms, where the photo is optional and shouldn't dominate.
+   */
+  layout?: "avatar" | "row";
+  /** `row` only. */
+  title?: string;
+  hint?: string;
 }
 
 /**
@@ -30,6 +39,9 @@ export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
   onChange,
   name = "User",
   label,
+  layout = "avatar",
+  title = "Profile photo",
+  hint = "Optional — add it now or later",
 }) => {
   const pickImage = async () => {
     try {
@@ -122,6 +134,44 @@ export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
         : []),
     ]);
   };
+
+  // ── Compact row: dashed disc + copy ──────────────────────────────
+  if (layout === "row") {
+    return (
+      <TouchableOpacity
+        onPress={showOptions}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={
+          value ? "Change profile photo" : "Add a profile photo (optional)"
+        }
+        testID="profile-image-picker"
+        className="flex-row items-center gap-4"
+      >
+        {value ? (
+          <Image
+            source={{ uri: getProfileImageUrl(value) }}
+            className="w-14 h-14 rounded-full border-[1.5px] border-line-strong"
+          />
+        ) : (
+          // Dashed ring reads as "empty, drop something here" — a solid border
+          // would look like a filled field.
+          <View className="w-14 h-14 rounded-full items-center justify-center border-[1.5px] border-dashed border-line-strong">
+            <UploadIcon width={22} height={22} color={colors.inkSoft} />
+          </View>
+        )}
+
+        <View className="flex-1">
+          <Typography variation="h3" className="text-ink font-sans-bold">
+            {title}
+          </Typography>
+          <Typography variation="h5" className="text-ink-faint font-sans-regular">
+            {value ? "Tap to change or remove" : hint}
+          </Typography>
+        </View>
+      </TouchableOpacity>
+    );
+  }
 
   return (
     <View className="items-center">

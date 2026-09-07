@@ -2,6 +2,7 @@
 
 // Original icons
 export { default as AddCameraIcon } from "./AddCameraIcon";
+export { default as UploadIcon } from "./UploadIcon";
 export { default as ChevronLeftIcon } from "./ChevronLeftIcon";
 export { default as AddPhotoIcon } from "./AddPhotoIcon";
 export { default as AtSignIcon } from "./AtSignIcon";
@@ -64,6 +65,7 @@ export { default as CubeIcon } from "./CubeIcon";
 export { default as FlameFillIcon } from "./FlameFillIcon";
 export { default as GearIcon } from "./GearIcon";
 export { default as GlobeIcon } from "./GlobeIcon";
+export { default as GridIcon } from "./GridIcon";
 export { default as HeartIcon } from "./HeartIcon";
 export { default as HelpIcon } from "./HelpIcon";
 export { default as LayersIcon } from "./LayersIcon";

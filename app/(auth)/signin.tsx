@@ -9,6 +9,7 @@ import { useTour } from "@/contexts/TourContext";
 import { useAppleSignIn } from "@/hooks/useAppleSignIn";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { consumeReturnTo } from "@/lib/auth-return";
+import { resolveOpenStoreResume } from "@/lib/open-store";
 import { healOnboardingFlags } from "@/lib/auth/heal-onboarding";
 import { isOnboardingComplete } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
@@ -75,7 +76,9 @@ export default function SignInScreen() {
         // Fetch user's profile to check signup progress
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
-          .select("signup_step, auth_completed, name, store_username")
+          .select(
+            "signup_step, auth_completed, name, store_username, seller_type, seller_onboarding_completed, bio, address, seller_data",
+          )
           .eq("id", user.id)
           .single();
 
@@ -83,6 +86,17 @@ export default function SignInScreen() {
           console.error("Failed to fetch profile:", profileError);
           await startTour();
           router.replace("/(tabs)/home");
+          return;
+        }
+
+        // A store account that never finished app/open-store. It reads as
+        // "complete" to the closet checks below — auth_completed and the name
+        // both land at email verification — so it has to be caught first, or
+        // signing back in silently drops the user at home with a store that
+        // cannot sell. Null for every closet user; nothing below changes.
+        const storeResume = await resolveOpenStoreResume(profile as any);
+        if (storeResume) {
+          router.replace(storeResume as any);
           return;
         }
 

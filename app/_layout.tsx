@@ -292,6 +292,10 @@ export default Sentry.wrap(function RootLayout() {
                       name="refund/[id]"
                       options={{ headerShown: false }}
                     />
+                    <Stack.Screen
+                      name="open-store"
+                      options={{ headerShown: false }}
+                    />
                   </Stack>
                   <ForceUpdateModal
                     visible={appUpdate.isVisible}

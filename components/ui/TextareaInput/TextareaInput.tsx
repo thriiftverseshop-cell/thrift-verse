@@ -43,6 +43,11 @@ export function Textarea({
   informationMessage,
   infoMessageType = "default",
   value = "",
+  // Pulled OUT of `...props` — see the same note in Input. A caller's onBlur
+  // used to clobber `setIsFocused(false)`, pinning the border to the focus
+  // colour so an errored field never went red.
+  onFocus,
+  onBlur,
   ...props
 }: TextareaProps) {
   const [isFocused, setIsFocused] = useState(false);
@@ -110,8 +115,14 @@ export function Textarea({
           multiline
           maxLength={maxLength}
           value={value}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
           {...props}
         />
 

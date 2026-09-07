@@ -251,8 +251,9 @@ export default function SignupStep1Screen() {
         </Typography>
 
         {/* ── Profile photo (optional) ───────────────────────── */}
-        <View className="mt-6 items-center">
+        <View className="mt-6">
           <ProfileImagePicker
+            layout="row"
             value={profileImage || null}
             onChange={(uri) =>
               setValue("profileImage", uri ?? "", { shouldDirty: true })

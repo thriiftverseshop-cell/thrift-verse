@@ -42,6 +42,13 @@ export function Input({
   containerStyle,
   editable = true,
   secureTextEntry = false,
+  // Pulled OUT of `...props` on purpose. The spread sits after the handlers
+  // below, so a caller's onBlur (every RHF field passes one) used to replace
+  // `setIsFocused(false)` outright — `isFocused` then stayed true for the rest
+  // of the screen's life and the focus colour permanently beat the error
+  // colour, which is why required fields never turned red.
+  onFocus,
+  onBlur,
   ...props
 }: InputProps) {
   const [isFocused, setIsFocused] = useState(false);
@@ -131,8 +138,14 @@ export function Input({
           editable={!isDisabled}
           scrollEnabled={false}
           secureTextEntry={showPassword}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
           {...props}
         />
 

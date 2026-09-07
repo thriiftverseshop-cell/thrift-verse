@@ -97,7 +97,7 @@ export default function WelcomeScreen() {
         </View>
         <Pressable
           className="flex-row items-center justify-center mt-6 gap-1"
-          onPress={() => router.push("/(auth)/signup")}
+          onPress={() => router.push("/open-store")}
           testID="welcome-open-store"
           accessibilityRole="link"
         >

@@ -1,0 +1,126 @@
+import { getStoreSignupDraft } from "./open-store-draft";
+import { supabase } from "./supabase";
+import type { Profile } from "./types/database";
+
+/**
+ * Public storefront host. Stores are served from their own subdomain — the same
+ * format `StoreLinkCard` links to — which is why the username must be a valid
+ * DNS label.
+ */
+export const STORE_DOMAIN = "thriftverse.shop";
+
+export function storeUrlFor(username: string): string {
+  return `https://${username}.${STORE_DOMAIN}/`;
+}
+
+export function storeHostFor(username: string): string {
+  return `${username}.${STORE_DOMAIN}`;
+}
+
+type SellerData = NonNullable<Profile["seller_data"]>;
+
+/**
+ * `profiles.seller_data` is a JSONB column and Supabase REPLACES it on update
+ * rather than merging. Steps 1 and 3 both write into it, so every write must
+ * spread what is already there — writing `{ district }` alone would silently
+ * erase the store name saved two screens earlier.
+ */
+export function mergeSellerData(
+  current: Profile["seller_data"] | undefined,
+  patch: Partial<SellerData>,
+): SellerData {
+  return { ...(current ?? {}), ...patch };
+}
+
+export interface OpenStoreSaveResult {
+  success: boolean;
+  /** User-facing message; already phrased for display. */
+  error?: string;
+}
+
+/**
+ * Persist one store-signup step. Each step saves on Continue — the mock's
+ * "Saved as you go — finish any time" is a promise the flow has to keep, so a
+ * user who kills the app resumes with everything they already typed.
+ */
+export async function saveOpenStoreStep(
+  userId: string,
+  patch: Record<string, unknown>,
+): Promise<OpenStoreSaveResult> {
+  const { error } = await supabase
+    .from("profiles")
+    .update(patch)
+    .eq("id", userId);
+
+  if (error) {
+    console.error("Failed to save open-store step:", error);
+    return {
+      success: false,
+      error: "We couldn't save that. Check your connection and try again.",
+    };
+  }
+
+  return { success: true };
+}
+
+/** Subset of the profile the resume logic reads. */
+type ResumeProfile = Pick<
+  Profile,
+  "seller_type" | "seller_onboarding_completed" | "bio" | "address" | "seller_data"
+> | null;
+
+/**
+ * Where an interrupted store signup picks up, from the profile alone.
+ *
+ * Every step writes on Continue, so progress is readable straight off the
+ * profile — no cursor column, nothing to keep in sync.
+ *
+ * `null` means "nothing to resume from the profile": no row, an account that
+ * belongs to the CLOSET flow (which must never be routed in here), or a store
+ * whose payout already landed.
+ */
+export function resumeOpenStoreRoute(profile: ResumeProfile): string | null {
+  if (!profile || profile.seller_type !== "store") return null;
+  // Payout done → the store is open and can sell. Step 5 is optional by design
+  // ("you can sell while unverified"), so a user who skipped it is finished,
+  // not stuck; the badge stays available under Settings › Verify store.
+  if (profile.seller_onboarding_completed) return null;
+
+  const hasPresence = !!(
+    profile.bio &&
+    profile.address &&
+    profile.seller_data?.district
+  );
+  return hasPresence ? "/open-store/payout" : "/open-store/presence";
+}
+
+/**
+ * Where an interrupted store signup picks up, checking BOTH places progress can
+ * live. Use this at every entry point — app launch, sign-in, the intro CTA.
+ *
+ * Two sources, because steps 1–2 happen before the account exists:
+ *   • a store draft with no verified account → the OTP screen (step 2)
+ *   • a store profile row → whichever step it has not filled in yet
+ *
+ * The draft is checked second: once the profile exists it is the truth, and a
+ * draft that outlived its clear would otherwise drag a finished store back to
+ * the OTP screen.
+ */
+export async function resolveOpenStoreResume(
+  profile: ResumeProfile,
+): Promise<string | null> {
+  const fromProfile = resumeOpenStoreRoute(profile);
+  if (fromProfile) return fromProfile;
+
+  // A store profile that resolved to null is genuinely finished — don't let a
+  // stale draft reopen the flow behind it.
+  if (profile?.seller_type === "store") return null;
+
+  // No store account yet. Only a draft flagged `awaitingVerification` means
+  // signUp() actually ran and a code is sitting in their inbox — a draft that
+  // is merely half-typed belongs on step 1, where the autosave will refill it.
+  const draft = await getStoreSignupDraft();
+  return draft?.awaitingVerification && draft.email
+    ? "/open-store/verify"
+    : null;
+}
