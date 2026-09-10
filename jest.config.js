@@ -18,6 +18,11 @@ module.exports = {
     "^@/(.*)$": "<rootDir>/$1",
   },
 
+  // SDK 57 no longer hoists expo-modules-core to the top-level node_modules —
+  // it lives under expo/node_modules. jest-expo's preset requires it by bare
+  // specifier, so give Jest that directory to resolve from as well.
+  moduleDirectories: ["node_modules", "node_modules/expo/node_modules"],
+
   testMatch: [
     "**/__tests__/**/*.test.{ts,tsx}",
     "**/*.{spec,test}.{ts,tsx}",
