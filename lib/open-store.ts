@@ -102,9 +102,9 @@ export function resumeOpenStoreRoute(profile: ResumeProfile): string | null {
  *   • a store draft with no verified account → the OTP screen (step 2)
  *   • a store profile row → whichever step it has not filled in yet
  *
- * The draft is checked second: once the profile exists it is the truth, and a
- * draft that outlived its clear would otherwise drag a finished store back to
- * the OTP screen.
+ * The draft is checked second, and only when there is no profile at all: once
+ * an account exists it is the truth, and a draft that outlived its clear would
+ * otherwise drag the user back to the OTP screen on every session.
  */
 export async function resolveOpenStoreResume(
   profile: ResumeProfile,
@@ -112,11 +112,20 @@ export async function resolveOpenStoreResume(
   const fromProfile = resumeOpenStoreRoute(profile);
   if (fromProfile) return fromProfile;
 
-  // A store profile that resolved to null is genuinely finished — don't let a
-  // stale draft reopen the flow behind it.
-  if (profile?.seller_type === "store") return null;
+  // Any existing profile ends it here. Steps 1-2 create their OWN account via
+  // signUp(), so a signed-in user cannot be sitting mid-OTP: a store profile
+  // that resolved to null is genuinely finished, and a closet profile never
+  // belonged in this flow at all.
+  //
+  // This guard used to be `profile?.seller_type === "store"`, which shielded
+  // store accounts only. The draft is cleared in exactly one place - on
+  // successful verification - so a user who abandoned "Open a store" after
+  // step 1 kept a live `awaitingVerification` draft forever, and every
+  // subsequent launch and sign-in bounced them to the store OTP screen even
+  // though they were already signed in to their own account.
+  if (profile) return null;
 
-  // No store account yet. Only a draft flagged `awaitingVerification` means
+  // No account yet. Only a draft flagged `awaitingVerification` means
   // signUp() actually ran and a code is sitting in their inbox — a draft that
   // is merely half-typed belongs on step 1, where the autosave will refill it.
   const draft = await getStoreSignupDraft();

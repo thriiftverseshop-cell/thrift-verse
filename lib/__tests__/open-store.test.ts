@@ -159,14 +159,25 @@ describe("resolveOpenStoreResume — profile wins, then the draft", () => {
     await expect(resolveOpenStoreResume(null)).resolves.toBeNull();
   });
 
-  it("sends a CLOSET user to the store OTP screen when a live store draft exists", async () => {
-    // Documents current behaviour rather than endorsing it. The `seller_type
-    // === "store"` early return only shields store accounts, so a closet user
-    // who abandoned "Open a store" mid-OTP is routed to /open-store/verify on
-    // every sign-in until the draft is cleared. Verified intentional? If not,
-    // the guard wants widening to `if (profile) return null`.
+  it("never sends a signed-in CLOSET user to the store OTP screen", async () => {
+    // The bug this guards: the draft is cleared only on successful
+    // verification, so abandoning "Open a store" after step 1 left a live
+    // `awaitingVerification` draft on the device forever. The old
+    // `seller_type === "store"` guard shielded store accounts only, so every
+    // later launch and sign-in bounced a closet user to /open-store/verify
+    // while they were already signed in to their own account.
+    //
+    // Steps 1-2 create their own account via signUp(), so any existing profile
+    // means the draft cannot be live.
     await patchStoreSignupDraft({ email: "rima@example.com", awaitingVerification: true });
-    await expect(resolveOpenStoreResume(closet())).resolves.toBe("/open-store/verify");
+    await expect(resolveOpenStoreResume(closet())).resolves.toBeNull();
+  });
+
+  it("still resumes the OTP screen when no account exists yet", async () => {
+    // The draft's real purpose: steps 1-2 happen before any profile row, so a
+    // signed-out device mid-signup must still pick up where it left off.
+    await patchStoreSignupDraft({ email: "rima@example.com", awaitingVerification: true });
+    await expect(resolveOpenStoreResume(null)).resolves.toBe("/open-store/verify");
   });
 
   it("returns null when there is neither a store profile nor a draft", async () => {
