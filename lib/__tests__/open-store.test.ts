@@ -1,0 +1,242 @@
+import { patchStoreSignupDraft } from "../open-store-draft";
+
+jest.mock("@/lib/supabase", () => {
+  const { makeSupabase } = require("@/test-utils/supabase-mock");
+  return { supabase: makeSupabase() };
+});
+
+import type { SupabaseMock } from "@/test-utils/supabase-mock";
+import { supabase } from "@/lib/supabase";
+import {
+  mergeSellerData,
+  resolveOpenStoreResume,
+  resumeOpenStoreRoute,
+  saveOpenStoreStep,
+  storeHostFor,
+  storeUrlFor,
+  STORE_DOMAIN,
+} from "../open-store";
+
+const sb = supabase as unknown as SupabaseMock;
+
+/**
+ * The two account shapes the whole auth flow forks on. A `closet` user sells
+ * from their own wardrobe and finishes onboarding at verification; a `store`
+ * user has three further screens (presence → payout → verify) that live outside
+ * the signup wizard entirely.
+ */
+const closet = (over: Record<string, any> = {}): any => ({
+  seller_type: "closet",
+  seller_onboarding_completed: false,
+  bio: null,
+  address: null,
+  seller_data: null,
+  ...over,
+});
+
+const store = (over: Record<string, any> = {}): any => ({
+  seller_type: "store",
+  seller_onboarding_completed: false,
+  bio: null,
+  address: null,
+  seller_data: null,
+  ...over,
+});
+
+/** A store that has filled in every presence field (step: presence → payout). */
+const storeWithPresence = (over: Record<string, any> = {}) =>
+  store({
+    bio: "Preloved denim, curated weekly.",
+    address: "Jhamsikhel, Lalitpur",
+    seller_data: { district: "Lalitpur" },
+    ...over,
+  });
+
+beforeEach(() => {
+  sb.__reset();
+  jest.spyOn(console, "warn").mockImplementation(() => {});
+  jest.spyOn(console, "error").mockImplementation(() => {});
+});
+
+// ───────────────────────────────────────────────────────────────────────────
+describe("resumeOpenStoreRoute — closet users must never enter the store flow", () => {
+  it("returns null for a closet user, however incomplete", () => {
+    // This is the guard that keeps a closet account out of /open-store/*.
+    expect(resumeOpenStoreRoute(closet())).toBeNull();
+    expect(
+      resumeOpenStoreRoute(closet({ bio: "hi", address: "there" })),
+    ).toBeNull();
+  });
+
+  it("returns null when there is no profile row at all", () => {
+    expect(resumeOpenStoreRoute(null)).toBeNull();
+  });
+
+  it("returns null for a null / undefined / unknown seller_type", () => {
+    expect(resumeOpenStoreRoute(store({ seller_type: null }))).toBeNull();
+    expect(resumeOpenStoreRoute(store({ seller_type: undefined }))).toBeNull();
+    expect(resumeOpenStoreRoute(store({ seller_type: "boutique" }))).toBeNull();
+  });
+});
+
+describe("resumeOpenStoreRoute — store users resume from the profile alone", () => {
+  it("sends a bare store account to presence", () => {
+    expect(resumeOpenStoreRoute(store())).toBe("/open-store/presence");
+  });
+
+  it("sends a store with full presence on to payout", () => {
+    expect(resumeOpenStoreRoute(storeWithPresence())).toBe("/open-store/payout");
+  });
+
+  it.each([
+    ["bio", { bio: null }],
+    ["address", { address: null }],
+    ["seller_data.district", { seller_data: {} }],
+    ["seller_data entirely", { seller_data: null }],
+  ])("falls back to presence when %s is missing", (_label, over) => {
+    // All three fields are required — any one missing means the presence screen
+    // was never completed, so payout would be asking for a payout on nothing.
+    expect(resumeOpenStoreRoute(storeWithPresence(over))).toBe(
+      "/open-store/presence",
+    );
+  });
+
+  it("treats an empty string as missing, not as filled in", () => {
+    expect(resumeOpenStoreRoute(storeWithPresence({ bio: "" }))).toBe(
+      "/open-store/presence",
+    );
+    expect(resumeOpenStoreRoute(storeWithPresence({ address: "" }))).toBe(
+      "/open-store/presence",
+    );
+  });
+
+  it("returns null once the payout landed — the store is open", () => {
+    // Step 5 (verification badge) is optional by design: a user who skipped it
+    // is finished, not stuck. Routing them back would trap them in the flow.
+    expect(
+      resumeOpenStoreRoute(storeWithPresence({ seller_onboarding_completed: true })),
+    ).toBeNull();
+    // …even with nothing else filled in.
+    expect(
+      resumeOpenStoreRoute(store({ seller_onboarding_completed: true })),
+    ).toBeNull();
+  });
+});
+
+// ───────────────────────────────────────────────────────────────────────────
+describe("resolveOpenStoreResume — profile wins, then the draft", () => {
+  it("returns the profile's step without touching the draft", async () => {
+    await patchStoreSignupDraft({ email: "rima@example.com", awaitingVerification: true });
+    await expect(resolveOpenStoreResume(store())).resolves.toBe(
+      "/open-store/presence",
+    );
+  });
+
+  it("never lets a stale draft reopen a finished store", async () => {
+    // The bug this guards: a draft that outlived its clear would drag a live
+    // store back to the OTP screen on every sign-in.
+    await patchStoreSignupDraft({ email: "rima@example.com", awaitingVerification: true });
+    await expect(
+      resolveOpenStoreResume(storeWithPresence({ seller_onboarding_completed: true })),
+    ).resolves.toBeNull();
+  });
+
+  it("resumes at the OTP screen when a verified account does not exist yet", async () => {
+    // Steps 1–2 happen before any profile row, so the draft is the only record.
+    await patchStoreSignupDraft({ email: "rima@example.com", awaitingVerification: true });
+    await expect(resolveOpenStoreResume(null)).resolves.toBe("/open-store/verify");
+  });
+
+  it("ignores a half-typed draft where signUp never ran", async () => {
+    // Without `awaitingVerification` there is no code in anyone's inbox — the
+    // OTP screen would wait forever on a mail that was never sent.
+    await patchStoreSignupDraft({ email: "rima@example.com" });
+    await expect(resolveOpenStoreResume(null)).resolves.toBeNull();
+  });
+
+  it("ignores a draft flagged for verification but missing the email", async () => {
+    await patchStoreSignupDraft({ awaitingVerification: true });
+    await expect(resolveOpenStoreResume(null)).resolves.toBeNull();
+  });
+
+  it("sends a CLOSET user to the store OTP screen when a live store draft exists", async () => {
+    // Documents current behaviour rather than endorsing it. The `seller_type
+    // === "store"` early return only shields store accounts, so a closet user
+    // who abandoned "Open a store" mid-OTP is routed to /open-store/verify on
+    // every sign-in until the draft is cleared. Verified intentional? If not,
+    // the guard wants widening to `if (profile) return null`.
+    await patchStoreSignupDraft({ email: "rima@example.com", awaitingVerification: true });
+    await expect(resolveOpenStoreResume(closet())).resolves.toBe("/open-store/verify");
+  });
+
+  it("returns null when there is neither a store profile nor a draft", async () => {
+    await expect(resolveOpenStoreResume(closet())).resolves.toBeNull();
+    await expect(resolveOpenStoreResume(null)).resolves.toBeNull();
+  });
+});
+
+// ───────────────────────────────────────────────────────────────────────────
+describe("mergeSellerData — the JSONB column is replaced, not merged", () => {
+  it("keeps fields written by an earlier step", () => {
+    // Writing `{ district }` alone would silently erase the store name saved
+    // two screens earlier, because Supabase replaces JSONB wholesale.
+    expect(
+      mergeSellerData({ store_name: "Rima's Rack" } as any, { district: "Lalitpur" }),
+    ).toEqual({ store_name: "Rima's Rack", district: "Lalitpur" });
+  });
+
+  it("lets the patch win on a conflicting key", () => {
+    expect(
+      mergeSellerData({ district: "Kathmandu" } as any, { district: "Lalitpur" }),
+    ).toEqual({ district: "Lalitpur" });
+  });
+
+  it("treats null/undefined current data as empty", () => {
+    expect(mergeSellerData(null, { district: "Lalitpur" })).toEqual({
+      district: "Lalitpur",
+    });
+    expect(mergeSellerData(undefined, { district: "Lalitpur" })).toEqual({
+      district: "Lalitpur",
+    });
+  });
+
+  it("does not mutate the object it was given", () => {
+    const current = { store_name: "Rima's Rack" } as any;
+    mergeSellerData(current, { district: "Lalitpur" });
+    expect(current).toEqual({ store_name: "Rima's Rack" });
+  });
+});
+
+// ───────────────────────────────────────────────────────────────────────────
+describe("saveOpenStoreStep", () => {
+  it("writes the patch against the user's row", async () => {
+    await expect(
+      saveOpenStoreStep("user-1", { bio: "Preloved denim" }),
+    ).resolves.toEqual({ success: true });
+
+    expect(sb.from).toHaveBeenCalledWith("profiles");
+    expect(sb.__lastBuilder("profiles")!.update).toHaveBeenCalledWith({
+      bio: "Preloved denim",
+    });
+    expect(sb.__lastBuilder("profiles")!.eq).toHaveBeenCalledWith("id", "user-1");
+  });
+
+  it("returns a display-ready message on failure, not the raw error", async () => {
+    sb.__setTableResult("profiles", {
+      data: null,
+      error: { message: 'duplicate key value violates unique constraint "x"' },
+    });
+
+    await expect(saveOpenStoreStep("user-1", { bio: "x" })).resolves.toEqual({
+      success: false,
+      error: "We couldn't save that. Check your connection and try again.",
+    });
+  });
+});
+
+describe("store URLs", () => {
+  it("builds the subdomain URL and host from a username", () => {
+    expect(storeUrlFor("rima")).toBe(`https://rima.${STORE_DOMAIN}/`);
+    expect(storeHostFor("rima")).toBe(`rima.${STORE_DOMAIN}`);
+  });
+});
