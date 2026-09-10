@@ -3,7 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import React, { forwardRef } from "react";
 import { View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
-import ViewShot from "react-native-view-shot";
+import ViewShot, { type ViewShotRef } from "react-native-view-shot";
 import { alpha, colors } from "@/constants/tokens";
 
 interface StoreQRCodeProps {
@@ -24,7 +24,7 @@ interface StoreQRCodeProps {
  * call `captureRef(ref, ...)` to export the card as an image (used for
  * sharing and saving to the device).
  */
-export const StoreQRCode = forwardRef<ViewShot, StoreQRCodeProps>(
+export const StoreQRCode = forwardRef<ViewShotRef, StoreQRCodeProps>(
   ({ value, displayUrl, storeName, size = 220 }, ref) => {
     return (
       <ViewShot

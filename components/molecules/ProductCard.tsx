@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   soldOutOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: alpha(colors.ink, 0.3),
     alignItems: "center",
     justifyContent: "center",

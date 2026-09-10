@@ -18,7 +18,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import ViewShot, { captureRef } from "react-native-view-shot";
+import ViewShot, { captureRef, type ViewShotRef } from "react-native-view-shot";
 import { StoreQRCode } from "./StoreQRCode";
 import { alpha, colors } from "@/constants/tokens";
 
@@ -64,7 +64,7 @@ export const StoreQRModal: React.FC<StoreQRModalProps> = ({
   storeName,
 }) => {
   const toast = useToast();
-  const qrRef = useRef<ViewShot>(null);
+  const qrRef = useRef<ViewShotRef>(null);
   const insets = useSafeAreaInsets();
   const [sharing, setSharing] = useState(false);
   const [copying, setCopying] = useState(false);

@@ -13,7 +13,7 @@ import { resolveOpenStoreResume } from "@/lib/open-store";
 import { healOnboardingFlags } from "@/lib/auth/heal-onboarding";
 import { isOnboardingComplete } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
-import { CommonActions, useNavigation } from "@react-navigation/native";
+import { CommonActions, useNavigation } from "expo-router/react-navigation";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import React, { useEffect, useState } from "react";

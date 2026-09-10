@@ -21,7 +21,7 @@ import {
 import { resolveOpenStoreResume } from "@/lib/open-store";
 import { supabase } from "@/lib/supabase";
 import { useAppSelector } from "@/store/hooks";
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "expo-router/react-navigation";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";

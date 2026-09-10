@@ -1,5 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { CommonActions, useNavigation } from "@react-navigation/native";
+import { CommonActions, useNavigation } from "expo-router/react-navigation";
 import { useState } from "react";
 
 interface UseGoogleSignInReturn {

@@ -24,7 +24,7 @@ import { setFormData } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import type { SignupFormData } from "@/store/signupSlice";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "expo-router/react-navigation";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";

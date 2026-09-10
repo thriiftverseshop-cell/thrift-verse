@@ -51,13 +51,13 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
       ]}
     >
       <Animated.View
-        style={[StyleSheet.absoluteFillObject, { transform: [{ translateX }] }]}
+        style={[StyleSheet.absoluteFill, { transform: [{ translateX }] }]}
       >
         <LinearGradient
           colors={["transparent", alpha(colors.white, 0.55), "transparent"]}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
         />
       </Animated.View>
     </View>

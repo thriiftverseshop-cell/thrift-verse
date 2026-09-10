@@ -6,7 +6,7 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { colors } from "@/constants/tokens";
 import { useTour } from "@/contexts/TourContext";
 import { useAppSelector } from "@/store/hooks";
-import { CommonActions, useNavigation } from "@react-navigation/native";
+import { CommonActions, useNavigation } from "expo-router/react-navigation";
 import React from "react";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
