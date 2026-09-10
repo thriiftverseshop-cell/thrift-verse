@@ -20,6 +20,7 @@ import { useEffect } from "react";
 import "react-native-reanimated";
 import "../global.css";
 
+import { PostHogScreenTracker } from "@/components/analytics/PostHogScreenTracker";
 import { PostHogSync } from "@/components/analytics/PostHogSync";
 import { ForceUpdateModal } from "@/components/modals/ForceUpdateModal";
 import { PhoneRequiredGate } from "@/components/modals/PhoneRequiredGate";
@@ -171,9 +172,14 @@ export default Sentry.wrap(function RootLayout() {
         <PostHogProvider
           apiKey={process.env.EXPO_PUBLIC_POSTHOG_API_KEY!}
           options={{ host: process.env.EXPO_PUBLIC_POSTHOG_HOST }}
+          // PostHog's built-in screen autocapture reads @react-navigation/native,
+          // which expo-router no longer populates on SDK 57. Turn it off and use
+          // PostHogScreenTracker, which reads expo-router's own routing state.
+          autocapture={{ captureScreens: false }}
         >
           <Provider store={store}>
             <PostHogSync />
+            <PostHogScreenTracker />
             <AuthProvider>
               <ToastProvider>
                 <NotificationSync />
