@@ -47,23 +47,26 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
 import { colors } from "@/constants/tokens";
 
-Sentry.init({
-  dsn: "https://ab2b2f8db939702cd141915db19a54eb@o4510834233114624.ingest.us.sentry.io/4510834234425344",
+// Production only. `enabled: !__DEV__` already stopped events from being sent,
+// but init still built the client and started the Session Replay and feedback
+// integrations — work with nothing to show for it when nothing is transmitted.
+// Skipping init outright also keeps Sentry off the dev startup path entirely.
+if (!__DEV__) {
+  Sentry.init({
+    dsn: "https://ab2b2f8db939702cd141915db19a54eb@o4510834233114624.ingest.us.sentry.io/4510834234425344",
 
-  // Only enable Sentry in production
-  enabled: !__DEV__,
+    sendDefaultPii: true,
+    enableLogs: true,
 
-  sendDefaultPii: true,
-  enableLogs: true,
-
-  // Configure Session Replay
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1,
-  integrations: [
-    Sentry.mobileReplayIntegration(),
-    Sentry.feedbackIntegration(),
-  ],
-});
+    // Configure Session Replay
+    replaysSessionSampleRate: 0.1,
+    replaysOnErrorSampleRate: 1,
+    integrations: [
+      Sentry.mobileReplayIntegration(),
+      Sentry.feedbackIntegration(),
+    ],
+  });
+}
 
 // Prevent auto-hiding the splash screen
 SplashScreen.preventAutoHideAsync();
@@ -82,7 +85,7 @@ function handleNotificationNavigation(data: Record<string, string>) {
   }
 }
 
-export default Sentry.wrap(function RootLayout() {
+function RootLayout() {
   const colorScheme = useColorScheme();
 
   const [fontsLoaded] = useFonts({
@@ -319,4 +322,11 @@ export default Sentry.wrap(function RootLayout() {
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
-});
+}
+
+/**
+ * Sentry.wrap installs touch/navigation instrumentation and an error boundary
+ * that feed a client we deliberately never initialise in development, so there
+ * it is pure overhead — hand the component back untouched instead.
+ */
+export default __DEV__ ? RootLayout : Sentry.wrap(RootLayout);
