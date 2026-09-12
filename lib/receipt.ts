@@ -16,7 +16,10 @@ export interface ReceiptData {
   subtotal: number;
   offerCode?: string | null;
   discountAmount?: number;
+  /** What the buyer paid for delivery — 0 when a campaign covered it. */
   shippingFee: number;
+  /** What ThriftVerse covered under a free-delivery campaign; 0 when none. */
+  deliveryDiscount?: number;
   total: number;
 }
 
@@ -52,6 +55,24 @@ function buildReceiptHtml(d: ReceiptData): string {
            )}</td>
          </tr>`
       : "";
+
+  // A covered delivery keeps its row rather than showing NPR 0 — the receipt
+  // should record that ThriftVerse paid the courier, and what that was worth.
+  const shippingRow =
+    d.deliveryDiscount && d.deliveryDiscount > 0
+      ? `<tr>
+           <td>Shipping</td>
+           <td style="text-align:right;color:${colors.success};">FREE <span style="text-decoration:line-through;color:${colors.inkFaint};">${npr(
+             d.deliveryDiscount,
+           )}</span></td>
+         </tr>
+         <tr>
+           <td colspan="2" style="font-size:11px;color:${colors.success};">Delivery covered by ThriftVerse</td>
+         </tr>`
+      : `<tr>
+           <td>Shipping</td>
+           <td style="text-align:right;">${npr(d.shippingFee)}</td>
+         </tr>`;
 
   return `<!DOCTYPE html>
 <html>
@@ -130,10 +151,7 @@ function buildReceiptHtml(d: ReceiptData): string {
           <td style="text-align:right;">${npr(d.subtotal)}</td>
         </tr>
         ${discountRow}
-        <tr>
-          <td>Shipping</td>
-          <td style="text-align:right;">${npr(d.shippingFee)}</td>
-        </tr>
+        ${shippingRow}
       </table>
       <div class="divider"></div>
       <table>

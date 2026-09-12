@@ -202,6 +202,12 @@ export interface Order {
   offer_code_text: string | null;
   offer_discount_percent: number | null;
   offer_discount_amount: number | null;
+  // Free-delivery campaign (migration 040). `shipping_fee` above is what the
+  // BUYER paid, so a covered order stores 0 there and the platform's subsidy
+  // here — the two together are what let a receipt say "FREE, saved NPR 170"
+  // rather than just showing no delivery line at all.
+  free_delivery_campaign_id: string | null;
+  delivery_discount_amount: number | null;
   created_at: string;
   updated_at: string;
   // Cancellation (migration 031)

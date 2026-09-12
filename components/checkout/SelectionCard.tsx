@@ -10,6 +10,12 @@ interface Props {
   title: string;
   subtitle?: string;
   trailingText?: string;
+  /**
+   * Rich trailing content, for when a plain string can't say it — e.g. a
+   * struck-through delivery fee next to a FREE badge. Takes precedence over
+   * `trailingText`.
+   */
+  trailing?: React.ReactNode;
   disabled?: boolean;
 }
 
@@ -36,6 +42,7 @@ export function SelectionCard({
   title,
   subtitle,
   trailingText,
+  trailing,
   disabled = false,
 }: Props) {
   return (
@@ -66,14 +73,15 @@ export function SelectionCard({
           </Typography>
         )}
       </View>
-      {trailingText && (
-        <Typography
-          variation="body-sm"
-          className="text-amber-700 font-semibold"
-        >
-          {trailingText}
-        </Typography>
-      )}
+      {trailing ??
+        (trailingText ? (
+          <Typography
+            variation="body-sm"
+            className="text-amber-700 font-semibold"
+          >
+            {trailingText}
+          </Typography>
+        ) : null)}
       <RadioDot selected={selected} />
     </TouchableOpacity>
   );

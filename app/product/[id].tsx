@@ -1,6 +1,12 @@
 import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
 import { InfoBox } from "@/components/atoms/InfoBox";
-import { BagIcon, ShareIcon, TrashIcon, WarningIcon } from "@/components/icons";
+import {
+  BagIcon,
+  ShareIcon,
+  ShippingBoxIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { ScreenLayout } from "@/components/layouts";
 import {
   BuyerActions,
@@ -20,6 +26,9 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { FreeDeliveryBanner } from "@/components/checkout";
+import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
+import { freeDeliveryAvailable } from "@/lib/free-delivery";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   clearSelectedProduct,
@@ -41,6 +50,7 @@ export default function ProductDetailScreen() {
   const { user } = useAuth();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const { campaign: freeDeliveryCampaign } = useFreeDeliveryCampaign();
 
   const {
     selectedProduct: product,
@@ -225,6 +235,12 @@ export default function ProductDetailScreen() {
 
           <ProductInfo title={product.title} price={product.price} />
 
+          {/* Free delivery, stated at the moment of desire — right under the
+              price, before the buyer starts weighing the cost. Renders nothing
+              unless a campaign is live and covers an order of this size.
+              Sellers viewing their own listing don't need the pitch. */}
+          {!isOwner && <FreeDeliveryBanner className="" />}
+
           <ProductStats
             availabilityCount={product.availability_count}
             category={product.category}
@@ -301,6 +317,21 @@ export default function ProductDetailScreen() {
             elevation: 12,
           }}
         >
+          {/* One compact line, not the full banner: this bar is already dense,
+              and before a delivery method is chosen the only honest claim is
+              that free delivery is available on this order. */}
+          {freeDeliveryAvailable(freeDeliveryCampaign, product.price * quantity) && (
+            <View className="flex-row items-center gap-1.5 mb-2">
+              <ShippingBoxIcon width={14} height={14} color={colors.success} />
+              <Typography
+                variation="caption"
+                style={{ color: colors.success, fontWeight: "700" }}
+              >
+                Free delivery on this order
+              </Typography>
+            </View>
+          )}
+
           <View className="flex-row items-center gap-3">
             <View className="flex-1">
               <Typography variation="caption" className="text-ui-secondary">

@@ -10,8 +10,14 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
+import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
 import { setReturnTo } from "@/lib/auth-return";
 import { getThriftcoinSettings } from "@/lib/database-helpers";
+import {
+  amountToUnlockFreeDelivery,
+  freeDeliveryApplies,
+  quoteDelivery,
+} from "@/lib/free-delivery";
 import {
   CheckoutForm,
   PaymentMethod,
@@ -21,6 +27,7 @@ import {
 } from "@/lib/validations/checkout";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
+import { DeliveryFeeTag } from "../DeliveryFeeTag";
 import { SelectionCard } from "../SelectionCard";
 import { colors } from "@/constants/tokens";
 
@@ -54,10 +61,23 @@ export function DeliveryPaymentStep() {
     });
   }, []);
 
-  // Coin cost = (items + shipping) × coins_per_npr. No offer codes on coins.
+  // ── Free delivery ──
+  // Platform-wide campaign, no code to enter. Resolved per METHOD rather than
+  // for the current selection, so each card can be badged before the buyer has
+  // chosen anything — a campaign that covers only branch pickup should be
+  // visible as a reason to pick branch pickup.
+  const { campaign: freeDelivery } = useFreeDeliveryCampaign();
+
+  // Coin cost = (items + shipping) × coins_per_npr. No offer codes on coins,
+  // but a waived delivery fee does make a coin order cheaper.
   const itemsSubtotal = (product?.price ?? 0) * quantity;
-  const shippingFee = shipping ? SHIPPING_FEES[shipping as ShippingOption] : 0;
+  const shippingFee = quoteDelivery(
+    freeDelivery,
+    shipping as ShippingOption | undefined,
+    itemsSubtotal,
+  ).payableShippingFee;
   const coinCost = Math.round((itemsSubtotal + shippingFee) * coinsPerNpr);
+  const unlockAmount = amountToUnlockFreeDelivery(freeDelivery, itemsSubtotal);
   const canAffordCoins = balance >= coinCost && coinCost > 0;
 
   // Coins a buyer earns once this order completes (reward % by payment method,
@@ -103,7 +123,12 @@ export function DeliveryPaymentStep() {
           icon={<HomeIcon width={20} height={20} color={colors.ink} />}
           title="Home Delivery"
           subtitle="Delivered to your address"
-          trailingText={`+${formatPrice(SHIPPING_FEES.home)}`}
+          trailing={
+            <DeliveryFeeTag
+              listFee={SHIPPING_FEES.home}
+              isFree={freeDeliveryApplies(freeDelivery, "home", itemsSubtotal)}
+            />
+          }
         />
         <SelectionCard
           selected={shipping === "branch"}
@@ -111,8 +136,21 @@ export function DeliveryPaymentStep() {
           icon={<StoreIcon width={20} height={20} color={colors.ink} />}
           title="Branch Pickup"
           subtitle="Pick up at nearest branch"
-          trailingText={`+${formatPrice(SHIPPING_FEES.branch)}`}
+          trailing={
+            <DeliveryFeeTag
+              listFee={SHIPPING_FEES.branch}
+              isFree={freeDeliveryApplies(freeDelivery, "branch", itemsSubtotal)}
+            />
+          }
         />
+
+        {/* Only worth showing while the waiver is still out of reach — once the
+            basket qualifies, the FREE badges above already say so. */}
+        {unlockAmount > 0 && (
+          <Typography variation="caption" className="text-ui-secondary px-1">
+            Add {formatPrice(unlockAmount)} more to get free delivery.
+          </Typography>
+        )}
 
         {shippingError && (
           <Typography variation="caption" className="text-red-500 px-1">

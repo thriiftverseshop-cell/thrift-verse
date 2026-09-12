@@ -14,7 +14,14 @@ import { alpha, colors } from "@/constants/tokens";
 interface Props {
   unitPrice: number;
   quantity: number;
+  /** What the buyer pays for delivery — 0 under a free-delivery campaign. */
   shippingFee: number;
+  /**
+   * What a free-delivery campaign covers on the buyer's behalf, 0 when none
+   * applies. Kept separate from `shippingFee` so the receipt can show the
+   * saving instead of silently dropping the delivery line to zero.
+   */
+  deliveryDiscount?: number;
   total: number;
   /** Whether the offer-code section is shown (hidden for coin payments). */
   allowOffer?: boolean;
@@ -47,6 +54,7 @@ export function ReviewStep({
   unitPrice,
   quantity,
   shippingFee,
+  deliveryDiscount = 0,
   total,
   allowOffer = true,
   coinCost = 0,
@@ -62,6 +70,7 @@ export function ReviewStep({
   const v = getValues();
   const subtotal = unitPrice * quantity;
   const discount = appliedOffer?.discountAmount ?? 0;
+  const deliveryIsFree = deliveryDiscount > 0;
 
   return (
     <View className="gap-3">
@@ -107,9 +116,27 @@ export function ReviewStep({
           >
             {shippingLabel(v.shipping as ShippingOption | undefined)}
           </Typography>
-          <Typography variation="caption" className="text-amber-700">
-            +{formatPrice(shippingFee)}
-          </Typography>
+          {deliveryIsFree ? (
+            <View className="flex-row items-center gap-1.5">
+              <Typography
+                variation="caption"
+                style={{ textDecorationLine: "line-through" }}
+                className="text-ui-secondary"
+              >
+                {formatPrice(deliveryDiscount)}
+              </Typography>
+              <Typography
+                variation="caption"
+                style={{ color: colors.success, fontWeight: "700" }}
+              >
+                FREE
+              </Typography>
+            </View>
+          ) : (
+            <Typography variation="caption" className="text-amber-700">
+              +{formatPrice(shippingFee)}
+            </Typography>
+          )}
         </View>
         <View className="flex-1 bg-white rounded-2xl p-4 border border-slate-100">
           <Typography
@@ -251,10 +278,36 @@ export function ReviewStep({
           <Typography variation="body-sm" className="text-ui-secondary">
             Shipping
           </Typography>
-          <Typography variation="body-sm" className="text-amber-700">
-            +{formatPrice(shippingFee)}
-          </Typography>
+          {deliveryIsFree ? (
+            <View className="flex-row items-center gap-2">
+              <Typography
+                variation="body-sm"
+                style={{ textDecorationLine: "line-through" }}
+                className="text-ui-secondary"
+              >
+                {formatPrice(deliveryDiscount)}
+              </Typography>
+              <Typography
+                variation="body-sm"
+                style={{ color: colors.success, fontWeight: "700" }}
+              >
+                FREE
+              </Typography>
+            </View>
+          ) : (
+            <Typography variation="body-sm" className="text-amber-700">
+              +{formatPrice(shippingFee)}
+            </Typography>
+          )}
         </View>
+        {/* Say who paid it. The buyer saving Rs. 170 should know the platform
+            covered the courier, not that the fee quietly vanished. */}
+        {deliveryIsFree && (
+          <Typography variation="caption" style={{ color: colors.success }}>
+            Delivery covered by ThriftVerse — you save{" "}
+            {formatPrice(deliveryDiscount)}
+          </Typography>
+        )}
         <View className="h-px bg-slate-100 my-1" />
         <View className="flex-row justify-between">
           <Typography variation="h4" className="text-brand-espresso">

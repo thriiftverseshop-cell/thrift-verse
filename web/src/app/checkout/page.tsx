@@ -18,7 +18,9 @@ import {
   initiateFonepayPayment,
 } from '@/actions/payment';
 import { getProductById } from '@/actions/products';
+import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
 import { districtsOfNepal } from '@/lib/constants/districts';
+import { amountToUnlockFreeDelivery, quoteDelivery } from '@/lib/free-delivery';
 import { CheckoutFormData, checkoutSchema } from '@/lib/validations/checkout';
 import { Product, ShippingAddress } from '@/types/database';
 import { AppliedOfferCodeSummary } from '@/types/offer-codes';
@@ -64,6 +66,7 @@ function CheckoutContent() {
   const [offerError, setOfferError] = useState<string | null>(null);
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [policyError, setPolicyError] = useState<string | null>(null);
+  const { campaign: freeDeliveryCampaign } = useFreeDeliveryCampaign();
 
   // Check if this is a multi-product checkout (from cart)
   const storeId = searchParams.get('storeId');
@@ -149,8 +152,24 @@ function CheckoutContent() {
   const parsedQuantity = parseInt(quantity, 10);
   const unitPrice = parseFloat(price);
   const baseAmount = unitPrice * parsedQuantity;
-  const shippingFee = getShippingFee(shippingOption);
+  const listShippingFee = getShippingFee(shippingOption);
   const discountedItemsTotal = appliedOffer?.discountedItemsTotal ?? baseAmount;
+
+  // Free delivery: a platform-funded waiver with no code, so it applies on its
+  // own and stacks with an offer code (that one discounts the items, this one
+  // the shipping). Shown here as a preview — every server action re-resolves it
+  // before charging, so this can only ever be optimistic about the display.
+  const delivery = quoteDelivery(
+    freeDeliveryCampaign,
+    shippingOption,
+    baseAmount,
+    listShippingFee
+  );
+  const shippingFee = delivery.payableShippingFee;
+  const unlockAmount = amountToUnlockFreeDelivery(
+    freeDeliveryCampaign,
+    baseAmount
+  );
   const totalAmount = discountedItemsTotal + shippingFee;
 
   const isOfferFailure = (message?: string | null) =>
@@ -294,7 +313,10 @@ function CheckoutContent() {
           productName,
           quantity: parsedQuantity,
           taxAmount: 0,
-          deliveryCharge: shippingFee,
+          // The LIST fee: free delivery is code-less and platform funded, so
+          // the server resolves the waiver and books the subsidy. Sending the
+          // already-waived fee would let a tampered client claim free delivery.
+          deliveryCharge: listShippingFee,
           buyer_name: data.buyer_name,
           buyer_email: data.buyer_email,
           shipping_address: shippingAddress,
@@ -328,7 +350,7 @@ function CheckoutContent() {
           buyer_name: data.buyer_name,
           buyer_email: data.buyer_email,
           shipping_address: shippingAddress,
-          shippingFee: shippingFee,
+          shippingFee: listShippingFee,
           shippingOption: shippingOption,
           buyer_notes: data.buyer_notes,
           offerCode: appliedOffer?.code,
@@ -356,7 +378,7 @@ function CheckoutContent() {
           productName,
           quantity: parsedQuantity,
           amount: baseAmount,
-          shippingFee,
+          shippingFee: listShippingFee,
           shippingOption: shippingOption,
           buyer_name: data.buyer_name,
           buyer_email: data.buyer_email,
@@ -407,7 +429,20 @@ function CheckoutContent() {
               selectedOption={shippingOption}
               onOptionChange={setShippingOption}
               currency={currency}
+              freeDeliveryCampaign={freeDeliveryCampaign}
+              itemsSubtotal={baseAmount}
             />
+            {/* Only worth saying while the waiver is still out of reach — once
+                the basket qualifies, the FREE badges above already say so. */}
+            {unlockAmount > 0 && (
+              <p className="text-primary/70 text-sm">
+                Add{' '}
+                <span className="font-semibold">
+                  {formatCheckoutPrice(unlockAmount, currency)}
+                </span>{' '}
+                more to your order to get free delivery.
+              </p>
+            )}
           </div>
         );
 
@@ -624,9 +659,21 @@ function CheckoutContent() {
                       ? 'Home Delivery'
                       : 'Branch Pickup'}
                   </p>
-                  <p className="text-sm text-amber-600">
-                    +{formatCheckoutPrice(shippingFee, currency)}
-                  </p>
+                  {delivery.isFree ? (
+                    <p className="flex items-center gap-2 text-sm">
+                      <span className="text-primary/40 line-through">
+                        {formatCheckoutPrice(
+                          delivery.deliveryDiscountAmount,
+                          currency
+                        )}
+                      </span>
+                      <span className="font-bold text-emerald-600">FREE</span>
+                    </p>
+                  ) : (
+                    <p className="text-sm text-amber-600">
+                      +{formatCheckoutPrice(shippingFee, currency)}
+                    </p>
+                  )}
                 </div>
                 <div className="border-border/30 bg-surface/50 rounded-2xl border p-4">
                   <h4 className="text-primary/60 mb-2 text-sm font-semibold tracking-wide uppercase">
@@ -729,10 +776,34 @@ function CheckoutContent() {
                   )}
                   <div className="flex justify-between text-sm">
                     <span className="text-primary/60">Shipping</span>
-                    <span className="font-medium text-amber-600">
-                      +{formatCheckoutPrice(shippingFee, currency)}
-                    </span>
+                    {delivery.isFree ? (
+                      <span className="flex items-center gap-2">
+                        <span className="text-primary/40 line-through">
+                          {formatCheckoutPrice(
+                            delivery.deliveryDiscountAmount,
+                            currency
+                          )}
+                        </span>
+                        <span className="font-bold text-emerald-600">FREE</span>
+                      </span>
+                    ) : (
+                      <span className="font-medium text-amber-600">
+                        +{formatCheckoutPrice(shippingFee, currency)}
+                      </span>
+                    )}
                   </div>
+                  {/* Say who paid it — a buyer saving NPR 170 should know
+                      ThriftVerse covered the courier, not that the fee quietly
+                      vanished. */}
+                  {delivery.isFree && (
+                    <p className="text-xs font-medium text-emerald-600">
+                      Delivery covered by ThriftVerse — you save{' '}
+                      {formatCheckoutPrice(
+                        delivery.deliveryDiscountAmount,
+                        currency
+                      )}
+                    </p>
+                  )}
                   <div className="border-primary/10 flex justify-between border-t pt-2">
                     <span className="text-primary font-semibold">Total</span>
                     <span className="font-heading text-secondary text-2xl font-bold">
@@ -822,7 +893,11 @@ function CheckoutContent() {
                   <p className="font-heading text-secondary text-xl font-bold">
                     {formatCheckoutPrice(totalAmount, currency)}
                   </p>
-                  {appliedOffer ? (
+                  {delivery.isFree ? (
+                    <p className="text-xs font-medium text-emerald-600">
+                      free delivery applied
+                    </p>
+                  ) : appliedOffer ? (
                     <p className="text-xs text-green-700">
                       offer applied before shipping
                     </p>

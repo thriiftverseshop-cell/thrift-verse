@@ -30,7 +30,14 @@ export interface OrderDetail {
 
   shipping: {
     method: string;
+    /** What the buyer paid for delivery — 0 when a campaign covered it. */
     fee: number;
+    /**
+     * Delivery the platform covered under a free-delivery campaign (migration
+     * 040), 0 when none applied. `fee` alone can't tell "branch pickup is
+     * cheap" apart from "ThriftVerse paid the courier".
+     */
+    deliveryDiscount: number;
     address: {
       street: string;
       city: string;

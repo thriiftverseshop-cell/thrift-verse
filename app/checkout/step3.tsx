@@ -8,6 +8,8 @@ import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
+import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
+import { quoteDelivery } from "@/lib/free-delivery";
 import {
   createBuyerCodOrder,
   createBuyerCoinOrder,
@@ -39,6 +41,7 @@ export default function CheckoutStep3() {
   const dispatch = useAppDispatch();
   const { user } = useAuth();
   const { form, product, quantity, checkout } = useCheckoutForm();
+  const { campaign: freeDeliveryCampaign } = useFreeDeliveryCampaign();
 
   const [submitting, setSubmitting] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
@@ -66,9 +69,14 @@ export default function CheckoutStep3() {
     appliedOffer.itemsSubtotal === subtotal
       ? appliedOffer.discountAmount
       : 0;
-  const shippingFee = shipping ? SHIPPING_FEES[shipping] : 0;
-  const total = subtotal - discount + shippingFee;
-  // Coins that will be deducted if paying with ThriftCoin (no discount applies).
+  // Free delivery is a platform-funded waiver with no code — it stacks with an
+  // offer code (that one discounts the items, this one the shipping). Shown
+  // here as a preview; create_buyer_cod_order re-resolves it under a row lock,
+  // so a campaign that hits its cap before this submit lands is caught there.
+  const delivery = quoteDelivery(freeDeliveryCampaign, shipping, subtotal);
+  const total = subtotal - discount + delivery.payableShippingFee;
+  // Coins that will be deducted if paying with ThriftCoin (no offer discount
+  // applies, but a covered delivery does lower the coin cost).
   const coinCost = Math.round(total * coinsPerNpr);
 
   // Clear any applied offer the moment ThriftCoin is chosen — coins can't be
@@ -165,6 +173,10 @@ export default function CheckoutStep3() {
         city: data.city,
         district: data.district,
         shippingOption: finalShipping,
+        // Always the FULL list fee: the campaign is code-less and platform
+        // funded, so the server decides whether to waive it (and books the
+        // subsidy). Sending the waived fee here would hide the discount from
+        // the order record and let a tampered client claim free delivery.
         shippingFee: SHIPPING_FEES[finalShipping],
         buyerNotes: data.buyerNotes ?? "",
       };
@@ -237,7 +249,8 @@ export default function CheckoutStep3() {
               <ReviewStep
                 unitPrice={unitPrice}
                 quantity={quantity}
-                shippingFee={shippingFee}
+                shippingFee={delivery.payableShippingFee}
+                deliveryDiscount={delivery.deliveryDiscountAmount}
                 total={total}
                 allowOffer={!payingWithCoins}
                 coinCost={payingWithCoins ? coinCost : 0}

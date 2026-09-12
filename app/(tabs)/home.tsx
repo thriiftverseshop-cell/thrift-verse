@@ -214,6 +214,7 @@ export default function HomeScreen() {
         {/* Thrift Coin balance is a buyer-side perk — hide it in seller view. */}
         {(isGuest || homeMode === "buyer") && <ThriftCoinBanner />}
 
+
         {isGuest || homeMode === "buyer" ? (
           <BuyerHomeView />
         ) : (

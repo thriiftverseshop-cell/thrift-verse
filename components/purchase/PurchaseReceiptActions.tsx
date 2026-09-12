@@ -24,6 +24,7 @@ function toReceiptData(order: OrderDetail): ReceiptData {
     offerCode: order.payment.offerCode,
     discountAmount: order.payment.offerDiscountAmount,
     shippingFee: order.shipping.fee,
+    deliveryDiscount: order.shipping.deliveryDiscount,
     total: order.payment.total,
   };
 }

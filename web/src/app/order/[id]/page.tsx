@@ -117,6 +117,11 @@ export default async function OrderDetailsPage({
   const StatusIcon = status.icon;
   const currency = seller?.currency || 'NPR';
   const shippingFee = order.shipping_fee || 0;
+  // What a free-delivery campaign covered on the buyer's behalf. shipping_fee is
+  // already the amount the buyer PAID, so this is extra context, never something
+  // to subtract again.
+  const deliveryDiscount = Number(order.delivery_discount_amount) || 0;
+  const deliveryWasFree = deliveryDiscount > 0;
   const itemsSubtotal =
     order.items_subtotal ?? Math.max(order.amount - shippingFee, 0);
   const discountedItemsTotal = order.discounted_items_total ?? itemsSubtotal;
@@ -312,13 +317,22 @@ export default async function OrderDetailsPage({
                     </div>
                   </>
                 )}
-                {order.shipping_fee > 0 && (
+                {(order.shipping_fee > 0 || deliveryWasFree) && (
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-primary/50">Shipping</span>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-amber-600">
-                        +{formatCheckoutPrice(order.shipping_fee, currency)}
-                      </span>
+                      {deliveryWasFree ? (
+                        <span className="flex items-center gap-2">
+                          <span className="text-primary/40 line-through">
+                            {formatCheckoutPrice(deliveryDiscount, currency)}
+                          </span>
+                          <span className="font-bold text-emerald-600">FREE</span>
+                        </span>
+                      ) : (
+                        <span className="font-semibold text-amber-600">
+                          +{formatCheckoutPrice(order.shipping_fee, currency)}
+                        </span>
+                      )}
                       <span className="text-primary/40 text-xs">
                         (
                         {order.shipping_option === 'home'
@@ -403,13 +417,22 @@ export default async function OrderDetailsPage({
                       </div>
                     </>
                   )}
-                  {order.shipping_fee > 0 && (
+                  {(order.shipping_fee > 0 || deliveryWasFree) && (
                     <div className="flex items-center justify-between">
                       <span className="text-primary/50">Shipping</span>
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-amber-600">
-                          +{formatCheckoutPrice(order.shipping_fee, currency)}
-                        </span>
+                        {deliveryWasFree ? (
+                          <span className="flex items-center gap-2">
+                            <span className="text-primary/40 line-through">
+                              {formatCheckoutPrice(deliveryDiscount, currency)}
+                            </span>
+                            <span className="font-bold text-emerald-600">FREE</span>
+                          </span>
+                        ) : (
+                          <span className="font-semibold text-amber-600">
+                            +{formatCheckoutPrice(order.shipping_fee, currency)}
+                          </span>
+                        )}
                         <span className="text-primary/40 text-xs">
                           (
                           {order.shipping_option === 'home'
@@ -615,11 +638,18 @@ export default async function OrderDetailsPage({
                       : ` applied: -${formatCheckoutPrice(offerDiscountAmount, currency)}`}
                   </p>
                 )}
-                {order.shipping_fee > 0 && (
-                  <p className="text-primary/50 mt-2 text-xs">
-                    Includes shipping fee of{' '}
-                    {formatCheckoutPrice(order.shipping_fee, currency)}
+                {deliveryWasFree ? (
+                  <p className="mt-2 text-xs font-medium text-emerald-600">
+                    Delivery covered by ThriftVerse — saved{' '}
+                    {formatCheckoutPrice(deliveryDiscount, currency)}
                   </p>
+                ) : (
+                  order.shipping_fee > 0 && (
+                    <p className="text-primary/50 mt-2 text-xs">
+                      Includes shipping fee of{' '}
+                      {formatCheckoutPrice(order.shipping_fee, currency)}
+                    </p>
+                  )
                 )}
               </div>
 

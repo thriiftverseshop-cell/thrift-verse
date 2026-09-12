@@ -228,6 +228,7 @@ export function PurchaseDetailBody({
         offerDiscountPercent={order.payment.offerDiscountPercent}
         offerDiscountAmount={order.payment.offerDiscountAmount}
         shippingFee={order.shipping.fee}
+        deliveryDiscount={order.shipping.deliveryDiscount}
         total={order.payment.total}
         items={
           order.items.length > 1

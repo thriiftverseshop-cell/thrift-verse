@@ -41,6 +41,12 @@ interface CreateOrderParams {
   // the discount is netted out of the platform's cut (mirrors the COD RPC).
   offer_source?: 'seller' | 'admin' | null;
   admin_offer_code_id?: string | null;
+  // Free-delivery campaign support (mobile migration 040). Orthogonal to the
+  // offer code above: a code discounts ITEMS, a campaign discounts SHIPPING,
+  // and an order can carry both. `shipping_fee` is what the buyer PAID, so a
+  // covered order stores 0 there and the waived amount here.
+  free_delivery_campaign_id?: string | null;
+  delivery_discount_amount?: number | null;
 }
 
 interface OrderItemInput {
@@ -71,6 +77,8 @@ interface CreateMultiProductOrderParams {
   offer_code_text?: string | null;
   offer_discount_percent?: number | null;
   offer_discount_amount?: number | null;
+  free_delivery_campaign_id?: string | null;
+  delivery_discount_amount?: number | null;
 }
 
 function roundCurrency(value: number) {
@@ -126,6 +134,15 @@ export async function createOrder(
       sellersEarning = roundCurrency(discountedItemsTotal - platformEarnings);
     }
 
+    // A free-delivery campaign is a PLATFORM subsidy: ThriftVerse pays the
+    // courier on the buyer's behalf, so the waived fee comes out of the
+    // platform's cut and the seller's earning is untouched (mirrors the money
+    // math in create_buyer_cod_order, migration 041).
+    const deliveryDiscount = roundCurrency(params.delivery_discount_amount || 0);
+    if (deliveryDiscount > 0) {
+      platformEarnings = roundCurrency(platformEarnings - deliveryDiscount);
+    }
+
     const { data, error } = await supabase
       .from('orders')
       .insert({
@@ -158,6 +175,8 @@ export async function createOrder(
           ? params.admin_offer_code_id || null
           : null,
         offer_source: params.offer_source ?? null,
+        free_delivery_campaign_id: params.free_delivery_campaign_id || null,
+        delivery_discount_amount: deliveryDiscount > 0 ? deliveryDiscount : null,
       })
       .select()
       .single();
@@ -301,12 +320,18 @@ export async function createMultiProductOrder(
     }
 
     const platformFeeRate = 0.05;
-    const platformEarnings = roundCurrency(
-      discountedItemsTotal * platformFeeRate
-    );
+    let platformEarnings = roundCurrency(discountedItemsTotal * platformFeeRate);
     const sellersEarning = roundCurrency(
       discountedItemsTotal - platformEarnings
     );
+
+    // A covered delivery is a platform subsidy — it comes out of the platform's
+    // cut, never the seller's, so sellersEarning above is deliberately computed
+    // before this and left alone.
+    const deliveryDiscount = roundCurrency(params.delivery_discount_amount || 0);
+    if (deliveryDiscount > 0) {
+      platformEarnings = roundCurrency(platformEarnings - deliveryDiscount);
+    }
 
     // Create order (product_id is NULL for multi-product orders)
     const { data: order, error: orderError } = await supabase
@@ -335,6 +360,8 @@ export async function createMultiProductOrder(
         offer_code_text: params.offer_code_text || null,
         offer_discount_percent: params.offer_discount_percent ?? null,
         offer_discount_amount: params.offer_discount_amount ?? null,
+        free_delivery_campaign_id: params.free_delivery_campaign_id || null,
+        delivery_discount_amount: deliveryDiscount > 0 ? deliveryDiscount : null,
       })
       .select()
       .single();

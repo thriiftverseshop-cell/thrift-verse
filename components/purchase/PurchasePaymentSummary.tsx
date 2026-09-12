@@ -17,7 +17,10 @@ interface PurchasePaymentSummaryProps {
   offerCode: string | null;
   offerDiscountPercent: number | null;
   offerDiscountAmount: number;
+  /** What the buyer paid for delivery — 0 when a campaign covered it. */
   shippingFee: number;
+  /** What ThriftVerse covered under a free-delivery campaign; 0 when none. */
+  deliveryDiscount?: number;
   total: number;
   /** Per-item breakdown for multi-product orders */
   items?: { title: string; quantity: number; price: number }[];
@@ -74,6 +77,7 @@ export function PurchasePaymentSummary({
   offerDiscountPercent,
   offerDiscountAmount,
   shippingFee,
+  deliveryDiscount = 0,
   total,
   items,
   paidWithThriftcoin = false,
@@ -174,11 +178,22 @@ export function PurchasePaymentSummary({
         </>
       )}
 
-      {shippingFee > 0 && (
+      {/* A covered delivery still gets a row. Dropping the line entirely would
+          read as "there was no delivery charge" rather than "ThriftVerse paid
+          it", and the buyer would never learn what the campaign saved them. */}
+      {deliveryDiscount > 0 ? (
         <SummaryRow
           label="Shipping Fee"
-          value={`Rs. ${shippingFee.toLocaleString()}`}
+          value={`FREE · saved Rs. ${deliveryDiscount.toLocaleString()}`}
+          valueColor={colors.success}
         />
+      ) : (
+        shippingFee > 0 && (
+          <SummaryRow
+            label="Shipping Fee"
+            value={`Rs. ${shippingFee.toLocaleString()}`}
+          />
+        )
       )}
 
       {/* Total paid — highlighted row (no marketplace fee / earnings here) */}

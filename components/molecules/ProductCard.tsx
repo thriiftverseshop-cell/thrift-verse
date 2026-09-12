@@ -1,11 +1,14 @@
 import { AddPhotoIcon, ArrowUpRightIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
+import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
+import { freeDeliveryBadge } from "@/lib/free-delivery";
 import {
   formatProductPrice,
   getDiscountPercent,
   getOriginalPrice,
 } from "@/lib/product-price";
 import { getProductImageUrl } from "@/lib/storage-helpers";
+import { formatPrice } from "@/lib/validations/checkout";
 import { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
@@ -31,6 +34,19 @@ function ProductCardBase({
     ? getProductImageUrl(product.cover_image)
     : null;
   const isSoldOut = product.availability_count === 0;
+
+  // Free delivery. The lookup is shared across every card on screen — see the
+  // hook. Nothing to promise on a sold-out item, so it is skipped entirely.
+  const { campaign: freeDeliveryCampaign } = useFreeDeliveryCampaign();
+  const freeDelivery = isSoldOut
+    ? null
+    : freeDeliveryBadge(freeDeliveryCampaign, product.price);
+  // Only the earned badge goes on the image, where it has to stay short. The
+  // threshold case is a line of copy in the info block instead — it needs more
+  // words than a pill can hold, and it is the quieter message of the two.
+  const showFreePill = freeDelivery?.qualifies === true;
+  const freeDeliveryThreshold =
+    freeDelivery && !freeDelivery.qualifies ? freeDelivery.minOrderAmount : null;
   const currency = product.store?.currency ?? "NPR";
   const storeHandle = product.store?.store_username;
 
@@ -96,6 +112,17 @@ function ProductCardBase({
               </View>
             </View>
           )}
+          {/* Sits on the image, not in the info block: the info block is a
+              tight price row that would reflow, and on the image it reads at a
+              glance while scrolling. Hidden when sold out — there is nothing to
+              deliver. */}
+          {showFreePill && (
+            <View style={styles.freeDeliveryBadge}>
+              <Typography variation="caption" style={styles.freeDeliveryText}>
+                FREE DELIVERY
+              </Typography>
+            </View>
+          )}
         </View>
 
         {/* Info */}
@@ -153,6 +180,15 @@ function ProductCardBase({
               />
             </View>
           </View>
+          {freeDeliveryThreshold !== null && (
+            <Typography
+              variation="caption"
+              numberOfLines={1}
+              style={styles.freeDeliveryHint}
+            >
+              Free delivery over {formatPrice(freeDeliveryThreshold)}
+            </Typography>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -193,6 +229,17 @@ function ProductCardBase({
                 Sold Out
               </Typography>
             </View>
+          </View>
+        )}
+        {/* Sits on the image, not in the info block: the info block is a
+            tight price row that would reflow, and on the image it reads at a
+            glance while scrolling. Hidden when sold out — there is nothing to
+            deliver. */}
+        {showFreePill && (
+          <View style={styles.freeDeliveryBadge}>
+            <Typography variation="caption" style={styles.freeDeliveryText}>
+              FREE DELIVERY
+            </Typography>
           </View>
         )}
       </View>
@@ -244,6 +291,15 @@ function ProductCardBase({
             </View>
           )}
         </View>
+        {freeDeliveryThreshold !== null && (
+          <Typography
+            variation="caption"
+            numberOfLines={1}
+            style={styles.freeDeliveryHint}
+          >
+            Free delivery over {formatPrice(freeDeliveryThreshold)}
+          </Typography>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -312,6 +368,29 @@ const styles = StyleSheet.create({
     color: colors.error,
     fontWeight: "700",
     letterSpacing: 0.2,
+  },
+  freeDeliveryBadge: {
+    position: "absolute",
+    left: 6,
+    bottom: 6,
+    backgroundColor: colors.success,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  freeDeliveryText: {
+    fontSize: 9,
+    lineHeight: 13,
+    color: colors.white,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+  },
+  freeDeliveryHint: {
+    marginTop: 2,
+    fontSize: 10,
+    lineHeight: 14,
+    color: colors.success,
+    fontWeight: "600",
   },
 });
 
