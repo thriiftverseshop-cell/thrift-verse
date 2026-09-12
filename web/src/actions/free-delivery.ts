@@ -2,7 +2,7 @@
 
 import { createServiceRoleClient } from '@/lib/supabase/server';
 
-// Platform-wide free-delivery campaigns (mobile migrations 040 / 041).
+// Platform-wide free-delivery campaigns (mobile migrations 040 / 042).
 //
 // A campaign waives the buyer's delivery fee with no code to type: if one is
 // live and the order matches its filters, shipping is free and ThriftVerse pays

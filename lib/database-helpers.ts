@@ -898,7 +898,7 @@ export const validateAdminCheckoutOfferCode = async (params: {
 };
 
 // ─── Free-delivery campaigns ──────────────────────────────────────────────────
-// Platform-wide, code-less shipping waivers (migrations 040 / 041). Unlike an
+// Platform-wide, code-less shipping waivers (migrations 040 / 042). Unlike an
 // offer code the buyer types nothing: if a campaign is live and the order
 // matches its filters, delivery is free and ThriftVerse pays the courier.
 //

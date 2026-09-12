@@ -137,7 +137,7 @@ export async function createOrder(
     // A free-delivery campaign is a PLATFORM subsidy: ThriftVerse pays the
     // courier on the buyer's behalf, so the waived fee comes out of the
     // platform's cut and the seller's earning is untouched (mirrors the money
-    // math in create_buyer_cod_order, migration 041).
+    // math in create_buyer_cod_order, migration 042).
     const deliveryDiscount = roundCurrency(params.delivery_discount_amount || 0);
     if (deliveryDiscount > 0) {
       platformEarnings = roundCurrency(platformEarnings - deliveryDiscount);

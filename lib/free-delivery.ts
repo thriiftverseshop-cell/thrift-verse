@@ -11,7 +11,7 @@ import { SHIPPING_FEES, ShippingOption } from "@/lib/validations/checkout";
  * looks at them, before anything is chosen.
  *
  * These rules deliberately mirror resolve_free_delivery_for_checkout() and
- * lock_free_delivery_for_order() (migrations 040 / 041). This copy only ever
+ * lock_free_delivery_for_order() (migrations 040 / 042). This copy only ever
  * decides what the buyer is SHOWN; the price they are charged is re-resolved in
  * the order RPC under a row lock, so a campaign that hits its cap between the
  * preview and the submit is caught server-side and the buyer is charged the

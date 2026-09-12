@@ -1,5 +1,10 @@
 -- Free-delivery campaigns, phase 2: apply the waiver at ORDER time.
 --
+-- Numbered 042, not 041: dev already carries 041_relief_donation_item_other.sql
+-- from a parallel branch. (040 is duplicated between free-delivery and relief
+-- donations for the same reason; both are already applied, so they are left
+-- alone rather than renumbered under a migration tracker.)
+--
 -- Migration 040 built the campaign tables plus two read-only helpers the
 -- buyer-facing clients use to PREVIEW a waiver (get_active_free_delivery_campaign
 -- for the banner, resolve_free_delivery_for_checkout for the checkout total).

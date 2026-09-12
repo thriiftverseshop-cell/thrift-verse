@@ -8,7 +8,7 @@ import {
 import { SHIPPING_FEES } from "../validations/checkout";
 
 // These rules are a client-side mirror of resolve_free_delivery_for_checkout()
-// and lock_free_delivery_for_order() (migrations 040 / 041). The tests below
+// and lock_free_delivery_for_order() (migrations 040 / 042). The tests below
 // pin the behaviours those functions define, so a change on either side that
 // silently quotes a buyer a price the server won't honour fails here.
 
