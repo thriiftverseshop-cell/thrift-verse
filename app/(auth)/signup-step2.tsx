@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
+import { useOtpVerification } from "@/hooks/useOtpVerification";
 import { clearSignupDraft, getSignupDraft } from "@/lib/auth/signupDraft";
 import { checkUsernameExists } from "@/lib/database-helpers";
 import { maskEmail } from "@/lib/mask-email";
@@ -15,7 +16,7 @@ import { fetchUserProfile, setFormData } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { colors } from "@/constants/tokens";
 
 /** One-off headline scale, matching the rest of the auth flow. */
@@ -55,15 +56,23 @@ export default function SignupStep2Screen() {
   const [name, setName] = useState(signupState.formData.name || "");
   const [phone, setPhone] = useState(signupState.formData.phoneNumber || "");
 
-  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
-  const [timer, setTimer] = useState(60);
-  const [canResend, setCanResend] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hydrating, setHydrating] = useState(!signupState.formData.email);
 
-  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const {
+    otp,
+    otpCode,
+    inputRefs,
+    handleOtpChange,
+    handleKeyPress,
+    resetOtp,
+    timer,
+    canResend,
+    restartTimer,
+  } = useOtpVerification({ onChange: () => setErrorMessage(null) });
+
   const autoResentRef = useRef(false);
   // Guards against a double-submit racing the async `loading` state: a fast
   // double-tap can re-enter handleVerifyOtp before the button visually disables,
@@ -97,8 +106,7 @@ export default function SignupStep2Screen() {
         // lets the user request another code, and their prior code may still work.
         return;
       }
-      setTimer(60);
-      setCanResend(false);
+      restartTimer();
     } catch {
       // Network hiccup — don't strand the user; they can tap Resend manually.
     }
@@ -140,36 +148,6 @@ export default function SignupStep2Screen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (timer > 0) {
-      const interval = setInterval(() => {
-        setTimer((prev) => prev - 1);
-      }, 1000);
-      return () => clearInterval(interval);
-    } else {
-      setCanResend(true);
-    }
-  }, [timer]);
-
-  const handleOtpChange = (value: string, index: number) => {
-    if (value && !/^\d+$/.test(value)) return;
-
-    const newOtp = [...otp];
-    newOtp[index] = value;
-    setOtp(newOtp);
-    setErrorMessage(null);
-
-    if (value && index < 5) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleKeyPress = (e: any, index: number) => {
-    if (e.nativeEvent.key === "Backspace" && !otp[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
   const handleBack = () => {
     // Resume-safe explicit route (back stack may be empty on a resumed session).
     router.replace(previousOnboardingRoute(2));
@@ -187,8 +165,6 @@ export default function SignupStep2Screen() {
   };
 
   const handleVerifyOtp = async () => {
-    const otpCode = otp.join("");
-
     if (otpCode.length !== 6) {
       setErrorMessage("Please enter the complete 6-digit code");
       return;
@@ -350,10 +326,8 @@ export default function SignupStep2Screen() {
 
       toast.success("A new verification code has been sent to your email.");
 
-      setTimer(60);
-      setCanResend(false);
-      setOtp(["", "", "", "", "", ""]);
-      inputRefs.current[0]?.focus();
+      restartTimer();
+      resetOtp();
     } catch (error) {
       console.error("Unexpected resend error:", error);
       setErrorMessage("Failed to resend code. Please try again.");

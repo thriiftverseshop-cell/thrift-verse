@@ -1,13 +1,13 @@
-import { ExploreProductsTab, ExploreStoresTab } from "@/components/explore";
 import NotificationIcon from "@/components/icons/NotificationIcon";
-import { ScreenLayout } from "@/components/layouts";
 import { Typography } from "@/components/ui/Typography";
+import { alpha, colors } from "@/constants/tokens";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { SceneMap, TabView } from "react-native-tab-view";
-import { alpha, colors } from "@/constants/tokens";
+import { ExploreProductsTab } from "./ExploreProductsTab";
+import { ExploreStoresTab } from "./ExploreStoresTab";
 
 const renderScene = SceneMap({
   products: ExploreProductsTab,
@@ -19,11 +19,10 @@ const ROUTES = [
   { key: "stores", title: "Stores" },
 ];
 
-function NotificationButton() {
+/** Bell with unread badge — the Explore header's right action. */
+export function ExploreNotificationButton() {
   const router = useRouter();
-  const unreadCount = useAppSelector(
-    (state) => state.notifications.unreadCount,
-  );
+  const unreadCount = useAppSelector((state) => state.notifications.unreadCount);
 
   return (
     <TouchableOpacity
@@ -76,7 +75,11 @@ function NotificationButton() {
   );
 }
 
-export default function ExploreScreen() {
+/**
+ * Products / Stores switcher shared by the Explore tab (closet accounts) and
+ * the /browse stack screen (store accounts). The caller supplies the layout.
+ */
+export function ExploreTabsView() {
   const layout = useWindowDimensions();
   const [index, setIndex] = useState(0);
 
@@ -121,22 +124,13 @@ export default function ExploreScreen() {
   );
 
   return (
-    <ScreenLayout
-      title="Explore"
-      headerBackgroundColor={colors.canvas}
-      backgroundColor={colors.canvas}
-      contentBackgroundColor={colors.canvas}
-      scrollable={false}
-      rightComponent={<NotificationButton />}
-    >
-      <TabView
-        navigationState={{ index, routes: ROUTES }}
-        renderScene={renderScene}
-        onIndexChange={setIndex}
-        initialLayout={{ width: layout.width }}
-        renderTabBar={renderTabBar}
-        lazy
-      />
-    </ScreenLayout>
+    <TabView
+      navigationState={{ index, routes: ROUTES }}
+      renderScene={renderScene}
+      onIndexChange={setIndex}
+      initialLayout={{ width: layout.width }}
+      renderTabBar={renderTabBar}
+      lazy
+    />
   );
 }

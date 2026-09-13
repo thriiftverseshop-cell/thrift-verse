@@ -1,16 +1,16 @@
 import SearchIcon from "@/components/icons/SearchIcon";
 import { Typography } from "@/components/ui/Typography";
-import { useRouter } from "expo-router";
+import { useOpenExplore } from "@/hooks/useOpenExplore";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import { alpha, colors } from "@/constants/tokens";
 
 export const HomeExploreSearchBar: React.FC = () => {
-  const router = useRouter();
+  const openExplore = useOpenExplore();
 
   return (
     <TouchableOpacity
-      onPress={() => router.push("/explore" as never)}
+      onPress={() => openExplore()}
       activeOpacity={0.75}
       className="mx-5 mt-4"
       accessibilityLabel="Search marketplace"

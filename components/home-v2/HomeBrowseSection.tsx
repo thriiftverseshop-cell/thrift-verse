@@ -5,6 +5,7 @@ import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { getAllAvailableProducts } from "@/lib/api-helpers";
 import { ProductWithStore } from "@/lib/types/database";
+import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useRouter } from "expo-router";
 
 import React, { useEffect, useState } from "react";
@@ -16,6 +17,7 @@ const PREVIEW_COUNT = 4;
 export const HomeBrowseSection: React.FC = () => {
   const { user } = useAuth();
   const router = useRouter();
+  const openExplore = useOpenExplore();
   const [products, setProducts] = useState<ProductWithStore[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -38,7 +40,7 @@ export const HomeBrowseSection: React.FC = () => {
   };
 
   const handleViewAll = () => {
-    router.push("/explore" as never);
+    openExplore();
   };
 
   const isEmpty = !loading && products.length === 0;

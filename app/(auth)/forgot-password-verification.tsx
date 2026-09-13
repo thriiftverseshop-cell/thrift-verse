@@ -4,11 +4,12 @@ import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOtpVerification } from "@/hooks/useOtpVerification";
 import { maskEmail } from "@/lib/mask-email";
 import { useToast } from "@/contexts/ToastContext";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, View } from "react-native";
 
 /** One-off headline scale, matching the rest of the auth flow. */
 const TITLE = { fontSize: 32, lineHeight: 38 } as const;
@@ -19,47 +20,23 @@ export default function ForgotPasswordVerificationScreen() {
   const { verifyOtp, resetPasswordForEmail } = useAuth();
   const { email } = useLocalSearchParams<{ email: string }>();
 
-  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [timer, setTimer] = useState(60);
-  const [canResend, setCanResend] = useState(false);
-  const inputRefs = useRef<(TextInput | null)[]>([]);
 
-  useEffect(() => {
-    if (timer > 0) {
-      const interval = setInterval(() => {
-        setTimer((prev) => prev - 1);
-      }, 1000);
-      return () => clearInterval(interval);
-    } else {
-      setCanResend(true);
-    }
-  }, [timer]);
-
-  const handleOtpChange = (value: string, index: number) => {
-    if (value && !/^\d+$/.test(value)) return;
-
-    const newOtp = [...otp];
-    newOtp[index] = value;
-    setOtp(newOtp);
-    setErrorMessage(null);
-
-    if (value && index < 5) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleKeyPress = (e: any, index: number) => {
-    if (e.nativeEvent.key === "Backspace" && !otp[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
+  const {
+    otp,
+    otpCode,
+    inputRefs,
+    handleOtpChange,
+    handleKeyPress,
+    resetOtp,
+    timer,
+    canResend,
+    restartTimer,
+  } = useOtpVerification({ onChange: () => setErrorMessage(null) });
 
   const handleVerify = async () => {
-    const otpCode = otp.join("");
-
     if (otpCode.length !== 6) {
       setErrorMessage("Please enter the complete 6-digit code");
       return;
@@ -119,10 +96,8 @@ export default function ForgotPasswordVerificationScreen() {
       }
 
       toast.success("A new verification code has been sent to your email.");
-      setTimer(60);
-      setCanResend(false);
-      setOtp(["", "", "", "", "", ""]);
-      inputRefs.current[0]?.focus();
+      restartTimer();
+      resetOtp();
     } catch (error) {
       console.error("Error:", error);
       setErrorMessage("Failed to resend code. Please try again.");

@@ -5,6 +5,7 @@ import { getAllStores } from "@/lib/api-helpers";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import { Profile } from "@/lib/types/database";
 import { Ionicons } from "@expo/vector-icons";
+import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -53,7 +54,7 @@ const CATEGORY_ICONS: Record<
 };
 
 const CategoriesRow: React.FC = () => {
-  const router = useRouter();
+  const openExplore = useOpenExplore();
 
   return (
     <View className="mt-5 mb-1">
@@ -75,11 +76,7 @@ const CategoriesRow: React.FC = () => {
             key={category}
             label={category}
             iconName={CATEGORY_ICONS[category]}
-            onPress={() =>
-              router.push(
-                `/explore?category=${encodeURIComponent(category)}` as never,
-              )
-            }
+            onPress={() => openExplore(category)}
           />
         ))}
       </ScrollView>
@@ -135,6 +132,7 @@ const CategoryItem: React.FC<CategoryItemProps> = ({
 
 const FeaturedStoresRow: React.FC = () => {
   const router = useRouter();
+  const openExplore = useOpenExplore();
   const [stores, setStores] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -162,7 +160,7 @@ const FeaturedStoresRow: React.FC = () => {
       <View className="mx-5">
         <SectionHeader
           title="Featured Stores"
-          onViewAll={() => router.push("/explore" as never)}
+          onViewAll={() => openExplore()}
         />
       </View>
 

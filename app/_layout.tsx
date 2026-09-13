@@ -212,7 +212,7 @@ function RootLayout() {
                       options={{ headerShown: false }}
                     />
                     <Stack.Screen
-                      name="explore"
+                      name="browse"
                       options={{ headerShown: false }}
                     />
                     <Stack.Screen

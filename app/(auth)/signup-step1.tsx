@@ -1,12 +1,10 @@
 import { PhoneCountryPrefix } from "@/components/atoms/PhoneCountryPrefix";
 import { ProfileImagePicker } from "@/components/atoms/ProfileImagePicker";
 import { RHFCheckbox, RHFInput } from "@/components/forms/ReactHookForm";
-import EyeCloseIcon from "@/components/icons/EyeCloseIcon";
-import EyeIcon from "@/components/icons/EyeIcon";
 import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button";
+import { PasswordField } from "@/components/ui/PasswordField";
 import { Typography } from "@/components/ui/Typography/Typography";
-import { INPUT_COLORS } from "@/constants/theme";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
 import { getSignupDraft, saveSignupDraft } from "@/lib/auth/signupDraft";
@@ -99,8 +97,6 @@ export default function SignupStep1Screen() {
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Verify-then-create: no account exists until the emailed code is verified, so
   // step 1 is always "fresh" — the email and password are fully editable. Going
@@ -228,17 +224,6 @@ export default function SignupStep1Screen() {
     }
   };
 
-  /** The eye toggle, shared by both password fields. */
-  const passwordToggle = (shown: boolean, onToggle: () => void) => (
-    <Pressable onPress={onToggle} className="p-1">
-      {shown ? (
-        <EyeIcon width={20} height={20} color={INPUT_COLORS.border} />
-      ) : (
-        <EyeCloseIcon width={20} height={20} color={INPUT_COLORS.border} />
-      )}
-    </Pressable>
-  );
-
   return (
     <BrandHeaderLayout logoSize="sm" onBack={handleBack}>
       <View className="px-hero pt-6 flex-1">
@@ -315,31 +300,19 @@ export default function SignupStep1Screen() {
             editable={!loading}
           />
 
-          <RHFInput
+          <PasswordField
             control={control}
             name="password"
             label="Password"
             placeholder="At least 8 characters"
-            secureTextEntry={!showPassword}
-            rightIcon={passwordToggle(showPassword, () =>
-              setShowPassword(!showPassword),
-            )}
-            autoCapitalize="none"
-            autoCorrect={false}
             editable={!loading}
           />
 
-          <RHFInput
+          <PasswordField
             control={control}
             name="confirmPassword"
             label="Confirm password"
             placeholder="Re-enter your password"
-            secureTextEntry={!showConfirmPassword}
-            rightIcon={passwordToggle(showConfirmPassword, () =>
-              setShowConfirmPassword(!showConfirmPassword),
-            )}
-            autoCapitalize="none"
-            autoCorrect={false}
             editable={!loading}
           />
 

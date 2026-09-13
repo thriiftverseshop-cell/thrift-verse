@@ -6,6 +6,7 @@ import {
 } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import { LOGOS } from "@/constants/logos";
+import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -137,6 +138,7 @@ function DarkTabHeader({
   showTextLogo,
 }: Omit<TabHeaderProps, "variant">) {
   const router = useRouter();
+  const openExplore = useOpenExplore();
   const unreadCount = useAppSelector(
     (state) => state.notifications.unreadCount,
   );
@@ -199,7 +201,7 @@ function DarkTabHeader({
           ) : showDefaultIcons ? (
             <>
               <TouchableOpacity
-                onPress={() => router.push("/explore")}
+                onPress={() => openExplore()}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 activeOpacity={0.7}
               >
