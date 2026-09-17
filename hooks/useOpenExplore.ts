@@ -1,11 +1,11 @@
 import { useRouter } from "expo-router";
 import { useCallback } from "react";
-import { useIsClosetAccount } from "./useIsClosetAccount";
+import { useIsClosetLayout } from "./useIsClosetLayout";
 
 /**
- * Opens the marketplace Explore screen for the current account type.
- * Closet accounts have Explore as a bottom tab (app/(tabs)/explore.tsx);
- * store accounts don't, so they get the pushed stack screen (app/browse.tsx)
+ * Opens the marketplace Explore screen for the current layout.
+ * The closet layout has Explore as a bottom tab (app/(tabs)/explore.tsx);
+ * stores in Seller view don't, so they get the pushed stack screen (app/browse.tsx)
  * with a back button.
  *
  * `openedAt` makes every open unique: the Explore tab stays mounted, so it
@@ -14,15 +14,15 @@ import { useIsClosetAccount } from "./useIsClosetAccount";
  */
 export function useOpenExplore() {
   const router = useRouter();
-  const isClosetAccount = useIsClosetAccount();
+  const isClosetLayout = useIsClosetLayout();
 
   return useCallback(
     (category?: string) => {
-      const path = isClosetAccount ? "/explore" : "/browse";
+      const path = isClosetLayout ? "/explore" : "/browse";
       let href = `${path}?openedAt=${Date.now()}`;
       if (category) href += `&category=${encodeURIComponent(category)}`;
       router.push(href as never);
     },
-    [isClosetAccount, router],
+    [isClosetLayout, router],
   );
 }

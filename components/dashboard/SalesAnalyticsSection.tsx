@@ -26,7 +26,7 @@ export const SalesAnalyticsSection: React.FC<SalesAnalyticsSectionProps> = ({
           Sales Analytics
         </Typography>
         <TouchableOpacity
-          onPress={() => router.push("/analytics")}
+          onPress={() => router.push("/analytics" as never)}
           className="flex-row items-center"
         >
           <Typography variation="body-sm" style={{ color: colors.inkSoft, fontSize: 13 }}>

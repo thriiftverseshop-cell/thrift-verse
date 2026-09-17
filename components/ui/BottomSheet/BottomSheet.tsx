@@ -16,6 +16,10 @@ interface BottomSheetProps {
   children: React.ReactNode;
   /** Cap the sheet height as a fraction of the screen (0–1). Default 0.9. */
   maxHeightRatio?: number;
+  /** Action on the right of the title row (e.g. "Reset"). */
+  headerRight?: React.ReactNode;
+  /** Pinned below the scrolling content (e.g. an apply button). */
+  footer?: React.ReactNode;
 }
 
 /**
@@ -31,6 +35,8 @@ export function BottomSheet({
   icon,
   children,
   maxHeightRatio = 0.9,
+  headerRight,
+  footer,
 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
 
@@ -75,6 +81,7 @@ export function BottomSheet({
                   </Typography>
                 )}
               </View>
+              {headerRight}
             </View>
           )}
 
@@ -85,6 +92,7 @@ export function BottomSheet({
           >
             {children}
           </ScrollView>
+          {footer ? <View className="pt-3">{footer}</View> : null}
         </View>
       </View>
     </Modal>

@@ -11,7 +11,7 @@ import { ClosetTabBar } from "@/components/navigation/ClosetTabBar";
 import { FloatingTabBar } from "@/components/navigation/FloatingTabBar";
 import { TabSceneFade } from "@/components/navigation/TabSceneFade";
 import { colors } from "@/constants/tokens";
-import { useIsClosetAccount } from "@/hooks/useIsClosetAccount";
+import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 import {
   createMaterialTopTabNavigator,
   type MaterialTopTabBarProps,
@@ -45,7 +45,7 @@ interface BottomTab {
 // Outline icons use the Flow 01 mock's stroke weights: 1.8 idle, 2 on the pill.
 const closetStroke = (focused: boolean) => (focused ? 2 : 1.8);
 
-/** Closet accounts (and guests) — Flow 01. Array order = left-to-right on the bar. */
+/** Closet layout (closet accounts, guests, stores in Buyer view) — Flow 01. Array order = left-to-right on the bar. */
 const CLOSET_TABS: BottomTab[] = [
   {
     name: "home",
@@ -140,9 +140,9 @@ const CLOSET_ONLY_ROUTES: TabRoute[] = CLOSET_TABS.map(
 const CLOSET_TAB_ORDER = CLOSET_TABS.map((tab) => tab.name);
 
 export default function TabLayout() {
-  // Account type, not the Home buyer/seller view toggle — see the hook.
-  const isClosetAccount = useIsClosetAccount();
-  const tabs = isClosetAccount ? CLOSET_TABS : STORE_TABS;
+  // Account type plus, for stores, the Buyer/Seller view — see the hook.
+  const isClosetLayout = useIsClosetLayout();
+  const tabs = isClosetLayout ? CLOSET_TABS : STORE_TABS;
 
   const renderScreen = (name: TabRoute) => {
     const tab = tabs.find((t) => t.name === name);
@@ -160,15 +160,15 @@ export default function TabLayout() {
   return (
     <SwipeTabs
       tabBar={(props: MaterialTopTabBarProps) =>
-        isClosetAccount ? (
+        isClosetLayout ? (
           <ClosetTabBar {...(props as any)} order={CLOSET_TAB_ORDER} />
         ) : (
           <FloatingTabBar {...(props as any)} />
         )
       }
       screenOptions={{
-        swipeEnabled: !isClosetAccount,
-        animationEnabled: !isClosetAccount,
+        swipeEnabled: !isClosetLayout,
+        animationEnabled: !isClosetLayout,
         lazy: true,
         sceneStyle: { backgroundColor: colors.canvas },
       }}
@@ -179,13 +179,13 @@ export default function TabLayout() {
         navigation: React.ComponentProps<typeof TabSceneFade>["navigation"];
         children: React.ReactNode;
       }) => (
-        <TabSceneFade navigation={navigation} enabled={isClosetAccount}>
+        <TabSceneFade navigation={navigation} enabled={isClosetLayout}>
           {children}
         </TabSceneFade>
       )}
     >
       {STORE_ROUTES.map(renderScreen)}
-      <SwipeTabs.Protected guard={isClosetAccount}>
+      <SwipeTabs.Protected guard={isClosetLayout}>
         {CLOSET_ONLY_ROUTES.map(renderScreen)}
       </SwipeTabs.Protected>
     </SwipeTabs>

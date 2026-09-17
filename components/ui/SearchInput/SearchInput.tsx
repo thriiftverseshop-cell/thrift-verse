@@ -3,14 +3,16 @@ import XIcon from "@/components/icons/XIcon";
 import { INPUT_COLORS } from "@/constants/theme";
 import React, { forwardRef } from "react";
 import {
+  StyleProp,
   TextInput,
   TextInputProps,
   TouchableOpacity,
   View,
+  ViewStyle,
 } from "react-native";
 import { fonts } from "@/constants/tokens";
 
-interface SearchInputProps extends Omit<TextInputProps, "ref"> {
+export interface SearchInputProps extends Omit<TextInputProps, "ref"> {
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
@@ -18,6 +20,8 @@ interface SearchInputProps extends Omit<TextInputProps, "ref"> {
   onClear?: () => void;
   showSearchIcon?: boolean;
   showClearIcon?: boolean;
+  /** Overrides the pill's ground/border (e.g. white with an ink border while searching). */
+  containerStyle?: StyleProp<ViewStyle>;
 }
 
 /**
@@ -46,6 +50,7 @@ export const SearchInput = forwardRef<TextInput, SearchInputProps>(
       onClear,
       showSearchIcon = true,
       showClearIcon = true,
+      containerStyle,
       ...props
     },
     ref,
@@ -60,7 +65,10 @@ export const SearchInput = forwardRef<TextInput, SearchInputProps>(
     };
 
     return (
-      <View className="flex-row items-center h-input bg-canvas border-[1.5px] border-line rounded-full px-4">
+      <View
+        className="flex-row items-center h-input bg-canvas border-[1.5px] border-line rounded-full px-4"
+        style={containerStyle}
+      >
         {/* Search Icon */}
         {showSearchIcon && (
           <SearchIcon width={20} height={20} color={INPUT_COLORS.icon} />

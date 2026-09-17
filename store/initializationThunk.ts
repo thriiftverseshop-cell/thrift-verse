@@ -1,6 +1,7 @@
 import { getSignupDraft } from "@/lib/auth/signupDraft";
 import { getUserProfile } from "@/lib/database-helpers";
 import { healOnboardingFlags } from "@/lib/auth/heal-onboarding";
+import { isNetworkError } from "@/lib/fetch-with-retry";
 import { resolveOnboardingRoute } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
 import { Profile } from "@/lib/types/database";
@@ -16,7 +17,10 @@ type AppInitStatus =
   | "profile_incomplete" // Auth done but required profile fields missing
   | "password_recovery" // Recovery session active — must change password before entering app
   | "ready"
-  | "unauthenticated";
+  | "unauthenticated"
+  // Signed in, but the server couldn't be reached — nothing can be decided
+  // (profile, onboarding step), so ask to retry instead of guessing.
+  | "offline";
 
 // A signup draft in AsyncStorage with NO session means the user got an emailed
 // code (verify-then-create: signUp() made an unconfirmed auth user) but killed the
@@ -91,6 +95,15 @@ export const initializeApp = createAsyncThunk(
           "⚠️  [STEP 1.1] Auth error (may be expected):",
           userError instanceof Error ? userError.message : userError,
         );
+        // Couldn't reach Supabase — that isn't "signed out". If a session is
+        // stored on the device (read locally, no network), stay signed in.
+        if (isNetworkError(userError)) {
+          const { data: stored } = await supabase.auth.getSession();
+          if (stored.session) {
+            console.log("➡️  Status: OFFLINE → Session kept, waiting for network\n");
+            return { status: "offline", user: stored.session.user, profile: null } as InitializationResult;
+          }
+        }
         // No session. But a pending signup draft means the user is mid-verification
         // (killed the app before entering the OTP) — resume the OTP screen instead.
         if (await hasPendingVerification()) {
@@ -166,6 +179,13 @@ export const initializeApp = createAsyncThunk(
       console.log("📋 [STEP 2.1] Fetching profile from database...");
       const profileResult = await getUserProfile(user.id);
 
+      // A network failure is not "no profile" — never send an existing user to
+      // profile setup (whose back button signs them out) because of bad signal.
+      if (!profileResult.success && "network" in profileResult && profileResult.network) {
+        console.log("➡️  Status: OFFLINE → Profile couldn't be loaded\n");
+        return { status: "offline", user, profile: null } as InitializationResult;
+      }
+
       if (!profileResult.success || !profileResult.data) {
         console.log("⚠️  [STEP 2.2] No profile found in database");
         console.log(
@@ -207,6 +227,10 @@ export const initializeApp = createAsyncThunk(
         profile,
       } as InitializationResult;
     } catch (error) {
+      if (isNetworkError(error)) {
+        console.warn("⚠️  [WARNING] Network unavailable during initialization");
+        return { status: "offline", user: null, profile: null } as InitializationResult;
+      }
       console.warn(
         "⚠️  [WARNING] Error during initialization (treating as unauthenticated):",
         error,

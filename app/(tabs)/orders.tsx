@@ -1,6 +1,6 @@
 import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
 import { GuestGate } from "@/components/guest/GuestGate";
-import { BagIcon, PlusIcon } from "@/components/icons";
+import { PlusIcon } from "@/components/icons";
 import { ViewSwitcher } from "@/components/home-v2";
 import { TabScreenLayout } from "@/components/layouts/TabScreenLayout";
 import type { OrderItem } from "@/components/orders";
@@ -359,7 +359,7 @@ export default function OrdersScreen() {
       <GuestGate
         title="Sign in to see your orders"
         description="Track your purchases and sales once you create an account or sign in."
-        icon={<BagIcon width={28} height={28} color={colors.ink} />}
+        icon="package"
       />
     );
   }

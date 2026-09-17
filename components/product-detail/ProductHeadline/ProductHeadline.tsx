@@ -1,0 +1,48 @@
+import { StatusBadge } from "@/components/_atomic/atoms";
+import { Typography } from "@/components/ui/Typography";
+import { colors, fonts, radius } from "@/constants/tokens";
+import { formatRupees } from "@/lib/format-currency";
+import React from "react";
+import { StyleSheet, View } from "react-native";
+import type { ProductHeadlineProps } from "./ProductHeadline.types";
+
+// Scarcity shows once stock is this low — a thrifter's nudge, not noise.
+const LOW_STOCK = 3;
+
+/** Status row (AVAILABLE · ONLY 2 LEFT · category), then title and price. */
+export function ProductHeadline({ title, price, available, stock, category }: ProductHeadlineProps) {
+  return (
+    <View>
+      <View style={styles.statusRow}>
+        <StatusBadge label={available ? "● Available" : "Out of stock"} tone={available ? "success" : "error"} />
+        {available && stock > 0 && stock <= LOW_STOCK ? (
+          <View style={styles.scarcity}>
+            {/* overline = 11/14 caps */}
+            <Typography variation="overline" style={styles.scarcityText}>
+              {stock === 1 ? "Only 1 left" : `Only ${stock} left`}
+            </Typography>
+          </View>
+        ) : null}
+        <Typography variation="label" style={styles.category} numberOfLines={1}>
+          {category}
+        </Typography>
+      </View>
+      {/* h2 = 20/26 · h1 = 24/30 */}
+      <Typography variation="h2" style={styles.title} accessibilityRole="header">
+        {title}
+      </Typography>
+      <Typography variation="h1" style={styles.price}>
+        {formatRupees(price)}
+      </Typography>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  scarcity: { minHeight: 24, justifyContent: "center", paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: colors.tanWash },
+  scarcityText: { color: colors.caramel },
+  category: { flex: 1, textAlign: "right", fontFamily: fonts.semibold, color: colors.inkFaint },
+  title: { marginTop: 12, fontFamily: fonts.extrabold, color: colors.ink },
+  price: { marginTop: 2, fontFamily: fonts.extrabold, color: colors.ink, fontVariant: ["tabular-nums"] },
+});

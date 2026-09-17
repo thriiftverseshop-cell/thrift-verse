@@ -1,0 +1,52 @@
+import type { ProductCategory } from "@/constants/categories";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { STORED_SETS, useStoredStringSet } from "@/hooks/useStoredStringSet";
+import { DEFAULT_FILTERS, type ExploreFilters } from "@/lib/explore-filters";
+import { useState } from "react";
+
+export type ExploreTab = "products" | "stores" | "reels";
+
+export const EXPLORE_TABS: { value: ExploreTab; label: string }[] = [
+  { value: "products", label: "Products" },
+  { value: "stores", label: "Stores" },
+  { value: "reels", label: "Reels" },
+];
+
+/**
+ * Explore screen state: what's typed, the category (discovery), result filters,
+ * the active results tab, the Filters sheet, and device-saved searches/follows.
+ * Typing switches discovery to results.
+ */
+export function useExploreState(initialCategory: ProductCategory | null) {
+  const [text, setText] = useState("");
+  const query = useDebouncedValue(text.trim(), 350);
+  const [category, setCategory] = useState<ProductCategory | null>(initialCategory);
+  const [filters, setFilters] = useState<ExploreFilters>(DEFAULT_FILTERS);
+  const [tab, setTab] = useState<ExploreTab>("products");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const savedSearches = useStoredStringSet(STORED_SETS.savedSearches);
+  const followedStores = useStoredStringSet(STORED_SETS.followedStores);
+
+  return {
+    text,
+    setText,
+    clearText: () => setText(""),
+    query,
+    isSearching: query.length > 0,
+    category,
+    setCategory,
+    filters,
+    setFilters,
+    tab,
+    setTab,
+    filtersOpen,
+    openFilters: () => setFiltersOpen(true),
+    closeFilters: () => setFiltersOpen(false),
+    /** Saved on this device only (no saved-search backend yet). */
+    isSearchSaved: savedSearches.has(query.toLowerCase()),
+    toggleSaveSearch: () => savedSearches.toggle(query.toLowerCase()),
+    /** Followed on this device only (no follows backend yet). */
+    isFollowing: followedStores.has,
+    toggleFollow: followedStores.toggle,
+  };
+}

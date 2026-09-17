@@ -1,0 +1,70 @@
+import type { AppliedCheckoutOffer, FreeDeliveryCampaign } from "@/lib/database-helpers";
+import { quoteDelivery } from "@/lib/free-delivery";
+import type { PaymentMethod, ShippingOption } from "@/lib/validations/checkout";
+
+/**
+ * Everything the checkout screens show about money, from one place — step 2,
+ * step 3 and the eSewa hand-off all agree. The server re-prices on submit;
+ * these are previews. No React here.
+ */
+
+export interface CheckoutTotalsInput {
+  unitPrice: number;
+  quantity: number;
+  shipping?: ShippingOption;
+  payment?: PaymentMethod;
+  appliedOffer: AppliedCheckoutOffer | null;
+  campaign: FreeDeliveryCampaign | null;
+  /** Coins per rupee (thriftcoin_settings.coins_per_npr). */
+  coinsPerNpr: number;
+  /** Reward % by money method (thriftcoin_settings). */
+  rewardPercent: { cod: number; esewa: number };
+}
+
+export interface CheckoutTotals {
+  subtotal: number;
+  /** Offer-code discount that actually applies (0 for coins or a stale code). */
+  discount: number;
+  /** What the buyer pays for delivery — 0 under a free-delivery campaign. */
+  shippingFee: number;
+  /** What a campaign covers for the buyer. */
+  deliveryDiscount: number;
+  total: number;
+  /** Coins a Thrift Coins payment would deduct. */
+  coinCost: number;
+  /** Coins earned when a money order completes (0 for coin payments). */
+  coinsEarned: number;
+}
+
+export function checkoutTotals(input: CheckoutTotalsInput): CheckoutTotals {
+  const { unitPrice, quantity, shipping, payment, appliedOffer, campaign, coinsPerNpr, rewardPercent } = input;
+  const subtotal = unitPrice * quantity;
+  const payingWithCoins = payment === "thriftcoin";
+
+  // A code only counts while the basket still matches what it was validated
+  // against, and never on a coin payment.
+  const discount =
+    !payingWithCoins && appliedOffer && appliedOffer.itemsSubtotal === subtotal ? appliedOffer.discountAmount : 0;
+
+  const delivery = quoteDelivery(campaign, shipping, subtotal);
+  const total = subtotal - discount + delivery.payableShippingFee;
+  const earnPercent = payment === "esewa" ? rewardPercent.esewa : rewardPercent.cod;
+
+  return {
+    subtotal,
+    discount,
+    shippingFee: delivery.payableShippingFee,
+    deliveryDiscount: delivery.deliveryDiscountAmount,
+    total,
+    // Coins cover items + delivery; offer codes don't apply to them.
+    coinCost: Math.round((subtotal + delivery.payableShippingFee) * coinsPerNpr),
+    coinsEarned: payingWithCoins ? 0 : Math.floor((total * earnPercent) / 100),
+  };
+}
+
+/** Step 3's pay button speaks the method's language. */
+export function payButtonLabel(payment: PaymentMethod | undefined, total: string): string {
+  if (payment === "esewa") return `Pay ${total}`;
+  if (payment === "thriftcoin") return "Place order with Thrift Coins";
+  return `Place order · ${total}`;
+}

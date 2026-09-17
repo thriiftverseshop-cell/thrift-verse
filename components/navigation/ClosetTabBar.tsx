@@ -21,12 +21,12 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, fonts, shadows } from "@/constants/tokens";
+import { colors, controlHeights, iconSizes, shadows, spacing, typeScale } from "@/constants/tokens";
 
 /**
  * Bottom tab bar for closet-type accounts (Home / Explore / Reels / Profile).
  * Matches the Flow 01 mock's `.tabnav`: a solid white pill bar with a hairline
- * border and floating shadow; idle tabs are light 42px circles, the focused
+ * border and floating shadow; idle tabs are light circles, the focused
  * tab is a dark pill with its icon + label.
  *
  * Motion: tabs reflow with a layout transition, and one absolutely positioned,
@@ -34,17 +34,16 @@ import { colors, fonts, shadows } from "@/constants/tokens";
  * animation that doesn't re-lay-out siblings). Everything else is opacity.
  */
 
-// Mock `.tabnav .circ` / `.pill`: 42px tall. Icons bumped to 24px (mock: 19/18).
-const TAB_SIZE = 42;
-const ICON_SIZE = 24;
-// Mock `.pill`: padding 0 16px, gap 8px. Side padding bumped to 20px.
-const PILL_PADDING_H = 20;
-const PILL_GAP = 8;
-// Mock `.tabnav`: padding 7px, gap 5px, 1px border, inset 14px from the edges.
-const BAR_PADDING = 7;
-const BAR_GAP = 5;
+// Sized to the auth flow's on-device scale (mock × ~1.2, snapped to tokens):
+// 54 tabs → a 72pt bar, the same height as the store FloatingTabBar.
+const TAB_SIZE = controlHeights.tabItem;
+const ICON_SIZE = iconSizes.lg;
+const PILL_PADDING_H = 22;
+const PILL_GAP = 10;
+const BAR_PADDING = 8;
+const BAR_GAP = 6;
 const BAR_BORDER = 1;
-const BAR_INSET = 14;
+const BAR_INSET = spacing.md;
 
 /** Outer floating-bar height, for screens to reserve bottom clearance. */
 export const CLOSET_TAB_BAR_HEIGHT = TAB_SIZE + BAR_PADDING * 2 + BAR_BORDER * 2;
@@ -353,10 +352,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   // Mock `.pill` weight 600, white; size bumped to 14px (mock: 12).
+  // button-lg = 16/24 bold — the auth flow's primary button label.
   label: {
+    fontSize: typeScale["button-lg"].fontSize,
+    lineHeight: typeScale["button-lg"].lineHeight,
+    fontFamily: typeScale["button-lg"].fontFamily,
     color: colors.white,
-    fontSize: 14,
-    fontFamily: fonts.semibold,
     includeFontPadding: false,
   },
 });

@@ -231,11 +231,23 @@ function RootLayout() {
                       name="modal"
                       options={{ presentation: "modal", title: "Modal" }}
                     />
+                    {/* Checkout steps draw their own header (CheckoutFrame). */}
+                    <Stack.Screen
+                      name="checkout/index"
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="checkout/step2"
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="checkout/step3"
+                      options={{ headerShown: false }}
+                    />
                     <Stack.Screen
                       name="checkout/esewa-payment"
                       options={{
-                        // fullScreenModal slides up AND gives a bounded
-                        // full-screen height so the WebView's flex:1 fills.
+                        // Full-screen modal: the eSewa hand-off slides up over checkout.
                         presentation: "fullScreenModal",
                         headerShown: false,
                         gestureEnabled: true,
@@ -243,6 +255,15 @@ function RootLayout() {
                     />
                     <Stack.Screen
                       name="payment/callback"
+                      options={{ headerShown: false }}
+                    />
+                    {/* Both draw their own header via ScreenLayout. */}
+                    <Stack.Screen
+                      name="store/[id]"
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="order/custom-order"
                       options={{ headerShown: false }}
                     />
                     <Stack.Screen
@@ -271,6 +292,10 @@ function RootLayout() {
                     />
                     <Stack.Screen
                       name="notifications"
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="my-orders"
                       options={{ headerShown: false }}
                     />
                     <Stack.Screen

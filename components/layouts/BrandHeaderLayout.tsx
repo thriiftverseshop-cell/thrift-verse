@@ -114,7 +114,8 @@ export function BrandHeaderLayout({
             (showBackButton ? (
               <IconButton
                 icon={ChevronLeftIcon}
-                onPress={onBack ?? (() => router.back())}
+                // Nothing to go back to (e.g. sign-in after a replace) → Welcome.
+                onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/(auth)/welcome")))}
                 accessibilityLabel="Go back"
                 backgroundColor={backButtonBackground}
                 iconColor={backButtonIconColor}

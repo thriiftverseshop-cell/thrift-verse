@@ -1,3 +1,4 @@
+import { OfflineRetry } from "@/components/app-launch";
 import {
   fetchCategories,
   initializeApp,
@@ -23,7 +24,8 @@ type AppStatus =
   | "profile_incomplete"
   | "password_recovery"
   | "ready"
-  | "unauthenticated";
+  | "unauthenticated"
+  | "offline";
 
 export default function Index() {
   const dispatch = useAppDispatch();
@@ -34,6 +36,8 @@ export default function Index() {
   // account mid-signup must never be handed to the closet wizard.
   const [storeResume, setStoreResume] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
+  // Bumped by "Try again" on the offline screen to run start-up again.
+  const [attempt, setAttempt] = useState(0);
 
   // ──────────────────────────────────────────────────────────────
   // INITIALIZE APP ON MOUNT
@@ -67,7 +71,14 @@ export default function Index() {
           dispatch(loadFromProfile(result.profile));
         }
 
-        setStoreResume(await resolveOpenStoreResume(result.profile ?? null));
+        // Offline carries no profile, which the resolver would read as "no
+        // account yet" and follow a stale store draft to the OTP screen. The
+        // retry screen comes first; "Try again" resolves this properly.
+        setStoreResume(
+          result.status === "offline"
+            ? null
+            : await resolveOpenStoreResume(result.profile ?? null),
+        );
         setAppStatus(result.status as AppStatus);
         setResumeStep(result.resumeStep);
         setInitialized(true);
@@ -79,7 +90,7 @@ export default function Index() {
     };
 
     initApp();
-  }, [dispatch]);
+  }, [dispatch, attempt]);
 
   // ──────────────────────────────────────────────────────────────
   // NAVIGATE BASED ON APP STATUS
@@ -127,6 +138,9 @@ export default function Index() {
       } else if (appStatus === "profile_incomplete") {
         await SplashScreen.hideAsync();
         router.replace("/(auth)/google-profile-setup");
+      } else if (appStatus === "offline") {
+        // Signed in but the server is unreachable: show the retry screen, keep the session.
+        await SplashScreen.hideAsync();
       } else if (appStatus === "password_recovery") {
         await SplashScreen.hideAsync();
         router.replace("/(auth)/forgot-password-change");
@@ -142,6 +156,18 @@ export default function Index() {
 
     navigate();
   }, [appStatus, initialized, resumeStep, storeResume]);
+
+  if (appStatus === "offline") {
+    return (
+      <OfflineRetry
+        onRetry={() => {
+          setInitialized(false);
+          setAppStatus("initializing");
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
+  }
 
   // Native splash screen is visible while loading — no custom UI needed
   return <View />;

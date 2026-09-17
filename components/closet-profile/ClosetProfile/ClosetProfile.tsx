@@ -1,0 +1,153 @@
+import { UnderlineTabs, UndoSnackbar, WorkInProgressCard } from "@/components/_atomic/molecules";
+import { GuestGate } from "@/components/guest/GuestGate";
+import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
+import { colors } from "@/constants/tokens";
+import { useAuth } from "@/contexts/AuthContext";
+import { useClosetProfile } from "@/hooks/useClosetProfile";
+import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
+import { useOpenExplore } from "@/hooks/useOpenExplore";
+import { useSavedListings } from "@/hooks/useSavedListings";
+import { useSavedProducts } from "@/hooks/useSavedProducts";
+import { useSavedTab } from "@/hooks/useSavedTab";
+import { useShareProfile } from "@/hooks/useShareProfile";
+import { getProfileImageUrl } from "@/lib/storage-helpers";
+import { useRouter } from "expo-router";
+import React, { useState } from "react";
+import { RefreshControl, ScrollView, StatusBar, StyleSheet, View } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { ListingsTab } from "../ListingsTab";
+import { ProfileHeader } from "../ProfileHeader";
+import { SavedSortSheet } from "../SavedSortSheet";
+import { SavedTab } from "../SavedTab";
+
+type ProfileTab = "listings" | "reels" | "saved";
+
+const TABS: { value: ProfileTab; label: string }[] = [
+  { value: "listings", label: "Listings" },
+  { value: "reels", label: "Reels" },
+  { value: "saved", label: "Saved" },
+];
+
+/**
+ * Closet profile — the "Profile" tab for closet accounts (Flow 01 E–E3). A
+ * social profile, not a menu: header and stats, then Listings / Reels / Saved
+ * with the tab row pinned while the grid scrolls. Utilities live in Settings.
+ */
+export function ClosetProfile() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { isGuest } = useAuth();
+  const [tab, setTab] = useState<ProfileTab>("listings");
+  const data = useClosetProfile();
+  const hearts = useSavedProducts();
+  const saved = useSavedListings(hearts.savedIds, hearts.ready, tab === "saved");
+  const savedTab = useSavedTab(hearts.toggleSave);
+  const share = useShareProfile();
+  const openExplore = useOpenExplore();
+  // Store accounts land here in Buyer view.
+  const isStoreAccount = useIsStoreAccount();
+
+  if (isGuest) {
+    return (
+      <GuestGate
+        title="Sign in to see your profile"
+        description="Your closet lives here — the pieces you list, the finds you save and the orders you place."
+        returnTo="/(tabs)/profile"
+        tabBar
+      />
+    );
+  }
+
+  const tabBarClearance = CLOSET_TAB_BAR_HEIGHT + insets.bottom;
+  const refresh = () => {
+    data.refresh();
+    if (tab === "saved") {
+      hearts.reload();
+      saved.refresh();
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <StatusBar barStyle="dark-content" />
+      <ScrollView
+        stickyHeaderIndices={[1]}
+        contentContainerStyle={{ paddingBottom: tabBarClearance + 24 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={data.refreshing || saved.refreshing} onRefresh={refresh} tintColor={colors.ink} />
+        }
+      >
+        <ProfileHeader
+          name={data.profile?.name ?? ""}
+          handle={data.profile?.store_username}
+          roleLabel={isStoreAccount ? "Store" : "Thrifter"}
+          shareLabel={isStoreAccount ? "Share store" : "Share closet"}
+          avatarUri={data.profile?.profile_image ? getProfileImageUrl(data.profile.profile_image) : null}
+          stats={data.stats}
+          onOpenSettings={() => router.push("/settings" as never)}
+          onEditProfile={() => router.push("/settings/edit-profile" as never)}
+          onShare={share}
+        />
+
+        <View style={styles.tabs}>
+          <UnderlineTabs tabs={TABS} value={tab} onChange={setTab} />
+        </View>
+
+        {tab === "listings" ? (
+          <ListingsTab
+            listings={data.listings}
+            saveCounts={data.saveCounts}
+            loading={data.loading}
+            onAddItem={() => router.push("/(tabs)/product" as never)}
+            onPressListing={(product) => router.push(`/product/${product.id}` as never)}
+          />
+        ) : tab === "reels" ? (
+          <View style={styles.reels}>
+            <WorkInProgressCard
+              icon="plus"
+              title="Reels are on the way"
+              description="Soon you'll film your pieces, tag them, and sell straight from the video."
+            />
+          </View>
+        ) : (
+          <SavedTab
+            products={saved.products}
+            loading={saved.loading}
+            filter={savedTab.filter}
+            onFilter={savedTab.setFilter}
+            sort={savedTab.sort}
+            onOpenSort={savedTab.openSort}
+            onRemove={savedTab.remove}
+            onPressProduct={(product) => router.push(`/product/${product.id}` as never)}
+            onSeeSimilar={(product) => openExplore(product.category)}
+          />
+        )}
+      </ScrollView>
+
+      {tab === "saved" && savedTab.removed ? (
+        <UndoSnackbar
+          key={savedTab.removed.at}
+          message={`Removed "${savedTab.removed.title}"`}
+          onAction={savedTab.undo}
+          bottom={tabBarClearance + 12}
+        />
+      ) : null}
+
+      <SavedSortSheet
+        visible={savedTab.sortOpen}
+        sort={savedTab.sort}
+        onSelect={savedTab.setSort}
+        onClose={savedTab.closeSort}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Flow 01 sits on white; the rest of the app uses canvas.
+  screen: { flex: 1, backgroundColor: colors.white },
+  // Pinned under the status bar while the grid scrolls, so it needs a ground.
+  tabs: { backgroundColor: colors.white },
+  reels: { paddingTop: 20 },
+});

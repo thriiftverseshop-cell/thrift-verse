@@ -29,6 +29,12 @@ interface AuthSheetProps {
   /** Copy above the buttons — differs when the sheet is raised by a gated action. */
   title?: string;
   subtitle?: string;
+  /** The quiet link under the divider. Mid-flow the user is already a guest, so it reads "Keep browsing". */
+  guestLabel?: string;
+  /** An OAuth sign-in is running — the buttons wait. */
+  busy?: boolean;
+  /** Why the last sign-in failed; shown above the buttons. */
+  error?: string;
 }
 
 export function AuthSheet({
@@ -40,6 +46,9 @@ export function AuthSheet({
   onGuest,
   title = "Good to see you",
   subtitle = "Sign in to save finds, follow closets, and check out faster.",
+  guestLabel = "Just browsing — Continue As Guest",
+  busy = false,
+  error,
 }: AuthSheetProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -89,6 +98,12 @@ export function AuthSheet({
             {subtitle}
           </Typography>
 
+          {error ? (
+            <Typography variation="label" className="text-status-error mt-4" accessibilityRole="alert">
+              {error}
+            </Typography>
+          ) : null}
+
           <View className="gap-4 mt-6">
             <Button
               label="Continue with Email"
@@ -111,6 +126,7 @@ export function AuthSheet({
                 />
               }
               onPress={onGoogle}
+              disabled={busy}
               testID="auth-sheet-google"
             />
 
@@ -128,6 +144,7 @@ export function AuthSheet({
                   />
                 }
                 onPress={onApple}
+                disabled={busy}
                 testID="auth-sheet-apple"
               />
             )}
@@ -150,7 +167,7 @@ export function AuthSheet({
             className="items-center"
           >
             <Typography variation="h2" className="text-caramel font-sans-bold">
-              Just browsing — Continue As Guest
+              {guestLabel}
             </Typography>
           </Pressable>
 

@@ -14,7 +14,6 @@ export default function SettingsLayout() {
       <Stack.Screen name="help-support" options={{ headerShown: false }} />
       <Stack.Screen name="referral-code" options={{ headerShown: false }} />
       <Stack.Screen name="faq-category" options={{ headerShown: false }} />
-      <Stack.Screen name="faq-detail" options={{ headerShown: false }} />
       <Stack.Screen name="report-issue" options={{ headerShown: false }} />
       <Stack.Screen name="offer-code" options={{ headerShown: false }} />
       <Stack.Screen name="edit-profile" options={{ headerShown: false }} />

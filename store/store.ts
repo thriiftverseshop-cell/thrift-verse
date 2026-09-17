@@ -6,6 +6,7 @@ import notificationsReducer from './notificationsSlice';
 import productsReducer from './productsSlice';
 import profileReducer from './profileSlice';
 import reportIssueReducer from './reportIssueSlice';
+import savedProductsReducer from './savedProductsSlice';
 import signupReducer from './signupSlice';
 import uiReducer from './uiSlice';
 
@@ -19,6 +20,7 @@ export const store = configureStore({
     products: productsReducer,
     notifications: notificationsReducer,
     reportIssue: reportIssueReducer,
+    savedProducts: savedProductsReducer,
     ui: uiReducer,
   },
   middleware: (getDefaultMiddleware) =>

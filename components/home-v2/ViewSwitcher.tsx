@@ -6,8 +6,9 @@ import ShopIcon from "@/components/icons/StoreIcon";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { isSellerOnboardingComplete } from "@/lib/onboarding";
-import { setHomeMode, type HomeMode } from "@/store";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useSwitchHomeMode } from "@/hooks/useSwitchHomeMode";
+import type { HomeMode } from "@/store";
+import { useAppSelector } from "@/store/hooks";
 import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
@@ -48,7 +49,7 @@ const OPTIONS: {
  * Select component) to switch between buyer and seller view.
  */
 export const ViewSwitcher: React.FC = () => {
-  const dispatch = useAppDispatch();
+  const switchHomeMode = useSwitchHomeMode();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const profile = useAppSelector((state) => state.profile.profile);
@@ -83,8 +84,9 @@ export const ViewSwitcher: React.FC = () => {
       setShowSellerSetup(true);
       return;
     }
+    // Buyer view swaps the whole app to the Flow 01 layout and lands on Home.
     if (mode !== homeMode) {
-      dispatch(setHomeMode(mode));
+      switchHomeMode(mode);
     }
     setOpen(false);
   };
@@ -259,7 +261,7 @@ export const ViewSwitcher: React.FC = () => {
       <AuthPromptModal
         visible={showAuthPrompt}
         title="Sign in to start selling"
-        description="Create an account or sign in to open your store and switch to seller view."
+        description="Open your store and switch to seller view once you're signed in."
         returnTo="/(tabs)/home"
         onClose={() => setShowAuthPrompt(false)}
       />

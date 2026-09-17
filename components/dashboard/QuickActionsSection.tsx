@@ -51,7 +51,7 @@ export const QuickActionsSection: React.FC<QuickActionsSectionProps> = ({
           label="Products"
           iconColor={colors.refund}
           iconBgColor={alpha(colors.refund, 0.1)}
-          onPress={() => router.push("/(tabs)/my-products")}
+          onPress={() => router.push("/(tabs)/my-products" as never)}
         />
         <QuickActionButton
           icon="storefront.fill"

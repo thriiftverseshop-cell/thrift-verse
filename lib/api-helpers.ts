@@ -1,3 +1,4 @@
+import { isNetworkError } from './fetch-with-retry';
 import { supabase } from './supabase';
 import { Category, PaginatedResponse, ProductWithStore, Profile } from './types/database';
 
@@ -19,7 +20,8 @@ export const getCategories = async (): Promise<Category[]> => {
         console.warn('⚠️  categories table not found. Please run SQL migration.');
         return [];
       }
-      console.error('Error fetching categories:', error);
+      if (isNetworkError(error)) console.warn('⚠️  Categories not loaded — network unavailable.');
+      else console.error('Error fetching categories:', error);
       return [];
     }
 

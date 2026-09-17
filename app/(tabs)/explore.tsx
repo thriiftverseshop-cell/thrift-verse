@@ -1,26 +1,17 @@
-import { ExploreTabsView } from "@/components/explore";
-import { TabScreenLayout } from "@/components/layouts/TabScreenLayout";
-import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
-import { colors } from "@/constants/tokens";
+import { ExploreScreen } from "@/components/closet-explore";
+import { PRODUCT_CATEGORIES, type ProductCategory } from "@/constants/categories";
 import { useLocalSearchParams } from "expo-router";
-import React from "react";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/** Explore as a bottom tab — closet accounts only (store accounts use app/browse.tsx). */
-export default function ExploreScreen() {
-  const insets = useSafeAreaInsets();
-  // Set by useOpenExplore on each open from Home; tapping the tab keeps it.
-  const { openedAt } = useLocalSearchParams<{ openedAt?: string }>();
+function asCategory(value?: string): ProductCategory | null {
+  return (PRODUCT_CATEGORIES as readonly string[]).includes(value ?? "") ? (value as ProductCategory) : null;
+}
 
-  return (
-    <TabScreenLayout
-      title="Explore"
-      headerVariant="light"
-      scrollable={false}
-      backgroundColor={colors.canvas}
-      tabBarPadding={CLOSET_TAB_BAR_HEIGHT + insets.bottom + 24}
-    >
-      <ExploreTabsView key={openedAt ?? "tab"} />
-    </TabScreenLayout>
-  );
+/**
+ * Explore tab — closet accounts only (store accounts use app/browse.tsx).
+ * Each open from Home carries a fresh `openedAt`, so the screen remounts and
+ * starts clean on the requested category; tapping the tab keeps its state.
+ */
+export default function ExploreTab() {
+  const { openedAt, category } = useLocalSearchParams<{ openedAt?: string; category?: string }>();
+  return <ExploreScreen key={openedAt ?? "tab"} initialCategory={asCategory(category)} />;
 }

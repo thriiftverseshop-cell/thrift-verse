@@ -208,7 +208,7 @@ export default function EarningsScreen() {
       <GuestGate
         title="Sign in to view earnings"
         description="Sign in or create an account to track your sales, payouts, and Thrift Coin."
-        icon={<CreditCardFillIcon width={28} height={28} color={colors.ink} />}
+        icon="card"
       />
     );
   }

@@ -1,3 +1,4 @@
+import { isNetworkError } from "./fetch-with-retry";
 import { supabase } from "./supabase";
 import {
   AppNotification,
@@ -937,7 +938,8 @@ export const getActiveFreeDeliveryCampaign =
         // Campaigns not migrated yet — behave exactly as "no campaign running"
         // so every checkout screen keeps working on an older database.
         if (error.code === "PGRST202" || error.code === "PGRST205") return null;
-        console.error("getActiveFreeDeliveryCampaign RPC failed:", error);
+        if (isNetworkError(error)) console.warn("⚠️  Free-delivery campaign not loaded — network unavailable.");
+        else console.error("getActiveFreeDeliveryCampaign RPC failed:", error);
         return null;
       }
 
@@ -995,6 +997,12 @@ export const getUserProfile = async (userId: string) => {
       if (error.code === "PGRST116") {
         console.warn("⚠️  No profile found for user:", userId);
         return { success: false, error, notFound: true };
+      }
+
+      // Offline / dropped connection (reads already retried in lib/supabase.ts).
+      if (isNetworkError(error)) {
+        console.warn("⚠️  Profile not loaded — network unavailable.");
+        return { success: false, error, network: true };
       }
 
       console.error("❌ Error fetching profile:", error);
@@ -1084,7 +1092,8 @@ export const getOrdersByBuyer = async (buyerEmail: string) => {
         console.warn("⚠️  orders table not found. Please run SQL migration.");
         return { success: false, data: [], tableNotFound: true };
       }
-      console.error("❌ Error fetching buyer orders:", error);
+      if (isNetworkError(error)) console.warn("⚠️  Buyer orders not loaded — network unavailable.");
+      else console.error("❌ Error fetching buyer orders:", error);
       return { success: false, data: [], error };
     }
 
@@ -2172,7 +2181,8 @@ export const getNotifications = async (
       .range(offset, offset + limit - 1);
 
     if (error) {
-      console.error("Error fetching notifications:", JSON.stringify(error));
+      if (isNetworkError(error)) console.warn("⚠️  Notifications not loaded — network unavailable.");
+      else console.error("Error fetching notifications:", JSON.stringify(error));
       return { success: false, data: [], count: 0 };
     }
 

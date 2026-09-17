@@ -45,7 +45,7 @@ export const StoreOverviewSection: React.FC<StoreOverviewSectionProps> = ({
             icon="shippingbox.fill"
             iconColor={colors.refund}
             iconBgColor={alpha(colors.refund, 0.1)}
-            onPress={() => router.push("/(tabs)/my-products?filter=available")}
+            onPress={() => router.push("/(tabs)/my-products?filter=available" as never)}
           />
         </View>
         <View style={{ width: "48%" }}>
@@ -66,7 +66,7 @@ export const StoreOverviewSection: React.FC<StoreOverviewSectionProps> = ({
             iconColor={colors.error}
             iconBgColor={alpha(colors.error, 0.1)}
             onPress={() =>
-              router.push("/(tabs)/my-products?filter=out_of_stock")
+              router.push("/(tabs)/my-products?filter=out_of_stock" as never)
             }
           />
         </View>

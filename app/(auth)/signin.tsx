@@ -145,7 +145,7 @@ export default function SignInScreen() {
         </Typography>
         <Typography variation="body" className="text-ink-soft mt-2">
           {fromGuest
-            ? "Sign in to finish what you started — your cart is right where you left it."
+            ? "Sign in and we'll take you straight back to where you were."
             : "Sign in to your closet — your saves, orders, and coins are waiting."}
         </Typography>
 

@@ -19,11 +19,23 @@ interface CarouselProps<T extends CarouselItem = CarouselItem> {
   renderItem: (item: T, index: number) => React.ReactNode;
   itemWidth?: number;
   itemHeight?: number;
+  /** Gap after each slide. Default 16. */
+  itemSpacing?: number;
+  /** Horizontal padding around the whole row. Default 16. */
+  contentInset?: number;
+  /**
+   * "page" (default): native paging by viewport width — full-width slides.
+   * "item": snaps slide by slide (itemWidth + itemSpacing), so slides narrower
+   * than the screen with an inset still land aligned.
+   */
+  snapMode?: "page" | "item";
   autoPlayInterval?: number;
   containerClassName?: string;
   containerStyle?: StyleProp<ViewStyle>;
   showDots?: boolean;
   dotsContainerClassName?: string;
+  /** e.g. absolute positioning to lay the dots over the slides. */
+  dotsContainerStyle?: StyleProp<ViewStyle>;
   activeDotStyle?: StyleProp<ViewStyle>;
   inactiveDotStyle?: StyleProp<ViewStyle>;
   onItemChange?: (index: number) => void;
@@ -65,11 +77,15 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
   renderItem,
   itemWidth = screenWidth - 32,
   itemHeight = 200,
+  itemSpacing = 16,
+  contentInset = 16,
+  snapMode = "page",
   autoPlayInterval = 3000,
   containerClassName,
   containerStyle,
   showDots = true,
   dotsContainerClassName,
+  dotsContainerStyle,
   activeDotStyle,
   inactiveDotStyle,
   onItemChange,
@@ -79,11 +95,20 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
   const flatListRef = useRef<FlatList>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const autoPlayTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stride = itemWidth + itemSpacing;
+
+  const scrollToSlide = (index: number) => {
+    if (snapMode === "item") {
+      flatListRef.current?.scrollToOffset({ offset: index * stride, animated: true });
+    } else {
+      flatListRef.current?.scrollToIndex({ index, animated: true });
+    }
+  };
 
   // Handle scroll event
   const handleScroll = (event: any) => {
     const contentOffsetX = event.nativeEvent.contentOffset.x;
-    const index = Math.round(contentOffsetX / (itemWidth + 16));
+    const index = Math.round(contentOffsetX / stride);
 
     if (index !== currentIndex && index < data.length) {
       setCurrentIndex(index);
@@ -97,11 +122,7 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
 
     const startAutoPlay = () => {
       autoPlayTimerRef.current = setInterval(() => {
-        const nextIndex = (currentIndex + 1) % data.length;
-        flatListRef.current?.scrollToIndex({
-          index: nextIndex,
-          animated: true,
-        });
+        scrollToSlide((currentIndex + 1) % data.length);
       }, autoPlayInterval);
     };
 
@@ -112,7 +133,7 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
         clearInterval(autoPlayTimerRef.current);
       }
     };
-  }, [currentIndex, autoPlayInterval, data.length]);
+  }, [currentIndex, autoPlayInterval, data.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <View className={containerClassName} style={containerStyle}>
@@ -126,7 +147,7 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
             style={{
               width: itemWidth,
               height: itemHeight,
-              marginRight: 16,
+              marginRight: itemSpacing,
               justifyContent: "center",
             }}
           >
@@ -134,24 +155,28 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
           </View>
         )}
         horizontal
-        pagingEnabled
+        pagingEnabled={snapMode === "page"}
+        snapToInterval={snapMode === "item" ? stride : undefined}
+        disableIntervalMomentum={snapMode === "item"}
         scrollEventThrottle={16}
         showsHorizontalScrollIndicator={false}
         onScroll={handleScroll}
         snapToAlignment={snapToAlignment}
         decelerationRate={decelerationRate}
         contentContainerStyle={{
-          paddingHorizontal: 16,
+          paddingHorizontal: contentInset,
         }}
       />
 
       {/* Pagination Dots */}
-      {showDots && data?.length && (
+      {/* `data.length > 0`, not `data?.length &&` — a bare 0 renders as text and crashes. */}
+      {showDots && data.length > 0 && (
         <View
           className={
             dotsContainerClassName ||
             "flex-row justify-center items-center gap-2 mt-4"
           }
+          style={dotsContainerStyle}
         >
           {data.map((_, index) => (
             <Pressable
@@ -172,12 +197,7 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
                       height: 10,
                     },
               ]}
-              onPress={() => {
-                flatListRef.current?.scrollToIndex({
-                  index,
-                  animated: true,
-                });
-              }}
+              onPress={() => scrollToSlide(index)}
             />
           ))}
         </View>

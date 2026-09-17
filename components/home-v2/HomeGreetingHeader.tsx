@@ -120,8 +120,8 @@ export const HomeGreetingHeader: React.FC<HomeGreetingHeaderProps> = ({
 
       <AuthPromptModal
         visible={showAuthPrompt}
-        title="Sign in to continue"
-        description="Sign in to see your notifications and order updates."
+        title="Sign in for updates"
+        description="Order updates and notifications show up here once you're signed in."
         returnTo="/notifications"
         onClose={() => setShowAuthPrompt(false)}
       />

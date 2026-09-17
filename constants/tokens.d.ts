@@ -139,6 +139,14 @@ export declare const controlHeights: {
   chip: number;
   stepper: number;
   categoryCircle: number;
+  iconButton: number;
+  tabItem: number;
+};
+
+export declare const iconSizes: {
+  sm: number;
+  md: number;
+  lg: number;
 };
 
 export declare const spacing: {

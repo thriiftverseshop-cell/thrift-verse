@@ -1,3 +1,4 @@
+import { WaitingDots } from "@/components/_atomic/atoms";
 import { Typography } from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import {
@@ -10,11 +11,8 @@ import { resetCheckout } from "@/store";
 import { useAppDispatch } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef } from "react";
-import { ActivityIndicator, View } from "react-native";
-import { colors } from "@/constants/tokens";
-
-/** eSewa brand green. */
-const ESEWA_GREEN = colors.esewa;
+import { StyleSheet, View } from "react-native";
+import { colors, fonts, shadows, spacing } from "@/constants/tokens";
 
 /**
  * eSewa Intent return target. eSewa redirects here (via the deeplink we passed
@@ -121,22 +119,31 @@ export default function PaymentCallbackScreen() {
   }, [dispatch, router, toast]);
 
   return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: colors.white,
-        paddingHorizontal: 32,
-      }}
-    >
-      <ActivityIndicator size="large" color={ESEWA_GREEN} />
-      <Typography
-        variation="body-sm"
-        style={{ marginTop: 12, color: colors.inkSoft }}
-      >
+    <View style={styles.screen} accessibilityLiveRegion="polite">
+      <View style={styles.logo}>
+        <Typography variation="display" style={styles.logoText}>
+          e
+        </Typography>
+      </View>
+      {/* h2 = 20/26 · body-sm = 15/21 */}
+      <Typography variation="h2" style={styles.title}>
         Confirming your payment…
       </Typography>
+      <Typography variation="body-sm" style={styles.body}>
+        Checking with eSewa. This can take a few seconds.
+      </Typography>
+      <View style={styles.dots}>
+        <WaitingDots />
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.white, paddingHorizontal: spacing.section },
+  logo: { width: 84, height: 84, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: colors.esewa, boxShadow: shadows.L2 },
+  logoText: { fontFamily: fonts.extrabold, color: colors.white },
+  title: { marginTop: spacing.lg, textAlign: "center", fontFamily: fonts.extrabold, color: colors.ink },
+  body: { marginTop: spacing.xs, textAlign: "center", color: colors.inkSoft },
+  dots: { marginTop: spacing.lg },
+});

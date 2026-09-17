@@ -28,6 +28,14 @@ module.exports = {
     "**/*.{spec,test}.{ts,tsx}",
   ],
 
+  // jest-expo's list plus `immer`: Redux Toolkit resolves it to an ESM build,
+  // which store/** tests can't parse untransformed.
+  transformIgnorePatterns: [
+    "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|immer))",
+    "/node_modules/react-native-reanimated/plugin/",
+    "/node_modules/@react-native/babel-preset/",
+  ],
+
   // `dist/` is the exported web build — it contains a copy of the whole app.
   testPathIgnorePatterns: ["/node_modules/", "/dist/", "/.expo/"],
 

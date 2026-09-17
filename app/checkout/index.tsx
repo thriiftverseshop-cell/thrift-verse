@@ -1,112 +1,84 @@
-import {
-  CheckoutFooter,
-  DetailsStep,
-  ProductSummaryCard,
-} from "@/components/checkout";
-import { ScreenLayout } from "@/components/layouts";
-import { Stepper } from "@/components/ui/Stepper/Stepper";
+import { LineItemRow } from "@/components/_atomic/molecules";
+import { CheckoutDock, CheckoutFrame, DetailsForm } from "@/components/checkout-flow";
 import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
+import { formatRupees } from "@/lib/format-currency";
+import { getProductImageUrl } from "@/lib/storage-helpers";
 import { STEP_FIELDS } from "@/lib/validations/checkout";
 import { resetCheckout, setCheckoutData, setCheckoutQuantity } from "@/store";
 import { useAppDispatch } from "@/store/hooks";
+import { fetchProductById } from "@/store/productsSlice";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect } from "react";
-import { FormProvider } from "react-hook-form";
-import { ScrollView, View } from "react-native";
-import { colors } from "@/constants/tokens";
 
 /**
- * Step 1 of checkout (Details) — this IS the `/checkout` screen, so entering
- * checkout lands here directly with no redirect bounce. It also starts a
- * fresh checkout session: clears any stale slice data and seeds the quantity
- * from the route. Steps 2 and 3 are separate screens (checkout/step2, step3).
+ * Checkout step 1 — your details (Flow 03 B). This IS `/checkout`, and each
+ * entry starts a fresh session: clear the slice, seed the quantity. The
+ * purchase stays pinned on top; Continue validates this step only.
+ *
+ * The listing comes from the shared `products.selectedProduct`, which can
+ * still hold one viewed earlier when checkout opens without its product page
+ * (a stored returnTo, a deep link) — so it's loaded for `productId` if it
+ * doesn't match, and nothing renders until it does. Later steps then read
+ * the right one.
  */
-export default function CheckoutIndex() {
+export default function CheckoutDetailsStep() {
   const router = useRouter();
   const toast = useToast();
   const dispatch = useAppDispatch();
-  const { quantity: quantityParam } = useLocalSearchParams<{
-    quantity?: string;
-  }>();
-  const qty = parseInt(quantityParam ?? "1", 10) || 1;
+  const { productId, quantity: quantityParam } = useLocalSearchParams<{ productId?: string; quantity?: string }>();
+  const quantity = parseInt(quantityParam ?? "1", 10) || 1;
 
-  // Fresh session on every entry: clear previous data, seed quantity.
+  const { form, product: selected } = useCheckoutForm();
+  const product = !productId || selected?.id === productId ? selected : null;
+
   useEffect(() => {
     dispatch(resetCheckout());
-    dispatch(setCheckoutQuantity(qty));
+    dispatch(setCheckoutQuantity(quantity));
+    if (productId && selected?.id !== productId) dispatch(fetchProductById(productId));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const { form, product } = useCheckoutForm();
 
   if (!product) return null;
 
   const handleNext = async () => {
-    try {
-      const ok = await form.trigger(STEP_FIELDS[1]);
-      if (!ok) {
-        toast.error("Please fix the errors above");
-        return;
-      }
-      const v = form.getValues();
-      dispatch(
-        setCheckoutData({
-          buyerName: v.buyerName,
-          buyerEmail: v.buyerEmail,
-          buyerPhone: v.buyerPhone,
-          street: v.street,
-          city: v.city,
-          district: v.district,
-          buyerNotes: v.buyerNotes ?? "",
-          acceptedTerms: v.acceptedTerms,
-        }),
-      );
-      router.push("/checkout/step2");
-    } catch (e: any) {
-      console.error("checkout step1 → next failed", e);
-      toast.error(e?.message ?? "Couldn't continue. Please try again.");
+    const ok = await form.trigger(STEP_FIELDS[1]);
+    if (!ok) {
+      toast.error("Please fix the highlighted fields");
+      return;
     }
+    const v = form.getValues();
+    dispatch(
+      setCheckoutData({
+        buyerName: v.buyerName,
+        buyerEmail: v.buyerEmail,
+        buyerPhone: v.buyerPhone,
+        street: v.street,
+        city: v.city,
+        district: v.district,
+        buyerNotes: v.buyerNotes ?? "",
+        acceptedTerms: v.acceptedTerms,
+      }),
+    );
+    router.push("/checkout/step2");
   };
 
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
-      <ScreenLayout
-        title="Checkout"
-        contentBackgroundColor={colors.canvasSunk}
-        paddingHorizontal={0}
-        scrollable={false}
-      >
-        <FormProvider {...form}>
-          <ScrollView
-            className="flex-1"
-            contentContainerStyle={{ paddingBottom: 160 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Stepper title="Details" currentStep={1} totalSteps={3} />
-            <View className="px-4 pt-2 gap-4">
-              <ProductSummaryCard
-                coverImage={product.cover_image}
-                title={product.title}
-                quantity={qty}
-                unitPrice={product.price}
-              />
-              <DetailsStep control={form.control} />
-            </View>
-          </ScrollView>
-        </FormProvider>
-      </ScreenLayout>
+  const handle = product.store?.store_username;
 
-      <CheckoutFooter
-        step={1}
-        isLastStep={false}
-        showTotal={false}
-        total={0}
-        payment={undefined}
-        submitting={false}
-        onBack={() => router.back()}
-        onNext={handleNext}
-        onSubmit={() => {}}
+  return (
+    <CheckoutFrame
+      title="Checkout"
+      step={1}
+      onBack={() => router.back()}
+      dock={<CheckoutDock label="Continue to payment" onPress={handleNext} />}
+    >
+      <LineItemRow
+        variant="summary"
+        thumb={product.cover_image ? getProductImageUrl(product.cover_image) : undefined}
+        title={product.title}
+        meta={[`Qty ${quantity}`, handle ? `@${handle}` : null].filter(Boolean).join(" · ")}
+        amount={formatRupees(product.price * quantity)}
       />
-    </View>
+      <DetailsForm control={form.control} sellerName={product.store?.name?.split(" ")[0]} />
+    </CheckoutFrame>
   );
 }

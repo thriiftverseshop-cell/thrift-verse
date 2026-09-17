@@ -1,0 +1,112 @@
+import { UnderlineTabs } from "@/components/_atomic/molecules";
+import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
+import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { colors, spacing } from "@/constants/tokens";
+import { useAuth } from "@/contexts/AuthContext";
+import { EXPLORE_TABS, useExploreState } from "@/hooks/useExploreState";
+import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
+import { useSizePreference } from "@/hooks/useSizePreference";
+import type { ExploreStore, ProductSearch } from "@/lib/explore-search";
+import { useRouter } from "expo-router";
+import React, { useMemo } from "react";
+import { StatusBar, StyleSheet, View } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { DiscoveryView } from "../DiscoveryView";
+import { FiltersSheet } from "../FiltersSheet";
+import { ProductResults } from "../ProductResults";
+import { ReelResults } from "../ReelResults";
+import { StoreResults } from "../StoreResults";
+import type { ExploreScreenProps } from "./ExploreScreen.types";
+
+/**
+ * Closet Explore (Flow 01 B1–B3). Before a search: category chips and the
+ * discovery mosaic. Once something is typed: Products / Stores / Reels tabs,
+ * with the Filters sheet over Products. State lives in useExploreState.
+ */
+export function ExploreScreen({ initialCategory }: ExploreScreenProps) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { user } = useAuth();
+  const { size } = useSizePreference();
+  const explore = useExploreState(initialCategory);
+  const hearts = useSavedProducts();
+  const bottomPadding = CLOSET_TAB_BAR_HEIGHT + insets.bottom + 24;
+
+  const search: ProductSearch = useMemo(
+    () => ({ query: explore.query, category: null, filters: explore.filters }),
+    [explore.query, explore.filters],
+  );
+  const store = {
+    isFollowing: explore.isFollowing,
+    onToggleFollow: explore.toggleFollow,
+    onPressStore: (target: ExploreStore) => router.push(`/store/${target.id}` as never),
+    bottomPadding,
+  };
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <StatusBar barStyle="dark-content" />
+      <View style={styles.searchWrap}>
+        <SearchInput
+          value={explore.text}
+          onChangeText={explore.setText}
+          onClear={explore.clearText}
+          placeholder="Search thrift…"
+          returnKeyType="search"
+          containerStyle={[styles.search, explore.text.length > 0 && styles.searchActive]}
+        />
+      </View>
+
+      {explore.isSearching ? (
+        <>
+          <UnderlineTabs tabs={EXPLORE_TABS} value={explore.tab} onChange={explore.setTab} />
+          {explore.tab === "products" ? (
+            <ProductResults
+              {...store}
+              search={search}
+              viewerId={user?.id}
+              isSaved={hearts.isSaved}
+              onToggleSave={hearts.toggleSave}
+              size={size}
+              isSearchSaved={explore.isSearchSaved}
+              onToggleSaveSearch={explore.toggleSaveSearch}
+              onOpenFilters={explore.openFilters}
+            />
+          ) : explore.tab === "stores" ? (
+            <StoreResults {...store} query={explore.query} viewerId={user?.id} />
+          ) : (
+            <ReelResults query={explore.query} />
+          )}
+        </>
+      ) : (
+        <DiscoveryView
+          category={explore.category}
+          onSelectCategory={explore.setCategory}
+          isSaved={hearts.isSaved}
+          onToggleSave={hearts.toggleSave}
+          bottomPadding={bottomPadding}
+        />
+      )}
+
+      {explore.filtersOpen ? (
+        <FiltersSheet search={search} size={size} onApply={explore.setFilters} onClose={explore.closeFilters} />
+      ) : null}
+
+      <AuthPromptModal
+        visible={hearts.savePromptOpen}
+        {...SAVE_AUTH_PROMPT}
+        returnTo="/(tabs)/explore"
+        onClose={hearts.closeSavePrompt}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Flow 01 sits on white; the rest of the app uses canvas.
+  screen: { flex: 1, backgroundColor: colors.white },
+  searchWrap: { paddingTop: 8, paddingHorizontal: spacing.gutter },
+  search: { backgroundColor: colors.white, borderColor: colors.lineStrong },
+  searchActive: { borderColor: colors.ink },
+});
