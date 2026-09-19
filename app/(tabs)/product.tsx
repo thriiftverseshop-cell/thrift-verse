@@ -1,8 +1,9 @@
-import { AddProductForm } from "@/components/add-product";
+import { AddListing } from "@/components/add-listing";
 import { GuestGate } from "@/components/guest/GuestGate";
 import { SellerSetupGate } from "@/components/guest/SellerSetupGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTour } from "@/contexts/TourContext";
+import { useTabBack } from "@/hooks/useTabBack";
 import { isSellerOnboardingComplete } from "@/lib/onboarding";
 import { useAppSelector } from "@/store/hooks";
 import { useFocusEffect } from "expo-router";
@@ -11,6 +12,7 @@ import { View } from "react-native";
 
 export default function ProductScreen() {
   const { isGuest } = useAuth();
+  const goBack = useTabBack();
   const profile = useAppSelector((state) => state.profile.profile);
   const { isActive, currentStep, registerTarget, measureAndSetSpotlight } =
     useTour();
@@ -35,7 +37,7 @@ export default function ProductScreen() {
         description="Create an account or sign in to list your first item on Thriftverse."
         icon="tag"
         returnTo="/(tabs)/product"
-        tabBar
+        onBack={goBack}
       />
     );
   }
@@ -43,12 +45,12 @@ export default function ProductScreen() {
   // Signed in but seller onboarding not done (e.g. a closet/buyer user) → prompt
   // them to set up selling before they can list.
   if (!isSellerOnboardingComplete(profile)) {
-    return <SellerSetupGate />;
+    return <SellerSetupGate onBack={goBack} />;
   }
 
   return (
     <View ref={formRef} collapsable={false} style={{ flex: 1 }}>
-      <AddProductForm />
+      <AddListing />
     </View>
   );
 }

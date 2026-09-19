@@ -139,6 +139,9 @@ const CLOSET_ONLY_ROUTES: TabRoute[] = CLOSET_TABS.map(
 
 const CLOSET_TAB_ORDER = CLOSET_TABS.map((tab) => tab.name);
 
+/** Store tabs a closet layout opens as full screens (own back button, no bar). */
+const CLOSET_BARLESS_ROUTES: TabRoute[] = ["product", "earnings"];
+
 export default function TabLayout() {
   // Account type plus, for stores, the Buyer/Seller view — see the hook.
   const isClosetLayout = useIsClosetLayout();
@@ -161,11 +164,17 @@ export default function TabLayout() {
     <SwipeTabs
       tabBar={(props: MaterialTopTabBarProps) =>
         isClosetLayout ? (
-          <ClosetTabBar {...(props as any)} order={CLOSET_TAB_ORDER} />
+          <ClosetTabBar
+            {...(props as any)}
+            order={CLOSET_TAB_ORDER}
+            hiddenOn={CLOSET_BARLESS_ROUTES}
+          />
         ) : (
           <FloatingTabBar {...(props as any)} />
         )
       }
+      // Closet: back from a barless route returns to the tab it was opened from.
+      backBehavior={isClosetLayout ? "history" : "firstRoute"}
       screenOptions={{
         swipeEnabled: !isClosetLayout,
         animationEnabled: !isClosetLayout,

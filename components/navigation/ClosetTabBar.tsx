@@ -154,6 +154,8 @@ interface ClosetTabBarProps {
    * bar sorts by this instead.
    */
   order: readonly string[];
+  /** Routes that render full-screen: the bar is hidden while one is focused. */
+  hiddenOn?: readonly string[];
   state: { index: number; routes: RouteLike[] };
   descriptors: Record<string, { options: Record<string, any> }>;
   navigation: {
@@ -166,7 +168,7 @@ interface ClosetTabBarProps {
   };
 }
 
-export function ClosetTabBar({ order, state, descriptors, navigation }: ClosetTabBarProps) {
+export function ClosetTabBar({ order, hiddenOn, state, descriptors, navigation }: ClosetTabBarProps) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
 
@@ -213,6 +215,8 @@ export function ClosetTabBar({ order, state, descriptors, navigation }: ClosetTa
     pillPlaced.current = false;
     pillWidth.set(0);
   }, [hasVisibleFocus, pillWidth]);
+
+  if (hiddenOn?.includes(state.routes[state.index]?.name)) return null;
 
   return (
     <View style={[styles.floatWrap, { bottom: Math.max(insets.bottom, BAR_INSET) }]}>

@@ -1,16 +1,19 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
+import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useRefresh } from "@/hooks/useRefresh";
 import { useSizePreference } from "@/hooks/useSizePreference";
 import {
   buildHomeSections,
-  buildReelPreviews,
   fetchHasOrderInTransit,
   fetchHomeProducts,
   productImageUri,
+  toHomeReels,
 } from "@/lib/home-feed";
+import { fetchReels } from "@/lib/reels";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import type { ProductWithStore } from "@/lib/types/database";
+import type { HomeReel } from "@/lib/home-feed";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
 import { useFocusEffect } from "expo-router";
@@ -27,8 +30,10 @@ export function useBuyerHomeData() {
   const unreadCount = useAppSelector((state) => state.notifications.unreadCount);
   const { campaign } = useFreeDeliveryCampaign();
   const { size, setSize } = useSizePreference();
+  const { completion } = useProfileCompletion();
 
   const [products, setProducts] = useState<ProductWithStore[]>([]);
+  const [reels, setReels] = useState<HomeReel[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasOrderInTransit, setHasOrderInTransit] = useState(false);
 
@@ -43,6 +48,11 @@ export function useBuyerHomeData() {
       if (!active) return;
       if (list) setProducts(list);
       setLoading(false);
+    });
+    // The rail is its own request: reels are a separate table, and Home
+    // shouldn't wait on them to draw its listings.
+    fetchReels({ scope: "for_you", limit: 6 }).then((list) => {
+      if (active && list) setReels(toHomeReels(list));
     });
     return () => {
       active = false;
@@ -66,13 +76,15 @@ export function useBuyerHomeData() {
 
   const { refreshing, onRefresh } = useRefresh(
     useCallback(async () => {
-      const [list, inTransit] = await Promise.all([
+      const [list, inTransit, reelList] = await Promise.all([
         fetchHomeProducts(userId),
         fetchHasOrderInTransit(userEmail),
+        fetchReels({ scope: "for_you", limit: 6 }),
         userId ? dispatch(fetchUserProfile(userId)) : null,
       ]);
       if (list) setProducts(list);
       setHasOrderInTransit(inTransit);
+      if (reelList) setReels(toHomeReels(reelList));
     }, [userId, userEmail, dispatch]),
   );
 
@@ -81,6 +93,8 @@ export function useBuyerHomeData() {
   return {
     firstName: (profile?.name || "there").split(" ")[0],
     avatarUrl: profile?.profile_image ? getProfileImageUrl(profile.profile_image) : null,
+    /** 0–1; null for guests and until the profile loads. */
+    profileCompletion: completion?.progress ?? null,
     /** null for guests — they have no balance. */
     coins: isGuest || !user ? null : (profile?.thriftcoin ?? 0),
     /** Shown beside "Trending near you" when the profile has one. */
@@ -92,7 +106,7 @@ export function useBuyerHomeData() {
     /** Buyer's clothing size for "Picked for you" (null until they pick one). */
     size,
     setSize,
-    reels: buildReelPreviews(products),
+    reels,
     /** Photos for the promo banner's polaroid frames. */
     promoImageUris: sections.freshDrops
       .slice(0, 2)

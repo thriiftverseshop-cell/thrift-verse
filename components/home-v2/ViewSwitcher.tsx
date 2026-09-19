@@ -3,24 +3,16 @@ import { SellerSetupPromptModal } from "@/components/guest/SellerSetupPromptModa
 import CheckIcon from "@/components/icons/CheckIcon";
 import HangerIcon from "@/components/icons/ClosetIcon";
 import ShopIcon from "@/components/icons/StoreIcon";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { isSellerOnboardingComplete } from "@/lib/onboarding";
 import { useSwitchHomeMode } from "@/hooks/useSwitchHomeMode";
 import type { HomeMode } from "@/store";
 import { useAppSelector } from "@/store/hooks";
-import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
-import {
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Platform, TouchableOpacity, View } from "react-native";
 import { alpha, colors } from "@/constants/tokens";
 
 const OPTIONS: {
@@ -51,7 +43,6 @@ const OPTIONS: {
 export const ViewSwitcher: React.FC = () => {
   const switchHomeMode = useSwitchHomeMode();
   const { user } = useAuth();
-  const insets = useSafeAreaInsets();
   const profile = useAppSelector((state) => state.profile.profile);
   const homeMode = useAppSelector((state) => state.ui.homeMode);
   const [open, setOpen] = useState(false);
@@ -131,132 +122,74 @@ export const ViewSwitcher: React.FC = () => {
         <Chevron open={open} />
       </TouchableOpacity>
 
-      {/* Select-box style bottom sheet */}
-      <Modal
-        visible={open}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setOpen(false)}
-        statusBarTranslucent
-      >
-        <BlurView intensity={20} tint="dark" style={StyleSheet.absoluteFill}>
-          {/* Semi-transparent dark overlay */}
-          <Pressable
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: alpha(colors.ink, 0.6) },
-            ]}
-            onPress={() => setOpen(false)}
-          />
-          <Pressable
-            style={{ flex: 1, justifyContent: "flex-end" }}
-            onPress={() => setOpen(false)}
-          >
-            <Pressable
-              onPress={(e) => e.stopPropagation()}
-              style={{
-                backgroundColor: colors.white,
-                borderTopLeftRadius: 24,
-                borderTopRightRadius: 24,
-                paddingBottom: insets.bottom + 12,
-              }}
-            >
-              {/* Grab handle */}
-              <View style={{ alignItems: "center", paddingTop: 10 }}>
+      {/* The app's BottomSheet, so it moves and dims like every other sheet. */}
+      <BottomSheet visible={open} onClose={() => setOpen(false)} title="Switch view">
+        {/* Options */}
+        <View>
+          {OPTIONS.map((opt) => {
+            const isActive = opt.value === homeMode;
+            return (
+              <TouchableOpacity
+                key={opt.value}
+                onPress={() => handleSelect(opt.value)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  paddingHorizontal: 14,
+                  paddingVertical: 14,
+                  borderRadius: 14,
+                  marginVertical: 4,
+                  backgroundColor: isActive
+                    ? alpha(colors.amber, 0.15)
+                    : "transparent",
+                }}
+              >
                 <View
                   style={{
                     width: 40,
-                    height: 4,
-                    borderRadius: 2,
-                    backgroundColor: alpha(colors.ink, 0.15),
+                    height: 40,
+                    borderRadius: 12,
+                    backgroundColor: alpha(colors.amber, 0.18),
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginRight: 12,
                   }}
-                />
-              </View>
-
-              {/* Header */}
-              <View
-                style={{
-                  paddingHorizontal: 24,
-                  paddingTop: 14,
-                  paddingBottom: 12,
-                  borderBottomWidth: 1,
-                  borderBottomColor: colors.canvasSunk,
-                }}
-              >
-                <Typography variation="h2" className="font-heading-bold">
-                  Switch view
-                </Typography>
-              </View>
-
-              {/* Options */}
-              <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-                {OPTIONS.map((opt) => {
-                  const isActive = opt.value === homeMode;
-                  return (
-                    <TouchableOpacity
-                      key={opt.value}
-                      onPress={() => handleSelect(opt.value)}
-                      activeOpacity={0.7}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isActive }}
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        paddingHorizontal: 14,
-                        paddingVertical: 14,
-                        borderRadius: 14,
-                        marginVertical: 4,
-                        backgroundColor: isActive
-                          ? alpha(colors.amber, 0.15)
-                          : "transparent",
-                      }}
-                    >
-                      <View
-                        style={{
-                          width: 40,
-                          height: 40,
-                          borderRadius: 12,
-                          backgroundColor: alpha(colors.amber, 0.18),
-                          alignItems: "center",
-                          justifyContent: "center",
-                          marginRight: 12,
-                        }}
-                      >
-                        {opt.icon}
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Typography
-                          variation="label"
-                          style={{
-                            color: colors.ink,
-                            fontSize: 15,
-                            fontWeight: "600",
-                          }}
-                        >
-                          {opt.label}
-                        </Typography>
-                        <Typography
-                          variation="body-xs"
-                          style={{
-                            color: alpha(colors.ink, 0.55),
-                            fontSize: 12,
-                            marginTop: 2,
-                          }}
-                        >
-                          {opt.description}
-                        </Typography>
-                      </View>
-                      {isActive && (
-                        <CheckIcon width={18} height={18} color={colors.ink} />
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </Pressable>
-          </Pressable>
-        </BlurView>
-      </Modal>
+                >
+                  {opt.icon}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Typography
+                    variation="label"
+                    style={{
+                      color: colors.ink,
+                      fontSize: 15,
+                      fontWeight: "600",
+                    }}
+                  >
+                    {opt.label}
+                  </Typography>
+                  <Typography
+                    variation="body-xs"
+                    style={{
+                      color: alpha(colors.ink, 0.55),
+                      fontSize: 12,
+                      marginTop: 2,
+                    }}
+                  >
+                    {opt.description}
+                  </Typography>
+                </View>
+                {isActive && (
+                  <CheckIcon width={18} height={18} color={colors.ink} />
+                )}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </BottomSheet>
 
       <AuthPromptModal
         visible={showAuthPrompt}

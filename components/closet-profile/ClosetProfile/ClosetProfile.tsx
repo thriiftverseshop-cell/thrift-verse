@@ -1,15 +1,26 @@
-import { UnderlineTabs, UndoSnackbar, WorkInProgressCard } from "@/components/_atomic/molecules";
+import {
+  UnderlineTabs,
+  UndoSnackbar,
+  WorkInProgressCard,
+  type UnderlineTab,
+} from "@/components/_atomic/molecules";
 import { GuestGate } from "@/components/guest/GuestGate";
 import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
 import { colors } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClosetProfile } from "@/hooks/useClosetProfile";
 import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
+import { useMyReels } from "@/hooks/useMyReels";
+import { useReelPicker } from "@/hooks/useReelPicker";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
+import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
+import { isTaggable } from "@/lib/listing-status";
+import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useSavedListings } from "@/hooks/useSavedListings";
 import { useSavedProducts } from "@/hooks/useSavedProducts";
 import { useSavedTab } from "@/hooks/useSavedTab";
 import { useShareProfile } from "@/hooks/useShareProfile";
+import { useSwitchHomeMode } from "@/hooks/useSwitchHomeMode";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -17,15 +28,17 @@ import { RefreshControl, ScrollView, StatusBar, StyleSheet, View } from "react-n
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ListingsTab } from "../ListingsTab";
 import { ProfileHeader } from "../ProfileHeader";
+import { ReelPickerSheets } from "@/components/reel-create";
+import { ReelsTab } from "../ReelsTab";
 import { SavedSortSheet } from "../SavedSortSheet";
 import { SavedTab } from "../SavedTab";
 
 type ProfileTab = "listings" | "reels" | "saved";
 
-const TABS: { value: ProfileTab; label: string }[] = [
-  { value: "listings", label: "Listings" },
-  { value: "reels", label: "Reels" },
-  { value: "saved", label: "Saved" },
+const TABS: UnderlineTab<ProfileTab>[] = [
+  { value: "listings", label: "Listings", icon: "grid" },
+  { value: "reels", label: "Reels", icon: "reels" },
+  { value: "saved", label: "Saved", icon: "heart" },
 ];
 
 /**
@@ -44,8 +57,15 @@ export function ClosetProfile() {
   const savedTab = useSavedTab(hearts.toggleSave);
   const share = useShareProfile();
   const openExplore = useOpenExplore();
+  const { completion, openEditProfile } = useProfileCompletion();
   // Store accounts land here in Buyer view.
   const isStoreAccount = useIsStoreAccount();
+  const switchHomeMode = useSwitchHomeMode();
+  const reelsEnabled = useFeatureFlag(FeatureFlags.REELS);
+  const myReels = useMyReels(reelsEnabled && !isStoreAccount);
+  // "New reel" opens the gallery from here; the posting screen is pushed only
+  // once a video has passed, so the picker never stacks on an empty modal.
+  const reelPicker = useReelPicker();
 
   if (isGuest) {
     return (
@@ -85,13 +105,14 @@ export function ClosetProfile() {
           shareLabel={isStoreAccount ? "Share store" : "Share closet"}
           avatarUri={data.profile?.profile_image ? getProfileImageUrl(data.profile.profile_image) : null}
           stats={data.stats}
+          completion={completion}
           onOpenSettings={() => router.push("/settings" as never)}
-          onEditProfile={() => router.push("/settings/edit-profile" as never)}
+          onEditProfile={openEditProfile}
           onShare={share}
         />
 
         <View style={styles.tabs}>
-          <UnderlineTabs tabs={TABS} value={tab} onChange={setTab} />
+          <UnderlineTabs tabs={TABS} value={tab} onChange={setTab} fill />
         </View>
 
         {tab === "listings" ? (
@@ -103,13 +124,29 @@ export function ClosetProfile() {
             onPressListing={(product) => router.push(`/product/${product.id}` as never)}
           />
         ) : tab === "reels" ? (
-          <View style={styles.reels}>
-            <WorkInProgressCard
-              icon="plus"
-              title="Reels are on the way"
-              description="Soon you'll film your pieces, tag them, and sell straight from the video."
+          reelsEnabled ? (
+            <ReelsTab
+              reels={myReels.reels}
+              loading={myReels.loading}
+              canPost={!isStoreAccount}
+              hasListings={data.listings.some(isTaggable)}
+              onNewReel={reelPicker.pick}
+              onAddItem={() => router.push("/(tabs)/product" as never)}
+              onOpenSellerView={isStoreAccount ? () => switchHomeMode("seller") : undefined}
+              // Stays in this closet's reels, like Instagram — and keeps
+              // scrolling into the wider feed once they run out.
+              onPressReel={(reel) => router.push(`/reel/${reel.id}?source=mine` as never)}
+              onOpenDetails={(reel) => router.push(`/reel/${reel.id}/details` as never)}
             />
-          </View>
+          ) : (
+            <View style={styles.reels}>
+              <WorkInProgressCard
+                icon="plus"
+                title="Reels are on the way"
+                description="Soon you'll film your pieces, tag them, and sell straight from the video."
+              />
+            </View>
+          )
         ) : (
           <SavedTab
             products={saved.products}
@@ -133,6 +170,15 @@ export function ClosetProfile() {
           bottom={tabBarClearance + 12}
         />
       ) : null}
+
+      <ReelPickerSheets
+        permissionDenied={reelPicker.permissionDenied}
+        onDismissPermission={reelPicker.dismissPermission}
+        rejection={reelPicker.rejection}
+        rejectedDurationMs={reelPicker.rejectedDurationMs}
+        onDismissRejection={reelPicker.dismissRejection}
+        onPickAgain={reelPicker.pick}
+      />
 
       <SavedSortSheet
         visible={savedTab.sortOpen}

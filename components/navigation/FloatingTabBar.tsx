@@ -8,6 +8,9 @@ import { alpha, colors } from "@/constants/tokens";
 
 const CENTER_TAB_INDEX = 2;
 const BAR_HEIGHT = 72;
+
+/** Bar height above the safe-area inset — screens docking an action clear this. */
+export const FLOATING_TAB_BAR_HEIGHT = BAR_HEIGHT;
 const CENTER_BUTTON_SIZE = 52;
 const CENTER_BUTTON_OVERFLOW = CENTER_BUTTON_SIZE * 0.1;
 

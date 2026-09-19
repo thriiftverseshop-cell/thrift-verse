@@ -5,6 +5,9 @@ import { usePostHog } from 'posthog-react-native';
 export const FeatureFlags = {
   FOUNDER_CIRCLE: 'founder-circle',
   REFERRAL_CODE: 'referral-code',
+  // Reels (Flow 04). OFF keeps the "coming soon" placeholders, so the feature
+  // can ship dark and be switched on once 044_reels.sql is applied.
+  REELS: 'reels',
 } as const;
 
 export type FeatureFlagKey = (typeof FeatureFlags)[keyof typeof FeatureFlags];
@@ -20,6 +23,7 @@ function envOverride(flag: FeatureFlagKey): boolean | undefined {
   const raw: Record<FeatureFlagKey, string | undefined> = {
     "founder-circle": process.env.EXPO_PUBLIC_FF_FOUNDER_CIRCLE,
     "referral-code": process.env.EXPO_PUBLIC_FF_REFERRAL_CODE,
+    "reels": process.env.EXPO_PUBLIC_FF_REELS,
   };
   const v = raw[flag]?.toLowerCase();
   if (v === "true") return true;

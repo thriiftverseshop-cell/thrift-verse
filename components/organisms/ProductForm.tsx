@@ -4,6 +4,7 @@ import {
   RHFSelect,
   RHFTextarea,
 } from "@/components/forms/ReactHookForm";
+import { MorePhotosModal } from "@/components/add-product/MorePhotosModal";
 import { ConfirmModal } from "@/components/molecules/ConfirmModal";
 import { ProductPhotoPicker } from "@/components/product";
 import { Typography } from "@/components/ui/Typography";
@@ -83,6 +84,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
   );
 
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showMorePhotosModal, setShowMorePhotosModal] = useState(false);
   const [pendingData, setPendingData] = useState<ProductFormData | null>(null);
 
   // Track keyboard visibility (controls scroll padding)
@@ -294,13 +296,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
       const totalPhotos =
         (data.cover_image ? 1 : 0) + (data.other_images?.length ?? 0);
       if (totalPhotos < selectedCategory.min_photos) {
-        Alert.alert(
-          "More Photos Needed",
-          `${selectedCategory.name} listings need at least ${selectedCategory.min_photos} photos.` +
-            (selectedCategory.photo_guidance
-              ? `\n\n${selectedCategory.photo_guidance}`
-              : ""),
-        );
+        Keyboard.dismiss();
+        setShowMorePhotosModal(true);
         return;
       }
       if (!validateCategoryFields()) {
@@ -551,6 +548,18 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {selectedCategory && (
+        <MorePhotosModal
+          visible={showMorePhotosModal}
+          categoryName={selectedCategory.name}
+          minPhotos={selectedCategory.min_photos}
+          photoCount={(coverImageUri ? 1 : 0) + otherImageUris.length}
+          guidance={selectedCategory.photo_guidance}
+          onAddPhotos={pickAdditionalImages}
+          onClose={() => setShowMorePhotosModal(false)}
+        />
+      )}
 
       <ConfirmModal
         visible={showConfirmModal}

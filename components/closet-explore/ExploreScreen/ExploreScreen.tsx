@@ -76,7 +76,7 @@ export function ExploreScreen({ initialCategory }: ExploreScreenProps) {
           ) : explore.tab === "stores" ? (
             <StoreResults {...store} query={explore.query} viewerId={user?.id} />
           ) : (
-            <ReelResults query={explore.query} />
+            <ReelResults query={explore.query} onSeeProducts={() => explore.setTab("products")} />
           )}
         </>
       ) : (

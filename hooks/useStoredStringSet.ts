@@ -86,5 +86,7 @@ export function useStoredStringSet(storageKey: string) {
 
   const has = useCallback((value: string) => values.includes(value), [values]);
 
-  return { has, toggle, count: values.length };
+  // `values` is needed by callers that query by the set itself — the
+  // Following reels feed asks the server for these ids.
+  return { has, toggle, values, count: values.length };
 }

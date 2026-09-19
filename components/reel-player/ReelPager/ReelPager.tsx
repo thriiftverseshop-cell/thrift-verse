@@ -1,0 +1,147 @@
+import { REEL_VIEWABILITY, useReelPlayback } from "@/hooks/useReelPlayback";
+import type { Reel } from "@/lib/types/reels";
+import React, { useCallback, useState } from "react";
+import { FlatList, StyleSheet, View, type ListRenderItemInfo } from "react-native";
+import { ReelItem } from "../ReelItem";
+import type { ReelPagerProps } from "./ReelPager.types";
+
+/**
+ * The vertical swipe feed (Flow 04 V1).
+ *
+ * The window is deliberately tiny — three cells — because each mounted cell can
+ * hold a video player, and Android phones run out of hardware decoders long
+ * before FlatList's default window of 21 would be reached.
+ */
+export function ReelPager({
+  reels,
+  height,
+  topInset,
+  bottomInset,
+  sheetOpen,
+  commentsReelId,
+  commentsProgress,
+  commentsSheetHeight,
+  initialIndex = 0,
+  followedIds,
+  savedIds,
+  onEndReached,
+  onIndexChange,
+  onWatched,
+  onLike,
+  onComments,
+  onShare,
+  onSave,
+  onMore,
+  onOpenAuthor,
+  onFollow,
+  onOpenDetails,
+  onOpenProduct,
+  onSeeSimilar,
+  ListFooterComponent,
+}: ReelPagerProps) {
+  const playback = useReelPlayback(sheetOpen);
+  // One mute choice for the session, not per reel: nobody wants to tap it twice.
+  const [muted, setMuted] = useState(true);
+  // Which reel the viewer paused by tapping. Held here so scrolling to the next
+  // one clears it from the scroll handler — a paused reel left behind would
+  // still be frozen when they swiped back to it.
+  const [pausedId, setPausedId] = useState<string | null>(null);
+
+  const active = playback.activeIndex;
+  const handleViewable = useCallback(
+    (info: { viewableItems: { index: number | null }[] }) => {
+      playback.onViewableItemsChanged(info as never);
+      setPausedId(null);
+      const index = info.viewableItems[0]?.index;
+      if (index != null) onIndexChange?.(index);
+    },
+    [onIndexChange, playback]
+  );
+
+  const renderItem = useCallback(
+    ({ item, index }: ListRenderItemInfo<Reel>) => (
+      <ReelItem
+        reel={item}
+        height={height}
+        topInset={topInset}
+        bottomInset={bottomInset}
+        mounted={playback.shouldMount(index)}
+        playing={playback.canPlay && index === active}
+        paused={pausedId === item.id}
+        onTogglePause={() =>
+          setPausedId((current) => (current === item.id ? null : item.id))
+        }
+        muted={muted}
+        commentsProgress={item.id === commentsReelId ? commentsProgress : undefined}
+        commentsSheetHeight={commentsSheetHeight}
+        following={followedIds.includes(item.userId)}
+        saved={savedIds.includes(item.products[0]?.id ?? "")}
+        onToggleMute={() => setMuted((current) => !current)}
+        onWatched={() => onWatched(item)}
+        onLike={() => onLike(item)}
+        onComments={() => onComments(item)}
+        onShare={() => onShare(item)}
+        onSave={() => onSave(item)}
+        onMore={() => onMore(item)}
+        onOpenAuthor={() => onOpenAuthor(item)}
+        onFollow={() => onFollow(item)}
+        onOpenDetails={() => onOpenDetails(item)}
+        onOpenProduct={(product) => onOpenProduct(item, product)}
+        onSeeSimilar={(product) => onSeeSimilar(item, product)}
+      />
+    ),
+    [
+      active,
+      bottomInset,
+      commentsProgress,
+      commentsReelId,
+      commentsSheetHeight,
+      topInset,
+      followedIds,
+      height,
+      muted,
+      pausedId,
+      onComments,
+      onFollow,
+      onLike,
+      onMore,
+      onOpenAuthor,
+      onOpenDetails,
+      onOpenProduct,
+      onSave,
+      onSeeSimilar,
+      onShare,
+      onWatched,
+      playback,
+      savedIds,
+    ]
+  );
+
+  return (
+    <View style={styles.wrap}>
+      <FlatList
+        data={reels}
+        keyExtractor={(reel) => reel.id}
+        renderItem={renderItem}
+        pagingEnabled
+        showsVerticalScrollIndicator={false}
+        initialScrollIndex={initialIndex}
+        // Every cell is exactly the viewport, so the offsets are arithmetic.
+        getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
+        initialNumToRender={1}
+        windowSize={3}
+        maxToRenderPerBatch={2}
+        removeClippedSubviews
+        onViewableItemsChanged={handleViewable}
+        viewabilityConfig={REEL_VIEWABILITY}
+        onEndReached={onEndReached}
+        onEndReachedThreshold={1.5}
+        ListFooterComponent={ListFooterComponent}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flex: 1 },
+});

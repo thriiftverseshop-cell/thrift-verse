@@ -1,3 +1,4 @@
+import { BackTopBar } from "@/components/_atomic/molecules";
 import {
   CashIcon,
   ForwardIcon,
@@ -9,6 +10,7 @@ import { Typography } from "@/components/ui/Typography";
 import { useRouter } from "expo-router";
 import React from "react";
 import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alpha, colors } from "@/constants/tokens";
 
 interface SellerSetupGateProps {
@@ -16,6 +18,8 @@ interface SellerSetupGateProps {
   title?: string;
   /** Optional override supporting line. */
   description?: string;
+  /** Shows a back disc — for screens opened without a tab bar. */
+  onBack?: () => void;
 }
 
 interface SetupStep {
@@ -39,8 +43,13 @@ const CARD_SHADOW = {
  * without setting up selling. Routes into the deferred seller-setup flow
  * (signup steps 4 → 5 reused via ?mode=seller-setup).
  */
-export function SellerSetupGate({ title, description }: SellerSetupGateProps) {
+export function SellerSetupGate({
+  title,
+  description,
+  onBack,
+}: SellerSetupGateProps) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const steps: SetupStep[] = [
     {
@@ -61,7 +70,11 @@ export function SellerSetupGate({ title, description }: SellerSetupGateProps) {
   ];
 
   return (
-    <View className="flex-1 bg-brand-off-white">
+    <View
+      className="flex-1 bg-brand-off-white"
+      style={onBack ? { paddingTop: insets.top } : undefined}
+    >
+      {onBack ? <BackTopBar title="" onBack={onBack} /> : null}
       <ScrollView
         contentContainerStyle={{
           flexGrow: 1,

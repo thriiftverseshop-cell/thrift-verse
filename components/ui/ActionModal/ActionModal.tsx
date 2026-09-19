@@ -8,6 +8,8 @@ interface ActionModalProps {
   visible: boolean;
   /** Icon rendered inside the circular badge at the top */
   icon: React.ReactNode;
+  /** "error" tints the icon badge red for blocking problems. Defaults to "neutral". */
+  tone?: "neutral" | "error";
   title: string;
   description: string;
   primaryLabel: string;
@@ -46,6 +48,7 @@ interface ActionModalProps {
 export function ActionModal({
   visible,
   icon,
+  tone = "neutral",
   title,
   description,
   primaryLabel,
@@ -71,7 +74,11 @@ export function ActionModal({
       >
         <View className="items-center gap-4">
           {/* Icon badge */}
-          <View className="w-16 h-16 rounded-full bg-canvas-sunk items-center justify-center">
+          <View
+            className={`w-16 h-16 rounded-full items-center justify-center ${
+              tone === "error" ? "bg-status-error-bg" : "bg-canvas-sunk"
+            }`}
+          >
             {icon}
           </View>
 

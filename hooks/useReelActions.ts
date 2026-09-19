@@ -1,0 +1,111 @@
+import { useAuth } from "@/contexts/AuthContext";
+import { useOpenExplore } from "@/hooks/useOpenExplore";
+import { useSavedProducts } from "@/hooks/useSavedProducts";
+import { STORED_SETS, useStoredStringSet } from "@/hooks/useStoredStringSet";
+import type { Reel, ReelProduct } from "@/lib/types/reels";
+import { useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { Share } from "react-native";
+
+/** Copy for the sign-in prompt a guest sees after tapping like, save or follow. */
+export const REEL_AUTH_PROMPT = {
+  title: "Sign in to like reels",
+  description:
+    "Likes tell closets what to post more of, and your saved finds follow you to your next phone. Watching stays open to everyone.",
+};
+
+/**
+ * Everything a reel's overlay can do, shared by the Reels tab and the player
+ * a link or a grid opens — so a reel behaves the same wherever it's watched.
+ */
+export function useReelActions() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const openExplore = useOpenExplore();
+  const hearts = useSavedProducts();
+  const follows = useStoredStringSet(STORED_SETS.followedStores);
+  const [authPromptOpen, setAuthPromptOpen] = useState(false);
+  const [infoReel, setInfoReel] = useState<Reel | null>(null);
+
+  const requireAccount = useCallback(
+    (action: () => void) => {
+      if (!user?.id) {
+        setAuthPromptOpen(true);
+        return;
+      }
+      action();
+    },
+    [user?.id]
+  );
+
+  /** Saving a reel saves the item it sells, so it lands in Me → Saved. */
+  const saveFirstProduct = useCallback(
+    (reel: Reel) => {
+      const product = reel.products[0];
+      if (product) hearts.toggleSave(product.id);
+    },
+    [hearts]
+  );
+
+  const share = useCallback(async (reel: Reel) => {
+    const handle = reel.author.username;
+    const item = reel.products[0]?.title;
+    await Share.share({
+      message: [
+        item ? `${item} on Thriftverse` : "A find on Thriftverse",
+        handle ? `from @${handle}` : null,
+        handle ? `https://thriftverse.shop/${handle}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    });
+  }, []);
+
+  const openAuthor = useCallback(
+    (reel: Reel) => {
+      router.push(`/store/${reel.userId}` as never);
+    },
+    [router]
+  );
+
+  const openProduct = useCallback(
+    (reel: Reel, product: ReelProduct) => {
+      router.push(`/product/${product.id}` as never);
+    },
+    [router]
+  );
+
+  /** A sold item has no page to open, so offer the category instead (V3). */
+  const seeSimilar = useCallback(
+    (_reel: Reel, product: ReelProduct) => {
+      openExplore(product.category ?? undefined);
+    },
+    [openExplore]
+  );
+
+  const toggleFollow = useCallback(
+    (reel: Reel) => {
+      requireAccount(() => follows.toggle(reel.userId));
+    },
+    [follows, requireAccount]
+  );
+
+  return {
+    savedIds: hearts.savedIds,
+    followedIds: follows.values,
+    /** The reel whose details sheet is open, if any. */
+    infoReel,
+    openInfo: setInfoReel,
+    closeInfo: () => setInfoReel(null),
+    authPromptOpen,
+    closeAuthPrompt: () => setAuthPromptOpen(false),
+    requireAccount,
+    saveFirstProduct: (reel: Reel) => requireAccount(() => saveFirstProduct(reel)),
+    share,
+    openAuthor,
+    openProduct,
+    seeSimilar,
+    toggleFollow,
+    isSignedIn: Boolean(user?.id),
+  };
+}

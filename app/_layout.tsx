@@ -278,6 +278,33 @@ function RootLayout() {
                       name="sold-item/[id]"
                       options={{ headerShown: false }}
                     />
+                    {/* Posting a reel: full-screen modal over the profile,
+                        with the swipe-down gesture off so an upload in
+                        progress can't be dismissed by accident. */}
+                    <Stack.Screen
+                      name="reel/new"
+                      options={{
+                        presentation: "fullScreenModal",
+                        headerShown: false,
+                        gestureEnabled: false,
+                      }}
+                    />
+                    {/* The player draws its own overlay on an ink ground. */}
+                    <Stack.Screen
+                      name="reel/[id]/index"
+                      options={{
+                        headerShown: false,
+                        contentStyle: { backgroundColor: colors.ink },
+                      }}
+                    />
+                    <Stack.Screen
+                      name="reel/[id]/details"
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="reel/[id]/edit"
+                      options={{ headerShown: false }}
+                    />
                     <Stack.Screen
                       name="product/[id]"
                       options={{ headerShown: false }}

@@ -9,7 +9,11 @@ import type { BackTopBarProps } from "./BackTopBar.types";
 export function BackTopBar({ title, onBack, right }: BackTopBarProps) {
   return (
     <View style={styles.bar}>
-      <CircleIconButton icon="chevron-left" onPress={onBack} accessibilityLabel="Go back" />
+      {onBack ? (
+        <CircleIconButton icon="chevron-left" onPress={onBack} accessibilityLabel="Go back" />
+      ) : (
+        <View style={styles.side} />
+      )}
       {/* h2 = 20/26 */}
       <Typography variation="h2" style={styles.title} numberOfLines={1} accessibilityRole="header">
         {title}
@@ -28,6 +32,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.gutter,
   },
   title: { flex: 1, textAlign: "center", fontFamily: fonts.extrabold, color: colors.ink },
-  // Same width as the back disc so the title stays centred.
+  // Same width as the back disc so the title stays centred, with or without it.
   side: { width: controlHeights.iconButton, alignItems: "flex-end" },
 });

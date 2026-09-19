@@ -19,10 +19,13 @@ import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useTour } from "@/contexts/TourContext";
+import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
+import { useTabBack } from "@/hooks/useTabBack";
 import { supabase } from "@/lib/supabase";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alpha, colors } from "@/constants/tokens";
 
 // ─────────────── Types ───────────────
@@ -66,6 +69,14 @@ export default function EarningsScreen() {
   const { isActive, isTransitioning, currentStep, registerTarget, measureAndSetSpotlight } =
     useTour();
   const earningsOverviewRef = useRef<View>(null);
+  const goBack = useTabBack();
+  const insets = useSafeAreaInsets();
+  // The closet layout opens Earnings full-screen: back button, no tab bar to
+  // clear at the bottom.
+  const isClosetLayout = useIsClosetLayout();
+  const closetChrome = isClosetLayout
+    ? { showBackButton: true, tabBarPadding: insets.bottom + 32 }
+    : {};
 
   const [loading, setLoading] = useState(true);
   const [revenue, setRevenue] = useState<RevenueData | null>(null);
@@ -209,6 +220,7 @@ export default function EarningsScreen() {
         title="Sign in to view earnings"
         description="Sign in or create an account to track your sales, payouts, and Thrift Coin."
         icon="card"
+        onBack={goBack}
       />
     );
   }
@@ -219,6 +231,7 @@ export default function EarningsScreen() {
       <TabScreenLayout
         title="Earnings"
         headerVariant="light"
+        {...closetChrome}
         scrollable={false}
       >
         <FullScreenLoader message="Loading your earnings..." />
@@ -232,6 +245,7 @@ export default function EarningsScreen() {
       <TabScreenLayout
         title="Earnings"
         headerVariant="light"
+        {...closetChrome}
         contentContainerStyle={{ padding: 20 }}
       >
         <EsewaPaymentForm
@@ -263,6 +277,7 @@ export default function EarningsScreen() {
     <TabScreenLayout
       title="Earnings"
       headerVariant="light"
+      {...closetChrome}
       onRefresh={loadData}
       contentContainerStyle={{ padding: 16, gap: 16 }}
     >

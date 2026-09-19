@@ -1,0 +1,26 @@
+# Supabase CLI config for the Thriftverse project.
+#
+# The project ref is not a secret — it's the subdomain in EXPO_PUBLIC_SUPABASE_URL
+# and ships inside the app bundle.
+project_id = "rsaqwegftpoqqtosgrbx"
+
+# ---------------------------------------------------------------------------
+# get-upload-url — presigned S3 PUT URLs for product photos and reels
+# ---------------------------------------------------------------------------
+# verify_jwt = false turns off the gateway's own token check, NOT ours.
+#
+# Why: this project still uses the legacy (eyJ…) key format, and Supabase's
+# Edge Functions gateway now rejects legacy JWTs outright —
+# `401 UNAUTHORIZED_LEGACY_JWT` — before a request ever reaches the function.
+# The database and the auth server still accept those tokens, so everything
+# else in the app kept working while every function call failed.
+#
+# The function is NOT unauthenticated as a result: it requires an Authorization
+# header and resolves it with supabase.auth.getUser() before it will mint a
+# URL, so an anonymous caller still gets a 401 — just from our code instead of
+# the gateway's.
+#
+# Remove this once the project is migrated to the new API keys (sb_publishable_…)
+# and asymmetric JWT signing keys; the gateway check is the better place for it.
+[functions.get-upload-url]
+verify_jwt = false

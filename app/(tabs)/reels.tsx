@@ -1,21 +1,30 @@
 import ReelsIconGlyph from "@/components/icons/ReelsIcon";
+import { ReelsFeedScreen } from "@/components/reel-feed";
 import { Typography } from "@/components/ui/Typography";
+import { alpha, colors } from "@/constants/tokens";
+import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { LinearGradient } from "expo-linear-gradient";
-import { useIsFocused } from "expo-router";
+import { useIsFocused, useLocalSearchParams } from "expo-router";
 import React from "react";
 import { StatusBar, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { alpha, colors } from "@/constants/tokens";
 
 /**
- * Full-bleed placeholder for the Reels tab (Flow 01 note 4). The bottom-tab
- * chrome + switch animation is what this pass builds — the vertical video
- * feed, product card and comments are a follow-up.
+ * The Reels tab (Flow 04). With the `reels` flag off it stays the Flow 01
+ * placeholder — the feature can ship dark and switch on once
+ * supabase/migrations/044_reels.sql has been applied.
  */
 export default function ReelsScreen() {
+  const reelsEnabled = useFeatureFlag(FeatureFlags.REELS);
+  // A tap on a reel elsewhere in the app lands here, on that reel, and keeps
+  // scrolling into the endless feed from there.
+  const { startId } = useLocalSearchParams<{ startId?: string }>();
   // Tab screens stay mounted, and the last-mounted <StatusBar> wins — render
   // the light style only while focused so it doesn't stick on the light tabs.
   const isFocused = useIsFocused();
+
+  if (reelsEnabled) return <ReelsFeedScreen startId={startId} />;
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.ink }}>
       {isFocused && <StatusBar barStyle="light-content" />}

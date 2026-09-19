@@ -1,0 +1,274 @@
+import { ActionDock, BackTopBar, FormSection } from "@/components/_atomic/molecules";
+import { MorePhotosModal } from "@/components/add-product/MorePhotosModal";
+import { RHFInput, RHFSelect, RHFTextarea } from "@/components/forms/ReactHookForm";
+import { LineIcon } from "@/components/_atomic/atoms";
+import { FLOATING_TAB_BAR_HEIGHT } from "@/components/navigation/FloatingTabBar";
+import { ActionModal } from "@/components/ui/ActionModal";
+import { Checkbox } from "@/components/ui/Checkbox/Checkbox";
+import { Input } from "@/components/ui/Input/Input";
+import { Link } from "@/components/ui/Link/Link";
+import { Textarea } from "@/components/ui/TextareaInput/TextareaInput";
+import { Typography } from "@/components/ui/Typography";
+import { colors, spacing } from "@/constants/tokens";
+import { useAddListing } from "@/hooks/useAddListing";
+import React, { useRef } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ListingPhotos } from "../ListingPhotos";
+import { ListingPostedModal } from "../ListingPostedModal";
+
+const RUPEES = (
+  <Typography variation="body-sm" style={{ color: colors.inkFaint }}>
+    Rs.
+  </Typography>
+);
+
+/**
+ * List an item (Flow 01) — photos first, then the few things a buyer decides
+ * on, then the category's own questions, with one docked action. The closet
+ * layout opens it full-screen with a back disc; the store layout keeps it as
+ * the Add tab, so the dock clears the floating tab bar.
+ */
+export function AddListing() {
+  const scrollRef = useRef<ScrollView>(null);
+  const listing = useAddListing(scrollRef);
+  const fields = listing.category?.fields ?? [];
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <StatusBar barStyle="dark-content" />
+      <BackTopBar title="List an item" onBack={listing.isClosetLayout ? listing.goBack : undefined} />
+
+      <KeyboardAvoidingView
+        style={styles.fill}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          ref={scrollRef}
+          style={styles.fill}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View onLayout={listing.setAnchor("photos")}>
+            <ListingPhotos
+              uris={listing.photos}
+              max={listing.maxPhotos}
+              min={listing.minPhotos}
+              onAdd={listing.pickPhotos}
+              onRemove={listing.removePhoto}
+              error={listing.photoError}
+            />
+          </View>
+
+          <View onLayout={listing.setAnchor("basics")}>
+            <FormSection label="The basics">
+              <RHFInput
+                control={listing.control}
+                name="title"
+                label="Title"
+                placeholder="e.g. Oversized vintage denim jacket"
+                autoCapitalize="words"
+              />
+              <RHFSelect
+                control={listing.control}
+                name="category"
+                label="Category"
+                placeholder="Pick a category"
+                options={listing.categoryOptions}
+                modalTitle="Pick a category"
+              />
+              <RHFSelect
+                control={listing.control}
+                name="condition"
+                label="Condition"
+                placeholder="How worn is it?"
+                options={listing.conditionOptions}
+                modalTitle="What condition is this item in?"
+                searchable={false}
+              />
+            </FormSection>
+          </View>
+
+          <View onLayout={listing.setAnchor("price")}>
+            <FormSection label="Price & stock" hint="Quantity is how many of this piece you have — one for most closet finds.">
+              <View style={styles.row}>
+                <View style={styles.half}>
+                  <RHFInput
+                    control={listing.control}
+                    name="price"
+                    label="Price"
+                    placeholder="0"
+                    keyboardType="decimal-pad"
+                    leftIcon={RUPEES}
+                  />
+                </View>
+                <View style={styles.half}>
+                  <RHFInput
+                    control={listing.control}
+                    name="availability_count"
+                    label="Quantity"
+                    placeholder="1"
+                    keyboardType="number-pad"
+                  />
+                </View>
+              </View>
+            </FormSection>
+          </View>
+
+          {fields.length > 0 ? (
+            <View onLayout={listing.setAnchor("details")}>
+              <FormSection
+                label={`${listing.category?.name} details`}
+                hint="What buyers in this category always ask."
+              >
+                {fields.map((field) => {
+                  const value = listing.details[field.key] ?? "";
+                  const error = listing.detailErrors[field.key];
+                  const onChangeText = (text: string) => listing.setDetail(field.key, text);
+                  return field.type === "textarea" ? (
+                    <Textarea
+                      key={field.id}
+                      label={field.label}
+                      value={value}
+                      onChangeText={onChangeText}
+                      placeholder={field.label}
+                      errorMessage={error}
+                      numberOfLines={4}
+                    />
+                  ) : (
+                    <Input
+                      key={field.id}
+                      label={field.label}
+                      value={value}
+                      onChangeText={onChangeText}
+                      placeholder={field.label}
+                      keyboardType={field.type === "number" ? "decimal-pad" : "default"}
+                      errorMessage={error}
+                      variant={error ? "error" : "default"}
+                    />
+                  );
+                })}
+              </FormSection>
+            </View>
+          ) : null}
+
+          <View onLayout={listing.setAnchor("description")}>
+            <FormSection label="Description">
+              <RHFTextarea
+                control={listing.control}
+                name="description"
+                label="Description"
+                placeholder="Size, fit, fabric, any flaws — what you'd want to know."
+                maxLength={500}
+                numberOfLines={4}
+              />
+            </FormSection>
+          </View>
+
+          {/* Sellers are bound by the return windows in the Refund Policy, so it
+              is linked here alongside the other two. */}
+          <Checkbox
+            checked={listing.acceptedTerms}
+            onPress={listing.acceptTerms}
+            errorMessage={listing.termsError}
+            containerStyle={styles.terms}
+            label={
+              <View style={styles.termsLabel}>
+                <Typography variation="body-sm" style={styles.termsText}>
+                  I accept the
+                </Typography>
+                <Link
+                  label="Terms"
+                  href="/policies/terms"
+                  type="internal"
+                  underline
+                  variant="primary"
+                  typographyVariation="body-sm"
+                />
+                <Typography variation="body-sm" style={styles.termsText}>
+                  ,
+                </Typography>
+                <Link
+                  label="Privacy Policy"
+                  href="/policies/privacy"
+                  type="internal"
+                  underline
+                  variant="primary"
+                  typographyVariation="body-sm"
+                />
+                <Typography variation="body-sm" style={styles.termsText}>
+                  and
+                </Typography>
+                <Link
+                  label="Refund Policy"
+                  href="/policies/refund"
+                  type="internal"
+                  underline
+                  variant="primary"
+                  typographyVariation="body-sm"
+                />
+              </View>
+            }
+          />
+        </ScrollView>
+
+        {/* The store layout keeps its floating tab bar over this screen. */}
+        <View style={!listing.isClosetLayout && styles.dockOverTabs}>
+          <ActionDock
+            label={listing.posting ? "Posting…" : "Post listing"}
+            onPress={listing.submit}
+            loading={listing.posting}
+          />
+        </View>
+      </KeyboardAvoidingView>
+
+      <ListingPostedModal
+        listing={listing.posted}
+        onView={listing.openListing}
+        onListAnother={listing.clearForm}
+      />
+
+      {listing.category ? (
+        <MorePhotosModal
+          visible={listing.needsPhotos}
+          categoryName={listing.category.name}
+          minPhotos={listing.category.min_photos}
+          photoCount={listing.photoCount}
+          guidance={listing.category.photo_guidance}
+          onAddPhotos={listing.pickPhotos}
+          onClose={listing.closeNeedsPhotos}
+        />
+      ) : null}
+
+      <ActionModal
+        visible={listing.needsPayout}
+        icon={<LineIcon name="card" size={24} color={colors.ink} />}
+        title="Add your payout details"
+        description="Buyers pay through eSewa, so we need your eSewa name and QR before your first listing goes up."
+        primaryLabel="Set up payouts"
+        secondaryLabel="Not now"
+        onPrimary={listing.openPayoutSetup}
+        onSecondary={listing.closeNeedsPayout}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Flow 01 sits on white; the rest of the app uses canvas.
+  screen: { flex: 1, backgroundColor: colors.white },
+  fill: { flex: 1 },
+  content: {
+    gap: 12,
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.gutter,
+    paddingBottom: spacing.lg,
+  },
+  row: { flexDirection: "row", gap: 12 },
+  half: { flex: 1 },
+  terms: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginTop: spacing.xs },
+  termsLabel: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
+  termsText: { color: colors.inkSoft },
+  dockOverTabs: { backgroundColor: colors.white, paddingBottom: FLOATING_TAB_BAR_HEIGHT },
+});

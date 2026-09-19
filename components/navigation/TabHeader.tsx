@@ -7,6 +7,7 @@ import {
 import { Typography } from "@/components/ui/Typography";
 import { LOGOS } from "@/constants/logos";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
+import { useTabBack } from "@/hooks/useTabBack";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -78,12 +79,15 @@ function UnreadBadge({ count }: { count: number }) {
   );
 }
 
-// ─── Light variant ─── cream header: title + notification + optional right ───
+// ─── Light variant ─── cream header: [back] title + notification + optional right ───
 function LightTabHeader({
   title,
+  showBackButton,
+  onBack,
   rightComponent,
-}: Pick<TabHeaderProps, "title" | "rightComponent">) {
+}: Pick<TabHeaderProps, "title" | "showBackButton" | "onBack" | "rightComponent">) {
   const router = useRouter();
+  const tabBack = useTabBack();
   const unreadCount = useAppSelector(
     (state) => state.notifications.unreadCount,
   );
@@ -103,12 +107,27 @@ function LightTabHeader({
     >
       <StatusBar barStyle="dark-content" backgroundColor={colors.canvas} />
 
-      {/* Title */}
-      <Typography variation="h2"
-        style={{ fontSize: 20, color: colors.ink, letterSpacing: -0.3 }}
-      >
-        {title ?? ""}
-      </Typography>
+      {/* Left — optional back + title */}
+      <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12 }}>
+        {showBackButton && (
+          <TouchableOpacity
+            onPress={onBack ?? tabBack}
+            activeOpacity={0.8}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={TAB_ICON_BTN_STYLE}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <BackIcon width={20} height={20} color={colors.ink} />
+          </TouchableOpacity>
+        )}
+        <Typography variation="h2"
+          numberOfLines={1}
+          style={{ flexShrink: 1, fontSize: 20, color: colors.ink, letterSpacing: -0.3 }}
+        >
+          {title ?? ""}
+        </Typography>
+      </View>
 
       {/* Right — notification + optional custom icon(s) */}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -268,7 +287,14 @@ export function TabHeader({
   showTextLogo = false,
 }: TabHeaderProps) {
   if (variant === "light") {
-    return <LightTabHeader title={title} rightComponent={rightComponent} />;
+    return (
+      <LightTabHeader
+        title={title}
+        showBackButton={showBackButton}
+        onBack={onBack}
+        rightComponent={rightComponent}
+      />
+    );
   }
 
   return (

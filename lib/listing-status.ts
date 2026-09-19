@@ -27,3 +27,12 @@ export function listingMeta(product: Pick<Product, "status" | "verification_stat
   const listed = `Listed ${daysAgoLabel(product.created_at)}`;
   return saves > 0 ? `${listed} · ${saves} ${saves === 1 ? "save" : "saves"}` : listed;
 }
+
+/**
+ * Can this listing be tagged in a reel? (Flow 04 R6b.) Still for sale and not
+ * rejected — a pending listing may be tagged, its reel simply waits for
+ * approval along with it.
+ */
+export function isTaggable(product: Pick<Product, "status" | "verification_status">): boolean {
+  return product.status !== "out_of_stock" && product.verification_status !== "rejected";
+}

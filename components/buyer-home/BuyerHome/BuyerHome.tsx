@@ -46,6 +46,7 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
         <HomeHeader
           firstName={home.firstName}
           avatarUrl={home.avatarUrl}
+          profileCompletion={home.profileCompletion}
           coins={home.coins}
           hasOrderInTransit={home.hasOrderInTransit}
           hasUnreadNotifications={home.hasUnreadNotifications}
@@ -53,6 +54,7 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
           onPressOrders={actions.openOrders}
           onPressNotifications={actions.openNotifications}
           onPressSwitchView={actions.canSwitchView ? actions.openViewSheet : undefined}
+          onPressAvatar={actions.openAvatar}
         />
 
         <View ref={searchRef} collapsable={false}>

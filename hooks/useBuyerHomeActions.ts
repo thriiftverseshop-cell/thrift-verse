@@ -1,6 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
+import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useSwitchHomeMode } from "@/hooks/useSwitchHomeMode";
 import type { HomeReel } from "@/lib/home-feed";
 import type { ProductWithStore } from "@/lib/types/database";
@@ -44,6 +45,7 @@ export function useBuyerHomeActions() {
   const isStoreAccount = useIsStoreAccount();
   const switchHomeMode = useSwitchHomeMode();
   const [viewSheetOpen, setViewSheetOpen] = useState(false);
+  const { completion, openEditProfile } = useProfileCompletion();
 
   const requireAccount = (prompt: HomeAuthPrompt, href: string) => {
     if (!user) {
@@ -60,9 +62,12 @@ export function useBuyerHomeActions() {
     openProduct: (product: ProductWithStore) => router.push(`/product/${product.id}` as never),
     /** Reels tab ("Watch & shop"). */
     openReels: () => router.push("/(tabs)/reels" as never),
-    /** A reel card opens its tagged listing; the Reels tab if it has none. */
-    openReel: (reel: HomeReel) =>
-      router.push((reel.productId ? `/product/${reel.productId}` : "/(tabs)/reels") as never),
+    /**
+     * A reel card opens the reel itself, scoped to the same For You list the
+     * rail was built from. It goes to the player rather than the Reels tab so
+     * it works for store accounts too, whose tab bar has no Reels tab.
+     */
+    openReel: (reel: HomeReel) => router.push(`/reel/${reel.id}?source=for_you` as never),
     sizeSheetOpen,
     openSizeSheet: () => setSizeSheetOpen(true),
     closeSizeSheet: () => setSizeSheetOpen(false),
@@ -76,5 +81,14 @@ export function useBuyerHomeActions() {
     /** My Orders — Buying and Selling (Flow 01 G/G2). */
     openOrders: () => requireAccount(PROMPTS.orders, "/my-orders"),
     openNotifications: () => requireAccount(PROMPTS.notifications, "/notifications"),
+    /**
+     * Avatar: Edit profile while the profile is unfinished, the Profile tab
+     * once it's done. Undefined for guests — their avatar isn't a button.
+     */
+    openAvatar: completion
+      ? completion.isComplete
+        ? () => router.push("/(tabs)/profile" as never)
+        : openEditProfile
+      : undefined,
   };
 }

@@ -3,6 +3,7 @@ import { getOrdersByBuyer } from "@/lib/database-helpers";
 import { type ClothingSize, rankBySize } from "@/lib/size-preference";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import type { ProductWithStore } from "@/lib/types/database";
+import type { Reel } from "@/lib/types/reels";
 
 /**
  * Data for the buyer Home (components/buyer-home). Pure functions and plain
@@ -71,21 +72,17 @@ export function buildHomeSections(products: ProductWithStore[], size: ClothingSi
 }
 
 /**
- * Reel previews for "From Reels", built from listing photos. There is no reels
- * backend yet; when there is, map real reels to HomeReel here and nothing in
- * the UI changes.
+ * Real reels for the "From Reels" rail (Flow 04, Phase 5). The rail hides
+ * itself when this comes back empty — an empty shelf on the buyer's front page
+ * would make a stocked marketplace look bare.
  */
-export function buildReelPreviews(products: ProductWithStore[]): HomeReel[] {
-  return [...products]
-    .reverse()
-    .filter((product) => Boolean(product.cover_image))
-    .slice(0, HOME_SECTION_SIZES.reels)
-    .map((product) => ({
-      id: `preview-${product.id}`,
-      thumbnailUri: getProductImageUrl(product.cover_image),
-      price: product.price,
-      productId: product.id,
-    }));
+export function toHomeReels(reels: Reel[]): HomeReel[] {
+  return reels.slice(0, HOME_SECTION_SIZES.reels).map((reel) => ({
+    id: reel.id,
+    thumbnailUri: reel.thumbnailUrl,
+    price: reel.products[0]?.price,
+    productId: reel.products[0]?.id,
+  }));
 }
 
 export function productImageUri(product: Pick<ProductWithStore, "cover_image">): string | undefined {

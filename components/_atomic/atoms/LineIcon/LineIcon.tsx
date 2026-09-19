@@ -6,8 +6,9 @@ import { ACTION_SHAPES } from "./actionShapes";
 import { CATEGORY_SHAPES } from "./categoryShapes";
 import { CONTROL_SHAPES } from "./controlShapes";
 import { MENU_SHAPES } from "./menuShapes";
+import { REEL_SHAPES } from "./reelShapes";
 
-const SHAPES: Record<LineIconProps["name"], React.ReactElement> = { ...CONTROL_SHAPES, ...MENU_SHAPES, ...ACTION_SHAPES, ...CATEGORY_SHAPES };
+const SHAPES: Record<LineIconProps["name"], React.ReactElement> = { ...CONTROL_SHAPES, ...MENU_SHAPES, ...ACTION_SHAPES, ...CATEGORY_SHAPES, ...REEL_SHAPES };
 
 /**
  * Rounded outline icon (design system: Lucide-style line, 1.8 rest / 2 active).

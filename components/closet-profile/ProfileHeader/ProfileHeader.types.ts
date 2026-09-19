@@ -1,3 +1,5 @@
+import type { ProfileCompletion } from "@/lib/profile-completion";
+
 export interface ProfileHeaderProps {
   name: string;
   /** Store username without the "@"; hidden when empty. */
@@ -8,7 +10,10 @@ export interface ProfileHeaderProps {
   shareLabel: string;
   avatarUri?: string | null;
   stats: { listings: number; followers: number; following: number };
+  /** Draws the completion ring on the avatar; unfinished also adds the "Complete your profile" card. null while loading. */
+  completion?: ProfileCompletion | null;
   onOpenSettings: () => void;
+  /** Edit profile — also where the ring and completion card go. */
   onEditProfile: () => void;
   onShare: () => void;
 }
