@@ -107,8 +107,11 @@ export function ClosetProfile() {
           stats={data.stats}
           completion={completion}
           onOpenSettings={() => router.push("/settings" as never)}
+          onOpenOrders={() => router.push("/my-orders" as never)}
+          hasOrderInTransit={data.hasOrderInTransit}
           onEditProfile={openEditProfile}
           onShare={share}
+          onPressSold={() => router.push({ pathname: "/(tabs)/earnings", params: { tab: "sales" } } as never)}
         />
 
         <View style={styles.tabs}>

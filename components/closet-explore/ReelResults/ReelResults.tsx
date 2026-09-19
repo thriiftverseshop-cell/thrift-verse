@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
 import { useReelFeed } from "@/hooks/useReelFeed";
+import { isNearEnd } from "@/lib/scroll-helpers";
 import { useRouter } from "expo-router";
 import React from "react";
 import {
@@ -34,6 +35,8 @@ export function ReelResults({ query, onSeeProducts }: ReelResultsProps) {
     <ScrollView
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
+      scrollEventThrottle={200}
+      onScroll={(event) => isNearEnd(event) && feed.loadMore()}
       refreshControl={
         <RefreshControl refreshing={false} onRefresh={feed.refresh} tintColor={colors.ink} />
       }

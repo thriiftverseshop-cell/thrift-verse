@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
+import { formatRupees } from "@/lib/format-currency";
 import { isSellerOnboardingComplete } from "@/lib/onboarding";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
@@ -43,6 +44,8 @@ export function useClosetSettings() {
     addressNote: profile?.seller_data?.district ?? (profile?.address ? "Saved" : "Add"),
     /** Seller setup done — can list, has payouts. */
     sellerReady: isSellerOnboardingComplete(profile),
+    /** What can be withdrawn right now. */
+    earningsNote: `${formatRupees(Math.floor(Number(profile?.revenue?.confirmedAmount) || 0))} available`,
     paymentNote: profile?.payment_username ? "eSewa linked" : "Add",
     offerNote: offer ? `${offer.discountPercent}% off live` : "Create",
     verificationNote: VERIFICATION_NOTES[profile?.verification_status ?? "unverified"] ?? "Not verified",

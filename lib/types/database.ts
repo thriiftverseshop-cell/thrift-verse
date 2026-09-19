@@ -78,6 +78,27 @@ export interface ProfileRevenue {
   withdrawalHistory: WithdrawalRecord[];
 }
 
+export type PaymentRequestStatus = "pending" | "approved" | "rejected" | "released";
+
+/** A seller's withdrawal request (payment_requests, migration 046). The admin app approves, rejects or releases it. */
+export interface PaymentRequest {
+  id: string;
+  user_id: string;
+  amount: number;
+  status: PaymentRequestStatus;
+  payment_method: string | null;
+  account_details: Record<string, string | null> | null;
+  notes: string | null;
+  admin_notes: string | null;
+  attachments: string[];
+  transaction_id: string | null;
+  processed_by: string | null;
+  processed_at: string | null;
+  released_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ProfileOfferCodeObject {
   code: string;
   discountPercent: number;
@@ -378,6 +399,7 @@ export interface Order {
   created_at: string;
   updated_at: string;
   completed_at: string | null; // when the order was delivered/completed (migration 032; basis for 24h refund window)
+  revenue_pending_credited_at?: string | null; // set once the net was added to the seller's pending balance (migration 046)
   // Cancellation (migration 031)
   cancelled_at: string | null;
   cancelled_by: "buyer" | "seller" | "admin" | "ncm" | null;

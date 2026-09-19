@@ -7,7 +7,6 @@ import {
   Product,
   ProductCommentWithAuthor,
   ProductStatus,
-  ProfileRevenue,
 } from "./types/database";
 
 const OFFER_CODE_REGEX = /^[A-Z0-9_-]{4,24}$/;
@@ -1983,40 +1982,11 @@ export const updateOrderWithNCM = async (
       return { success: false, error: "ORDER_NOT_PENDING" };
     }
 
-    // Update seller's pendingAmount in revenue
-    const { data: orderData } = await supabase
-      .from("orders")
-      .select("seller_id, sellers_earning")
-      .eq("id", orderId)
-      .single();
-
-    if (orderData) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("revenue")
-        .eq("id", orderData.seller_id)
-        .single();
-
-      const currentRevenue = (profile?.revenue as ProfileRevenue) || {
-        pendingAmount: 0,
-        confirmedAmount: 0,
-        withdrawnAmount: 0,
-        withdrawalHistory: [],
-      };
-
-      await supabase
-        .from("profiles")
-        .update({
-          revenue: {
-            ...currentRevenue,
-            pendingAmount:
-              (currentRevenue.pendingAmount || 0) +
-              (orderData.sellers_earning || 0),
-          },
-          updated_at: now,
-        })
-        .eq("id", orderData.seller_id);
-    }
+    // The net moves into the seller's pending balance in the database, once
+    // per order (seller_revenue_add_pending, migration 046). A failed credit
+    // must not fail the NCM hand-off, which has already happened.
+    const { error: revenueError } = await supabase.rpc("seller_revenue_add_pending", { p_order_id: orderId });
+    if (revenueError) console.error("❌ Pending revenue credit failed:", revenueError);
 
     // Delay background sync to avoid 429 rate limit — NCM API throttles
     // when requests arrive immediately after order creation.

@@ -241,9 +241,12 @@ export default function SignInScreen() {
         </View>
 
         <View className="mt-auto gap-4">
+          {/* The store pitch, not the closet wizard: a store owner signs up as
+              a store from the first screen rather than creating a closet and
+              upgrading later. Same destination as the Welcome screen's link. */}
           <Pressable
             className="flex-row items-center justify-center gap-1 "
-            onPress={() => router.push("/(auth)/signup")}
+            onPress={() => router.push("/open-store")}
             accessibilityRole="link"
             testID="signin-open-store"
           >

@@ -1,4 +1,4 @@
-import { SearchPill } from "@/components/_atomic/molecules";
+import { EarningsCard, SearchPill } from "@/components/_atomic/molecules";
 import { RefreshScrollView } from "@/components/atoms/RefreshScrollView";
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
@@ -7,6 +7,7 @@ import { colors, spacing } from "@/constants/tokens";
 import { useBuyerHomeActions } from "@/hooks/useBuyerHomeActions";
 import { useBuyerHomeData } from "@/hooks/useBuyerHomeData";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
+import { formatRupees } from "@/lib/format-currency";
 import React from "react";
 import { StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -62,6 +63,16 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
         </View>
 
         <HomeCategories onSelect={(category) => actions.openExplore(category)} />
+
+        {home.earnings ? (
+          <View style={styles.earnings}>
+            <EarningsCard
+              available={formatRupees(Math.floor(home.earnings.available))}
+              pending={home.earnings.pending > 0 ? formatRupees(Math.floor(home.earnings.pending)) : undefined}
+              onPress={actions.openEarnings}
+            />
+          </View>
+        ) : null}
 
         <HomePromoBanner
           campaign={home.campaign}
@@ -160,6 +171,7 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
 const styles = StyleSheet.create({
   // Flow 01 Home sits on white; the rest of the app uses canvas.
   screen: { flex: 1, backgroundColor: colors.white },
+  earnings: { marginTop: spacing.md },
   empty: { alignItems: "center", gap: 6, paddingTop: 40, paddingHorizontal: spacing.lg },
   emptyText: { textAlign: "center", color: colors.inkSoft },
 });

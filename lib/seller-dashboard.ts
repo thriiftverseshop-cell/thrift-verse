@@ -51,8 +51,14 @@ export function emptySellerDashboard(): SellerDashboard {
   };
 }
 
-/** This week's earnings per day (Mon–Sun) and growth against last week. */
-export function calculateWeeklySales(orders: SellerDashboardOrder[]): WeeklySales {
+const NOT_A_SALE = new Set(["cancelled", "refunded"]);
+
+/**
+ * This week's earnings per day (Mon–Sun) and growth against last week.
+ * Cancelled and refunded orders earned nothing, so they are left out.
+ */
+export function calculateWeeklySales(allOrders: SellerDashboardOrder[]): WeeklySales {
+  const orders = allOrders.filter((order) => !NOT_A_SALE.has(order.status));
   const today = dayjs();
   const startOfWeek = today.startOf("week").add(1, "day"); // Monday
   const data: number[] = [];
@@ -99,7 +105,8 @@ export async function fetchSellerDashboard(sellerId: string): Promise<SellerDash
         short_id: order.short_id,
         buyer_name: order.buyer_name,
         amount: order.amount || 0,
-        earnings: (order.amount || 0) - shippingFee,
+        // What the seller nets after the platform fee — the same figure as Earnings.
+        earnings: order.sellers_earning ?? (order.amount || 0) - shippingFee,
         shipping_fee: shippingFee,
         status: order.status,
         created_at: order.created_at,

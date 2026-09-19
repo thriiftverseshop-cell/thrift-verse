@@ -9,11 +9,18 @@ export interface ProfileHeaderProps {
   /** Share button text — "Share closet", "Share store". */
   shareLabel: string;
   avatarUri?: string | null;
-  stats: { listings: number; followers: number; following: number };
+  /** `sold` counts delivered sales. */
+  stats: { listings: number; sold: number; followers: number; following: number };
   /** Draws the completion ring on the avatar; unfinished also adds the "Complete your profile" card. null while loading. */
   completion?: ProfileCompletion | null;
   onOpenSettings: () => void;
+  /** My Orders — the bag button left of the gear, as on Home. */
+  onOpenOrders: () => void;
+  /** Amber dot on the bag: an order is on its way. */
+  hasOrderInTransit?: boolean;
   /** Edit profile — also where the ring and completion card go. */
   onEditProfile: () => void;
   onShare: () => void;
+  /** Tapping the Sold count — opens Earnings → Sales. */
+  onPressSold?: () => void;
 }

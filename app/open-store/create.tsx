@@ -9,6 +9,7 @@ import {
   type UsernameStatus,
 } from "@/components/open-store";
 import { INPUT_COLORS } from "@/constants/theme";
+import { isEmailTaken } from "@/lib/auth/emailAvailability";
 import { checkUsernameExists } from "@/lib/database-helpers";
 import {
   getStoreSignupDraft,
@@ -170,6 +171,19 @@ export default function OpenStoreCreateScreen() {
           type: "manual",
           message: "That username is taken — try another",
         });
+        setLoading(false);
+        return;
+      }
+
+      // signUp() stays quiet about an address that already has an account when
+      // email-enumeration protection is on, so ask before creating anything —
+      // otherwise the next screen is an OTP that never arrives.
+      if (await isEmailTaken(email)) {
+        setFieldError("email", {
+          type: "manual",
+          message: "That email already has an account",
+        });
+        setError("This email is already registered. Please sign in instead.");
         setLoading(false);
         return;
       }

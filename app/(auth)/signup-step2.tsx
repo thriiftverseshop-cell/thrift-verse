@@ -79,6 +79,24 @@ export default function SignupStep2Screen() {
   // which would push signup-step3 onto the stack twice.
   const verifyingRef = useRef(false);
 
+  /**
+   * Supabase's way of saying "this address finished signing up long ago".
+   * Matched loosely because the wording has changed across GoTrue versions and
+   * the consequence of missing it is a screen the user cannot escape.
+   */
+  const isAlreadyConfirmed = (message: string) =>
+    message.includes("already confirmed") ||
+    message.includes("already registered") ||
+    message.includes("already been registered");
+
+  /** Abandon a verification that can never complete and offer the real door. */
+  const leaveForSignIn = async () => {
+    await clearSignupDraft();
+    dispatch(setFormData({ email: "", password: "" }));
+    toast.info("This email is already registered. Please sign in.");
+    router.replace("/(auth)/signin");
+  };
+
   // Auto-resend a code when resuming from a persisted draft. An unconfirmed user is
   // purged after 30 min (migration 026); if that happened, drop the stale draft and
   // restart cleanly rather than looping on a dead account.
@@ -92,6 +110,12 @@ export default function SignupStep2Screen() {
       });
       if (error) {
         const msg = error.message?.toLowerCase() || "";
+        // The address is already a finished account — there is no signup left
+        // to verify, so no code can ever arrive here. Send them to sign in.
+        if (isAlreadyConfirmed(msg)) {
+          await leaveForSignIn();
+          return;
+        }
         const gone =
           msg.includes("not found") ||
           msg.includes("no user") ||
@@ -317,6 +341,11 @@ export default function SignupStep2Screen() {
       });
 
       if (error) {
+        if (isAlreadyConfirmed(error.message?.toLowerCase() || "")) {
+          await leaveForSignIn();
+          setResendLoading(false);
+          return;
+        }
         setErrorMessage(
           error.message || "Failed to resend code. Please try again.",
         );

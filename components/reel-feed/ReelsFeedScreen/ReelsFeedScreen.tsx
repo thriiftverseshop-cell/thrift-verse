@@ -164,6 +164,9 @@ export function ReelsFeedScreen({ startId }: ReelsFeedScreenProps) {
           height={cellHeight}
           topInset={topInset}
           bottomInset={bottomInset}
+          // The rail's comment button is the way in here; the row under the
+          // card would only crowd the tab bar.
+          showCommentBar={false}
           sheetOpen={
             actions.infoReel !== null || reportReelTarget !== null || optionsReel !== null
           }

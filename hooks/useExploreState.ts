@@ -4,9 +4,10 @@ import { STORED_SETS, useStoredStringSet } from "@/hooks/useStoredStringSet";
 import { DEFAULT_FILTERS, type ExploreFilters } from "@/lib/explore-filters";
 import { useState } from "react";
 
-export type ExploreTab = "products" | "stores" | "reels";
+export type ExploreTab = "all" | "products" | "stores" | "reels";
 
 export const EXPLORE_TABS: { value: ExploreTab; label: string }[] = [
+  { value: "all", label: "All" },
   { value: "products", label: "Products" },
   { value: "stores", label: "Stores" },
   { value: "reels", label: "Reels" },
@@ -22,7 +23,7 @@ export function useExploreState(initialCategory: ProductCategory | null) {
   const query = useDebouncedValue(text.trim(), 350);
   const [category, setCategory] = useState<ProductCategory | null>(initialCategory);
   const [filters, setFilters] = useState<ExploreFilters>(DEFAULT_FILTERS);
-  const [tab, setTab] = useState<ExploreTab>("products");
+  const [tab, setTab] = useState<ExploreTab>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const savedSearches = useStoredStringSet(STORED_SETS.savedSearches);
   const followedStores = useStoredStringSet(STORED_SETS.followedStores);

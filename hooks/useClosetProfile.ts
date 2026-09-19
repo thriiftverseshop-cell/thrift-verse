@@ -1,7 +1,9 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { STORED_SETS, useStoredStringSet } from "@/hooks/useStoredStringSet";
 import { getProductsByStoreId } from "@/lib/database-helpers";
+import { fetchHasOrderInTransit } from "@/lib/home-feed";
 import { fetchMyListingSaveCounts } from "@/lib/saved-products";
+import { fetchSellerSalesCounts } from "@/lib/seller-earnings";
 import type { Product } from "@/lib/types/database";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
@@ -13,38 +15,53 @@ interface Listings {
   items: Product[];
   /** People who saved each listing, by product id. */
   saves: Record<string, number>;
+  /** Delivered sales. */
+  sold: number;
 }
 
 /**
  * Closet profile data: the profile, the user's own listings (every status —
- * active, in review, sold) with save counts, and the stats row. Reloads
- * whenever the tab comes into focus, so a just-added item shows up.
+ * active, in review, sold) with save counts, and the stats row (including
+ * how many sales were delivered), and whether a bought order is on its way
+ * (the dot on the header's bag). Reloads whenever the tab comes into focus,
+ * so a just-added item shows up.
  */
 export function useClosetProfile() {
   const { user } = useAuth();
   const userId = user?.id;
+  const email = user?.email;
   const dispatch = useAppDispatch();
   const profile = useAppSelector((state) => state.profile.profile);
   const following = useStoredStringSet(STORED_SETS.followedStores);
   const [listings, setListings] = useState<Listings | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [hasOrderInTransit, setHasOrderInTransit] = useState(false);
 
   const load = useCallback(async () => {
     if (!userId) return;
     dispatch(fetchUserProfile(userId));
+    // Its own request, so the grid doesn't wait on the orders lookup.
+    fetchHasOrderInTransit(email).then(setHasOrderInTransit);
     try {
-      const [result, saves] = await Promise.all([
+      const [result, saves, counts] = await Promise.all([
         getProductsByStoreId({ storeId: userId, limit: 1000 }),
         fetchMyListingSaveCounts(),
+        fetchSellerSalesCounts(userId),
       ]);
-      setListings({ userId, items: result.data ?? [], saves });
+      setListings((prev) => ({
+        userId,
+        items: result.data ?? [],
+        saves,
+        // A failed count keeps the last number rather than dropping to zero.
+        sold: counts?.sold ?? (prev?.userId === userId ? prev.sold : 0),
+      }));
     } catch (error) {
       console.error("Error loading closet listings:", error);
       // Keep what's already on screen; a first load settles on an empty grid
       // rather than skeletons forever.
-      setListings((prev) => (prev?.userId === userId ? prev : { userId, items: [], saves: {} }));
+      setListings((prev) => (prev?.userId === userId ? prev : { userId, items: [], saves: {}, sold: 0 }));
     }
-  }, [userId, dispatch]);
+  }, [userId, email, dispatch]);
 
   useFocusEffect(
     useCallback(() => {
@@ -67,8 +84,11 @@ export function useClosetProfile() {
     loading: current === null,
     refreshing,
     refresh,
+    hasOrderInTransit,
     stats: {
       listings: current?.items.length ?? 0,
+      // Delivered sales — tapping it opens Earnings.
+      sold: current?.sold ?? 0,
       // No followers backend yet — nobody can follow a closet in the app.
       followers: 0,
       // Stores followed from Explore on this device.

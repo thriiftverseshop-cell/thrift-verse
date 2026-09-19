@@ -80,3 +80,26 @@ export function sellingHistory(order: MyOrder) {
     amountTone: earned ? ("success" as const) : ("ink" as const),
   };
 }
+
+/**
+ * A sale as a money row (Earnings → Sales): what it netted, where it stands,
+ * and the fee that came off — "Delivered Aug 12 · to Maya · eSewa paid · Rs 40 fee".
+ */
+export function salesRow(order: MyOrder) {
+  const stage = orderStage(order);
+  const fee = order.platform_earnings ? `${formatRupees(order.platform_earnings)} fee` : null;
+  const net = `+ ${formatRupees(order.sellers_earning)}`;
+
+  if (stage in FINISHED) {
+    const row = sellingHistory(order);
+    const earned = stage === "delivered";
+    return { ...row, meta: [row.meta, paymentNote(order), earned ? fee : null].filter(Boolean).join(" · ") };
+  }
+
+  return {
+    badge: sellingCard(order).badge,
+    meta: [`Sold ${shortDate(order.created_at)} · to ${order.buyer_name}`, paymentNote(order), fee].filter(Boolean).join(" · "),
+    amount: net,
+    amountTone: "ink" as const,
+  };
+}

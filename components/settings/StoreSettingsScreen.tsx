@@ -134,6 +134,19 @@ export function StoreSettingsScreen() {
       {/* Sales */}
       <View className={`gap-2 ${showFounderCircle ? "mt-6" : "mt-0"}`}>
         <SettingsSectionHeader title="Sales" />
+        <SettingsCard>
+          <SettingsRow
+            icon="banknote.fill"
+            label="Earnings"
+            onPress={() => router.push("/(tabs)/earnings" as any)}
+          />
+          <SettingsDivider />
+          <SettingsRow
+            icon="chart.bar.fill"
+            label="Performance"
+            onPress={() => router.push("/performance" as any)}
+          />
+        </SettingsCard>
         <OfferCodeCard
           code={profile?.offer_code_object?.code ?? "No code set"}
           subtitle={

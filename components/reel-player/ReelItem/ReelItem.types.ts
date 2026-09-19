@@ -9,6 +9,12 @@ export interface ReelItemProps {
   topInset: number;
   /** Space the floating tab bar and home indicator need at the bottom. */
   bottomInset: number;
+  /**
+   * The comment row under the product card. Off in the Reels tab, where the
+   * rail's comment button is the way in and the tab bar already crowds the
+   * bottom; on in the player a profile or search opens.
+   */
+  showCommentBar?: boolean;
   /** False for cells far from the active one: no player, cover only. */
   mounted: boolean;
   playing: boolean;

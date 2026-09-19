@@ -17,6 +17,7 @@ export function ReelPager({
   height,
   topInset,
   bottomInset,
+  showCommentBar = true,
   sheetOpen,
   commentsReelId,
   commentsProgress,
@@ -65,6 +66,7 @@ export function ReelPager({
         height={height}
         topInset={topInset}
         bottomInset={bottomInset}
+        showCommentBar={showCommentBar}
         mounted={playback.shouldMount(index)}
         playing={playback.canPlay && index === active}
         paused={pausedId === item.id}

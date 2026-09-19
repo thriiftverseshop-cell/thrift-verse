@@ -1,4 +1,4 @@
-import { BackTopBar, UnderlineTabs } from "@/components/_atomic/molecules";
+import { BackTopBar, CircleIconButton, UnderlineTabs, type UnderlineTab } from "@/components/_atomic/molecules";
 import { InfoBox } from "@/components/atoms/InfoBox";
 import { SkeletonLoader } from "@/components/atoms/SkeletonLoader";
 import { GuestGate } from "@/components/guest/GuestGate";
@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useMyOrders } from "@/hooks/useMyOrders";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useStartStore } from "@/hooks/useStartStore";
+import { formatRupees } from "@/lib/format-currency";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Linking, RefreshControl, ScrollView, StatusBar, StyleSheet, View } from "react-native";
@@ -15,15 +16,16 @@ import { BuyingTab } from "../BuyingTab";
 import { SellingTab } from "../SellingTab";
 import type { MyOrdersScreenProps, MyOrdersTab } from "./MyOrdersScreen.types";
 
-const TABS: { value: MyOrdersTab; label: string }[] = [
-  { value: "buying", label: "Buying" },
-  { value: "selling", label: "Selling" },
+const TABS: UnderlineTab<MyOrdersTab>[] = [
+  { value: "buying", label: "Buying", icon: "bag" },
+  { value: "selling", label: "Selling", icon: "tag" },
 ];
 
 /**
  * My Orders (Flow 01 G/G2), opened from the Home package icon. Buying tracks
- * what you bought; Selling is the casual seller's queue. Detail and actions
- * stay on the existing purchase and order screens.
+ * what you bought; Selling is the casual seller's queue, with the earnings
+ * card on top. Sellers get the sales report (Performance) from the chart icon
+ * top right. Detail and actions stay on the existing purchase and order screens.
  */
 export function MyOrdersScreen({ initialTab }: MyOrdersScreenProps) {
   const router = useRouter();
@@ -49,8 +51,20 @@ export function MyOrdersScreen({ initialTab }: MyOrdersScreenProps) {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar barStyle="dark-content" />
-      <BackTopBar title="My Orders" onBack={() => router.back()} />
-      <UnderlineTabs tabs={TABS} value={tab} onChange={setTab} />
+      <BackTopBar
+        title="My Orders"
+        onBack={() => router.back()}
+        right={
+          orders.isSeller ? (
+            <CircleIconButton
+              icon="chart"
+              accessibilityLabel="Sales report"
+              onPress={() => router.push("/performance" as never)}
+            />
+          ) : null
+        }
+      />
+      <UnderlineTabs tabs={TABS} value={tab} onChange={setTab} fill />
 
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}
@@ -82,6 +96,11 @@ export function MyOrdersScreen({ initialTab }: MyOrdersScreenProps) {
             onCallBuyer={(phone) => Linking.openURL(`tel:${phone}`).catch(() => {})}
             onAddItem={() => router.push("/(tabs)/product" as never)}
             onStartStore={startStore}
+            earnings={{
+              available: formatRupees(Math.floor(orders.earnings.available)),
+              pending: orders.earnings.pending > 0 ? formatRupees(Math.floor(orders.earnings.pending)) : undefined,
+            }}
+            onOpenEarnings={() => router.push("/(tabs)/earnings" as never)}
           />
         )}
       </ScrollView>

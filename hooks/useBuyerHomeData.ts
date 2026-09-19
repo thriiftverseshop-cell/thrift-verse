@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
+import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useRefresh } from "@/hooks/useRefresh";
 import { useSizePreference } from "@/hooks/useSizePreference";
@@ -11,6 +12,7 @@ import {
   toHomeReels,
 } from "@/lib/home-feed";
 import { fetchReels } from "@/lib/reels";
+import { revenueOf } from "@/lib/seller-earnings";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import type { ProductWithStore } from "@/lib/types/database";
 import type { HomeReel } from "@/lib/home-feed";
@@ -31,6 +33,7 @@ export function useBuyerHomeData() {
   const { campaign } = useFreeDeliveryCampaign();
   const { size, setSize } = useSizePreference();
   const { completion } = useProfileCompletion();
+  const isStoreAccount = useIsStoreAccount();
 
   const [products, setProducts] = useState<ProductWithStore[]>([]);
   const [reels, setReels] = useState<HomeReel[]>([]);
@@ -89,6 +92,8 @@ export function useBuyerHomeData() {
   );
 
   const sections = buildHomeSections(products, size);
+  const revenue = revenueOf(profile?.revenue);
+  const everEarned = revenue.pendingAmount + revenue.confirmedAmount + revenue.withdrawnAmount > 0;
 
   return {
     firstName: (profile?.name || "there").split(" ")[0],
@@ -97,6 +102,15 @@ export function useBuyerHomeData() {
     profileCompletion: completion?.progress ?? null,
     /** null for guests — they have no balance. */
     coins: isGuest || !user ? null : (profile?.thriftcoin ?? 0),
+    /**
+     * The seller's balance, for store accounts in Buyer view once a sale has
+     * shipped. null for everyone else — closets see it on My Orders → Selling,
+     * so Home stays a buying screen.
+     */
+    earnings:
+      !isGuest && user && isStoreAccount && everEarned
+        ? { available: revenue.confirmedAmount, pending: revenue.pendingAmount }
+        : null,
     /** Shown beside "Trending near you" when the profile has one. */
     district: profile?.seller_data?.district?.trim() || null,
     hasOrderInTransit,

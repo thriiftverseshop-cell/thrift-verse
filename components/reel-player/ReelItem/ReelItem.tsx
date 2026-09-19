@@ -42,6 +42,7 @@ export function ReelItem({
   height,
   topInset,
   bottomInset,
+  showCommentBar = true,
   mounted,
   playing,
   paused,
@@ -282,26 +283,28 @@ export function ReelItem({
           />
         </View>
 
-        <Pressable
-          onPress={onComments}
-          accessibilityRole="button"
-          accessibilityLabel={
-            reel.commentCount > 0
-              ? `Read ${reel.commentCount} comments`
-              : "Ask about this item"
-          }
-        >
-          {({ pressed }) => (
-            <View style={[styles.commentBar, pressed && styles.commentBarPressed]}>
-              <LineIcon name="comment" size={17} color={colors.white} />
-              <Typography variation="body-xs" style={styles.commentBarText}>
-                {reel.commentCount > 0
-                  ? `Read ${reel.commentCount} ${reel.commentCount === 1 ? "question" : "questions"}`
-                  : "Ask about the fit, the fabric, the wear"}
-              </Typography>
-            </View>
-          )}
-        </Pressable>
+        {showCommentBar ? (
+          <Pressable
+            onPress={onComments}
+            accessibilityRole="button"
+            accessibilityLabel={
+              reel.commentCount > 0
+                ? `Read ${reel.commentCount} comments`
+                : "Ask about this item"
+            }
+          >
+            {({ pressed }) => (
+              <View style={[styles.commentBar, pressed && styles.commentBarPressed]}>
+                <LineIcon name="comment" size={17} color={colors.white} />
+                <Typography variation="body-xs" style={styles.commentBarText}>
+                  {reel.commentCount > 0
+                    ? `Read ${reel.commentCount} ${reel.commentCount === 1 ? "question" : "questions"}`
+                    : "Ask about the fit, the fabric, the wear"}
+                </Typography>
+              </View>
+            )}
+          </Pressable>
+        ) : null}
       </Animated.View>
     </View>
   );

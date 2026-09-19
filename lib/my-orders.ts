@@ -15,6 +15,7 @@ export type MyOrder = Pick<
   | "status"
   | "amount"
   | "sellers_earning"
+  | "platform_earnings"
   | "payment_method"
   | "buyer_name"
   | "ncm_delivery_status"
@@ -30,7 +31,7 @@ export type MyOrder = Pick<
 };
 
 const ORDER_FIELDS = [
-  "id, order_code, status, amount, sellers_earning, payment_method, paid_with_thriftcoin",
+  "id, order_code, status, amount, sellers_earning, platform_earnings, payment_method, paid_with_thriftcoin",
   "buyer_name, shipping_address, ncm_delivery_status, created_at, updated_at, completed_at",
   "seller:profiles!orders_seller_id_fkey(id, name, store_username)",
   "product:products!orders_product_id_fkey(id, title, cover_image)",

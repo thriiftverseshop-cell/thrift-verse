@@ -17,11 +17,38 @@ export interface SignupDraft {
   email: string;
   /** WhatsApp number (10 digits, no prefix) collected in step 1. */
   phone?: string;
+  /** When the draft was written (epoch ms). Absent on pre-TTL drafts. */
+  savedAt?: number;
+}
+
+/**
+ * How long a draft may still send the user back to the OTP screen.
+ *
+ * Migration 026 purges unconfirmed users after 30 minutes, so past that window
+ * the emailed code and the placeholder account behind it are both gone and
+ * resuming lands on a screen nothing can complete. Kept under the purge window
+ * so we never resume a draft the server is about to delete.
+ */
+export const SIGNUP_DRAFT_RESUME_MS = 25 * 60 * 1000;
+
+/**
+ * Should this draft pull the user back into verification on launch?
+ *
+ * Only a draft that is both present and recent. An expired one — or one written
+ * before this timestamp existed — still prefills step 1, but must not hijack
+ * the launch: a draft can outlive its purpose (the address turned out to be
+ * already registered, the user gave up and wants to sign in), and an unbounded
+ * one traps them on an OTP screen every single launch with no way past it.
+ */
+export function isSignupDraftResumable(draft: SignupDraft | null): boolean {
+  if (!draft?.email || !draft.savedAt) return false;
+  return Date.now() - draft.savedAt < SIGNUP_DRAFT_RESUME_MS;
 }
 
 export async function saveSignupDraft(draft: SignupDraft): Promise<void> {
   try {
-    await AsyncStorage.setItem(SIGNUP_DRAFT_KEY, JSON.stringify(draft));
+    const stamped: SignupDraft = { ...draft, savedAt: Date.now() };
+    await AsyncStorage.setItem(SIGNUP_DRAFT_KEY, JSON.stringify(stamped));
   } catch (e) {
     console.warn("[signupDraft] save failed:", e);
   }

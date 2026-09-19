@@ -28,6 +28,8 @@ export type LineIconName =
   | "package"
   | "flag"
   | "truck"
+  | "wallet"
+  | "chart"
   // Actions
   | "copy"
   | "refresh"

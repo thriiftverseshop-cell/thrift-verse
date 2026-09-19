@@ -7,6 +7,7 @@ import { PasswordField } from "@/components/ui/PasswordField";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
+import { isEmailTaken } from "@/lib/auth/emailAvailability";
 import { getSignupDraft, saveSignupDraft } from "@/lib/auth/signupDraft";
 import { checkUsernameExists } from "@/lib/database-helpers";
 import {
@@ -168,6 +169,21 @@ export default function SignupStep1Screen() {
         setError("username", {
           message: "That username is taken. Try another.",
         });
+        return;
+      }
+
+      // Ask outright whether the address is taken. signUp() below cannot be
+      // trusted to tell us: with email-enumeration protection on it returns a
+      // fake user for an existing account, mails nothing, and the wizard walks
+      // on to an OTP screen where no code ever arrives. Answering here puts the
+      // message on the field they typed it into.
+      if (await isEmailTaken(email)) {
+        setError("email", {
+          message: "That email already has an account.",
+        });
+        setErrorMessage(
+          "This email is already registered. Sign in instead, or use “Forgot password” if you can't get in.",
+        );
         return;
       }
 

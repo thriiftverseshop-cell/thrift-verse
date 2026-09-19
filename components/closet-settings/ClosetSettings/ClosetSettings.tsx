@@ -24,7 +24,8 @@ import { SettingsFooter } from "../SettingsFooter";
 
 /**
  * Closet Settings (Flow 01 F) — the old Me, one level down behind the gear.
- * Money, the next seller-ladder rung, then Account and App. Every screen the
+ * Money, the next seller-ladder rung, Selling (earnings, performance, payouts
+ * and offers, once selling is set up), then Account and App. Every screen the
  * old Settings reached is still here; policies moved to the footer. Store
  * accounts (here in Buyer view) already have a store, so their rung is the
  * way back to Seller view.
@@ -100,6 +101,17 @@ export function ClosetSettings() {
 
         {settings.sellerReady ? (
           <ListGroup label="Selling">
+            <ListRow
+              icon="wallet"
+              label="Earnings"
+              value={settings.earningsNote}
+              onPress={go("/(tabs)/earnings")}
+            />
+            <ListRow
+              icon="chart"
+              label="Performance"
+              onPress={go("/performance")}
+            />
             <ListRow
               icon="card"
               label="Payment method"

@@ -12,6 +12,7 @@ import { useRouter } from "expo-router";
 import React, { useMemo } from "react";
 import { StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { AllResults } from "../AllResults";
 import { DiscoveryView } from "../DiscoveryView";
 import { FiltersSheet } from "../FiltersSheet";
 import { ProductResults } from "../ProductResults";
@@ -21,8 +22,9 @@ import type { ExploreScreenProps } from "./ExploreScreen.types";
 
 /**
  * Closet Explore (Flow 01 B1–B3). Before a search: category chips and the
- * discovery mosaic. Once something is typed: Products / Stores / Reels tabs,
- * with the Filters sheet over Products. State lives in useExploreState.
+ * discovery mosaic, with reels mixed in. Once something is typed: All /
+ * Products / Stores / Reels tabs, with the Filters sheet over Products. State
+ * lives in useExploreState.
  */
 export function ExploreScreen({ initialCategory }: ExploreScreenProps) {
   const router = useRouter();
@@ -61,17 +63,26 @@ export function ExploreScreen({ initialCategory }: ExploreScreenProps) {
       {explore.isSearching ? (
         <>
           <UnderlineTabs tabs={EXPLORE_TABS} value={explore.tab} onChange={explore.setTab} />
-          {explore.tab === "products" ? (
-            <ProductResults
+          {explore.tab === "all" ? (
+            <AllResults
               {...store}
               search={search}
+              size={size}
               viewerId={user?.id}
+              isSaved={hearts.isSaved}
+              onToggleSave={hearts.toggleSave}
+              onSeeAll={explore.setTab}
+            />
+          ) : explore.tab === "products" ? (
+            <ProductResults
+              search={search}
               isSaved={hearts.isSaved}
               onToggleSave={hearts.toggleSave}
               size={size}
               isSearchSaved={explore.isSearchSaved}
               onToggleSaveSearch={explore.toggleSaveSearch}
               onOpenFilters={explore.openFilters}
+              bottomPadding={bottomPadding}
             />
           ) : explore.tab === "stores" ? (
             <StoreResults {...store} query={explore.query} viewerId={user?.id} />

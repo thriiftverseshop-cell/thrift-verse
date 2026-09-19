@@ -1,4 +1,10 @@
-import { ActiveOrderCard, ListGroup, OrderHistoryRow } from "@/components/_atomic/molecules";
+import {
+  ActiveOrderCard,
+  EarningsCard,
+  GroupLink,
+  ListGroup,
+  OrderHistoryRow,
+} from "@/components/_atomic/molecules";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
 import { orderThumbs, orderTitle } from "@/lib/my-orders";
@@ -10,11 +16,21 @@ import { OrdersEmpty } from "../OrdersEmpty";
 import type { SellingTabProps } from "./SellingTab.types";
 
 /**
- * My Orders → Selling (Flow 01 G2): each sold item with its ship-by badge,
- * the Sold → Pack → Pickup → Delivered strip and the next action, then
- * completed sales with what you earned, and the "Open a Store" nudge.
+ * My Orders → Selling (Flow 01 G2): your earnings up top, then each sold item
+ * with its ship-by badge, the Sold → Pack → Pickup → Delivered strip and the
+ * next action, then completed sales with what you earned, and the "Open a
+ * Store" nudge.
  */
-export function SellingTab({ ongoing, past, onOpenSale, onCallBuyer, onAddItem, onStartStore }: SellingTabProps) {
+export function SellingTab({
+  ongoing,
+  past,
+  onOpenSale,
+  onCallBuyer,
+  onAddItem,
+  onStartStore,
+  earnings,
+  onOpenEarnings,
+}: SellingTabProps) {
   if (ongoing.length === 0 && past.length === 0) {
     return (
       <OrdersEmpty
@@ -29,6 +45,12 @@ export function SellingTab({ ongoing, past, onOpenSale, onCallBuyer, onAddItem, 
 
   return (
     <View style={styles.list}>
+      <EarningsCard
+        available={earnings.available}
+        pending={earnings.pending}
+        onPress={onOpenEarnings}
+      />
+
       {ongoing.map((order) => {
         const card = sellingCard(order);
         const phone = card.buyerPhone;
@@ -42,14 +64,28 @@ export function SellingTab({ ongoing, past, onOpenSale, onCallBuyer, onAddItem, 
             meta={card.meta}
             steps={SELLING_STEPS}
             current={card.current}
-            primary={{ label: card.primaryLabel, onPress: () => onOpenSale(order) }}
-            secondary={phone ? { label: "Call buyer", onPress: () => onCallBuyer(phone) } : undefined}
+            primary={{
+              label: card.primaryLabel,
+              onPress: () => onOpenSale(order),
+            }}
+            secondary={
+              phone
+                ? { label: "Call buyer", onPress: () => onCallBuyer(phone) }
+                : undefined
+            }
             onPress={() => onOpenSale(order)}
           />
         );
       })}
 
-      <ListGroup label="Completed" style={ongoing.length > 0 ? styles.history : undefined}>
+      <ListGroup
+        label="Completed"
+        style={
+          (ongoing.length > 0 ? styles.history : undefined,
+          { marginHorizontal: spacing.md })
+        }
+        action={<GroupLink label="Earnings" onPress={onOpenEarnings} />}
+      >
         {past.map((order) => {
           const row = sellingHistory(order);
           return (
@@ -67,10 +103,18 @@ export function SellingTab({ ongoing, past, onOpenSale, onCallBuyer, onAddItem, 
         })}
       </ListGroup>
 
-      <Pressable onPress={onStartStore} hitSlop={8} accessibilityRole="button" style={styles.storeLine}>
+      <Pressable
+        onPress={onStartStore}
+        hitSlop={8}
+        accessibilityRole="button"
+        style={styles.storeLine}
+      >
         {/* body-sm = 15/21 */}
         <Typography variation="body-sm" style={styles.storeText}>
-          Selling a lot? <Typography variation="body-sm" style={styles.storeLink}>Open a Store →</Typography>
+          Selling a lot?{" "}
+          <Typography variation="body-sm" style={styles.storeLink}>
+            Open a Store →
+          </Typography>
         </Typography>
       </Pressable>
     </View>

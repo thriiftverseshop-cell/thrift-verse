@@ -66,8 +66,8 @@ export function WithdrawModal({
     try {
       await onSubmit(data.amount, data.note?.trim() ?? "");
       reset();
-    } catch {
-      setApiError("Something went wrong. Please try again.");
+    } catch (error) {
+      setApiError(error instanceof Error && error.message ? error.message : "Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
     }

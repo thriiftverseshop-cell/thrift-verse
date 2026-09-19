@@ -60,6 +60,8 @@ export function useBuyerHomeActions() {
     closeAuthPrompt: () => setAuthPrompt(null),
     openExplore,
     openProduct: (product: ProductWithStore) => router.push(`/product/${product.id}` as never),
+    /** The Earnings hub — from Home's earnings strip. */
+    openEarnings: () => router.push("/(tabs)/earnings" as never),
     /** Reels tab ("Watch & shop"). */
     openReels: () => router.push("/(tabs)/reels" as never),
     /**

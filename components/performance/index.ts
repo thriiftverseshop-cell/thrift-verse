@@ -8,3 +8,4 @@ export { PerformanceRevenueCard } from "./PerformanceRevenueCard";
 export { SellerGrowthMetrics } from "./StoreGrowthMetrics";
 export { TopSellingItems } from "./TopSellingItems";
 export type { TopSellingItem } from "./TopSellingItems";
+export { StorePerformanceScreen } from "./StorePerformanceScreen";

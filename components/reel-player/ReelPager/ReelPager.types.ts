@@ -8,6 +8,8 @@ export interface ReelPagerProps {
   height: number;
   /** Passed to every cell: clearance above the video. */
   topInset: number;
+  /** Show the comment row under each reel's product card. Default true. */
+  showCommentBar?: boolean;
   bottomInset: number;
   /**
    * True while a sheet covers the video, which pauses playback. Comments don't

@@ -13,8 +13,10 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { ProfileHeaderProps } from "./ProfileHeader.types";
 
 /**
- * Top of the closet profile (Flow 01 E): settings gear, avatar, name,
- * "@handle · Thrifter", the Listings / Followers / Following row, then
+ * Top of the closet profile (Flow 01 E): My Orders bag (amber dot while an
+ * order is on its way, as on Home) and settings gear, avatar, name,
+ * "@handle · Thrifter", the Listings / Sold / Followers / Following row (Sold
+ * opens Earnings), then
  * Edit profile + Share closet. The avatar carries a completion ring with the
  * percent — amber until the profile is finished, then green — and while it is
  * unfinished a "Complete your profile" card sits under the buttons. Both open
@@ -29,8 +31,11 @@ export function ProfileHeader({
   stats,
   completion,
   onOpenSettings,
+  onOpenOrders,
+  hasOrderInTransit = false,
   onEditProfile,
   onShare,
+  onPressSold,
 }: ProfileHeaderProps) {
   const subtitle = handle ? `@${handle} · ${roleLabel}` : roleLabel;
   const unfinished = completion && !completion.isComplete ? completion : null;
@@ -38,6 +43,12 @@ export function ProfileHeader({
   return (
     <View>
       <View style={styles.topBar}>
+        <CircleIconButton
+          icon="bag"
+          showDot={hasOrderInTransit}
+          onPress={onOpenOrders}
+          accessibilityLabel={hasOrderInTransit ? "My orders, an order is on its way" : "My orders"}
+        />
         <CircleIconButton icon="gear" onPress={onOpenSettings} accessibilityLabel="Settings" />
       </View>
 
@@ -69,6 +80,7 @@ export function ProfileHeader({
 
         <View style={styles.stats}>
           <ProfileStat value={stats.listings} label="Listings" />
+          <ProfileStat value={stats.sold} label="Sold" onPress={onPressSold} />
           <ProfileStat value={stats.followers} label="Followers" />
           <ProfileStat value={stats.following} label="Following" />
         </View>
@@ -96,6 +108,7 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     justifyContent: "flex-end",
+    gap: 10,
     paddingTop: 8,
     paddingHorizontal: spacing.gutter,
   },
@@ -103,7 +116,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   name: { marginTop: 12, fontFamily: fonts.extrabold, color: colors.ink },
   subtitle: { marginTop: 2, fontFamily: fonts.regular, color: colors.inkFaint },
-  stats: { flexDirection: "row", gap: 28, marginTop: 16 },
+  stats: { flexDirection: "row", gap: 20, marginTop: 16 },
   actions: { flexDirection: "row", gap: 10, paddingTop: 18, paddingHorizontal: spacing.gutter },
   action: { flex: 1 },
   completion: { paddingTop: 14, paddingHorizontal: spacing.gutter },

@@ -3,8 +3,8 @@ import { useToast } from "@/contexts/ToastContext";
 import { syncNCMOrderStatus, updateOrderWithNCM } from "@/lib/database-helpers";
 import { createNCMComment } from "@/lib/ncm-helpers";
 import { pickImage, takePhoto } from "@/lib/image-picker-helpers";
+import { addPendingRevenue } from "@/lib/seller-earnings";
 import { supabase } from "@/lib/supabase";
-import { ProfileRevenue } from "@/lib/types/database";
 import { OrderDetail } from "@/lib/types/order";
 import { uploadImageToStorage } from "@/lib/upload-helpers";
 import { isValidNepaliPhone } from "@/lib/validations/create-order";
@@ -58,14 +58,10 @@ export function useSaleActions(order: OrderDetail | null, loadOrder: () => void)
         loadOrder();
         return;
       }
-      const { data: profile, error: profileErr } = await supabase.from("profiles").select("revenue").eq("id", order.sellerId).single();
-      if (!profileErr && profile) {
-        const current = (profile.revenue as ProfileRevenue) || { pendingAmount: 0, confirmedAmount: 0, withdrawnAmount: 0, withdrawalHistory: [] };
-        await supabase.from("profiles")
-          .update({ revenue: { ...current, pendingAmount: (current.pendingAmount || 0) + Math.round(order.payment.sellersEarning) }, updated_at: new Date().toISOString() })
-          .eq("id", order.sellerId);
-        if (user?.id) dispatch(fetchUserProfile(user.id));
-      }
+      // The net moves into the pending balance in the database, once per order
+      // (seller_revenue_add_pending, migration 046) — never read-modify-write here.
+      await addPendingRevenue(order.id);
+      if (user?.id) dispatch(fetchUserProfile(user.id));
       toast.success("Order is now processing!");
       setShowShippingModal(false); setShippingId(""); setBillImageUri(null);
       loadOrder();

@@ -71,4 +71,12 @@ export const MENU_SHAPES = {
       <Path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
     </G>
   ),
+  wallet: (
+    <G>
+      <Path d="M3.5 8A2.5 2.5 0 0 1 6 5.5h10.5v3" />
+      <Path d="M3.5 8v9.5a2 2 0 0 0 2 2h13a1.5 1.5 0 0 0 1.5-1.5V10a1.5 1.5 0 0 0-1.5-1.5H6A2.5 2.5 0 0 1 3.5 8z" />
+      <Path d="M16.5 14h.01" />
+    </G>
+  ),
+  chart: <Path d="M4 19.5V13M10 19.5V9M16 19.5V4.5M20.5 19.5h-17" />,
 } satisfies Partial<Record<LineIconName, React.ReactElement>>;
