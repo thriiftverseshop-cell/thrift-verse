@@ -7,10 +7,14 @@ import {
   ReelPager,
   ReelReportSheet,
 } from "@/components/reel-player";
+import { ReelPickerSheets } from "@/components/reel-create";
 import { alpha, colors, spacing } from "@/constants/tokens";
+import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { REEL_AUTH_PROMPT, useReelActions } from "@/hooks/useReelActions";
 import { useReelCommentsPanel } from "@/hooks/useReelCommentsPanel";
 import { useReelFeed } from "@/hooks/useReelFeed";
+import { useReelPicker } from "@/hooks/useReelPicker";
+import { authorNoun, CLOSET_FEED_COPY } from "@/lib/reel-copy";
 import type { Reel } from "@/lib/types/reels";
 import type { ReelsFeedScreenProps } from "./ReelsFeedScreen.types";
 import { fetchReel } from "@/lib/reels";
@@ -21,6 +25,7 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReelFeedState } from "../ReelFeedStates";
 import { ReelFeedTabs } from "../ReelFeedTabs";
+import { ReelsFeedEmpty } from "../ReelsFeedEmpty";
 
 type FeedTab = "following" | "for_you";
 
@@ -32,9 +37,14 @@ const TABS: { value: FeedTab; label: string }[] = [
 /**
  * The Reels tab (Flow 04 V1, V4, V5): For You and Following, with the empty
  * states that carry the feature while Nepal's closets post their first reels.
+ * Seller view passes its own `copy` and a Studio button as `headerRight`.
  */
-export function ReelsFeedScreen({ startId }: ReelsFeedScreenProps) {
+export function ReelsFeedScreen({ startId, copy = CLOSET_FEED_COPY, headerRight }: ReelsFeedScreenProps) {
   const router = useRouter();
+  const openExplore = useOpenExplore();
+  // "Post the first reel" starts at the gallery; pushing /reel/new with no
+  // video leaves the posting screen preparing for ever.
+  const picker = useReelPicker();
   // Tab screens stay mounted and the last mounted <StatusBar> wins, so the
   // light icons have to be given up when this tab loses focus — otherwise they
   // stay white over the white Home and Profile tabs.
@@ -90,66 +100,13 @@ export function ReelsFeedScreen({ startId }: ReelsFeedScreenProps) {
   const commentsProgress = comments.progress;
   const tabsStyle = useAnimatedStyle(() => ({ opacity: 1 - commentsProgress.get() }));
 
-  const emptyState = () => {
-    if (feed.failed) {
-      return (
-        <ReelFeedState
-          icon="refresh"
-          title="You're offline"
-          body="Reels need a connection. We'll bring you back to this one when you're online."
-          primaryLabel="Try again"
-          onPrimary={feed.refresh}
-        />
-      );
-    }
-
-    if (tab === "following") {
-      return actions.followedIds.length === 0 ? (
-        <ReelFeedState
-          icon="user"
-          title="Follow closets to fill this feed"
-          body="Reels from closets you follow land here first — you'll see their drops before they hit For You."
-          primaryLabel="Discover closets"
-          onPrimary={() => router.push("/(tabs)/explore" as never)}
-          secondaryLabel="Watch For You instead"
-          onSecondary={() => setTab("for_you")}
-        />
-      ) : (
-        <ReelFeedState
-          icon="clock"
-          title="Nothing new from your closets"
-          body="The closets you follow haven't posted a reel yet. We'll put them here first when they do."
-          primaryLabel="Watch For You"
-          onPrimary={() => setTab("for_you")}
-          secondaryLabel="Find more closets"
-          onSecondary={() => router.push("/(tabs)/explore" as never)}
-        />
-      );
-    }
-
-    return (
-      <ReelFeedState
-        icon="play"
-        title="Reels are just getting started"
-        body="No closet near you has posted one yet. Post the first and every buyer opening this tab sees your items."
-        primaryLabel={actions.isSignedIn ? "Post the first reel" : "Browse finds instead"}
-        onPrimary={() =>
-          actions.isSignedIn
-            ? router.push("/reel/new" as never)
-            : router.push("/(tabs)/explore" as never)
-        }
-        secondaryLabel={actions.isSignedIn ? "Browse finds instead" : undefined}
-        onSecondary={actions.isSignedIn ? () => router.push("/(tabs)/explore" as never) : undefined}
-      />
-    );
-  };
-
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {isFocused ? <StatusBar barStyle="light-content" backgroundColor={colors.ink} /> : null}
 
       <Animated.View style={[styles.tabs, tabsStyle]}>
         <ReelFeedTabs tabs={TABS} value={tab} onChange={setTab} />
+        {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
       </Animated.View>
 
       {feed.loading ? (
@@ -157,7 +114,18 @@ export function ReelsFeedScreen({ startId }: ReelsFeedScreenProps) {
           <ActivityIndicator color={colors.white} />
         </View>
       ) : reels.length === 0 ? (
-        emptyState()
+        <ReelsFeedEmpty
+          failed={feed.failed}
+          tab={tab}
+          followsReady={actions.followsReady}
+          hasFollows={actions.followedIds.length > 0}
+          isSignedIn={actions.isSignedIn}
+          copy={copy}
+          onRetry={feed.refresh}
+          onSwitchTab={() => setTab("for_you")}
+          onExplore={() => openExplore()}
+          onPostFirst={picker.pick}
+        />
       ) : (
         <ReelPager
           reels={reels}
@@ -199,7 +167,7 @@ export function ReelsFeedScreen({ startId }: ReelsFeedScreenProps) {
                   title="You're all caught up"
                   body={`That's every reel posted since you last looked — ${reels.length} of them. New ones land through the day.`}
                   primaryLabel="Browse Explore"
-                  onPrimary={() => router.push("/(tabs)/explore" as never)}
+                  onPrimary={() => openExplore()}
                 />
               </View>
             ) : null
@@ -267,6 +235,7 @@ export function ReelsFeedScreen({ startId }: ReelsFeedScreenProps) {
         reelId={comments.reel?.id ?? null}
         reelOwnerId={comments.reel?.userId ?? null}
         ownerHandle={comments.reel?.author.username}
+        ownerNoun={authorNoun(comments.reel?.author)}
         viewerIsOwner={Boolean(comments.reel?.isMine)}
         progress={comments.progress}
         sheetHeight={comments.sheetHeight}
@@ -278,8 +247,18 @@ export function ReelsFeedScreen({ startId }: ReelsFeedScreenProps) {
         visible={reportReelTarget !== null}
         reelId={reportReelTarget?.id ?? null}
         ownerHandle={reportReelTarget?.author.username}
+        ownerNoun={authorNoun(reportReelTarget?.author)}
         onClose={() => setReportReelTarget(null)}
         onSent={() => setReportReelTarget(null)}
+      />
+
+      <ReelPickerSheets
+        permissionDenied={picker.permissionDenied}
+        onDismissPermission={picker.dismissPermission}
+        rejection={picker.rejection}
+        rejectedDurationMs={picker.rejectedDurationMs}
+        onDismissRejection={picker.dismissRejection}
+        onPickAgain={picker.pick}
       />
 
       <AuthPromptModal
@@ -304,5 +283,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: alpha(colors.ink, 0.25),
   },
+  // Sits level with the Following / For You row, out at the edge.
+  headerRight: { position: "absolute", right: spacing.gutter, top: 0, bottom: 0, justifyContent: "center" },
   centre: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

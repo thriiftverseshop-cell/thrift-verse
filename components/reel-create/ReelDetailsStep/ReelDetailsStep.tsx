@@ -2,6 +2,7 @@ import { LineIcon } from "@/components/_atomic/atoms";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, fonts, radius, spacing } from "@/constants/tokens";
+import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { formatRupees } from "@/lib/format-currency";
 import { productImageUri } from "@/lib/home-feed";
 import { listingStatus } from "@/lib/listing-status";
@@ -38,6 +39,8 @@ export function ReelDetailsStep({
   canSubmit,
   editing = false,
 }: ReelDetailsStepProps) {
+  const isStore = useIsStoreAccount();
+
   return (
     <View style={styles.wrap}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -137,7 +140,7 @@ export function ReelDetailsStep({
                 { icon: "video", text: "Reels · For You" },
                 { icon: "search", text: "Explore" },
                 { icon: "store", text: "Home rail" },
-                { icon: "user", text: "Your closet" },
+                { icon: "user", text: isStore ? "Your store" : "Your closet" },
               ].map((fact) => (
                 <View key={fact.text} style={styles.fact}>
                   <LineIcon name={fact.icon as "video"} size={12} color={colors.inkSoft} />

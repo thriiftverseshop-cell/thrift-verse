@@ -15,6 +15,7 @@ export declare const colors: {
   canvas: string;
   canvasSunk: string;
   tanWash: string;
+  tanLine: string;
   // Ink
   ink: string;
   inkSoft: string;

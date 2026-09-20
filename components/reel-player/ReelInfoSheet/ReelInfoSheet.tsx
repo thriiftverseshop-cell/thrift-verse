@@ -2,6 +2,7 @@ import { LineIcon } from "@/components/_atomic/atoms";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
+import { authorNoun, unnamedAuthor } from "@/lib/reel-copy";
 import { colors, fonts, radius, spacing } from "@/constants/tokens";
 import { formatRupees } from "@/lib/format-currency";
 import { daysAgoLabel } from "@/lib/relative-time";
@@ -47,7 +48,7 @@ export function ReelInfoSheet({
             />
             <View style={styles.authorText}>
               <Typography variation="body-xs" style={styles.authorName} numberOfLines={1}>
-                {reel.author.name ?? handle ?? "This closet"}
+                {reel.author.name ?? handle ?? unnamedAuthor(authorNoun(reel.author))}
               </Typography>
               {where ? (
                 <Typography variation="caption" style={styles.authorMeta} numberOfLines={1}>

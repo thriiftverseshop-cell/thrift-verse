@@ -1,25 +1,17 @@
-import { ExploreNotificationButton, ExploreTabsView } from "@/components/explore";
-import { ScreenLayout } from "@/components/layouts";
-import { colors } from "@/constants/tokens";
+import { ExploreScreen } from "@/components/closet-explore";
+import { asProductCategory } from "@/constants/categories";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 
 /**
- * Marketplace Explore as a pushed stack screen, with a back button. Store
- * accounts have no Explore tab, so their search/browse entry points open this
- * (see hooks/useOpenExplore.ts). It lives at /browse because /explore belongs
- * to the Closet tab in app/(tabs)/explore.tsx.
+ * Marketplace Explore as a pushed stack screen. Store accounts in Seller view
+ * have no Explore tab, so their search and browse entry points open this (see
+ * hooks/useOpenExplore.ts) — the same Explore as the closet tab, with a back
+ * button. It lives at /browse because /explore is the closet tab. Each open
+ * carries a fresh `openedAt`, so the screen starts clean on the requested category.
  */
 export default function BrowseScreen() {
-  return (
-    <ScreenLayout
-      title="Explore"
-      headerBackgroundColor={colors.canvas}
-      backgroundColor={colors.canvas}
-      contentBackgroundColor={colors.canvas}
-      scrollable={false}
-      rightComponent={<ExploreNotificationButton />}
-    >
-      <ExploreTabsView />
-    </ScreenLayout>
-  );
+  const router = useRouter();
+  const { openedAt, category } = useLocalSearchParams<{ openedAt?: string; category?: string }>();
+  return <ExploreScreen key={openedAt ?? "browse"} initialCategory={asProductCategory(category)} onBack={() => router.back()} />;
 }

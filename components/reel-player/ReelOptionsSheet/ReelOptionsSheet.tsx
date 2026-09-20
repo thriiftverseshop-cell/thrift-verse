@@ -1,6 +1,7 @@
 import { LineIcon, ProfileAvatar, type LineIconName } from "@/components/_atomic/atoms";
 import { ListGroup, ListRow } from "@/components/_atomic/molecules";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { authorNoun, reportPrivacyLine, unnamedAuthor, visitAuthorLabel } from "@/lib/reel-copy";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, iconSizes, radius, spacing } from "@/constants/tokens";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
@@ -32,7 +33,8 @@ export function ReelOptionsSheet({
   onReport,
 }: ReelOptionsSheetProps) {
   const handle = author?.username ? `@${author.username}` : null;
-  const name = author?.name || handle || "This closet";
+  const noun = authorNoun(author);
+  const name = author?.name || handle || unnamedAuthor(noun);
   const byline = [isMine ? handle : author?.name ? handle : null, author?.district]
     .filter(Boolean)
     .join(" · ");
@@ -61,7 +63,7 @@ export function ReelOptionsSheet({
       <View style={styles.tiles}>
         {isMine ? <Tile icon="eye" label="Reel details" onPress={onOpenDetails} /> : null}
         <Tile icon="share" label="Share" onPress={onShare} />
-        {isMine ? null : <Tile icon="store" label="Visit closet" onPress={onSeeCloset} />}
+        {isMine ? null : <Tile icon="store" label={visitAuthorLabel(noun)} onPress={onSeeCloset} />}
       </View>
 
       {isMine ? null : (
@@ -70,7 +72,7 @@ export function ReelOptionsSheet({
             <ListRow icon="flag" label="Report this reel" tone="danger" onPress={onReport} />
           </ListGroup>
           <Typography variation="caption" style={styles.promise}>
-            {`Only our team sees a report. ${handle ?? "The closet"} is never told who sent it.`}
+            {reportPrivacyLine(handle, noun)}
           </Typography>
         </View>
       )}

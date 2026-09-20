@@ -20,6 +20,16 @@ const at = (iso: string, extra: Partial<AppNotification> = {}): AppNotification 
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString();
 
+describe("notificationLook — a new follower reads as good news", () => {
+  it("has its own icon and tone", () => {
+    expect(notificationLook("new_follower")).toEqual({ icon: "user", tone: "good" });
+  });
+
+  it("falls back to a bell for a type this build doesn't know", () => {
+    expect(notificationLook("something_new")).toEqual({ icon: "bell", tone: "neutral" });
+  });
+});
+
 describe("groupNotifications — the day headings on the screen", () => {
   it("returns nothing for an empty feed", () => {
     expect(groupNotifications([])).toEqual([]);

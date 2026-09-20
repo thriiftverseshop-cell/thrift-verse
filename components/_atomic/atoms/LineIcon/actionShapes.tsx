@@ -37,4 +37,13 @@ export const ACTION_SHAPES = {
     </G>
   ),
   trash: <Path d="M4.5 7h15M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2M6.5 7l.8 12a1.6 1.6 0 0 0 1.6 1.5h6.2a1.6 1.6 0 0 0 1.6-1.5l.8-12M10 11v5.5M14 11v5.5" />,
+  // Three finder squares and a few modules — the store link's QR code.
+  qr: (
+    <G>
+      <Rect x={4} y={4} width={6} height={6} rx={1.2} />
+      <Rect x={14} y={4} width={6} height={6} rx={1.2} />
+      <Rect x={4} y={14} width={6} height={6} rx={1.2} />
+      <Path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 20h.01M20 14h.01" />
+    </G>
+  ),
 } satisfies Partial<Record<LineIconName, React.ReactElement>>;

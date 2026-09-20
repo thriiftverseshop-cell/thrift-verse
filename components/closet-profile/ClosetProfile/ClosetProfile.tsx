@@ -20,7 +20,6 @@ import { useSavedListings } from "@/hooks/useSavedListings";
 import { useSavedProducts } from "@/hooks/useSavedProducts";
 import { useSavedTab } from "@/hooks/useSavedTab";
 import { useShareProfile } from "@/hooks/useShareProfile";
-import { useSwitchHomeMode } from "@/hooks/useSwitchHomeMode";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -60,9 +59,8 @@ export function ClosetProfile() {
   const { completion, openEditProfile } = useProfileCompletion();
   // Store accounts land here in Buyer view.
   const isStoreAccount = useIsStoreAccount();
-  const switchHomeMode = useSwitchHomeMode();
   const reelsEnabled = useFeatureFlag(FeatureFlags.REELS);
-  const myReels = useMyReels(reelsEnabled && !isStoreAccount);
+  const myReels = useMyReels(reelsEnabled);
   // "New reel" opens the gallery from here; the posting screen is pushed only
   // once a video has passed, so the picker never stacks on an empty modal.
   const reelPicker = useReelPicker();
@@ -112,6 +110,8 @@ export function ClosetProfile() {
           onEditProfile={openEditProfile}
           onShare={share}
           onPressSold={() => router.push({ pathname: "/(tabs)/earnings", params: { tab: "sales" } } as never)}
+          onPressFollowers={() => router.push(`/follows/${data.profile?.id}?kind=followers` as never)}
+          onPressFollowing={() => router.push(`/follows/${data.profile?.id}?kind=following` as never)}
         />
 
         <View style={styles.tabs}>
@@ -131,11 +131,12 @@ export function ClosetProfile() {
             <ReelsTab
               reels={myReels.reels}
               loading={myReels.loading}
-              canPost={!isStoreAccount}
+              // Stores post reels too since 048 — in Buyer view they get this
+              // grid, and the Store Dashboard has its own Create tab.
+              canPost
               hasListings={data.listings.some(isTaggable)}
               onNewReel={reelPicker.pick}
               onAddItem={() => router.push("/(tabs)/product" as never)}
-              onOpenSellerView={isStoreAccount ? () => switchHomeMode("seller") : undefined}
               // Stays in this closet's reels, like Instagram — and keeps
               // scrolling into the wider feed once they run out.
               onPressReel={(reel) => router.push(`/reel/${reel.id}?source=mine` as never)}

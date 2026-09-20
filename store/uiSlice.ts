@@ -5,6 +5,11 @@ export type HomeMode = "buyer" | "seller";
 
 const HOME_MODE_STORAGE_KEY = "@thriftverse/homeMode";
 
+// One saved view per account. The choice used to be one value for the whole
+// device and survived sign-out, so a store that once picked Buyer view put
+// every store signing in after it on the closet layout.
+const storageKeyFor = (userId: string) => `${HOME_MODE_STORAGE_KEY}:${userId}`;
+
 interface UiState {
   // null = we don't know the user's preference yet (storage not read, no manual choice)
   homeMode: HomeMode | null;
@@ -12,30 +17,38 @@ interface UiState {
   hydrated: boolean;
   // true once the user has explicitly picked a mode (and we've persisted it)
   userOverride: boolean;
+  // The account this view belongs to; null when signed out or browsing as a guest.
+  userId: string | null;
 }
 
 const initialState: UiState = {
   homeMode: null,
   hydrated: false,
   userOverride: false,
+  userId: null,
 };
 
-// Reads the persisted preference (if any). Returns null when the user has
-// never explicitly chosen — in that case home.tsx will fall back to deriving
-// the default from profile.seller_type via applyDefaultFromSellerType.
-export const hydrateHomeMode = createAsyncThunk<HomeMode | null>(
+// Reads this account's saved view (if any). Dispatched by HomeModeSync each
+// time the signed-in account changes. Returns null when the account has never
+// explicitly chosen — home.tsx then derives the default from
+// profile.seller_type via applyDefaultFromSellerType.
+export const hydrateHomeMode = createAsyncThunk<HomeMode | null, string | null>(
   "ui/hydrateHomeMode",
-  async () => {
-    const stored = await AsyncStorage.getItem(HOME_MODE_STORAGE_KEY);
+  async (userId) => {
+    // The old device-wide value can belong to anyone; drop it.
+    await AsyncStorage.removeItem(HOME_MODE_STORAGE_KEY);
+    if (!userId) return null;
+    const stored = await AsyncStorage.getItem(storageKeyFor(userId));
     if (stored === "buyer" || stored === "seller") return stored;
     return null;
   },
 );
 
-export const setHomeMode = createAsyncThunk<HomeMode, HomeMode>(
+export const setHomeMode = createAsyncThunk<HomeMode, HomeMode, { state: { ui: UiState } }>(
   "ui/setHomeMode",
-  async (mode) => {
-    await AsyncStorage.setItem(HOME_MODE_STORAGE_KEY, mode);
+  async (mode, { getState }) => {
+    const { userId } = getState().ui;
+    if (userId) await AsyncStorage.setItem(storageKeyFor(userId), mode);
     return mode;
   },
 );
@@ -61,15 +74,25 @@ const uiSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
+    // A different account (or none): start from a clean slate, so the last
+    // account's view never carries over.
+    builder.addCase(hydrateHomeMode.pending, (state, action) => {
+      state.userId = action.meta.arg;
+      state.homeMode = null;
+      state.userOverride = false;
+      state.hydrated = false;
+    });
     builder.addCase(hydrateHomeMode.fulfilled, (state, action) => {
+      // A read for an account that has since signed out lands late; ignore it.
+      if (action.meta.arg !== state.userId) return;
       state.hydrated = true;
       if (action.payload) {
         state.homeMode = action.payload;
         state.userOverride = true;
       }
     });
-    builder.addCase(hydrateHomeMode.rejected, (state) => {
-      state.hydrated = true;
+    builder.addCase(hydrateHomeMode.rejected, (state, action) => {
+      if (action.meta.arg === state.userId) state.hydrated = true;
     });
     builder.addCase(setHomeMode.pending, (state, action) => {
       state.homeMode = action.meta.arg;

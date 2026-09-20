@@ -21,6 +21,8 @@ export function PublicClosetHeader({
   bio,
   district,
   stats,
+  onPressFollowers,
+  onPressFollowing,
   following,
   showFollow,
   onToggleFollow,
@@ -66,6 +68,8 @@ export function PublicClosetHeader({
         <View style={styles.stats}>
           <ProfileStat value={stats.listings} label="Listings" />
           <ProfileStat value={stats.sold} label="Sold" />
+          <ProfileStat value={stats.followers ?? 0} label="Followers" onPress={onPressFollowers} />
+          <ProfileStat value={stats.following ?? 0} label="Following" onPress={onPressFollowing} />
         </View>
       </View>
 
@@ -108,7 +112,8 @@ const styles = StyleSheet.create({
   },
   districtText: { color: colors.inkSoft, fontFamily: fonts.medium },
   bio: { marginTop: 10, textAlign: "center", color: colors.inkSoft, lineHeight: 17 },
-  stats: { flexDirection: "row", gap: 28, marginTop: 16 },
+  // Four stats, so the closet profile's tighter gap.
+  stats: { flexDirection: "row", gap: 20, marginTop: 16 },
   actions: { flexDirection: "row", gap: 10, paddingTop: 18, paddingHorizontal: spacing.gutter },
   action: { flex: 1 },
 });

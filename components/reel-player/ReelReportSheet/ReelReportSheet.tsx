@@ -1,4 +1,5 @@
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { reportSheetPrivacyLine } from "@/lib/reel-copy";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, radius, spacing } from "@/constants/tokens";
@@ -28,6 +29,7 @@ export function ReelReportSheet({
   visible,
   reelId,
   ownerHandle,
+  ownerNoun = "closet",
   onClose,
   onSent,
 }: ReelReportSheetProps) {
@@ -56,7 +58,7 @@ export function ReelReportSheet({
       subtitle={
         ownerHandle
           ? `Only our team sees this. @${ownerHandle} is never told who reported them.`
-          : "Only our team sees this. The closet is never told who reported them."
+          : reportSheetPrivacyLine(ownerNoun)
       }
       footer={
         <View style={styles.footer}>

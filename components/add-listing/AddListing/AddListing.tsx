@@ -2,8 +2,9 @@ import { ActionDock, BackTopBar, FormSection } from "@/components/_atomic/molecu
 import { MorePhotosModal } from "@/components/add-product/MorePhotosModal";
 import { RHFInput, RHFSelect, RHFTextarea } from "@/components/forms/ReactHookForm";
 import { LineIcon } from "@/components/_atomic/atoms";
-import { FLOATING_TAB_BAR_HEIGHT } from "@/components/navigation/FloatingTabBar";
+import { STORE_TAB_BAR_HEIGHT } from "@/components/navigation/StoreTabBar";
 import { ActionModal } from "@/components/ui/ActionModal";
+import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox/Checkbox";
 import { Input } from "@/components/ui/Input/Input";
 import { Link } from "@/components/ui/Link/Link";
@@ -25,20 +26,18 @@ const RUPEES = (
 
 /**
  * List an item (Flow 01) — photos first, then the few things a buyer decides
- * on, then the category's own questions, with one docked action. The closet
- * layout opens it full-screen with a back disc; the store layout keeps it as
- * the Add tab, so the dock clears the floating tab bar.
+ * on, then the category's own questions, then the one action. The closet
+ * layout opens it full-screen and pins that action to the bottom; Seller view
+ * keeps the floating tab bar, so there the action scrolls with the form
+ * instead of fighting the bar for the same strip of screen.
  */
 export function AddListing() {
   const scrollRef = useRef<ScrollView>(null);
   const listing = useAddListing(scrollRef);
   const fields = listing.category?.fields ?? [];
 
-  return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
-      <StatusBar barStyle="dark-content" />
-      <BackTopBar title="List an item" onBack={listing.isClosetLayout ? listing.goBack : undefined} />
-
+  const content = (
+    <>
       <KeyboardAvoidingView
         style={styles.fill}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -46,7 +45,7 @@ export function AddListing() {
         <ScrollView
           ref={scrollRef}
           style={styles.fill}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, !listing.isClosetLayout && styles.contentOverTabs]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -211,16 +210,24 @@ export function AddListing() {
               </View>
             }
           />
+
+          {/* Seller view: the action ends the form rather than covering it. */}
+          {listing.isClosetLayout ? null : (
+            <Button
+              label={listing.posting ? "Posting…" : "Post listing"}
+              onPress={listing.submit}
+              isLoading={listing.posting}
+            />
+          )}
         </ScrollView>
 
-        {/* The store layout keeps its floating tab bar over this screen. */}
-        <View style={!listing.isClosetLayout && styles.dockOverTabs}>
+        {listing.isClosetLayout ? (
           <ActionDock
             label={listing.posting ? "Posting…" : "Post listing"}
             onPress={listing.submit}
             loading={listing.posting}
           />
-        </View>
+        ) : null}
       </KeyboardAvoidingView>
 
       <ListingPostedModal
@@ -251,6 +258,14 @@ export function AddListing() {
         onPrimary={listing.openPayoutSetup}
         onSecondary={listing.closeNeedsPayout}
       />
+    </>
+  );
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <StatusBar barStyle="dark-content" />
+      <BackTopBar title="List an item" onBack={listing.isClosetLayout ? listing.goBack : undefined} />
+      {content}
     </SafeAreaView>
   );
 }
@@ -270,5 +285,6 @@ const styles = StyleSheet.create({
   terms: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginTop: spacing.xs },
   termsLabel: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
   termsText: { color: colors.inkSoft },
-  dockOverTabs: { backgroundColor: colors.white, paddingBottom: FLOATING_TAB_BAR_HEIGHT },
+  // Seller view keeps the floating tab bar, which sits 16pt above the bottom edge.
+  contentOverTabs: { paddingBottom: STORE_TAB_BAR_HEIGHT + spacing.lg },
 });

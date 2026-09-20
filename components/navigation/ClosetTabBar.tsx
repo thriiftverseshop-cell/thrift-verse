@@ -35,7 +35,7 @@ import { colors, controlHeights, iconSizes, shadows, spacing, typeScale } from "
  */
 
 // Sized to the auth flow's on-device scale (mock × ~1.2, snapped to tokens):
-// 54 tabs → a 72pt bar, the same height as the store FloatingTabBar.
+// 54 tabs → a 72pt bar, the same height as the store StoreTabBar.
 const TAB_SIZE = controlHeights.tabItem;
 const ICON_SIZE = iconSizes.lg;
 const PILL_PADDING_H = 22;

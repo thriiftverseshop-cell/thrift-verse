@@ -1,8 +1,11 @@
-export { ProfileScreenSkeleton } from "./ProfileScreenSkeleton";
-export { StoreProductGrid } from "./StoreProductGrid";
-export { StoreProfileActions } from "./StoreProfileActions";
-export { StoreProfileHeader } from "./StoreProfileHeader";
-export { StoreProfileScreen } from "./StoreProfileScreen";
-export { StoreStats } from "./StoreStats";
-export { StoreTabBar } from "./StoreTabBar";
-export type { StoreTab } from "./StoreTabBar";
+// Store Profile (store accounts in Seller view) — pure identity. StoreProfile
+// composes, top to bottom:
+//   StoreIdentity (bell + gear, StoreCover, name + Founder, @handle, bio,
+//     Products · Followers · Following, Edit profile + Share store)
+//   → StoreMoneyTiles (Earnings → Withdraw · This week → Performance)
+//   → "Switch to Buyer view" → the My Shop footnote
+// Products and reels live in components/store-shop, not here.
+export * from "./StoreCover";
+export * from "./StoreIdentity";
+export * from "./StoreMoneyTiles";
+export * from "./StoreProfile";

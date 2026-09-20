@@ -26,6 +26,7 @@ import { ForceUpdateModal } from "@/components/modals/ForceUpdateModal";
 import { PhoneRequiredGate } from "@/components/modals/PhoneRequiredGate";
 import { SellerReviewGate } from "@/components/modals/SellerReviewGate";
 import { NotificationSync } from "@/components/notifications/NotificationSync";
+import { HomeModeSync } from "@/components/profile/HomeModeSync";
 import { ProfileSync } from "@/components/profile/ProfileSync";
 import { TourOverlay } from "@/components/organisms/TourOverlay";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -38,7 +39,7 @@ import {
   addNotificationResponseReceivedListener,
   initializePushNotifications,
 } from "@/lib/push-notifications";
-import { fetchNotifications, fetchUnreadCount, hydrateHomeMode, store } from "@/store";
+import { fetchNotifications, fetchUnreadCount, store } from "@/store";
 import * as Sentry from "@sentry/react-native";
 import * as Updates from "expo-updates";
 import { PostHogProvider } from "posthog-react-native";
@@ -102,11 +103,6 @@ function RootLayout() {
   // Initialize push notifications on app launch (request permission + get token)
   useEffect(() => {
     initializePushNotifications();
-  }, []);
-
-  // Hydrate persisted UI preferences (e.g. home buyer/seller mode) once at launch
-  useEffect(() => {
-    store.dispatch(hydrateHomeMode());
   }, []);
 
   // Handle notification interactions (foreground, background, quit)
@@ -187,6 +183,7 @@ function RootLayout() {
               <ToastProvider>
                 <NotificationSync />
                 <ProfileSync />
+                <HomeModeSync />
                 <PhoneRequiredGate />
                 <SellerReviewGate />
               <TourProvider>
@@ -303,6 +300,15 @@ function RootLayout() {
                     />
                     <Stack.Screen
                       name="reel/[id]/edit"
+                      options={{ headerShown: false }}
+                    />
+                    {/* Static, so it wins over reel/[id]. */}
+                    <Stack.Screen
+                      name="reel/studio"
+                      options={{ headerShown: false }}
+                    />
+                    <Stack.Screen
+                      name="follows/[id]"
                       options={{ headerShown: false }}
                     />
                     <Stack.Screen

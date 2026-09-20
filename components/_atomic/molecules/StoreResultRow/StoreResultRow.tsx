@@ -52,7 +52,7 @@ export function StoreResultRow({
             ) : null}
           </View>
 
-          <FollowButton following={following} onPress={onToggleFollow} name={name} />
+          {onToggleFollow ? <FollowButton following={following} onPress={onToggleFollow} name={name} /> : null}
         </View>
       )}
     </Pressable>

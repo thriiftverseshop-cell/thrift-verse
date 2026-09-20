@@ -11,6 +11,7 @@ import { ReelActionRail } from "../ReelActionRail";
 import { ReelMeta } from "../ReelMeta";
 import { ReelProductStrip } from "../ReelProductStrip";
 import type { ReelItemProps } from "./ReelItem.types";
+import { authorNoun } from "@/lib/reel-copy";
 
 /**
  * Sound is a property on the player, and the React Compiler won't allow a
@@ -278,6 +279,7 @@ export function ReelItem({
         <View>
           <ReelProductStrip
             products={reel.products}
+            noun={authorNoun(reel.author)}
             onOpen={onOpenProduct}
             onSeeSimilar={onSeeSimilar}
           />

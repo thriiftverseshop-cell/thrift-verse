@@ -28,6 +28,7 @@ export type NotificationType =
   | "reel_comment_added"
   | "reel_live"
   | "reel_removed"
+  | "new_follower"
   | "payment_approved"
   | "payment_rejected"
   | "payment_released"

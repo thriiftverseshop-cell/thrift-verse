@@ -1,4 +1,5 @@
 import { Typography } from "@/components/ui/Typography";
+import { authorNoun, unnamedAuthor } from "@/lib/reel-copy";
 import { alpha, colors, fonts, radius } from "@/constants/tokens";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import { Image } from "expo-image";
@@ -25,7 +26,7 @@ export function ReelMeta({
   onOpenDetails,
 }: ReelMetaProps) {
   const handle = author.username ? `@${author.username}` : null;
-  const name = author.name?.trim() || handle || "This closet";
+  const name = author.name?.trim() || handle || unnamedAuthor(authorNoun(author));
   // Only a second line when there's something different to put on it.
   const secondLine = name === handle ? null : handle;
 

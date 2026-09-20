@@ -147,6 +147,7 @@ export function ReelCreateScreen({ video: picked }: ReelCreateScreenProps) {
         listings={create.listings}
         selectedIds={create.selectedIds}
         onToggle={create.toggleItem}
+        search={create.tagSearch}
         onClose={() => setTagSheetOpen(false)}
       />
 

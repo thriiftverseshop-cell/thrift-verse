@@ -1,6 +1,7 @@
 import { LineIcon } from "@/components/_atomic/atoms";
 import { EmptyState } from "@/components/_atomic/molecules";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { askHint } from "@/lib/reel-copy";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, radius, spacing } from "@/constants/tokens";
 import { useReelComments } from "@/hooks/useReelComments";
@@ -36,6 +37,7 @@ export function ReelCommentsSheet({
   reelId,
   reelOwnerId,
   ownerHandle,
+  ownerNoun = "closet",
   viewerIsOwner,
   progress,
   sheetHeight,
@@ -180,7 +182,7 @@ export function ReelCommentsSheet({
                 description={
                   ownerHandle
                     ? `Ask about the fit, the fabric or the wear. @${ownerHandle} usually answers within a day.`
-                    : "Ask about the fit, the fabric or the wear — the closet gets a notification."
+                    : askHint(ownerNoun)
                 }
               />
               <View style={styles.starters}>

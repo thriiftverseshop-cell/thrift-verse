@@ -1,9 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState } from "react";
 
-/** Storage keys for the device-only sets, so every screen reads the same one. */
+/**
+ * Storage keys for the device-only sets, so every screen reads the same one.
+ * Follows moved to the server in 047 (lib/follows.ts); saved searches are all
+ * that's left here.
+ */
 export const STORED_SETS = {
-  followedStores: "explore.followedStores",
   savedSearches: "explore.savedSearches",
 } as const;
 
@@ -47,10 +50,9 @@ function readStored(storageKey: string): Promise<void> {
 }
 
 /**
- * A set of strings saved on this device under `storageKey` — for front-end
- * stand-ins (followed stores, saved searches) until they have a backend.
- * Every mounted user of the same key stays in sync: follow a store in Explore
- * and the profile's Following count updates too.
+ * A set of strings saved on this device under `storageKey` — a front-end
+ * stand-in (saved searches) until it has a backend. Every mounted user of the
+ * same key stays in sync.
  */
 export function useStoredStringSet(storageKey: string) {
   const [values, setValues] = useState<string[]>(() => current.get(storageKey) ?? []);

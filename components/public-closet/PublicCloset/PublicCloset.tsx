@@ -13,6 +13,7 @@ import { ProfileProductGrid } from "@/components/closet-profile/ProfileProductGr
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { colors, spacing } from "@/constants/tokens";
 import { usePublicCloset } from "@/hooks/usePublicCloset";
+import { FOLLOW_AUTH_PROMPT } from "@/hooks/useFollows";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
 import { productImageUri } from "@/lib/home-feed";
 import { listingStatus } from "@/lib/listing-status";
@@ -112,6 +113,8 @@ export function PublicCloset({ closetId }: PublicClosetProps) {
           following={closet.following}
           showFollow={!closet.isSelf}
           onToggleFollow={closet.toggleFollow}
+          onPressFollowers={() => router.push(`/follows/${closetId}?kind=followers` as never)}
+          onPressFollowing={() => router.push(`/follows/${closetId}?kind=following` as never)}
         />
 
         {showTabs ? (
@@ -179,6 +182,13 @@ export function PublicCloset({ closetId }: PublicClosetProps) {
         {...SAVE_AUTH_PROMPT}
         returnTo={`/store/${closetId}`}
         onClose={hearts.closeSavePrompt}
+      />
+
+      <AuthPromptModal
+        visible={closet.followPromptOpen}
+        {...FOLLOW_AUTH_PROMPT}
+        returnTo={`/store/${closetId}`}
+        onClose={closet.closeFollowPrompt}
       />
     </SafeAreaView>
   );

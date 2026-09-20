@@ -1,5 +1,6 @@
 import type { ProductCategory } from "@/constants/categories";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useFollows } from "@/hooks/useFollows";
 import { STORED_SETS, useStoredStringSet } from "@/hooks/useStoredStringSet";
 import { DEFAULT_FILTERS, type ExploreFilters } from "@/lib/explore-filters";
 import { useState } from "react";
@@ -26,7 +27,7 @@ export function useExploreState(initialCategory: ProductCategory | null) {
   const [tab, setTab] = useState<ExploreTab>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const savedSearches = useStoredStringSet(STORED_SETS.savedSearches);
-  const followedStores = useStoredStringSet(STORED_SETS.followedStores);
+  const follows = useFollows();
 
   return {
     text,
@@ -46,8 +47,10 @@ export function useExploreState(initialCategory: ProductCategory | null) {
     /** Saved on this device only (no saved-search backend yet). */
     isSearchSaved: savedSearches.has(query.toLowerCase()),
     toggleSaveSearch: () => savedSearches.toggle(query.toLowerCase()),
-    /** Followed on this device only (no follows backend yet). */
-    isFollowing: followedStores.has,
-    toggleFollow: followedStores.toggle,
+    /** Real follows (047); a guest tapping Follow gets the sign-in prompt. */
+    isFollowing: follows.isFollowing,
+    toggleFollow: follows.toggleFollow,
+    followPromptOpen: follows.followPromptOpen,
+    closeFollowPrompt: follows.closeFollowPrompt,
   };
 }

@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { STORED_SETS, useStoredStringSet } from "@/hooks/useStoredStringSet";
+import { useFollows } from "@/hooks/useFollows";
+import { useFollowStats } from "@/hooks/useFollowStats";
 import { getProductsByStoreId } from "@/lib/database-helpers";
 import { fetchHasOrderInTransit } from "@/lib/home-feed";
 import { fetchMyListingSaveCounts } from "@/lib/saved-products";
@@ -32,7 +33,8 @@ export function useClosetProfile() {
   const email = user?.email;
   const dispatch = useAppDispatch();
   const profile = useAppSelector((state) => state.profile.profile);
-  const following = useStoredStringSet(STORED_SETS.followedStores);
+  const follows = useFollows();
+  const followStats = useFollowStats(userId);
   const [listings, setListings] = useState<Listings | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [hasOrderInTransit, setHasOrderInTransit] = useState(false);
@@ -89,10 +91,9 @@ export function useClosetProfile() {
       listings: current?.items.length ?? 0,
       // Delivered sales — tapping it opens Earnings.
       sold: current?.sold ?? 0,
-      // No followers backend yet — nobody can follow a closet in the app.
-      followers: 0,
-      // Stores followed from Explore on this device.
-      following: following.count,
+      // Real since 047: people who follow this closet, and who it follows.
+      followers: followStats.followers ?? 0,
+      following: follows.ready ? follows.count : (followStats.following ?? 0),
     },
   };
 }

@@ -30,7 +30,8 @@ export type MyOrder = Pick<
   order_items: Pick<OrderItem, "id" | "product_name" | "quantity" | "cover_image">[] | null;
 };
 
-const ORDER_FIELDS = [
+/** The columns and joins behind MyOrder — store orders select these plus their own. */
+export const MY_ORDER_FIELDS = [
   "id, order_code, status, amount, sellers_earning, platform_earnings, payment_method, paid_with_thriftcoin",
   "buyer_name, shipping_address, ncm_delivery_status, created_at, updated_at, completed_at",
   "seller:profiles!orders_seller_id_fkey(id, name, store_username)",
@@ -54,7 +55,7 @@ function literalLike(text: string): string {
 export async function fetchBuyingOrders(email: string): Promise<MyOrder[] | null> {
   const { data, error } = await supabase
     .from("orders")
-    .select(ORDER_FIELDS)
+    .select(MY_ORDER_FIELDS)
     .ilike("buyer_email", literalLike(email))
     .order("created_at", { ascending: false })
     .limit(LIMIT);
@@ -69,7 +70,7 @@ export async function fetchBuyingOrders(email: string): Promise<MyOrder[] | null
 export async function fetchSellingOrders(sellerId: string): Promise<MyOrder[] | null> {
   const { data, error } = await supabase
     .from("orders")
-    .select(ORDER_FIELDS)
+    .select(MY_ORDER_FIELDS)
     .eq("seller_id", sellerId)
     .order("created_at", { ascending: false })
     .limit(LIMIT);

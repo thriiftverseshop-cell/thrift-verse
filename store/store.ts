@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import authReducer from './authSlice';
 import categoriesReducer from './categoriesSlice';
 import checkoutReducer from './checkoutSlice';
+import followsReducer from './followsSlice';
 import notificationsReducer from './notificationsSlice';
 import productsReducer from './productsSlice';
 import profileReducer from './profileSlice';
@@ -21,6 +22,7 @@ export const store = configureStore({
     notifications: notificationsReducer,
     reportIssue: reportIssueReducer,
     savedProducts: savedProductsReducer,
+    follows: followsReducer,
     ui: uiReducer,
   },
   middleware: (getDefaultMiddleware) =>

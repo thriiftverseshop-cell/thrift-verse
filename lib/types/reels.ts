@@ -38,6 +38,25 @@ export interface ReelAuthor {
   username: string | null;
   avatar: string | null;
   district: string | null;
+  /** Store or closet (048); null from a server without 048 — read as a closet. */
+  sellerType: "closet" | "store" | null;
+  verified: boolean;
+}
+
+/** The Reel studio's totals across every reel you've posted (get_my_reel_stats, 048). */
+export interface MyReelStats {
+  total: number;
+  live: number;
+  inReview: number;
+  hidden: number;
+  removed: number;
+  views: number;
+  likes: number;
+  comments: number;
+  /** Taps on tagged item cards. */
+  taps: number;
+  /** Most item taps (then views); null with no reels. */
+  topReelId: string | null;
 }
 
 export interface Reel {

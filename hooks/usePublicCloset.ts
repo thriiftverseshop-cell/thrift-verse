@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { STORED_SETS, useStoredStringSet } from "@/hooks/useStoredStringSet";
+import { useFollows } from "@/hooks/useFollows";
+import { useFollowStats } from "@/hooks/useFollowStats";
 import { getProductsByStoreId, getUserProfile } from "@/lib/database-helpers";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { listingStatus } from "@/lib/listing-status";
@@ -42,7 +43,8 @@ const EMPTY = (id: string): ClosetState => ({
  */
 export function usePublicCloset(closetId: string | undefined) {
   const { user } = useAuth();
-  const follows = useStoredStringSet(STORED_SETS.followedStores);
+  const follows = useFollows();
+  const followStats = useFollowStats(closetId);
   const reelsEnabled = useFeatureFlag(FeatureFlags.REELS);
 
   const [state, setState] = useState<ClosetState | null>(null);
@@ -117,16 +119,26 @@ export function usePublicCloset(closetId: string | undefined) {
 
     /** Your own closet, reached from a reel or a product — no Follow button. */
     isSelf: Boolean(user?.id && user.id === closetId),
-    following: closetId ? follows.has(closetId) : false,
+    following: closetId ? follows.isFollowing(closetId) : false,
     toggleFollow: () => {
-      if (closetId) follows.toggle(closetId);
+      if (closetId) follows.toggleFollow(closetId);
     },
+    /** A guest tapped Follow — the sign-in prompt. */
+    followPromptOpen: follows.followPromptOpen,
+    closeFollowPrompt: follows.closeFollowPrompt,
+    /** They follow you back. */
+    followsYou: followStats.followsYou,
 
     name: profile?.name ?? "",
     handle: profile?.store_username ?? null,
     roleLabel: profile?.seller_type === "store" ? "Store" : "Thrifter",
     district: profile?.seller_data?.district ?? null,
-    stats: { listings: listings.length - sold, sold },
+    stats: {
+      listings: listings.length - sold,
+      sold,
+      followers: followStats.followers,
+      following: followStats.following,
+    },
 
     share: async () => {
       if (!profile?.store_username) return;

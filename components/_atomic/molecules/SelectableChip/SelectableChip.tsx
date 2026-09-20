@@ -1,6 +1,6 @@
 import { LineIcon } from "@/components/_atomic/atoms";
 import { Typography } from "@/components/ui/Typography";
-import { colors, controlHeights, fonts, iconSizes, radius } from "@/constants/tokens";
+import { alpha, colors, controlHeights, fonts, iconSizes, radius } from "@/constants/tokens";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { SelectableChipProps } from "./SelectableChip.types";
@@ -20,6 +20,7 @@ export function SelectableChip({
   role = "radio",
   icon,
   trailingIcon,
+  count,
   accessibilityLabel,
 }: SelectableChipProps) {
   const height = HEIGHTS[size];
@@ -30,7 +31,7 @@ export function SelectableChip({
       onPress={onPress}
       accessibilityRole={role}
       accessibilityState={role === "checkbox" ? { checked: selected } : { selected }}
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={accessibilityLabel ?? (count === undefined ? label : `${label}, ${count}`)}
     >
       {({ pressed }) => (
         <View
@@ -50,6 +51,14 @@ export function SelectableChip({
           >
             {label}
           </Typography>
+          {count !== undefined ? (
+            <Typography
+              variation={size === "md" ? "button" : "label"}
+              style={[styles.count, { color: selected ? alpha(colors.white, 0.72) : colors.inkFaint }]}
+            >
+              {count.toLocaleString()}
+            </Typography>
+          ) : null}
           {trailingIcon ? <LineIcon name={trailingIcon} size={iconSizes.sm} color={tint} strokeWidth={2} /> : null}
         </View>
       )}
@@ -77,5 +86,9 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: fonts.semibold,
+  },
+  count: {
+    fontFamily: fonts.bold,
+    fontVariant: ["tabular-nums"],
   },
 });

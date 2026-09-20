@@ -4,6 +4,8 @@ import { ActionModal } from "@/components/ui/ActionModal";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, fonts, radius, spacing } from "@/constants/tokens";
+import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
+import { authorNoun, ownNumbersCopy, yourPlace } from "@/lib/reel-copy";
 import { formatRupees } from "@/lib/format-currency";
 import { useReelDetails } from "@/hooks/useReelDetails";
 import { daysAgoLabel } from "@/lib/relative-time";
@@ -40,6 +42,8 @@ export function ReelDetailsScreen({ reelId }: ReelDetailsScreenProps) {
   const { reel, loading, busy, toggleHidden } = details;
   const [confirmHide, setConfirmHide] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // "your store" / "your closet" — what the owner reading this warning is.
+  const place = yourPlace(useIsStoreAccount());
 
   const hide = async () => {
     await toggleHidden();
@@ -94,14 +98,10 @@ export function ReelDetailsScreen({ reelId }: ReelDetailsScreenProps) {
           />
         </View>
       ) : !reel.isMine ? (
-        // Insights belong to the closet that posted it. A deep link to this
-        // screen from anyone else gets the reel itself, not its numbers.
+        // Insights belong to whoever posted it. A deep link to this screen
+        // from anyone else gets the reel itself, not its numbers.
         <View style={styles.centre}>
-          <EmptyState
-            icon="lock"
-            title="These are the closet's own numbers"
-            description="Views, taps and comments are only shown to the closet that posted the reel."
-          />
+          <EmptyState icon="lock" {...ownNumbersCopy(authorNoun(reel.author))} />
           <View style={styles.watchInstead}>
             <Button
               label="Watch the reel"
@@ -218,7 +218,7 @@ export function ReelDetailsScreen({ reelId }: ReelDetailsScreenProps) {
         visible={confirmHide}
         icon={<LineIcon name="eye-off" size={24} color={colors.ink} />}
         title="Hide this reel?"
-        description="Only you will see it — it leaves Reels, Explore and your closet until you unhide it. Its views, likes and comments are kept."
+        description={`Only you will see it — it leaves Reels, Explore and ${place} until you unhide it. Its views, likes and comments are kept.`}
         primaryLabel={busy ? "Hiding…" : "Hide reel"}
         secondaryLabel="Keep it visible"
         onPrimary={hide}
@@ -233,7 +233,7 @@ export function ReelDetailsScreen({ reelId }: ReelDetailsScreenProps) {
         title="Delete this reel?"
         description={
           reel
-            ? `Its ${reel.viewCount.toLocaleString()} views, ${reel.likeCount} likes and ${reel.commentCount} comments go with it, and it disappears from Reels, Explore and your closet. This can't be undone.`
+            ? `Its ${reel.viewCount.toLocaleString()} views, ${reel.likeCount} likes and ${reel.commentCount} comments go with it, and it disappears from Reels, Explore and ${place}. This can't be undone.`
             : ""
         }
         primaryLabel={busy ? "Deleting…" : "Delete reel"}

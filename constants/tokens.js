@@ -41,6 +41,8 @@ const colors = {
   canvasSunk: "#F2EFEB",
   /** Warm promo wash. */
   tanWash: "#F8EEDD",
+  /** Hairline on a tanWash fill — `line` disappears against it. */
+  tanLine: "#EBD9BC",
 
   // --- Ink (text) ---------------------------------------------------------
   /** Primary text and primary buttons. 16.7:1 on white. */

@@ -1,6 +1,7 @@
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, fonts, radius, shadows, spacing } from "@/constants/tokens";
 import { formatRupees } from "@/lib/format-currency";
+import { soldLine, type SellerNoun } from "@/lib/reel-copy";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import type { ReelProduct } from "@/lib/types/reels";
 import { Image } from "expo-image";
@@ -22,7 +23,7 @@ const CARD_WIDTH = Dimensions.get("window").width - SIDE * 2;
  * a dead product page — the page won't load a sold listing for anyone but its
  * owner, and the disappointment is worth catching (Flow 04, note 11).
  */
-export function ReelProductStrip({ products, onOpen, onSeeSimilar }: ReelProductStripProps) {
+export function ReelProductStrip({ products, noun, onOpen, onSeeSimilar }: ReelProductStripProps) {
   if (products.length === 0) return null;
 
   return (
@@ -38,6 +39,7 @@ export function ReelProductStrip({ products, onOpen, onSeeSimilar }: ReelProduct
           <Card
             key={product.id}
             product={product}
+            noun={noun}
             onPress={() =>
               product.availability === "available" ? onOpen(product) : onSeeSimilar(product)
             }
@@ -56,7 +58,7 @@ export function ReelProductStrip({ products, onOpen, onSeeSimilar }: ReelProduct
   );
 }
 
-function Card({ product, onPress }: { product: ReelProduct; onPress: () => void }) {
+function Card({ product, noun, onPress }: { product: ReelProduct; noun: SellerNoun; onPress: () => void }) {
   const sold = product.availability === "sold";
   const unavailable = product.availability === "unavailable" || product.availability === "in_review";
   const action = sold || unavailable ? "See similar" : "View";
@@ -83,7 +85,7 @@ function Card({ product, onPress }: { product: ReelProduct; onPress: () => void 
             </Typography>
             {sold ? (
               <Typography variation="caption" style={styles.soldLine}>
-                Sold · someone was faster
+                {soldLine(noun)}
               </Typography>
             ) : unavailable ? (
               <Typography variation="caption" style={styles.soldLine}>

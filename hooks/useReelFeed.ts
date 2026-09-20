@@ -9,7 +9,7 @@ import {
 import type { Reel, ReelCursor, ReelScope } from "@/lib/types/reels";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const PAGE_SIZE = 6;
+const DEFAULT_PAGE_SIZE = 6;
 
 export interface UseReelFeedOptions {
   scope: ReelScope;
@@ -20,6 +20,8 @@ export interface UseReelFeedOptions {
   /** Reels already loaded elsewhere (a grid tap), so the player opens instantly. */
   initialReels?: Reel[];
   enabled?: boolean;
+  /** Reels per page. A grid shows more at once than a full-screen player. */
+  pageSize?: number;
 }
 
 /**
@@ -36,6 +38,7 @@ export function useReelFeed({
   query,
   initialReels,
   enabled = true,
+  pageSize = DEFAULT_PAGE_SIZE,
 }: UseReelFeedOptions) {
   const { user } = useAuth();
   const userId = user?.id;
@@ -68,7 +71,7 @@ export function useReelFeed({
         userIds,
         query,
         cursor: reset ? null : cursor.current,
-        limit: PAGE_SIZE,
+        limit: pageSize,
       });
 
       if (page === null) {
@@ -81,13 +84,13 @@ export function useReelFeed({
           cursor.current = cursorOf(next);
           return next;
         });
-        if (page.length < PAGE_SIZE) setExhausted(true);
+        if (page.length < pageSize) setExhausted(true);
       }
 
       setLoading(false);
       setLoadingMore(false);
     },
-    [enabled, exhausted, loadingMore, query, scope, userIds]
+    [enabled, exhausted, loadingMore, pageSize, query, scope, userIds]
   );
 
   // Reload when the scope itself changes (For You → Following, new search).

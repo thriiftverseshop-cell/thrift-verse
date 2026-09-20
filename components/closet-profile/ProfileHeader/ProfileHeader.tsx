@@ -36,6 +36,8 @@ export function ProfileHeader({
   onEditProfile,
   onShare,
   onPressSold,
+  onPressFollowers,
+  onPressFollowing,
 }: ProfileHeaderProps) {
   const subtitle = handle ? `@${handle} · ${roleLabel}` : roleLabel;
   const unfinished = completion && !completion.isComplete ? completion : null;
@@ -81,8 +83,8 @@ export function ProfileHeader({
         <View style={styles.stats}>
           <ProfileStat value={stats.listings} label="Listings" />
           <ProfileStat value={stats.sold} label="Sold" onPress={onPressSold} />
-          <ProfileStat value={stats.followers} label="Followers" />
-          <ProfileStat value={stats.following} label="Following" />
+          <ProfileStat value={stats.followers} label="Followers" onPress={onPressFollowers} />
+          <ProfileStat value={stats.following} label="Following" onPress={onPressFollowing} />
         </View>
       </View>
 

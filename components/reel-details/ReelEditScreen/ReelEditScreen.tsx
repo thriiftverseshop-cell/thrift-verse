@@ -3,9 +3,10 @@ import { EmptyState } from "@/components/_atomic/molecules";
 import { ReelDetailsStep, TagItemsSheet } from "@/components/reel-create";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
-import { useAuth } from "@/contexts/AuthContext";
-import { getProductsByStoreId } from "@/lib/database-helpers";
-import { isTaggable } from "@/lib/listing-status";
+import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
+import { useTaggableListings } from "@/hooks/useTaggableListings";
+import { useTagSelection } from "@/hooks/useTagSelection";
+import { fetchListingsByIds, withTaggedFirst } from "@/lib/reel-tagging";
 import { fetchReel, updateReel } from "@/lib/reels";
 import type { Product } from "@/lib/types/database";
 import type { Reel } from "@/lib/types/reels";
@@ -24,51 +25,38 @@ import type { ReelEditScreenProps } from "./ReelEditScreen.types";
  */
 export function ReelEditScreen({ reelId }: ReelEditScreenProps) {
   const router = useRouter();
-  const { user } = useAuth();
   const [reel, setReel] = useState<Reel | null>(null);
-  const [listings, setListings] = useState<Product[]>([]);
+  /** The reel's tags when it opened — always offered, even sold ones. */
+  const [initialTagged, setInitialTagged] = useState<Product[]>([]);
   const [caption, setCaption] = useState("");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  // Stores search and page their catalogue; closets load theirs at once.
+  const taggable = useTaggableListings({ searchable: useIsStoreAccount() });
+  const pool = withTaggedFirst(initialTagged, taggable.listings);
+  const tags = useTagSelection(pool);
+  const setSelected = tags.setSelected;
+  const selectedIds = tags.selectedIds;
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      const [found, result] = await Promise.all([
-        fetchReel(reelId),
-        user?.id ? getProductsByStoreId({ storeId: user.id, limit: 200 }) : Promise.resolve(null),
-      ]);
+      const found = await fetchReel(reelId);
+      const tagged = found ? await fetchListingsByIds(found.products.map((product) => product.id)) : [];
       if (!active) return;
       if (found) {
         setReel(found);
         setCaption(found.caption);
-        setSelectedIds(found.products.map((product) => product.id));
+        setInitialTagged(tagged);
+        setSelected(tagged);
       }
-      // Its own tagged items are always offered, even sold ones, alongside
-      // whatever else is taggable today.
-      const taggable = (result?.data ?? []).filter(isTaggable);
-      const tagged = (found?.products ?? [])
-        .map((product) => (result?.data ?? []).find((item) => item.id === product.id))
-        .filter((item): item is Product => Boolean(item));
-      const merged = [...tagged, ...taggable.filter((item) => !tagged.some((t) => t.id === item.id))];
-      setListings(merged);
       setLoading(false);
     })();
     return () => {
       active = false;
     };
-  }, [reelId, user?.id]);
-
-  const toggle = (productId: string) =>
-    setSelectedIds((current) =>
-      current.includes(productId)
-        ? current.filter((id) => id !== productId)
-        : current.length >= 5
-          ? current
-          : [...current, productId]
-    );
+  }, [reelId, setSelected]);
 
   const save = async () => {
     if (!reel) return;
@@ -82,7 +70,10 @@ export function ReelEditScreen({ reelId }: ReelEditScreenProps) {
     }
   };
 
-  const selected = listings.filter((product) => selectedIds.includes(product.id));
+  const selected = tags.selected;
+  // While a store searches, what's tagged now stays on top; otherwise the
+  // reel's original tags lead, as they always have.
+  const listings = taggable.searchable && taggable.query.trim() ? withTaggedFirst(selected, taggable.listings) : pool;
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -121,7 +112,7 @@ export function ReelEditScreen({ reelId }: ReelEditScreenProps) {
           onCaption={setCaption}
           selected={selected}
           onOpenTagSheet={() => setSheetOpen(true)}
-          onUntag={toggle}
+          onUntag={tags.toggle}
           onSubmit={save}
           submitLabel={saving ? "Saving…" : "Save changes"}
           canSubmit={!saving && selectedIds.length > 0}
@@ -132,7 +123,19 @@ export function ReelEditScreen({ reelId }: ReelEditScreenProps) {
         visible={sheetOpen}
         listings={listings}
         selectedIds={selectedIds}
-        onToggle={toggle}
+        onToggle={tags.toggle}
+        search={
+          taggable.searchable
+            ? {
+                value: taggable.query,
+                onChange: taggable.setQuery,
+                loading: taggable.searching,
+                hasMore: taggable.hasMore,
+                loadingMore: taggable.loadingMore,
+                onLoadMore: taggable.loadMore,
+              }
+            : null
+        }
         onClose={() => setSheetOpen(false)}
       />
     </SafeAreaView>

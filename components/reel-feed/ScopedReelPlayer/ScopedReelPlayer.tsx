@@ -10,7 +10,10 @@ import {
 import { alpha, colors } from "@/constants/tokens";
 import { REEL_AUTH_PROMPT, useReelActions } from "@/hooks/useReelActions";
 import { useReelCommentsPanel } from "@/hooks/useReelCommentsPanel";
+import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
+import { useOpenTab } from "@/hooks/useOpenTab";
 import { useReelFeed } from "@/hooks/useReelFeed";
+import { authorNoun, reelFeedCopy } from "@/lib/reel-copy";
 import { fetchReel } from "@/lib/reels";
 import type { Reel } from "@/lib/types/reels";
 import { useRouter } from "expo-router";
@@ -30,6 +33,9 @@ import type { ScopedReelPlayerProps } from "./ScopedReelPlayer.types";
  */
 export function ScopedReelPlayer({ reelId, scope, userIds, query }: ScopedReelPlayerProps) {
   const router = useRouter();
+  const openTab = useOpenTab();
+  // Seller view has its own Reels tab and wording; the closet layout keeps its.
+  const copy = reelFeedCopy(useIsClosetLayout());
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const actions = useReelActions();
@@ -103,11 +109,11 @@ export function ScopedReelPlayer({ reelId, scope, userIds, query }: ScopedReelPl
           body={
             feed.failed
               ? "Reels need a connection. Try again in a moment."
-              : "The closet took it down, or the link has expired. Their other reels may still be up."
+              : copy.missingBody
           }
           primaryLabel={feed.failed ? "Try again" : "Watch Reels instead"}
           onPrimary={
-            feed.failed ? feed.refresh : () => router.replace("/(tabs)/reels" as never)
+            feed.failed ? feed.refresh : () => openTab("/(tabs)/reels")
           }
         />
       </View>
@@ -211,6 +217,7 @@ export function ScopedReelPlayer({ reelId, scope, userIds, query }: ScopedReelPl
         reelId={comments.reel?.id ?? null}
         reelOwnerId={comments.reel?.userId ?? null}
         ownerHandle={comments.reel?.author.username}
+        ownerNoun={authorNoun(comments.reel?.author)}
         viewerIsOwner={Boolean(comments.reel?.isMine)}
         progress={comments.progress}
         sheetHeight={comments.sheetHeight}
@@ -222,6 +229,7 @@ export function ScopedReelPlayer({ reelId, scope, userIds, query }: ScopedReelPl
         visible={reportReelTarget !== null}
         reelId={reportReelTarget?.id ?? null}
         ownerHandle={reportReelTarget?.author.username}
+        ownerNoun={authorNoun(reportReelTarget?.author)}
         onClose={() => setReportReelTarget(null)}
         onSent={() => setReportReelTarget(null)}
       />

@@ -1,3 +1,4 @@
+import type { SellerNoun } from "@/lib/reel-copy";
 import type { SharedValue } from "react-native-reanimated";
 
 export interface ReelCommentsSheetProps {
@@ -7,6 +8,8 @@ export interface ReelCommentsSheetProps {
   reelOwnerId: string | null;
   /** Used in the empty state: "@rima usually answers within a day". */
   ownerHandle?: string | null;
+  /** Whether a store or a closet posted it — the question hint says which. */
+  ownerNoun?: SellerNoun;
   /** True when the viewer owns this reel, so only they see Reply. */
   viewerIsOwner: boolean;
   /**

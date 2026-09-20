@@ -28,6 +28,7 @@ const LOOK: Record<NotificationType, NotificationLook> = {
   reel_comment_added: { icon: "comment", tone: "neutral" },
   reel_live: { icon: "video", tone: "good" },
   reel_removed: { icon: "video", tone: "bad" },
+  new_follower: { icon: "user", tone: "good" },
   payment_approved: { icon: "card", tone: "good" },
   payment_rejected: { icon: "card", tone: "bad" },
   payment_released: { icon: "coins", tone: "money" },

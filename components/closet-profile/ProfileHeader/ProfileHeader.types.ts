@@ -23,4 +23,7 @@ export interface ProfileHeaderProps {
   onShare: () => void;
   /** Tapping the Sold count — opens Earnings → Sales. */
   onPressSold?: () => void;
+  /** Tapping the Followers / Following counts — opens those lists. */
+  onPressFollowers?: () => void;
+  onPressFollowing?: () => void;
 }

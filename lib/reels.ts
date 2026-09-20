@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import type {
+  MyReelStats,
   Reel,
   ReelAuthor,
   ReelCursor,
@@ -8,7 +9,9 @@ import type {
 } from "@/lib/types/reels";
 
 /**
- * Reels — the `reels` tables and RPCs from migration 044. No React here.
+ * Reels — the `reels` tables and RPCs from migrations 044 (and 048: stores
+ * post too, authors carry seller_type, Following comes from real follows).
+ * No React here.
  *
  * Every read goes through get_reels/get_reel and every write through
  * create_reel/update_reel, because both need to see past products RLS (a sold
@@ -61,6 +64,8 @@ function toAuthor(author: any): ReelAuthor {
     username: author?.username ?? null,
     avatar: author?.avatar ?? null,
     district: author?.district ?? null,
+    sellerType: author?.seller_type === "store" || author?.seller_type === "closet" ? author.seller_type : null,
+    verified: Boolean(author?.is_verified),
   };
 }
 
@@ -112,6 +117,35 @@ export async function fetchReels(options: FetchReelsOptions = {}): Promise<Reel[
   return ((data ?? []) as any[]).map(toReel);
 }
 
+/** Totals across every reel the signed-in user posted — the Reel studio. null on failure. */
+export async function fetchMyReelStats(): Promise<MyReelStats | null> {
+  const { data, error } = await supabase.rpc("get_my_reel_stats");
+  if (error || !data) {
+    if (error) {
+      if (error.code && NOT_DEPLOYED.has(error.code)) {
+        console.warn("Reel studio needs supabase/migrations/048_store_reels.sql applied.");
+      } else {
+        report("stats", error);
+      }
+    }
+    return null;
+  }
+  const row = data as Record<string, unknown>;
+  const count = (key: string) => Number(row[key]) || 0;
+  return {
+    total: count("total"),
+    live: count("live"),
+    inReview: count("in_review"),
+    hidden: count("hidden"),
+    removed: count("removed"),
+    views: count("views"),
+    likes: count("likes"),
+    comments: count("comments"),
+    taps: count("taps"),
+    topReelId: typeof row.top_reel_id === "string" ? row.top_reel_id : null,
+  };
+}
+
 /** The cursor that continues the page these reels came from. */
 export function cursorOf(reels: Reel[]): ReelCursor | null {
   const last = reels[reels.length - 1];
@@ -146,8 +180,8 @@ export interface CreateReelInput {
 
 /**
  * Posts the reel and its tags in one call. Throws with the server's own
- * message ("Tag 1 to 5 of your own listings", "Store accounts post reels from
- * the Store Dashboard") so the screen can show it as-is.
+ * message ("Tag 1 to 5 of your own listings", "You can only tag your own
+ * listings that are still for sale") so the screen can show it as-is.
  */
 export async function createReel(input: CreateReelInput): Promise<string> {
   const { data, error } = await supabase.rpc("create_reel", {

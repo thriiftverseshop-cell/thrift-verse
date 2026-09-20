@@ -1,7 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { useFollows } from "@/hooks/useFollows";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useSavedProducts } from "@/hooks/useSavedProducts";
-import { STORED_SETS, useStoredStringSet } from "@/hooks/useStoredStringSet";
 import type { Reel, ReelProduct } from "@/lib/types/reels";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -23,7 +23,7 @@ export function useReelActions() {
   const { user } = useAuth();
   const openExplore = useOpenExplore();
   const hearts = useSavedProducts();
-  const follows = useStoredStringSet(STORED_SETS.followedStores);
+  const follows = useFollows();
   const [authPromptOpen, setAuthPromptOpen] = useState(false);
   const [infoReel, setInfoReel] = useState<Reel | null>(null);
 
@@ -85,14 +85,16 @@ export function useReelActions() {
 
   const toggleFollow = useCallback(
     (reel: Reel) => {
-      requireAccount(() => follows.toggle(reel.userId));
+      requireAccount(() => follows.toggleFollow(reel.userId));
     },
     [follows, requireAccount]
   );
 
   return {
     savedIds: hearts.savedIds,
-    followedIds: follows.values,
+    followedIds: follows.followedIds,
+    /** True once this account's follows are known — the Following feed waits for it. */
+    followsReady: follows.ready,
     /** The reel whose details sheet is open, if any. */
     infoReel,
     openInfo: setInfoReel,

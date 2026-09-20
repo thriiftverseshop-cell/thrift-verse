@@ -1,9 +1,9 @@
-import { useAuth } from "@/contexts/AuthContext";
-import { getProductsByStoreId } from "@/lib/database-helpers";
-import { isTaggable } from "@/lib/listing-status";
+import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
+import { useTaggableListings } from "@/hooks/useTaggableListings";
+import { useTagSelection } from "@/hooks/useTagSelection";
+import { withTaggedFirst } from "@/lib/reel-tagging";
 import { createReel } from "@/lib/reels";
 import { uploadToS3 } from "@/lib/s3-upload";
-import type { Product } from "@/lib/types/database";
 import { REEL_LIMITS } from "@/lib/types/reels";
 import type { PreparedVideo, VideoRejection } from "@/lib/types/reels";
 import type { PickedVideo } from "@/lib/reel-rules";
@@ -29,8 +29,10 @@ export type ReelCreateStage = "preparing" | "edit" | "uploading" | "done" | "fai
 export type UploadStep = "cover" | "video" | "publishing";
 
 export function useReelCreate(picked: PickedVideo | null) {
-  const { user } = useAuth();
-  const userId = user?.id;
+  // Stores search and page their catalogue in the tag sheet; closets load
+  // their tens of items at once, as before.
+  const taggable = useTaggableListings({ searchable: useIsStoreAccount() });
+  const tags = useTagSelection(taggable.listings);
 
   const [stage, setStage] = useState<ReelCreateStage>("preparing");
   const [rejection, setRejection] = useState<VideoRejection | null>(null);
@@ -41,31 +43,12 @@ export function useReelCreate(picked: PickedVideo | null) {
   /** A photo from the camera roll, chosen instead of a frame from the video. */
   const [customCover, setCustomCover] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [listings, setListings] = useState<Product[]>([]);
+  const selectedIds = tags.selectedIds;
   const [prepareProgress, setPrepareProgress] = useState(0);
   const [uploadStep, setUploadStep] = useState<UploadStep>("cover");
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [newReelId, setNewReelId] = useState<string | null>(null);
-
-  // The taggable listings, loaded once — the sheet needs them before the
-  // seller reaches it, and a closet has tens of items, not thousands.
-  useEffect(() => {
-    if (!userId) return;
-    let active = true;
-    (async () => {
-      try {
-        const result = await getProductsByStoreId({ storeId: userId, limit: 200 });
-        if (active) setListings((result.data ?? []).filter(isTaggable));
-      } catch (loadError) {
-        console.error("Couldn't load listings to tag:", loadError);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [userId]);
 
   // Prepare the handed-over video once: compress it and read the cover frames.
   // Set only from the callback, never synchronously in the effect body.
@@ -93,14 +76,6 @@ export function useReelCreate(picked: PickedVideo | null) {
         setRejection("unreadable");
       });
   }, [picked]);
-
-  const toggleItem = useCallback((productId: string) => {
-    setSelectedIds((current) => {
-      if (current.includes(productId)) return current.filter((id) => id !== productId);
-      if (current.length >= REEL_LIMITS.maxItems) return current;
-      return [...current, productId];
-    });
-  }, []);
 
   /** Uploads the cover and the video, then writes the reel. */
   const post = useCallback(async () => {
@@ -155,8 +130,6 @@ export function useReelCreate(picked: PickedVideo | null) {
   const coverUri =
     customCover ?? video?.coverFrames[coverIndex] ?? video?.coverFrames[0] ?? null;
 
-  const selectedListings = listings.filter((product) => selectedIds.includes(product.id));
-
   return {
     stage,
     // Preparing
@@ -179,10 +152,22 @@ export function useReelCreate(picked: PickedVideo | null) {
     coverUri,
     caption,
     setCaption,
-    listings,
+    /** What the tag sheet lists; while a store searches, its tagged items stay on top. */
+    listings: taggable.searchable ? withTaggedFirst(tags.selected, taggable.listings) : taggable.listings,
     selectedIds,
-    selectedListings,
-    toggleItem,
+    selectedListings: tags.selected,
+    toggleItem: tags.toggle,
+    /** Search and paging for the tag sheet — stores only (null for closets). */
+    tagSearch: taggable.searchable
+      ? {
+          value: taggable.query,
+          onChange: taggable.setQuery,
+          loading: taggable.searching,
+          hasMore: taggable.hasMore,
+          loadingMore: taggable.loadingMore,
+          onLoadMore: taggable.loadMore,
+        }
+      : null,
     canPost:
       Boolean(video) &&
       selectedIds.length >= REEL_LIMITS.minItems &&

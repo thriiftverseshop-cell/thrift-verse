@@ -2,6 +2,7 @@ import { EmptyState, ReelGridCard } from "@/components/_atomic/molecules";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
+import { useOpenTab } from "@/hooks/useOpenTab";
 import { useReelFeed } from "@/hooks/useReelFeed";
 import { isNearEnd } from "@/lib/scroll-helpers";
 import { useRouter } from "expo-router";
@@ -27,6 +28,8 @@ const COLUMN_GAP = 10;
  */
 export function ReelResults({ query, onSeeProducts }: ReelResultsProps) {
   const router = useRouter();
+  // From /browse (Seller view) the Reels tab lives under the tabs already open.
+  const openTab = useOpenTab();
   const { width } = useWindowDimensions();
   const cardWidth = (width - spacing.gutter * 2 - COLUMN_GAP) / 2;
   const feed = useReelFeed({ scope: "search", query });
@@ -57,7 +60,7 @@ export function ReelResults({ query, onSeeProducts }: ReelResultsProps) {
             <Button
               label="Watch all reels"
               variant="secondary"
-              onPress={() => router.push("/(tabs)/reels" as never)}
+              onPress={() => openTab("/(tabs)/reels")}
             />
           </View>
         </View>

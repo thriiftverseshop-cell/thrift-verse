@@ -8,7 +8,10 @@ export interface PublicClosetHeaderProps {
   avatarUri?: string | null;
   bio?: string | null;
   district?: string | null;
-  stats: { listings: number; sold: number };
+  /** Followers and following are null until the counts land. */
+  stats: { listings: number; sold: number; followers: number | null; following: number | null };
+  onPressFollowers?: () => void;
+  onPressFollowing?: () => void;
   following: boolean;
   /** Hidden on your own closet — you can't follow yourself. */
   showFollow: boolean;

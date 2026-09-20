@@ -40,6 +40,7 @@ export type LineIconName =
   | "pencil"
   | "globe"
   | "trash"
+  | "qr"
   | "minus"
   // Reels (Flow 04)
   | "play"

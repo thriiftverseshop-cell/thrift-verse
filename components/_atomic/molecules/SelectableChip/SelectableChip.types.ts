@@ -12,5 +12,7 @@ export interface SelectableChipProps {
   icon?: LineIconName;
   /** Icon after the label (e.g. a chevron on a dropdown chip). */
   trailingIcon?: LineIconName;
+  /** How many items the option holds, after the label ("Pending 3"). */
+  count?: number;
   accessibilityLabel?: string;
 }
