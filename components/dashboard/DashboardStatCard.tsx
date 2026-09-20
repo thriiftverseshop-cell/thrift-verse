@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import { renderSFSymbolIcon } from "@/lib/icon-mapper";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface DashboardStatCardProps {
   title: string;
@@ -36,7 +37,7 @@ export const DashboardStatCard: React.FC<DashboardStatCardProps> = ({
       activeOpacity={onPress ? 0.7 : 1}
       className="bg-white rounded-2xl p-4"
       style={{
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 8,
@@ -55,20 +56,20 @@ export const DashboardStatCard: React.FC<DashboardStatCardProps> = ({
             className="flex-row items-center px-2 py-1 rounded-full"
             style={{
               backgroundColor: trend.isPositive
-                ? "rgba(34, 197, 94, 0.1)"
-                : "rgba(239, 68, 68, 0.1)",
+                ? alpha(colors.success, 0.1)
+                : alpha(colors.error, 0.1),
             }}
           >
             {renderSFSymbolIcon(
               trend.isPositive ? "arrow.up.right" : "arrow.down.right",
               {
                 size: 10,
-                color: trend.isPositive ? "#22C55E" : "#EF4444",
+                color: trend.isPositive ? colors.success : colors.error,
               },
             )}
             <Typography variation="body-sm"
               style={{
-                color: trend.isPositive ? "#22C55E" : "#EF4444",
+                color: trend.isPositive ? colors.success : colors.error,
                 fontSize: 11,
                 marginLeft: 2,
               }}
@@ -83,12 +84,12 @@ export const DashboardStatCard: React.FC<DashboardStatCardProps> = ({
         {value}
       </Typography>
       <View className="flex-row items-end space-x-2">
-        <Typography variation="body-sm" style={{ color: "#6B7280", fontSize: 13 }}>
+        <Typography variation="body-sm" style={{ color: colors.inkSoft, fontSize: 13 }}>
           {title}
         </Typography>
         {subtitle && (
           <Typography variation="label"
-            style={{ color: "#9CA3AF", fontSize: 11, marginTop: 4 }}
+            style={{ color: colors.inkFaint, fontSize: 11, marginTop: 4 }}
           >
             {subtitle}
           </Typography>

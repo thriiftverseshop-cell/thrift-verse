@@ -1,5 +1,6 @@
 import * as React from "react";
 import Svg, { G, Path, SvgProps } from "react-native-svg";
+import { colors } from "@/constants/tokens";
 const LockIcon = (props: SvgProps) => {
   const { width = 24, height = 24, ...restProps } = props;
 
@@ -11,7 +12,7 @@ const LockIcon = (props: SvgProps) => {
       viewBox="0 0 24 24"
       {...restProps}
     >
-      <G fill="#000">
+      <G fill={colors.ink}>
         <Path d="M13 14a1 1 0 1 0-2 0v2a1 1 0 1 0 2 0v-2Z" />
         <Path
           fillRule="evenodd"

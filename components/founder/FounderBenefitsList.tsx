@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import { renderSFSymbolIcon } from "@/lib/icon-mapper";
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface BenefitItem {
   icon: string;
@@ -14,23 +15,23 @@ interface BenefitItem {
 const BENEFITS: BenefitItem[] = [
   {
     icon: "badge.plus.fill",
-    iconColor: "#059669",
-    iconBg: "#D1FAE5",
+    iconColor: colors.success,
+    iconBg: colors.successFill,
     title: "Permanent Founder Badge",
     description: "Displayed on your profile and store — forever.",
   },
   {
     icon: "clock.fill",
-    iconColor: "#D97706",
-    iconBg: "#FEF3C7",
+    iconColor: colors.warning,
+    iconBg: colors.warningFill,
     title: "Early Feature Access",
     description:
       "Get early access to new features and tools before public release.",
   },
   {
     icon: "star.fill",
-    iconColor: "#2563EB",
-    iconBg: "#EFF6FF",
+    iconColor: colors.info,
+    iconBg: colors.infoFill,
     title: "Premium Marketplace Placement",
     description: "Premium visibility in the marketplace featured sections.",
   },

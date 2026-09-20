@@ -10,6 +10,7 @@ import {
 } from "@/components/icons";
 import React from "react";
 import { View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 // ─────────────── Types ───────────────
 
@@ -25,21 +26,21 @@ interface OrderStatusCardProps {
 // ─────────────── Icon mapping ───────────────
 
 const ICON_MAP: Record<string, React.ReactNode> = {
-  "clock.fill": <ClockIcon width={12} height={12} color="#D97706" />,
+  "clock.fill": <ClockIcon width={12} height={12} color={colors.warning} />,
   "shippingbox.fill": (
-    <ShippingBoxIcon width={12} height={12} color="#2563EB" />
+    <ShippingBoxIcon width={12} height={12} color={colors.info} />
   ),
   "checkmark.circle.fill": (
-    <CheckMarkCircleIcon width={12} height={12} color="#059669" />
+    <CheckMarkCircleIcon width={12} height={12} color={colors.success} />
   ),
   "xmark.circle.fill": (
-    <XCircleFillIcon width={12} height={12} color="#DC2626" />
+    <XCircleFillIcon width={12} height={12} color={colors.error} />
   ),
   "arrow.uturn.left.circle.fill": (
-    <RefundIcon width={12} height={12} color="#7C3AED" />
+    <RefundIcon width={12} height={12} color={colors.refund} />
   ),
   "questionmark.circle": (
-    <QuestionMarkCircleIcon width={12} height={12} color="#6B7280" />
+    <QuestionMarkCircleIcon width={12} height={12} color={colors.inkSoft} />
   ),
 };
 
@@ -50,46 +51,46 @@ const STATUS_CONFIG: Record<
   { bg: string; text: string; label: string; iconKey: string }
 > = {
   pending: {
-    bg: "#FEF3C7",
-    text: "#D97706",
+    bg: colors.warningFill,
+    text: colors.warning,
     label: "Pending",
     iconKey: "clock.fill",
   },
   processing: {
-    bg: "#DBEAFE",
-    text: "#2563EB",
+    bg: colors.infoFill,
+    text: colors.info,
     label: "Processing",
     iconKey: "shippingbox.fill",
   },
   completed: {
-    bg: "#D1FAE5",
-    text: "#059669",
+    bg: colors.successFill,
+    text: colors.success,
     label: "Completed",
     iconKey: "checkmark.circle.fill",
   },
   refund_requested: {
-    bg: "#FEF3C7",
-    text: "#D97706",
+    bg: colors.warningFill,
+    text: colors.warning,
     label: "Refund Requested",
     iconKey: "arrow.uturn.left.circle.fill",
   },
   cancelled: {
-    bg: "#FEE2E2",
-    text: "#DC2626",
+    bg: colors.errorFill,
+    text: colors.error,
     label: "Cancelled",
     iconKey: "xmark.circle.fill",
   },
   refunded: {
-    bg: "#E9D5FF",
-    text: "#7C3AED",
+    bg: colors.refundFill,
+    text: colors.refund,
     label: "Refunded",
     iconKey: "arrow.uturn.left.circle.fill",
   },
 };
 
 const DEFAULT_STATUS = {
-  bg: "#F3F4F6",
-  text: "#6B7280",
+  bg: colors.canvasSunk,
+  text: colors.inkSoft,
   label: "Unknown",
   iconKey: "questionmark.circle",
 };
@@ -118,10 +119,10 @@ export function OrderStatusCard({
   return (
     <View
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 20,
         overflow: "hidden",
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 10,
@@ -163,7 +164,7 @@ export function OrderStatusCard({
             </Typography>
           </View>
           <Typography variation="body-sm"
-            style={{ color: "rgba(59,48,48,0.55)", fontSize: 13 }}
+            style={{ color: alpha(colors.ink, 0.55), fontSize: 13 }}
           >
             {itemsCount === 1 ? "1 item" : `${itemsCount} items`}
           </Typography>
@@ -171,12 +172,12 @@ export function OrderStatusCard({
 
         {/* Right: amount + payment method */}
         <View style={{ alignItems: "flex-end" }}>
-          <Typography variation="h2" style={{ fontSize: 22, color: "#3B2F2F" }}>
+          <Typography variation="h2" style={{ fontSize: 22, color: colors.ink }}>
             Rs. {totalAmount.toLocaleString()}
           </Typography>
           <Typography variation="caption"
             style={{
-              color: "rgba(59,48,48,0.4)",
+              color: alpha(colors.ink, 0.4),
               fontSize: 11,
               letterSpacing: 0.5,
               marginTop: 2,

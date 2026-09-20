@@ -44,14 +44,14 @@ function getVariantClasses(
 
   if (disabled) {
     return {
-      text: `${baseStyle} text-ui-tertiary opacity-50 ${underlineClass}`,
+      text: `${baseStyle} text-ink-faint opacity-50 ${underlineClass}`,
     };
   }
 
   switch (variant) {
     case "secondary":
       return {
-        text: `${baseStyle} font-sans-semibold text-secondary-500 ${underlineClass}`,
+        text: `${baseStyle} font-sans-semibold text-ink-soft ${underlineClass}`,
       };
 
     case "destructive":
@@ -62,7 +62,7 @@ function getVariantClasses(
     case "primary":
     default:
       return {
-        text: `${baseStyle} font-sans-bold text-brand-espresso ${underlineClass}`,
+        text: `${baseStyle} font-sans-bold text-caramel ${underlineClass}`,
       };
   }
 }

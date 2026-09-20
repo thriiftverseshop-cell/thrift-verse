@@ -5,6 +5,7 @@ import { Typography } from "@/components/ui/Typography";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Pressable, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface SellerSetupPromptModalProps {
   visible: boolean;
@@ -39,9 +40,9 @@ export const SellerSetupPromptModal: React.FC<SellerSetupPromptModalProps> = ({
           <View className="items-center">
             <View
               className="w-16 h-16 rounded-3xl items-center justify-center"
-              style={{ backgroundColor: "rgba(212, 163, 115, 0.14)" }}
+              style={{ backgroundColor: alpha(colors.amber, 0.14) }}
             >
-              <StoreIcon width={30} height={30} color="#D4A373" />
+              <StoreIcon width={30} height={30} color={colors.amber} />
             </View>
           </View>
 
@@ -49,7 +50,7 @@ export const SellerSetupPromptModal: React.FC<SellerSetupPromptModalProps> = ({
           <View className="items-center gap-1.5">
             <Typography
               variation="h4"
-              className="text-brand-espresso font-folito-bold text-center"
+              className="text-brand-espresso font-sans-bold text-center"
             >
               Set up selling first
             </Typography>

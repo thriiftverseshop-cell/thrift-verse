@@ -8,6 +8,7 @@ import { EditOrderHeader } from "./edit-order/EditOrderHeader";
 import { EditOrderNotes } from "./edit-order/EditOrderNotes";
 import { OrderInitialData, useEditOrderForm } from "./edit-order/useEditOrderForm";
 import { WarningFillIcon } from "@/components/icons";
+import { colors } from "@/constants/tokens";
 
 export interface EditOrderModalProps {
   visible: boolean;
@@ -29,7 +30,7 @@ export function EditOrderModal({
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="flex-1"
       >
-        <View className="flex-1 bg-black/50 justify-end">
+        <View className="flex-1 bg-ink/50 justify-end">
           <View className="bg-white rounded-t-3xl" style={{ maxHeight: "90%" }}>
             <EditOrderHeader onClose={handleClose} disabled={submitting} />
 
@@ -39,7 +40,7 @@ export function EditOrderModal({
               keyboardShouldPersistTaps="handled"
             >
               <View className="bg-amber-50 rounded-xl p-4 mb-5 flex-row items-start gap-3">
-                <WarningFillIcon width={18} height={18} color="#D97706" />
+                <WarningFillIcon width={18} height={18} color={colors.warning} />
                 <Typography variation="body-sm" className="flex-1 text-amber-900">
                   Please verify all details carefully. Once sent to NCM, it cannot be edited.
                 </Typography>

@@ -1,6 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface SkeletonLoaderProps {
   width?: number | string;
@@ -43,20 +44,20 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
           width,
           height,
           borderRadius,
-          backgroundColor: "#E8E4E0",
+          backgroundColor: colors.line,
           overflow: "hidden",
         },
         style,
       ]}
     >
       <Animated.View
-        style={[StyleSheet.absoluteFillObject, { transform: [{ translateX }] }]}
+        style={[StyleSheet.absoluteFill, { transform: [{ translateX }] }]}
       >
         <LinearGradient
-          colors={["transparent", "rgba(255,255,255,0.55)", "transparent"]}
+          colors={["transparent", alpha(colors.white, 0.55), "transparent"]}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
         />
       </Animated.View>
     </View>

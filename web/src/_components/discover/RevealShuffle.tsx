@@ -1,12 +1,12 @@
 'use client'
 
-import { ProductWithStore } from '@/types/database'
+import type { CatalogueProduct } from '@/lib/seo/catalogue-types'
 import Image from 'next/image'
 import { useEffect, useMemo, useState } from 'react'
 import ProductCard from '../ProductCard'
 
 interface RevealShuffleProps {
-  products: ProductWithStore[]
+  products: CatalogueProduct[]
 }
 
 const SPIN_MS = 1500

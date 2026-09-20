@@ -17,6 +17,7 @@ import {
   ScrollView,
   View,
 } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface VerifyFounderModalProps {
   visible: boolean;
@@ -114,7 +115,7 @@ export function VerifyFounderModal({
         <Pressable
           style={{
             flex: 1,
-            backgroundColor: "rgba(0,0,0,0.5)",
+            backgroundColor: alpha(colors.ink, 0.5),
             justifyContent: "flex-end",
           }}
           onPress={handleClose}
@@ -122,7 +123,7 @@ export function VerifyFounderModal({
           <Pressable
             onPress={() => {}}
             style={{
-              backgroundColor: "#FFFFFF",
+              backgroundColor: colors.white,
               borderTopLeftRadius: 24,
               borderTopRightRadius: 24,
               paddingBottom: insets.bottom + 16,
@@ -138,7 +139,7 @@ export function VerifyFounderModal({
                 style={{
                   width: 40,
                   height: 4,
-                  backgroundColor: "#E5E7EB",
+                  backgroundColor: colors.line,
                   borderRadius: 2,
                   alignSelf: "center",
                   marginBottom: 20,
@@ -153,13 +154,13 @@ export function VerifyFounderModal({
                       width: 64,
                       height: 64,
                       borderRadius: 32,
-                      backgroundColor: "#D1FAE5",
+                      backgroundColor: colors.successSurface,
                       alignItems: "center",
                       justifyContent: "center",
                       marginBottom: 16,
                     }}
                   >
-                    <CheckmarkSealFillIcon width={32} height={32} color="#059669" />
+                    <CheckmarkSealFillIcon width={32} height={32} color={colors.success} />
                   </View>
                   <Typography variation="h2"
                     style={{
@@ -172,7 +173,7 @@ export function VerifyFounderModal({
                   </Typography>
                   <Typography variation="body"
                     style={{
-                      color: "#6B7280",
+                      color: colors.inkSoft,
                       textAlign: "center",
                       fontSize: 15,
                     }}
@@ -197,33 +198,33 @@ export function VerifyFounderModal({
                         width: 44,
                         height: 44,
                         borderRadius: 12,
-                        backgroundColor: "#FEF3C7",
+                        backgroundColor: colors.warningFill,
                         alignItems: "center",
                         justifyContent: "center",
                         marginRight: 12,
                       }}
                     >
-                      <CrownFillIcon width={22} height={22} color="#D97706" />
+                      <CrownFillIcon width={22} height={22} color={colors.warning} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Typography variation="h2" style={{ fontSize: 20 }}>
                         Verify Founder Access
                       </Typography>
-                      <Typography variation="caption" style={{ color: "#6B7280", marginTop: 2 }}>
+                      <Typography variation="caption" style={{ color: colors.inkSoft, marginTop: 2 }}>
                         Enter the code from your approval email
                       </Typography>
                     </View>
                     <Pressable onPress={handleClose} hitSlop={12}>
-                      <XIcon width={18} height={18} color="#9CA3AF" />
+                      <XIcon width={18} height={18} color={colors.inkFaint} />
                     </Pressable>
                   </View>
 
                   {/* Info banner */}
                   <View
                     style={{
-                      backgroundColor: "#F0FDF4",
+                      backgroundColor: colors.successFill,
                       borderWidth: 1,
-                      borderColor: "#86EFAC",
+                      borderColor: colors.successBorder,
                       borderRadius: 12,
                       padding: 12,
                       marginBottom: 20,
@@ -231,10 +232,10 @@ export function VerifyFounderModal({
                       gap: 10,
                     }}
                   >
-                    <IIcon width={16} height={16} color="#16A34A" />
+                    <IIcon width={16} height={16} color={colors.success} />
                     <Typography variation="body"
                       style={{
-                        color: "#15803D",
+                        color: colors.successText,
                         fontSize: 13,
                         flex: 1,
                         lineHeight: 18,
@@ -242,7 +243,7 @@ export function VerifyFounderModal({
                     >
                       Use the{" "}
                       <Typography variation="label"
-                        style={{ color: "#15803D", fontSize: 13 }}
+                        style={{ color: colors.successText, fontSize: 13 }}
                       >
                         email you submitted your application with
                       </Typography>{" "}
@@ -288,8 +289,8 @@ export function VerifyFounderModal({
                         marginBottom: 8,
                       }}
                     >
-                      <WarningFillIcon width={14} height={14} color="#DC2626" />
-                      <Typography variation="caption" style={{ color: "#DC2626", flex: 1 }}>
+                      <WarningFillIcon width={14} height={14} color={colors.error} />
+                      <Typography variation="caption" style={{ color: colors.error, flex: 1 }}>
                         {error}
                       </Typography>
                     </View>
@@ -298,7 +299,7 @@ export function VerifyFounderModal({
                   {/* CTA */}
                   {loading ? (
                     <View style={{ alignItems: "center", paddingVertical: 16 }}>
-                      <ActivityIndicator color="#3B2F2F" />
+                      <ActivityIndicator color={colors.ink} />
                     </View>
                   ) : (
                     <Button

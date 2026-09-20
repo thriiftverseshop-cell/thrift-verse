@@ -4,6 +4,7 @@ import { getProductImageUrl } from "@/lib/storage-helpers";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
 import { BagIcon, ChevronRightIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 interface OrderItemCardProps {
   title: string;
@@ -33,7 +34,7 @@ export function OrderItemCard({
         paddingVertical: 12,
         gap: 12,
         borderBottomWidth: isLast ? 0 : 1,
-        borderBottomColor: "rgba(59,48,48,0.06)",
+        borderBottomColor: alpha(colors.ink, 0.06),
       }}
     >
       {/* Product image */}
@@ -44,7 +45,7 @@ export function OrderItemCard({
             width: 76,
             height: 76,
             borderRadius: 12,
-            backgroundColor: "#F3F4F6",
+            backgroundColor: colors.canvasSunk,
           }}
           resizeMode="cover"
         />
@@ -54,40 +55,40 @@ export function OrderItemCard({
             width: 76,
             height: 76,
             borderRadius: 12,
-            backgroundColor: "#F3F4F6",
+            backgroundColor: colors.canvasSunk,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <BagIcon width={28} height={28} color="#D1D5DB" />
+          <BagIcon width={28} height={28} color={colors.lineStrong} />
         </View>
       )}
 
       {/* Details */}
       <View style={{ flex: 1, justifyContent: "space-between", height: 76 }}>
         <View>
-          <Typography variation="label" style={{ fontSize: 14, color: "#3B2F2F" }} numberOfLines={2}>
+          <Typography variation="label" style={{ fontSize: 14, color: colors.ink }} numberOfLines={2}>
             {title}
           </Typography>
           {category ? (
-            <Typography variation="caption" style={{ color: "rgba(59,48,48,0.5)", fontSize: 12, marginTop: 3 }}>
+            <Typography variation="caption" style={{ color: alpha(colors.ink, 0.5), fontSize: 12, marginTop: 3 }}>
               {category}
             </Typography>
           ) : null}
         </View>
 
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Typography variation="label" style={{ fontSize: 16, color: "#D4A373" }}>
+          <Typography variation="label" style={{ fontSize: 16, color: colors.amber }}>
             Rs. {price.toLocaleString()}
           </Typography>
-          <Typography variation="caption" style={{ color: "rgba(59,48,48,0.4)", fontSize: 12 }}>
+          <Typography variation="caption" style={{ color: alpha(colors.ink, 0.4), fontSize: 12 }}>
             Qty: {quantity}
           </Typography>
         </View>
       </View>
 
       {onPress && (
-        <ChevronRightIcon width={13} height={13} color="#D4CEBE" />
+        <ChevronRightIcon width={13} height={13} color={colors.lineStrong} />
       )}
     </View>
   );

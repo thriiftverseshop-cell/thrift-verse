@@ -4,6 +4,7 @@ import * as Clipboard from "expo-clipboard";
 import React from "react";
 import { Alert, TouchableOpacity, View } from "react-native";
 import { CheckmarkSealFillIcon, CopyIcon, MailIcon, PhoneFillIcon, UserIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 interface OrderBuyerSectionProps {
   name: string;
@@ -38,10 +39,10 @@ export function OrderBuyerSection({
   return (
     <View
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 20,
         overflow: "hidden",
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 10,
@@ -51,7 +52,7 @@ export function OrderBuyerSection({
       {/* Section label */}
       <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
         <Typography variation="caption"
-          style={{ fontSize: 11, color: "rgba(59,48,48,0.4)", letterSpacing: 0.8, fontWeight: "700" }}
+          style={{ fontSize: 11, color: alpha(colors.ink, 0.4), letterSpacing: 0.8, fontWeight: "700" }}
         >
           BUYER INFORMATION
         </Typography>
@@ -65,28 +66,28 @@ export function OrderBuyerSection({
             width: 44,
             height: 44,
             borderRadius: 22,
-            backgroundColor: "#D4A37320",
+            backgroundColor: alpha(colors.amber, 0.13),
             alignItems: "center",
             justifyContent: "center",
           }}
         >
           {initials ? (
-            <Typography variation="label" style={{ color: "#D4A373", fontSize: 16 }}>
+            <Typography variation="label" style={{ color: colors.amber, fontSize: 16 }}>
               {initials}
             </Typography>
           ) : (
-            <UserIcon width={20} height={20} color="#D4A373" />
+            <UserIcon width={20} height={20} color={colors.amber} />
           )}
         </View>
 
         {/* Name + label */}
         <View>
-          <Typography variation="label" style={{ fontSize: 15, color: "#3B2F2F" }}>
+          <Typography variation="label" style={{ fontSize: 15, color: colors.ink }}>
             {name}
           </Typography>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 }}>
-            <CheckmarkSealFillIcon width={12} height={12} color="#059669" />
-            <Typography variation="caption" style={{ color: "#059669", fontSize: 12 }}>
+            <CheckmarkSealFillIcon width={12} height={12} color={colors.success} />
+            <Typography variation="caption" style={{ color: colors.success, fontSize: 12 }}>
               Verified Buyer
             </Typography>
           </View>
@@ -94,28 +95,28 @@ export function OrderBuyerSection({
       </View>
 
       {/* Divider */}
-      <View style={{ height: 1, backgroundColor: "rgba(59,48,48,0.06)", marginHorizontal: 16 }} />
+      <View style={{ height: 1, backgroundColor: alpha(colors.ink, 0.06), marginHorizontal: 16 }} />
 
       {/* Contact info */}
       {email && email !== "Not available" && (
         <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10, gap: 8 }}>
-          <MailIcon width={14} height={14} color="rgba(59,48,48,0.35)" />
-          <Typography variation="body-sm" style={{ fontSize: 13, color: "rgba(59,48,48,0.6)", flex: 1 }} numberOfLines={1}>
+          <MailIcon width={14} height={14} color={alpha(colors.ink, 0.35)} />
+          <Typography variation="body-sm" style={{ fontSize: 13, color: alpha(colors.ink, 0.6), flex: 1 }} numberOfLines={1}>
             {email}
           </Typography>
         </View>
       )}
       {phone && phone !== "Not available" && (
         <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10, gap: 8 }}>
-          <PhoneFillIcon width={14} height={14} color="rgba(59,48,48,0.35)" />
-          <Typography variation="body-sm" style={{ fontSize: 13, color: "rgba(59,48,48,0.6)" }}>
+          <PhoneFillIcon width={14} height={14} color={alpha(colors.ink, 0.35)} />
+          <Typography variation="body-sm" style={{ fontSize: 13, color: alpha(colors.ink, 0.6) }}>
             {phone}
           </Typography>
         </View>
       )}
 
       {/* Divider */}
-      <View style={{ height: 1, backgroundColor: "rgba(59,48,48,0.06)", marginHorizontal: 16 }} />
+      <View style={{ height: 1, backgroundColor: alpha(colors.ink, 0.06), marginHorizontal: 16 }} />
 
       {/* Action buttons */}
       <View style={{ flexDirection: "row", padding: 12, gap: 10 }}>
@@ -130,13 +131,13 @@ export function OrderBuyerSection({
             gap: 6,
             paddingVertical: 11,
             borderRadius: 12,
-            backgroundColor: "rgba(59,48,48,0.06)",
+            backgroundColor: alpha(colors.ink, 0.06),
             borderWidth: 1,
-            borderColor: "rgba(59,48,48,0.08)",
+            borderColor: alpha(colors.ink, 0.08),
           }}
         >
-          <PhoneFillIcon width={14} height={14} color="#3B2F2F" />
-          <Typography variation="label" style={{ fontSize: 13, color: "#3B2F2F" }}>Call</Typography>
+          <PhoneFillIcon width={14} height={14} color={colors.ink} />
+          <Typography variation="label" style={{ fontSize: 13, color: colors.ink }}>Call</Typography>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -151,14 +152,14 @@ export function OrderBuyerSection({
             gap: 6,
             paddingVertical: 11,
             borderRadius: 12,
-            backgroundColor: "rgba(59,48,48,0.06)",
+            backgroundColor: alpha(colors.ink, 0.06),
             borderWidth: 1,
-            borderColor: "rgba(59,48,48,0.08)",
+            borderColor: alpha(colors.ink, 0.08),
             opacity: hasEmail ? 1 : 0.4,
           }}
         >
-          <CopyIcon width={14} height={14} color="#3B2F2F" />
-          <Typography variation="label" style={{ fontSize: 13, color: "#3B2F2F" }}>Copy Email</Typography>
+          <CopyIcon width={14} height={14} color={colors.ink} />
+          <Typography variation="label" style={{ fontSize: 13, color: colors.ink }}>Copy Email</Typography>
         </TouchableOpacity>
       </View>
     </View>

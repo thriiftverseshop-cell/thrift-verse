@@ -4,8 +4,8 @@ module.exports = function (api) {
     presets: [
       ["babel-preset-expo", { jsxImportSource: "nativewind" }]
     ],
-    plugins: [
-      "react-native-reanimated/plugin"
-    ],
+    // NOTE: react-native-worklets/plugin is added automatically by
+    // babel-preset-expo whenever react-native-worklets is installed (SDK 57).
+    // Listing it here as well double-applies the transform.
   };
 };

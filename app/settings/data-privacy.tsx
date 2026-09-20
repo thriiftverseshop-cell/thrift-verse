@@ -17,10 +17,11 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { clearProfile } from "@/store/profileSlice";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import { CommonActions, useNavigation } from "@react-navigation/native";
+import { CommonActions, useNavigation } from "expo-router/react-navigation";
 import React, { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "@/constants/tokens";
 
 const MARKETING_KEY = "@thriftverse:marketing_emails";
 const ANALYTICS_KEY = "@thriftverse:analytics_enabled";
@@ -214,7 +215,7 @@ export default function DataPrivacyScreen() {
   }, [router]);
 
   return (
-    <ScreenLayout title="Data & Privacy" contentBackgroundColor="#F5F5F5">
+    <ScreenLayout title="Data & Privacy" contentBackgroundColor={colors.canvasSunk}>
       <View className="pt-5 pb-10 gap-6">
         <PrivacyHeaderCard />
         <PreferencesSection

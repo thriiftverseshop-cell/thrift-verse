@@ -25,6 +25,7 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { ScrollView, View } from "react-native";
 import * as yup from "yup";
+import { colors } from "@/constants/tokens";
 
 const schema = yup.object({
   name: yup
@@ -268,7 +269,7 @@ export default function GoogleProfileSetupScreen() {
             disabled={loading}
             fullWidth
             iconPosition="right"
-            icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
+            icon={<ForwardIcon width={20} height={20} color={colors.white} />}
           />
         </View>
       </View>

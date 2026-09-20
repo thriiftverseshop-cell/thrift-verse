@@ -1,23 +1,25 @@
-import { InfoBox } from "@/components/atoms/InfoBox";
 import { OTPInput } from "@/components/atoms/OTPInput";
 import { ResendCodeSection } from "@/components/atoms/ResendCodeSection";
-import ForwardIcon from "@/components/icons/ForwardIcon";
-import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
+import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button";
-import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { clearSignupDraft, getSignupDraft } from "@/lib/auth/signupDraft";
-import { previousOnboardingRoute } from "@/lib/onboarding";
 import { checkUsernameExists } from "@/lib/database-helpers";
-import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
+import { maskEmail } from "@/lib/mask-email";
+import { previousOnboardingRoute } from "@/lib/onboarding";
+import { uploadProfileImage } from "@/lib/storage-helpers";
 import { supabase } from "@/lib/supabase";
 import { fetchUserProfile, setFormData } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { colors } from "@/constants/tokens";
+
+/** One-off headline scale, matching the rest of the auth flow. */
+const TITLE = { fontSize: 32, lineHeight: 38 } as const;
 
 // Build a unique placeholder store_username from the user's name. Must satisfy
 // the DB constraint store_username ~ '^[a-z0-9]{1,63}$' (lowercase alphanumerics
@@ -26,7 +28,10 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react
 // plain words). Users pick a real, prettier username later in seller setup.
 async function buildUniqueStoreUsername(name: string): Promise<string> {
   const base =
-    name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40) || "user";
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .slice(0, 40) || "user";
   for (let i = 0; i < 25; i++) {
     const suffix = Math.floor(1000 + Math.random() * 9000); // 4 digits
     const candidate = `${base}${suffix}`.slice(0, 63);
@@ -39,7 +44,6 @@ export default function SignupStep2Screen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const signupState = useAppSelector((state) => state.signup);
-  const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
 
   const toast = useToast();
   // Verify-then-create: no account/session exists until the code is verified. The
@@ -232,25 +236,70 @@ export default function SignupStep2Screen() {
       // Prefer the name Supabase holds on the auth user (set at signUp) so this
       // works even after an app kill wiped the in-memory/draft name.
       const resolvedName =
-        data.user.user_metadata?.name || name || signupState.formData.name || "";
-      const storeUsername = await buildUniqueStoreUsername(resolvedName);
-      const { error: profileError } = await supabase.from("profiles").insert({
-        id: data.user.id,
-        name: resolvedName,
-        store_username: storeUsername,
-        signup_step: 2,
-        auth_completed: false,
-        seller_onboarding_completed: false,
-        bio: "",
-        profile_image: signupState.formData.profileImage || null,
-        currency: "NPR",
-        address: "",
-        // WhatsApp number from step 1 — saved for every account (buyers too),
-        // so it survives even if the user never runs seller setup.
-        phone_number: phone || signupState.formData.phoneNumber || null,
-      });
+        data.user.user_metadata?.name ||
+        name ||
+        signupState.formData.name ||
+        "";
+      // Step 1 now collects the username, and it was checked for collisions
+      // there — only fall back to a generated one for accounts that started
+      // before that field existed (a resumed draft, an OAuth profile).
+      const chosenUsername = signupState.formData.username?.trim();
+      const storeUsername = chosenUsername
+        ? chosenUsername.toLowerCase()
+        : await buildUniqueStoreUsername(resolvedName);
 
-      // 23505 = unique_violation → profile already created (resume); not fatal.
+      // The picker hands back a local file:// URI, which is meaningless to any
+      // other device. Upload it and store the public URL instead. A failed
+      // upload must not block the account — the user can set a photo later.
+      const localPhoto = signupState.formData.profileImage;
+      let profileImageUrl: string | null = null;
+      if (localPhoto && !/^https?:\/\//.test(localPhoto)) {
+        const upload = await uploadProfileImage(data.user.id, localPhoto);
+        profileImageUrl = upload.success ? (upload.url ?? null) : null;
+        if (!upload.success) {
+          console.error("Profile image upload failed:", upload.error);
+        }
+      } else {
+        profileImageUrl = localPhoto || null;
+      }
+
+      // A verified account IS a finished closet account — buying, saving and
+      // following need nothing more. `auth_completed` is the gate the resolver
+      // reads, and signup_step parks at 6, its "done" cursor. Selling is opted
+      // into later via signup-step4?mode=seller-setup, which is what
+      // `seller_onboarding_completed: false` leaves open.
+      // UPSERT, not insert: the DB trigger handle_new_user_profile() already
+      // created this row at signUp time (it fires once the auth metadata carries
+      // both name and username), with signup_step defaulting to 1 and
+      // auth_completed false. A plain insert loses to that row on 23505 and the
+      // completion flags below never land — which strands the account in the
+      // signup wizard on every relaunch.
+      const { error: profileError } = await supabase.from("profiles").upsert(
+        {
+          id: data.user.id,
+          name: resolvedName,
+          store_username: storeUsername,
+          // Every signup is a closet account. `seller_type` is not cosmetic — it
+          // gates the seller section in settings and store verification, and a
+          // null reads there as "no type set" rather than as a closet user.
+          // Upgrading to "store" happens in seller setup.
+          seller_type: "closet",
+          signup_step: 6,
+          auth_completed: true,
+          seller_onboarding_completed: false,
+          bio: "",
+          profile_image: profileImageUrl,
+          currency: "NPR",
+          address: "",
+          // WhatsApp number from step 1 — saved for every account (buyers too),
+          // so it survives even if the user never runs seller setup.
+          phone_number: phone || signupState.formData.phoneNumber || null,
+        },
+        { onConflict: "id" },
+      );
+
+      // 23505 should no longer be reachable via upsert, but stay tolerant of it
+      // in case a concurrent write beats us to the row.
       if (profileError && profileError.code !== "23505") {
         console.error("Profile creation error:", profileError);
         setErrorMessage("Failed to create your profile. Please try again.");
@@ -266,8 +315,8 @@ export default function SignupStep2Screen() {
 
       // Replace (not push): the email is now confirmed, so the OTP screen must not
       // remain in the back stack. Replacing also means a re-entrant call can't
-      // stack a second copy of step 3.
-      router.replace("/(auth)/signup-step3");
+      // stack a second copy of the success screen.
+      router.replace("/(auth)/signup-success");
     } catch (error) {
       console.error("Unexpected verification error:", error);
       setErrorMessage("An unexpected error occurred. Please try again.");
@@ -318,129 +367,112 @@ export default function SignupStep2Screen() {
   // mount effect has already redirected to step 1.
   if (!email) {
     return (
-      <AuthScreenLayout showHeader headerTitle="Email Verification">
+      <BrandHeaderLayout logoSize="sm" showBackButton={false}>
         <View className="flex-1 items-center justify-center">
-          {hydrating && <ActivityIndicator size="large" color="#C08B7B" />}
+          {hydrating && <ActivityIndicator size="large" color={colors.ink} />}
         </View>
-      </AuthScreenLayout>
+      </BrandHeaderLayout>
     );
   }
 
   return (
-    <AuthScreenLayout
-      showHeader
-      headerTitle="Email Verification"
-      showScrollView={false}
-      onBack={handleBack}
-    >
-      <Stepper title="Verify Email" currentStep={2} totalSteps={referralFlag === true ? 6 : 5} />
+    <BrandHeaderLayout logoSize="sm" onBack={handleBack}>
+      <View className="px-hero pt-6 flex-1">
+        {/* ── Headline ───────────────────────────────────────── */}
+        <Typography variation="display" className="text-ink" style={TITLE}>
+          Verify your email
+        </Typography>
 
-      <View className="flex-1">
-        <ScrollView
-          className="flex-1"
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View className="px-6 pt-4">
-            {/* Header Section */}
-            <View className="mb-8">
-              <Typography
-                variation="h1"
-                className="mb-1 font-sans-bold text-slate-900"
-              >
-                Verify Email
-              </Typography>
-              <Typography variation="body-sm" className="text-slate-600">
-                We&apos;ve sent a 6-digit code to your email. Please enter it
-                below to continue.
-              </Typography>
-              {/* Email Display */}
-              <Typography variation="body-sm" className="text-slate-600">
-                Code sent to{" "}
-                <Typography
-                  variation="body-sm"
-                  className="font-sans-semibold text-slate-900"
-                >
-                  {email}
-                </Typography>
-              </Typography>
-            </View>
+        {/* The address, masked, with the typo escape hatch beside it. */}
+        <View className="flex-row flex-wrap items-center mt-2">
+          <Typography variation="body" className="text-ink-soft">
+            We emailed a 6-digit code to{" "}
+          </Typography>
+          <Typography variation="body" className="text-ink font-sans-bold">
+            {maskEmail(email)}
+          </Typography>
+          <Typography variation="body" className="text-ink-soft">
+            {" · "}
+          </Typography>
+          <Pressable
+            onPress={handleChangeEmail}
+            disabled={loading}
+            accessibilityRole="link"
+            testID="signup-edit-email"
+          >
+            <Typography
+              variation="body"
+              className="text-caramel font-sans-bold"
+            >
+              Edit
+            </Typography>
+          </Pressable>
+        </View>
 
-            {/* Error Message */}
-            {errorMessage && (
-              <InfoBox message={errorMessage} type="error" className="mb-6" />
-            )}
+        {/* ── The six cells ──────────────────────────────────── */}
+        <View className="flex-row gap-2.5 mt-7">
+          {otp.map((digit, index) => (
+            <OTPInput
+              key={index}
+              value={digit}
+              onChangeText={(value) => handleOtpChange(value, index)}
+              onKeyPress={(e) => handleKeyPress(e, index)}
+              forwardedRef={(ref) => {
+                inputRefs.current[index] = ref;
+              }}
+              hasError={!!errorMessage}
+              isFilled={!!digit}
+              editable={!loading}
+              testID={`signup-otp-${index}`}
+            />
+          ))}
+        </View>
 
-            {/* OTP Input Section */}
-            <View className="mb-10">
-              <View className="flex-row justify-center gap-3 mb-8">
-                {otp.map((digit, index) => (
-                  <View key={index} className="w-14 h-16">
-                    <OTPInput
-                      value={digit}
-                      onChangeText={(value) => handleOtpChange(value, index)}
-                      onKeyPress={(e) => handleKeyPress(e, index)}
-                      forwardedRef={(ref) => {
-                        inputRefs.current[index] = ref;
-                      }}
-                      hasError={!!errorMessage}
-                      isFilled={!!digit}
-                      editable={!loading}
-                    />
-                  </View>
-                ))}
-              </View>
-
-              {/* Resend Code Section */}
-              <View className="items-center">
-                <ResendCodeSection
-                  canResend={canResend}
-                  timer={timer}
-                  isLoading={resendLoading}
-                  onResendPress={handleResendCode}
-                />
-              </View>
-
-              {/* Wrong-email escape hatch — for typo'd addresses the user can't
-                  receive a code at (e.g. ...208 instead of ...207). */}
-              <View className="items-center mt-6">
-                <Pressable
-                  onPress={handleChangeEmail}
-                  disabled={loading}
-                  hitSlop={8}
-                >
-                  <Typography
-                    variation="body-sm"
-                    className="text-slate-600"
-                  >
-                    Wrong email?{" "}
-                    <Typography
-                      variation="body-sm"
-                      className="font-sans-semibold text-primary"
-                    >
-                      Change it
-                    </Typography>
-                  </Typography>
-                </Pressable>
-              </View>
-            </View>
+        {errorMessage ? (
+          <View className="mt-4 rounded-2xl border border-status-error bg-status-error-bg p-3">
+            <Typography variation="body-sm" className="text-status-error">
+              {errorMessage}
+            </Typography>
           </View>
-        </ScrollView>
+        ) : null}
 
-        {/* Verify Button - Sticky Bottom */}
-        <View className="px-6 py-6">
+        <View className="mt-5">
+          <ResendCodeSection
+            canResend={canResend}
+            timer={timer}
+            isLoading={resendLoading}
+            onResendPress={handleResendCode}
+          />
+        </View>
+
+        <View className="mt-6">
           <Button
             label="Verify"
-            variant="primary"
+            size="hero"
             onPress={handleVerifyOtp}
             isLoading={loading}
             disabled={loading}
             fullWidth
-            icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
-            iconPosition="right"
+            testID="signup-verify"
           />
         </View>
+
+        {/* ── Footer ─────────────────────────────────────────── */}
+        <Pressable
+          className="mt-auto pt-10 flex-row items-center justify-center gap-1"
+          onPress={handleChangeEmail}
+          disabled={loading}
+          accessibilityRole="link"
+          testID="signup-start-over"
+        >
+          <Typography variation="body" className="text-ink-soft">
+            Wrong account?
+          </Typography>
+          <Typography variation="body" className="text-caramel font-sans-bold">
+            Start over
+          </Typography>
+        </Pressable>
       </View>
-    </AuthScreenLayout>
+    </BrandHeaderLayout>
   );
 }

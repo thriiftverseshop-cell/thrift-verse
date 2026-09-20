@@ -3,6 +3,7 @@ import { ProductSortOption } from "@/lib/explore-helpers";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 const SORT_OPTIONS: { value: ProductSortOption; label: string }[] = [
   { value: "newest", label: "Newest" },
@@ -54,20 +55,20 @@ export function ExploreFilterRow({
             flexDirection: "row",
             alignItems: "center",
             gap: 5,
-            backgroundColor: isDefaultSort ? "#FFFFFF" : "#3B2F2F",
+            backgroundColor: isDefaultSort ? colors.white : colors.ink,
             borderWidth: isDefaultSort ? 1 : 0,
-            borderColor: "rgba(59,47,47,0.12)",
+            borderColor: alpha(colors.ink, 0.12),
           }}
         >
           <Ionicons
             name="swap-vertical-outline"
             size={13}
-            color={isDefaultSort ? "rgba(59,47,47,0.6)" : "#FFFFFF"}
+            color={isDefaultSort ? alpha(colors.ink, 0.6) : colors.white}
           />
           <Typography
             variation="body-sm"
             style={{
-              color: isDefaultSort ? "rgba(59,47,47,0.7)" : "#FFFFFF",
+              color: isDefaultSort ? alpha(colors.ink, 0.7) : colors.white,
               fontWeight: "600",
               fontSize: 13,
             }}
@@ -77,7 +78,7 @@ export function ExploreFilterRow({
           <Ionicons
             name={showSort ? "chevron-up" : "chevron-down"}
             size={12}
-            color={isDefaultSort ? "rgba(59,47,47,0.5)" : "rgba(255,255,255,0.7)"}
+            color={isDefaultSort ? alpha(colors.ink, 0.5) : alpha(colors.white, 0.7)}
           />
         </TouchableOpacity>
 
@@ -93,13 +94,13 @@ export function ExploreFilterRow({
               flexDirection: "row",
               alignItems: "center",
               gap: 5,
-              backgroundColor: "#3B2F2F",
+              backgroundColor: colors.ink,
             }}
           >
-            <Ionicons name="close" size={13} color="#FFFFFF" />
+            <Ionicons name="close" size={13} color={colors.white} />
             <Typography
               variation="body-sm"
-              style={{ color: "#FFFFFF", fontWeight: "600", fontSize: 13 }}
+              style={{ color: colors.white, fontWeight: "600", fontSize: 13 }}
             >
               Clear all
             </Typography>
@@ -115,13 +116,13 @@ export function ExploreFilterRow({
           className="mx-4 bg-white rounded-2xl mb-2"
           style={{
             padding: 4,
-            shadowColor: "#3B2F2F",
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 4 },
             shadowOpacity: 0.1,
             shadowRadius: 12,
             elevation: 6,
             borderWidth: 1,
-            borderColor: "rgba(59,47,47,0.06)",
+            borderColor: alpha(colors.ink, 0.06),
           }}
         >
           {SORT_OPTIONS.map((opt) => {
@@ -132,7 +133,7 @@ export function ExploreFilterRow({
                 className="flex-row justify-between items-center py-3 px-4"
                 style={{
                   borderRadius: 12,
-                  backgroundColor: isActive ? "rgba(59,47,47,0.06)" : "transparent",
+                  backgroundColor: isActive ? alpha(colors.ink, 0.06) : "transparent",
                 }}
                 onPress={() => {
                   onSortChange(opt.value);
@@ -143,7 +144,7 @@ export function ExploreFilterRow({
                 <Typography
                   variation="body-sm"
                   style={{
-                    color: isActive ? "#3B2F2F" : "#6B7280",
+                    color: isActive ? colors.ink : colors.inkSoft,
                     fontWeight: isActive ? "700" : "500",
                   }}
                 >
@@ -155,12 +156,12 @@ export function ExploreFilterRow({
                       width: 20,
                       height: 20,
                       borderRadius: 10,
-                      backgroundColor: "#3B2F2F",
+                      backgroundColor: colors.ink,
                       alignItems: "center",
                       justifyContent: "center",
                     }}
                   >
-                    <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                    <Ionicons name="checkmark" size={12} color={colors.white} />
                   </View>
                 )}
               </TouchableOpacity>

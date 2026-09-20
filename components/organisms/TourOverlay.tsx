@@ -16,14 +16,15 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { alpha, colors, fonts } from "@/constants/tokens";
 
-const BACKDROP = "rgba(59,47,47,0.72)";
+const BACKDROP = alpha(colors.ink, 0.72);
 const SPOTLIGHT_PADDING = 8;
 const SPOTLIGHT_BORDER_RADIUS = 16;
-const SPOTLIGHT_BORDER_COLOR = "#D4A373";
-const CARD_BG = "#FAF7F2";
-const ESPRESSO = "#3B2F2F";
-const TAN = "#D4A373";
+const SPOTLIGHT_BORDER_COLOR = colors.amber;
+const CARD_BG = colors.canvas;
+const ESPRESSO = colors.ink;
+const TAN = colors.amber;
 
 export function TourOverlay() {
   const {
@@ -271,13 +272,13 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   badge: {
-    backgroundColor: "rgba(212,163,115,0.15)",
+    backgroundColor: alpha(colors.amber, 0.15),
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   badgeText: {
-    fontFamily: "NunitoSans_600SemiBold",
+    fontFamily: fonts.semibold,
     fontSize: 11,
     color: TAN,
     letterSpacing: 0.8,
@@ -303,18 +304,18 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   dotPending: {
-    backgroundColor: "rgba(59,47,47,0.2)",
+    backgroundColor: alpha(colors.ink, 0.2),
   },
   title: {
-    fontFamily: "Folito_700Bold",
+    fontFamily: fonts.bold,
     fontSize: 20,
     color: ESPRESSO,
     marginBottom: 6,
   },
   description: {
-    fontFamily: "NunitoSans_400Regular",
+    fontFamily: fonts.regular,
     fontSize: 14,
-    color: "rgba(59,47,47,0.65)",
+    color: alpha(colors.ink, 0.65),
     lineHeight: 21,
     marginBottom: 20,
   },
@@ -324,9 +325,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   skipText: {
-    fontFamily: "NunitoSans_600SemiBold",
+    fontFamily: fonts.semibold,
     fontSize: 13,
-    color: "rgba(59,47,47,0.4)",
+    color: alpha(colors.ink, 0.4),
   },
   nextButton: {
     backgroundColor: ESPRESSO,
@@ -335,8 +336,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   nextText: {
-    fontFamily: "NunitoSans_700Bold",
+    fontFamily: fonts.bold,
     fontSize: 14,
-    color: "#FFFFFF",
+    color: colors.white,
   },
 });

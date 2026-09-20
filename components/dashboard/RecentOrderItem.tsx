@@ -6,6 +6,7 @@ import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 dayjs.extend(relativeTime);
 
@@ -32,23 +33,23 @@ const statusConfig: Record<
   { color: string; bgColor: string; icon: string }
 > = {
   pending: {
-    color: "#F59E0B",
-    bgColor: "rgba(245, 158, 11, 0.1)",
+    color: colors.warning,
+    bgColor: alpha(colors.warning, 0.1),
     icon: "clock.fill",
   },
   completed: {
-    color: "#22C55E",
-    bgColor: "rgba(34, 197, 94, 0.1)",
+    color: colors.success,
+    bgColor: alpha(colors.success, 0.1),
     icon: "checkmark.circle.fill",
   },
   cancelled: {
-    color: "#EF4444",
-    bgColor: "rgba(239, 68, 68, 0.1)",
+    color: colors.error,
+    bgColor: alpha(colors.error, 0.1),
     icon: "xmark.circle.fill",
   },
   refunded: {
-    color: "#8B5CF6",
-    bgColor: "rgba(139, 92, 246, 0.1)",
+    color: colors.refund,
+    bgColor: alpha(colors.refund, 0.1),
     icon: "arrow.uturn.backward.circle.fill",
   },
 };
@@ -68,7 +69,7 @@ export const RecentOrderItem: React.FC<RecentOrderItemProps> = ({
       {/* Product Image */}
       <View
         className="w-12 h-12 rounded-xl overflow-hidden mr-3"
-        style={{ backgroundColor: "#F3F4F6" }}
+        style={{ backgroundColor: colors.canvasSunk }}
       >
         {order.product?.cover_image ? (
           <Image
@@ -78,7 +79,7 @@ export const RecentOrderItem: React.FC<RecentOrderItemProps> = ({
           />
         ) : (
           <View className="flex-1 items-center justify-center">
-            <BagIcon width={20} height={20} color="#9CA3AF" />
+            <BagIcon width={20} height={20} color={colors.inkFaint} />
           </View>
         )}
       </View>
@@ -89,14 +90,14 @@ export const RecentOrderItem: React.FC<RecentOrderItemProps> = ({
           {order.product?.title || "Product"}
         </Typography>
         <View className="flex-row items-center mt-1">
-          <Typography variation="caption" style={{ color: "#6B7280" }}>
+          <Typography variation="caption" style={{ color: colors.inkSoft }}>
             {order.buyer_name}
           </Typography>
           <View
             className="w-1 h-1 rounded-full mx-2"
-            style={{ backgroundColor: "#D1D5DB" }}
+            style={{ backgroundColor: colors.lineStrong }}
           />
-          <Typography variation="caption" style={{ color: "#9CA3AF" }}>
+          <Typography variation="caption" style={{ color: colors.inkFaint }}>
             {dayjs(order.created_at).fromNow()}
           </Typography>
         </View>
@@ -104,7 +105,7 @@ export const RecentOrderItem: React.FC<RecentOrderItemProps> = ({
 
       {/* Earnings & Status */}
       <View className="items-end">
-        <Typography variation="label" style={{ fontSize: 14, color: "#059669" }}>
+        <Typography variation="label" style={{ fontSize: 14, color: colors.success }}>
           Rs. {order.earnings.toLocaleString()}
         </Typography>
         <View

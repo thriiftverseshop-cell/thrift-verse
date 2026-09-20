@@ -4,7 +4,10 @@ import HomeIcon from "@/components/icons/HomeIcon";
 import PlusIcon from "@/components/icons/PlusIcon";
 import { UserIcon } from "@/components/icons/UserIcon";
 import { FloatingTabBar } from "@/components/navigation/FloatingTabBar";
-import { createMaterialTopTabNavigator } from "@react-navigation/material-top-tabs";
+import {
+  createMaterialTopTabNavigator,
+  type MaterialTopTabBarProps,
+} from "expo-router/js-top-tabs";
 import { withLayoutContext } from "expo-router";
 import React from "react";
 
@@ -18,7 +21,9 @@ const SwipeTabs = withLayoutContext(Navigator);
 export default function TabLayout() {
   return (
     <SwipeTabs
-      tabBar={(props) => <FloatingTabBar {...(props as any)} />}
+      tabBar={(props: MaterialTopTabBarProps) => (
+        <FloatingTabBar {...(props as any)} />
+      )}
       screenOptions={{
         swipeEnabled: true,
         animationEnabled: true,

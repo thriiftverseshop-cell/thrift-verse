@@ -7,6 +7,8 @@ import {
   setUser,
 } from "@/store";
 import { consumeReturnTo } from "@/lib/auth-return";
+import { resolveOpenStoreResume } from "@/lib/open-store";
+import { enforceRememberMeOnLaunch } from "@/lib/auth/rememberMe";
 import { useAppDispatch } from "@/store/hooks";
 import { router } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -27,6 +29,10 @@ export default function Index() {
   const dispatch = useAppDispatch();
   const [appStatus, setAppStatus] = useState<AppStatus>("initializing");
   const [resumeStep, setResumeStep] = useState<number | undefined>(undefined);
+  // An unfinished STORE signup (app/open-store). Resolved here where the fresh
+  // profile is in hand, and consumed before any closet branch below — a store
+  // account mid-signup must never be handed to the closet wizard.
+  const [storeResume, setStoreResume] = useState<string | null>(null);
   const [initialized, setInitialized] = useState(false);
 
   // ──────────────────────────────────────────────────────────────
@@ -35,6 +41,11 @@ export default function Index() {
   useEffect(() => {
     const initApp = async () => {
       try {
+        // Honour "remember me" before anything reads the session: opting out
+        // means the stored session is discarded on a cold start, and this
+        // resolver then sees a signed-out app.
+        await enforceRememberMeOnLaunch();
+
         // Load product categories in the background (non-blocking) so the
         // seller form and category filters have them ready.
         dispatch(fetchCategories());
@@ -56,6 +67,7 @@ export default function Index() {
           dispatch(loadFromProfile(result.profile));
         }
 
+        setStoreResume(await resolveOpenStoreResume(result.profile ?? null));
         setAppStatus(result.status as AppStatus);
         setResumeStep(result.resumeStep);
         setInitialized(true);
@@ -76,11 +88,29 @@ export default function Index() {
     if (!initialized) return;
 
     const navigate = async () => {
-      if (appStatus === "unauthenticated") {
-        // Guest mode: drop the user into the public marketplace. Account-gated
-        // actions (buy, sell, wishlist, profile) prompt sign-in on demand.
+      // Store signup left half-finished — drop the user back on the step they
+      // stopped at, whatever the closet resolver made of their account. Null
+      // for every closet user, so nothing below changes for them.
+      if (storeResume) {
         await SplashScreen.hideAsync();
-        router.replace("/(tabs)/home");
+        router.replace(storeResume as any);
+        return;
+      }
+
+      if (appStatus === "unauthenticated") {
+        // Flow 00 · Welcome. Shown to every signed-out launch FOR NOW.
+        //
+        // TODO(first-run): gate this on a persisted flag so it only appears on
+        // the very first launch, then fall through to guest mode:
+        //
+        //   const seen = await AsyncStorage.getItem("hasSeenWelcome");
+        //   if (seen) { router.replace("/(tabs)/home"); return; }
+        //   await AsyncStorage.setItem("hasSeenWelcome", "1");
+        //
+        // Guest mode stays enabled either way, so "Start thrifting" and the
+        // account-gated actions behind it keep working unchanged.
+        await SplashScreen.hideAsync();
+        router.replace("/(auth)/welcome");
       } else if (appStatus === "oauth_profile_setup") {
         await SplashScreen.hideAsync();
         router.replace("/(auth)/google-profile-setup");
@@ -111,7 +141,7 @@ export default function Index() {
     };
 
     navigate();
-  }, [appStatus, initialized, resumeStep]);
+  }, [appStatus, initialized, resumeStep, storeResume]);
 
   // Native splash screen is visible while loading — no custom UI needed
   return <View />;

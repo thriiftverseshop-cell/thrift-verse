@@ -1,6 +1,7 @@
 import { SkeletonLoader } from "@/components/atoms/SkeletonLoader";
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface ProductCardSkeletonProps {
   variant?: "elevated" | "grid";
@@ -72,7 +73,7 @@ export const ProductCardSkeleton: React.FC<ProductCardSkeletonProps> = ({
             aspectRatio,
             width: "100%",
             borderRadius: 16,
-            backgroundColor: "#eeecec",
+            backgroundColor: colors.line,
             overflow: "hidden",
           }}
         >
@@ -102,9 +103,9 @@ export const ProductCardSkeleton: React.FC<ProductCardSkeletonProps> = ({
   return (
     <View
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 16,
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.08,
         shadowRadius: 6,
@@ -113,7 +114,7 @@ export const ProductCardSkeleton: React.FC<ProductCardSkeletonProps> = ({
         overflow: "hidden",
       }}
     >
-      <View style={{ height: 180, backgroundColor: "#eeecec" }}>
+      <View style={{ height: 180, backgroundColor: colors.line }}>
         <SkeletonLoader width="100%" height="100%" borderRadius={0} />
       </View>
       <View style={{ paddingHorizontal: 12, paddingVertical: 12 }}>

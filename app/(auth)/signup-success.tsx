@@ -1,124 +1,146 @@
-import { BagIcon, PartyIcon, ThreeStarsIcon } from "@/components/icons";
-import ShopIcon from "@/components/icons/ShopIcon";
+import { ArrowRightIcon } from "@/components/icons";
+import CheckIcon from "@/components/icons/CheckIcon";
+import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { colors } from "@/constants/tokens";
 import { useTour } from "@/contexts/TourContext";
-import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { useAppSelector } from "@/store/hooks";
-import { CommonActions, useNavigation } from "@react-navigation/native";
+import { CommonActions, useNavigation } from "expo-router/react-navigation";
 import React from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
+import Svg, { Circle } from "react-native-svg";
+
+/** Diameter of the success mark, in px. Not a coin amount. */
+const MARK_SIZE = 200;
+
+const TITLE = { fontSize: 30, lineHeight: 38 } as const;
+
+function DashedRing() {
+  return (
+    <Svg width={MARK_SIZE} height={MARK_SIZE} style={{ position: "absolute" }}>
+      <Circle
+        cx={MARK_SIZE / 2}
+        cy={MARK_SIZE / 2}
+        r={MARK_SIZE / 2 - 1}
+        stroke={colors.amber}
+        strokeWidth={1.5}
+        strokeDasharray="5 7"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
 
 export default function SignupSuccessScreen() {
   const navigation = useNavigation();
   const { startTour } = useTour();
-  const referralFlag = useFeatureFlagRaw(FeatureFlags.REFERRAL_CODE);
-  const referralCode = useAppSelector(
-    (state) => state.signup.formData.referralCode,
-  );
-  // Only show the referral bonus when the feature is on AND a code was actually
-  // applied. Closet/flag-off signups never see it.
-  const showReferralBonus = referralFlag === true && !!referralCode?.trim();
+  const profile = useAppSelector((state) => state.profile.profile) as any;
 
-  const handleGoToDashboard = async () => {
+  const handle = profile?.store_username;
+  // The joining grant is admin-configured (thriftcoin_settings.onboarding_bonus)
+  // and forced on insert by migration 029, so read what actually landed rather
+  // than printing a number the backend may not agree with.
+  const coins: number | null =
+    typeof profile?.thriftcoin === "number" ? profile.thriftcoin : null;
+
+  const handleStartThrifting = async () => {
     await startTour();
     navigation.dispatch(
       CommonActions.reset({ index: 0, routes: [{ name: "(tabs)" }] }),
     );
   };
 
-  const handleAddFirstProduct = async () => {
-    await startTour();
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [
-          {
-            name: "(tabs)",
-            state: { index: 2, routes: [{ name: "home" }, { name: "orders" }, { name: "product" }] },
-          },
-        ],
-      }),
-    );
-  };
-
   return (
-    <View className="flex-1 bg-white">
-      <ScrollView
-        className="flex-1"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1 }}
-      >
-        <View className="flex-1 justify-center">
-          <View className="px-4 py-6 gap-8 items-center justify-center">
-            {/* Icon Circle - Shop Icon with Decorative Icons Below */}
-            <View className="w-72 h-72 items-center border-6 border-slate-200 bg-[#d4a37314] rounded-full justify-center p-4">
-              {/* Large Shop Icon Circle */}
-              <View className="w-64 h-64 items-center justify-center bg-[#d4a3731a] rounded-full p-6">
-                <View className="">
-                  <ShopIcon color="#2D2D2D" />
-                </View>
-
-                {/* Decorative Icons Below */}
-                <View className="flex-row items-center justify-center gap-2">
-                  <PartyIcon color="#D4A373" />
-                  <BagIcon color="#D4A373" />
-                  <ThreeStarsIcon color="#D4A373" />
-                </View>
-              </View>
+    // No back chevron: the account exists and the email is confirmed, so there
+    // is nothing behind this screen worth returning to.
+    <BrandHeaderLayout logoSize="sm" showBackButton={false}>
+      <View className="flex-1 px-hero pb-4">
+        {/* Everything above the CTA sits centred in the space it is given. */}
+        <View className="flex-1 items-center justify-center">
+          {/* ── The mark ─────────────────────────────────────── */}
+          <View
+            className="items-center justify-center"
+            style={{ width: MARK_SIZE, height: MARK_SIZE }}
+          >
+            <DashedRing />
+            <View
+              className="bg-canvas rounded-full items-center justify-center"
+              style={{ width: MARK_SIZE - 44, height: MARK_SIZE - 44 }}
+            >
+              <CheckIcon width={56} height={56} color={colors.ink} />
             </View>
+          </View>
 
-            {/* Referral Bonus Badge — only when a referral code was applied */}
-            {showReferralBonus && (
-              <View className="flex-row items-center justify-center px-6 border border-brand-tan py-3 bg-brand-surface rounded-full mx-4 gap-2">
-                <ThreeStarsIcon width={20} height={20} color="#D4A373" />
+          {/* ── Headline ─────────────────────────────────────── */}
+          <Typography
+            variation="display"
+            className="text-ink text-center mt-8"
+            style={TITLE}
+          >
+            Your closet is ready{handle ? "," : ""}
+          </Typography>
+          {handle ? (
+            <Typography
+              variation="display"
+              className="text-caramel text-center"
+              style={TITLE}
+            >
+              @{handle}
+            </Typography>
+          ) : null}
+
+          <Typography
+            variation="body"
+            className="text-ink-soft text-center mt-3"
+          >
+            Save finds, follow closets, and check out in seconds — all under
+            your handle.
+          </Typography>
+
+          {/* ── Joining bonus ────────────────────────────────── */}
+          {coins ? (
+            <View className="flex-row items-center gap-2 mt-6 px-4 py-3 rounded-full bg-brand-tan-wash border-[1.5px] border-brand-amber/40">
+              <View className="w-6 h-6 rounded-full bg-brand-gold items-center justify-center">
                 <Typography
-                  variation="body-sm"
-                  className="text-brand-tan text-center font-sans-bold"
+                  variation="caption"
+                  className="text-ink font-sans-bold"
+                  allowFontScaling={false}
                 >
-                  REFERRAL BONUS APPLIED: +50 POINTS
+                  TC
                 </Typography>
               </View>
-            )}
-
-            {/* Welcome Message */}
-            <View className="mx-6">
-              <Typography
-                variation="h1"
-                className="text-center mb-4 font-sans-extrabold text-slate-800"
-              >
-                Welcome to the Verse!
-              </Typography>
-              <Typography
-                variation="h5"
-                className="text-center text-slate-600 leading-loose tracking-wide px-10 font-sans-medium"
-              >
-                Your store is ready. Start listing your items and reach thrift
-                lovers across Nepal.
+              <Typography variation="body" className="text-ink font-sans-bold">
+                +{coins} Thrift Coins for joining
               </Typography>
             </View>
-          </View>
-
-          {/* Action Buttons */}
-          <View className="px-6 py-6 gap-8">
-            {/* Go to Dashboard Button */}
-            <Button
-              label="Go to Dashboard"
-              variant="primary"
-              onPress={handleGoToDashboard}
-              fullWidth={true}
-            />
-
-            {/* Add Your First Product Button */}
-            <Button
-              label="Add Your First Product"
-              variant="accent"
-              onPress={handleAddFirstProduct}
-              fullWidth={true}
-            />
-          </View>
+          ) : null}
         </View>
-      </ScrollView>
-    </View>
+
+        {/* ── CTA ────────────────────────────────────────────── */}
+        <Button
+          label="Start thrifting"
+          size="hero"
+          icon={<ArrowRightIcon size={20} color={colors.white} />}
+          iconPosition="right"
+          onPress={handleStartThrifting}
+          fullWidth
+          testID="signup-success-start"
+        />
+
+        <View className="flex-row items-center justify-center gap-1 mt-4">
+          <Typography variation="body-sm" className="text-ink-soft">
+            You can set a photo and bio later in
+          </Typography>
+          <Typography
+            variation="body-sm"
+            className="text-caramel font-sans-bold"
+          >
+            Profile
+          </Typography>
+        </View>
+      </View>
+    </BrandHeaderLayout>
   );
 }

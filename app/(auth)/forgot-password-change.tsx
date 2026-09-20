@@ -1,30 +1,32 @@
-import { InfoBox } from "@/components/atoms/InfoBox";
 import { RHFInput } from "@/components/forms/ReactHookForm";
-import CheckMarkCircleIcon from "@/components/icons/CheckMarkCircleIcon";
-import ForwardIcon from "@/components/icons/ForwardIcon";
-import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
+import CheckIcon from "@/components/icons/CheckIcon";
+import EyeCloseIcon from "@/components/icons/EyeCloseIcon";
+import EyeIcon from "@/components/icons/EyeIcon";
+import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button";
-import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { INPUT_COLORS } from "@/constants/theme";
+import { colors } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { yupResolver } from "@hookform/resolvers/yup";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { CommonActions, useNavigation } from "expo-router/react-navigation";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
-import { ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import * as yup from "yup";
 
+/** One-off headline scale, matching the rest of the auth flow. */
+const TITLE = { fontSize: 32, lineHeight: 38 } as const;
+
+// Deliberately the same single rule as signup (lib/validations/signup-step1.ts).
+// A reset that demands more than signup does locks people out of their own
+// account for a rule they were never asked to meet when they created it.
 const passwordSchema = yup.object({
   newPassword: yup
     .string()
     .min(8, "Password must be at least 8 characters")
-    .matches(/\d/, "Password must include at least one number")
-    .matches(
-      /[!@#$%^&*(),.?":{}|<>]/,
-      "Password must include at least one special character",
-    )
     .required("Password is required"),
   confirmPassword: yup
     .string()
@@ -35,19 +37,29 @@ const passwordSchema = yup.object({
 export type PasswordChangeFormData = yup.InferType<typeof passwordSchema>;
 
 export default function ForgotPasswordChangeScreen() {
-  const router = useRouter();
+  const navigation = useNavigation();
   const toast = useToast();
   const { updatePassword, signOut } = useAuth();
-  useLocalSearchParams<{ email: string }>();
 
   const [loading, setLoading] = useState(false);
 
-  const {
-    control,
-    handleSubmit,
-    watch,
-    formState: { errors, isValid },
-  } = useForm<PasswordChangeFormData>({
+  /**
+   * Leave the reset flow for good.
+   *
+   * A `replace` only swaps THIS screen — forgot-password and the verification
+   * screen stay on the stack underneath, so back walks into a spent OTP and a
+   * form for an account that has already been reset. Resetting the auth stack
+   * leaves sign-in as the only route, so there is nothing to go back to.
+   */
+  const exitToSignIn = () => {
+    navigation.dispatch(
+      CommonActions.reset({ index: 0, routes: [{ name: "signin" }] }),
+    );
+  };
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  const { control, handleSubmit, watch } = useForm<PasswordChangeFormData>({
     resolver: yupResolver(passwordSchema),
     mode: "onChange",
     defaultValues: {
@@ -70,10 +82,18 @@ export default function ForgotPasswordChangeScreen() {
         return;
       }
 
+      // Clear the recovery flag FIRST — the boot resolver reads it, and would
+      // send the user straight back to this screen otherwise.
       await AsyncStorage.removeItem("@thriftverse:recovery_pending");
-      toast.success("Password updated successfully!");
-      await signOut(); // clear the recovery session before navigating
-      router.replace("/(auth)/signin");
+      toast.success("Password updated");
+
+      // End the recovery session and send them to sign in with the new
+      // password. Keeping the session would leave them signed in on a
+      // short-lived recovery token, and the boot resolver would then route on
+      // their onboarding state — which drops a half-onboarded account into the
+      // signup wizard right after a password reset.
+      await signOut();
+      exitToSignIn();
     } catch (error) {
       console.error("Error:", error);
       toast.error("An error occurred. Please try again.");
@@ -81,145 +101,103 @@ export default function ForgotPasswordChangeScreen() {
     }
   };
 
-  const handleBack = () => {
-    router.back();
-  };
+  /** The eye toggle, shared by both fields. */
+  const eye = (shown: boolean, onToggle: () => void) => (
+    <Pressable onPress={onToggle} className="p-1">
+      {shown ? (
+        <EyeIcon width={20} height={20} color={INPUT_COLORS.border} />
+      ) : (
+        <EyeCloseIcon width={20} height={20} color={INPUT_COLORS.border} />
+      )}
+    </Pressable>
+  );
 
   return (
-    <AuthScreenLayout
-      showHeader
-      headerTitle="Change Password"
-      showScrollView={false}
-      onBack={handleBack}
-    >
-      <Stepper title="Create New Password" currentStep={3} totalSteps={3} />
+    // Back leaves the reset flow entirely — every screen behind this one is
+    // spent (the code is used, the account is mid-recovery), so returning to
+    // any of them is a dead end.
+    <BrandHeaderLayout logoSize="sm" onBack={exitToSignIn}>
+      <View className="px-hero pt-6 flex-1">
+        {/* ── Headline ───────────────────────────────────────── */}
+        <Typography variation="display" className="text-ink" style={TITLE}>
+          Create a new password
+        </Typography>
+        <Typography variation="body" className="text-ink-soft mt-2">
+          Make it different from ones you&apos;ve used before.
+        </Typography>
 
-      <View className="flex-1">
-        <ScrollView
-          className="flex-1"
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View className="px-6 pt-4">
-            {/* Header Section */}
-            <View className="mb-8">
-              <Typography
-                variation="h1"
-                className="mb-1 font-sans-bold text-slate-900"
-              >
-                Secure Your Account
-              </Typography>
-              <Typography variation="body-sm" className="text-slate-600">
-                Update your password to keep your Thriftverse profile safe.
-              </Typography>
-            </View>
+        {/* ── Fields ─────────────────────────────────────────── */}
+        <View className="mt-7 gap-4">
+          <View>
+            <RHFInput
+              control={control}
+              name="newPassword"
+              label="New password"
+              placeholder="Enter your new password"
+              secureTextEntry={!showPassword}
+              rightIcon={eye(showPassword, () => setShowPassword(!showPassword))}
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!loading}
+            />
 
-            {/* Error Message */}
-            {(errors.newPassword || errors.confirmPassword) && (
-              <InfoBox
-                message={
-                  errors.newPassword?.message ||
-                  errors.confirmPassword?.message ||
-                  "Please fix errors below"
-                }
-                type="error"
-                className="mb-6"
-              />
-            )}
-
-            {/* New Password */}
-            <View className="mb-6">
-              <RHFInput
-                control={control}
-                name="newPassword"
-                label="NEW PASSWORD"
-                placeholder="Enter your new password"
-                secureTextEntry
-                autoCapitalize="none"
-                autoCorrect={false}
-                editable={!loading}
-              />
-            </View>
-
-            {/* Confirm Password */}
-            <View className="mb-6">
-              <RHFInput
-                control={control}
-                name="confirmPassword"
-                label="CONFIRM NEW PASSWORD"
-                placeholder="Repeat your new password"
-                secureTextEntry
-                autoCapitalize="none"
-                autoCorrect={false}
-                editable={!loading}
-              />
-            </View>
-
-            {/* Requirements */}
-            <View className="bg-slate-50 p-4 rounded-xl gap-3">
-              <Typography
-                variation="body-sm"
-                className="font-sans-semibold text-slate-700"
-              >
-                PASSWORD REQUIREMENTS
-              </Typography>
-
-              <View className="gap-3">
-                <RequirementItem
-                  met={newPassword.length >= 8}
-                  text="At least 8 characters long"
-                />
-                <RequirementItem
-                  met={/\d/.test(newPassword)}
-                  text="Includes at least one number"
-                />
-                <RequirementItem
-                  met={/[!@#$%^&*(),.?":{}|<>]/.test(newPassword)}
-                  text="Includes a special character (@ $ ! % ^ & * ...)"
-                />
-                <RequirementItem
-                  met={
-                    newPassword === watch("confirmPassword") &&
-                    newPassword.length > 0
-                  }
-                  text="Passwords match"
-                />
-              </View>
+            <View className="mt-2">
+              <Rule met={newPassword.length >= 8} text="At least 8 characters" />
             </View>
           </View>
-        </ScrollView>
 
-        {/* Update Button - Sticky Bottom */}
-        <View className="px-6 py-6">
+          <RHFInput
+            control={control}
+            name="confirmPassword"
+            label="Confirm password"
+            placeholder="Repeat your new password"
+            secureTextEntry={!showConfirm}
+            rightIcon={eye(showConfirm, () => setShowConfirm(!showConfirm))}
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!loading}
+          />
+
           <Button
-            label="Update Password"
-            variant="primary"
+            label="Update password"
+            size="hero"
             onPress={handleSubmit(handleUpdatePassword)}
             isLoading={loading}
-            disabled={loading || !isValid}
+            // Never gated on validity — a dead button explains nothing. Tapping
+            // it runs the resolver, so an empty or mismatched field says so
+            // underneath itself.
+            disabled={loading}
             fullWidth
-            icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
-            iconPosition="right"
+            testID="password-change-submit"
           />
         </View>
+
+        {/* ── Footer ─────────────────────────────────────────── */}
+        <Typography
+          variation="body-sm"
+          className="text-ink-faint text-center mt-auto pt-10"
+        >
+          You&apos;ll sign in with your new password.
+        </Typography>
       </View>
-    </AuthScreenLayout>
+    </BrandHeaderLayout>
   );
 }
 
-function RequirementItem({ met, text }: { met: boolean; text: string }) {
+/** One live password rule — a check once met, a quiet hairline dot until then. */
+function Rule({ met, text }: { met: boolean; text: string }) {
   return (
-    <View className="flex-row items-center gap-3">
+    <View className="flex-row items-center gap-2">
       {met ? (
-        <View className="w-5 h-5">
-          <CheckMarkCircleIcon width={20} height={20} color="#22C55E" />
-        </View>
+        <CheckIcon width={14} height={14} color={colors.success} />
       ) : (
-        <View className="w-5 h-5 rounded-full bg-slate-300" />
+        <View className="w-3.5 h-3.5 items-center justify-center">
+          <View className="w-1.5 h-1.5 rounded-full bg-line-strong" />
+        </View>
       )}
       <Typography
         variation="body-sm"
-        className={met ? "text-slate-700 font-sans-semibold" : "text-slate-500"}
+        className={met ? "text-ink" : "text-ink-faint"}
       >
         {text}
       </Typography>

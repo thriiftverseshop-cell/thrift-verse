@@ -1,22 +1,47 @@
-import { CameraIcon, UserIcon } from "@/components/icons";
+import { CameraIcon, UploadIcon, UserIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import * as ImagePicker from "expo-image-picker";
 import React from "react";
 import { Alert, Image, TouchableOpacity, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface ProfileImagePickerProps {
   value?: string | null;
   onChange: (uri: string | null) => void;
   name?: string;
+  /** Optional caption above the avatar. Omitted by default — the camera badge
+      is the affordance, and a label here just adds a gap above the form. */
   label?: string;
+  /**
+   * "avatar" (default) — the centred 96pt disc with a camera badge.
+   * "row" — compact left-aligned row: dashed upload disc + title/hint. Used on
+   * the onboarding forms, where the photo is optional and shouldn't dominate.
+   */
+  layout?: "avatar" | "row";
+  /** `row` only. */
+  title?: string;
+  hint?: string;
 }
 
+/**
+ * The avatar picker — v2.1.
+ *
+ * Speaks the same language as the pill inputs: white ground, one 1.5px
+ * line-strong hairline, ink for the action. The old amber-filled disc broke R3
+ * (tan is seasoning, never a large fill) and made an optional field the loudest
+ * thing on the form.
+ *
+ * Owns no outer margin — the screen decides its spacing.
+ */
 export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
   value,
   onChange,
   name = "User",
-  label = "Profile Picture",
+  label,
+  layout = "avatar",
+  title = "Profile photo",
+  hint = "Optional — add it now or later",
 }) => {
   const pickImage = async () => {
     try {
@@ -110,41 +135,77 @@ export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
     ]);
   };
 
-  return (
-    <View className="items-center mb-6">
-      <Typography
-        variation="label"
-        className="mb-3"
-        style={{ color: "#3B2F2F", fontSize: 14 }}
+  // ── Compact row: dashed disc + copy ──────────────────────────────
+  if (layout === "row") {
+    return (
+      <TouchableOpacity
+        onPress={showOptions}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={
+          value ? "Change profile photo" : "Add a profile photo (optional)"
+        }
+        testID="profile-image-picker"
+        className="flex-row items-center gap-4"
       >
-        {label}
-      </Typography>
-
-      <TouchableOpacity onPress={showOptions} className="relative">
         {value ? (
           <Image
             source={{ uri: getProfileImageUrl(value) }}
-            className="w-24 h-24 rounded-full border-[3px] border-[#D4A373]"
+            className="w-14 h-14 rounded-full border-[1.5px] border-line-strong"
           />
         ) : (
-          <View className="w-24 h-24 rounded-full bg-[#D4A373] justify-center items-center border-[3px] border-[#C7BFB3]">
-            <UserIcon width={48} height={48} color="#FFFFFF" />
+          // Dashed ring reads as "empty, drop something here" — a solid border
+          // would look like a filled field.
+          <View className="w-14 h-14 rounded-full items-center justify-center border-[1.5px] border-dashed border-line-strong">
+            <UploadIcon width={22} height={22} color={colors.inkSoft} />
           </View>
         )}
 
-        {/* Add/Edit Icon */}
-        <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#D4A373] border-2 border-white justify-center items-center">
-          <CameraIcon width={12} height={12} color="#FFFFFF" />
+        <View className="flex-1">
+          <Typography variation="h3" className="text-ink font-sans-bold">
+            {title}
+          </Typography>
+          <Typography variation="h5" className="text-ink-faint font-sans-regular">
+            {value ? "Tap to change or remove" : hint}
+          </Typography>
         </View>
       </TouchableOpacity>
+    );
+  }
 
-      <Typography
-        variation="caption"
-        className="mt-2 text-center"
-        style={{ color: "#6B705C" }}
+  return (
+    <View className="items-center">
+      {label ? (
+        <Typography variation="h4" className="text-ink mb-3">
+          {label}
+        </Typography>
+      ) : null}
+
+      <TouchableOpacity
+        onPress={showOptions}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={
+          value ? "Change profile photo" : "Add a profile photo (optional)"
+        }
+        testID="profile-image-picker"
       >
-        Tap to {value ? "change" : "add"} photo
-      </Typography>
+        {value ? (
+          <Image
+            source={{ uri: getProfileImageUrl(value) }}
+            className="w-24 h-24 rounded-full border-[1.5px] border-line-strong"
+          />
+        ) : (
+          <View className="w-24 h-24 rounded-full bg-canvas border-[1.5px] border-line-strong justify-center items-center">
+            <UserIcon width={36} height={36} color={colors.inkFaint} />
+          </View>
+        )}
+
+        {/* Ink badge — the one action, in the system's voice rather than amber */}
+        <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-ink border-2 border-white justify-center items-center">
+          <CameraIcon width={14} height={14} color={colors.white} />
+        </View>
+      </TouchableOpacity>
     </View>
   );
 };

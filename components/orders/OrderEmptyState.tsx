@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 
 import React from "react";
 import { View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface OrderEmptyStateProps {
   /** Pass the active filter label to show a contextual message */
@@ -20,23 +21,23 @@ export function OrderEmptyState({ filterLabel }: OrderEmptyStateProps) {
           width: 88,
           height: 88,
           borderRadius: 44,
-          backgroundColor: "rgba(59,48,48,0.06)",
+          backgroundColor: alpha(colors.ink, 0.06),
           alignItems: "center",
           justifyContent: "center",
           marginBottom: 20,
         }}
       >
-        <BagIcon width={36} height={36} color="rgba(59,48,48,0.3)" />
+        <BagIcon width={36} height={36} color={alpha(colors.ink, 0.3)} />
       </View>
 
       <Typography variation="h2"
-        style={{ fontSize: 20, color: "#3B2F2F", marginBottom: 8, textAlign: "center" }}
+        style={{ fontSize: 20, color: colors.ink, marginBottom: 8, textAlign: "center" }}
       >
         {isFiltered ? `No ${filterLabel} Orders` : "No Orders Yet"}
       </Typography>
 
       <Typography variation="body-sm"
-        style={{ color: "rgba(59,48,48,0.5)", textAlign: "center", lineHeight: 22 }}
+        style={{ color: alpha(colors.ink, 0.5), textAlign: "center", lineHeight: 22 }}
       >
         {isFiltered
           ? `You don't have any ${filterLabel?.toLowerCase()} orders right now.`

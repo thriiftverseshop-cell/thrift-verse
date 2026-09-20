@@ -6,10 +6,18 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { palette } from "@/constants/theme";
 import Typography from "../Typography";
 
 export type ButtonVariant = "primary" | "secondary" | "accent" | "tertiary";
-export type ButtonSize = "large" | "compact";
+/**
+ * Design system v2.1.1 control sizes:
+ *   hero    48  hero + docked bars (PDP buy bar)
+ *   large   46  primary button (default)
+ *   compact 44  secondary
+ *   small   36  inline / small
+ */
+export type ButtonSize = "hero" | "large" | "compact" | "small";
 
 interface ButtonProps {
   label: string;
@@ -25,6 +33,7 @@ interface ButtonProps {
   testID?: string;
   icon?: React.ReactNode;
   iconPosition?: "left" | "right";
+  /** @deprecated v2.1 buttons carry no shadow — depth is borders + spacing. */
   noShadow?: boolean;
 }
 
@@ -34,59 +43,69 @@ interface ButtonStyles {
   indicator: string;
 }
 
+const SIZE_CLASS: Record<ButtonSize, string> = {
+  hero: "h-control-hero px-6",
+  large: "h-control px-6",
+  compact: "h-control-sm px-5",
+  small: "h-control-xs px-4",
+};
+
 function getButtonStyles(
   variant: ButtonVariant,
   size: ButtonSize,
   fullWidth: boolean,
   disabled: boolean,
-  noShadow: boolean,
 ): ButtonStyles {
-  const heightClass = size === "compact" ? "h-14" : "h-16";
-  const widthClass = fullWidth ? "" : "";
-  const baseStyles = `flex-row items-center justify-center ${heightClass} ${widthClass} rounded-full active:scale-95 transition-all`;
+  // fullWidth=true keeps the pre-v2.1 behaviour (parent decides width).
+  const widthClass = fullWidth ? "" : "self-start";
+  // Pill radius for every control; no shadow.
+  const baseStyles = `flex-row items-center justify-center rounded-full ${SIZE_CLASS[size]} ${widthClass}`;
 
   switch (variant) {
+    // Quiet fill — canvas ground, ink label
     case "tertiary":
       return {
-        container: `${baseStyles} ${disabled ? "bg-gray-100/50" : "bg-gray-100"} active:opacity-70`,
-        text: "text-brand-espresso font-sans-bold text-base",
-        indicator: "#3B3030",
+        container: `${baseStyles} ${disabled ? "bg-canvas opacity-50" : "bg-canvas"} active:opacity-70`,
+        text: "text-ink",
+        indicator: palette.ink,
       };
 
+    // Outline — 1px ink hairline, transparent ground
     case "secondary":
       return {
-        container: `${baseStyles} border ${disabled ? "border-brand-espresso/50" : "border-brand-espresso"} bg-transparent active:opacity-80`,
-        text: "text-brand-espresso font-sans-bold text-base",
-        indicator: "#3B3030",
+        container: `${baseStyles} border-[1.5px] ${disabled ? "border-line-strong" : "border-ink"} bg-transparent active:opacity-80`,
+        text: disabled ? "text-ink-faint" : "text-ink",
+        indicator: palette.ink,
       };
 
+    // Amber fill — accent moments only (amber is a fill, never text)
     case "accent":
       return {
-        container: `${baseStyles} ${disabled ? "bg-brand-tan/50" : "bg-brand-tan"} ${noShadow ? "" : "shadow-md"} active:opacity-90`,
-        text: "text-white font-sans-bold text-base",
-        indicator: "#FFFFFF",
+        container: `${baseStyles} ${disabled ? "bg-brand-amber/40" : "bg-brand-amber"} active:opacity-90`,
+        text: "text-white",
+        indicator: palette.surface,
       };
 
+    // Ink fill — the default action
     case "primary":
     default:
       return {
-        container: `${baseStyles} ${disabled ? "bg-brand-espresso/50" : "bg-brand-espresso"} ${noShadow ? "" : "shadow-md"} active:opacity-90`,
-        text: "text-white font-sans-extrabold text-base",
-        indicator: "#FFFFFF",
+        container: `${baseStyles} ${disabled ? "bg-ink/30" : "bg-ink"} active:opacity-90`,
+        text: "text-white",
+        indicator: palette.surface,
       };
   }
 }
 
 /**
- * Button Component - Unified implementation with variants
- * Variants: primary | secondary | accent | tertiary
- * Sizes: large (56px) | compact (48px)
+ * Button — design system v2.1
+ * Variants: primary (ink fill) | secondary (ink outline) | accent (amber fill) | tertiary (canvas fill)
+ * Sizes: hero (48) | large (46, default) | compact (44) | small (36)
  *
  * Usage:
- * <Button label="Sign In" variant="primary" onPress={() => {}} />
+ * <Button label="Buy now" size="hero" onPress={() => {}} />
  * <Button label="Skip" variant="secondary" size="compact" />
  * <Button label="View" variant="accent" icon={<Icon />} />
- * <Button label="Cancel" variant="tertiary" onPress={() => {}} />
  */
 export function Button({
   label,
@@ -102,9 +121,8 @@ export function Button({
   testID,
   icon,
   iconPosition = "left",
-  noShadow = false,
 }: ButtonProps) {
-  const styles = getButtonStyles(variant, size, fullWidth, disabled, noShadow);
+  const styles = getButtonStyles(variant, size, fullWidth, disabled);
   const containerClass = className || styles.container;
   const textClass = textClassName || styles.text;
 
@@ -116,26 +134,30 @@ export function Button({
       disabled={disabled || isLoading}
       activeOpacity={0.9}
       testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || isLoading, busy: isLoading }}
     >
       {isLoading ? (
         <ActivityIndicator size="small" color={styles.indicator} />
       ) : (
-        <View className="flex-row items-center justify-center gap-2">
+        <View className="flex-row items-center justify-center gap-4">
           {icon && iconPosition === "left" && (
-            <View className="h-6 w-6 items-center justify-center flex-shrink-0">
+            <View className="h-5 w-5 items-center justify-center flex-shrink-0">
               {icon}
             </View>
           )}
           <Typography
             className={textClass}
-            variation="button"
+            variation={
+              size === "hero" || size === "large" ? "button-lg" : "button"
+            }
             numberOfLines={1}
             allowFontScaling={false}
           >
             {label}
           </Typography>
           {icon && iconPosition === "right" && (
-            <View className="h-6 w-6 items-center justify-center flex-shrink-0">
+            <View className="h-5 w-5 items-center justify-center flex-shrink-0">
               {icon}
             </View>
           )}

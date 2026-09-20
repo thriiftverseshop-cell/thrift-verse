@@ -4,6 +4,7 @@ import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 /**
  * Compact ThriftCoin balance pill for the dashboard header. Tapping it opens the
@@ -24,14 +25,14 @@ export const ThriftCoinChip: React.FC = () => {
       activeOpacity={0.8}
       accessibilityRole="button"
       accessibilityLabel={`Thrift Coin balance ${balance}`}
-      className="flex-row items-center rounded-2xl bg-white mr-2"
+      className="flex-row items-center rounded-full border border-line bg-white mr-2"
       style={{
         paddingLeft: 5,
         paddingRight: 10,
         paddingVertical: 4,
         borderWidth: 1,
-        borderColor: "rgba(59,47,47,0.05)",
-        shadowColor: "#000",
+        borderColor: alpha(colors.ink, 0.05),
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 6,
@@ -44,14 +45,14 @@ export const ThriftCoinChip: React.FC = () => {
           width: 26,
           height: 26,
           borderRadius: 13,
-          backgroundColor: "#D4A373",
+          backgroundColor: colors.amber,
         }}
       >
-        <CoinsIcon width={15} height={15} color="#3B2F2F" />
+        <CoinsIcon width={15} height={15} color={colors.ink} />
       </View>
       <Typography
         variation="label"
-        style={{ color: "#3B2F2F", fontSize: 13, fontWeight: "700" }}
+        style={{ color: colors.ink, fontSize: 13, fontWeight: "700" }}
       >
         {balance.toLocaleString()}
       </Typography>

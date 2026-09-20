@@ -9,6 +9,7 @@ import { useAppSelector } from "@/store/hooks";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef } from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function ProductScreen() {
   const { isGuest } = useAuth();
@@ -34,7 +35,7 @@ export default function ProductScreen() {
       <GuestGate
         title="Sign in to start selling"
         description="Create an account or sign in to list your first item on Thriftverse."
-        icon={<PlusIcon width={28} height={28} color="#3B2F2F" />}
+        icon={<PlusIcon width={28} height={28} color={colors.ink} />}
       />
     );
   }

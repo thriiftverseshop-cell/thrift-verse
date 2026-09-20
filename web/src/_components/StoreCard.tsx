@@ -1,6 +1,6 @@
 'use client'
 
-import { Profile } from '@/types/database'
+import type { CatalogueStore } from '@/lib/seo/catalogue-types'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
 import { BLUR_DATA_URL } from '@/utils/imagePlaceholder'
 import { BadgeCheck, Store } from 'lucide-react'
@@ -8,7 +8,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 interface StoreCardProps {
-  profile: Profile
+  profile: CatalogueStore
 }
 
 const StoreCard = ({ profile }: StoreCardProps) => {

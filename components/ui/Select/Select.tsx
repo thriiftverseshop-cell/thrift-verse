@@ -8,7 +8,6 @@ import {
   FlatList,
   ListRenderItem,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   TextInput,
@@ -17,6 +16,7 @@ import {
 } from "react-native";
 import { SearchInput } from "../SearchInput";
 import Typography from "../Typography";
+import { alpha, colors, fonts } from "@/constants/tokens";
 
 export type SelectVariant = "default" | "error" | "disabled";
 
@@ -93,17 +93,17 @@ export function Select({
   });
 
   const borderColor =
-    variant === "error" || errorMessage ? "#DC2626" : INPUT_COLORS.border;
+    variant === "error" || errorMessage ? colors.error : INPUT_COLORS.border;
 
   const renderOption: ListRenderItem<SelectOption> = ({ item: option }) => {
     const isSelected = option.value === value;
     return (
       <TouchableOpacity
         onPress={() => handleSelect(option.value)}
-        className="py-4 px-4 rounded-xl my-1  flex-row items-center justify-between"
+className="py-4 px-4 rounded-card my-1 flex-row items-center justify-between"
         style={{
           backgroundColor: isSelected
-            ? "rgba(212, 163, 115, 0.15)"
+            ? alpha(colors.amber, 0.15)
             : "transparent",
         }}
         activeOpacity={0.7}
@@ -133,7 +133,7 @@ export function Select({
       {/* Label */}
       {label && (
         <Typography
-          variation="body"
+          variation="h3"
           className={
             labelClassName || "text-input-label font-sans-semibold mb-2"
           }
@@ -148,7 +148,7 @@ export function Select({
         disabled={isDisabled}
         className={
           containerClassName ||
-          `flex-row items-center rounded-3xl px-4 ${Platform.OS === "ios" ? "py-4" : ""} bg-white border ${
+          `flex-row items-center rounded-full h-input px-4 bg-white border-[1.5px] ${
             isDisabled ? "opacity-50" : ""
           }`
         }
@@ -165,7 +165,8 @@ export function Select({
               color: selectedOption
                 ? INPUT_COLORS.text
                 : INPUT_COLORS.placeholder,
-              fontSize: Platform.OS === "ios" ? 20 : 16,
+              fontSize: 16,
+              fontFamily: fonts.regular,
             }}
             className="font-sans-regular text-input-text"
             value={selectedOption?.label || ""}
@@ -200,19 +201,19 @@ export function Select({
           <Pressable
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: "rgba(0,0,0,0.6)" },
+              { backgroundColor: alpha(colors.ink, 0.6) },
             ]}
             onPress={handleClose}
           />
           <Pressable className="flex-1 justify-end" onPress={handleClose}>
             <Pressable
-              className="bg-white rounded-t-3xl"
+              className="bg-white rounded-t-sheet"
               style={{ height: MODAL_HEIGHT }}
               onPress={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
               <View className="px-6">
-                <View className={`py-4 border-b border-gray-100`}>
+                <View className="py-4 border-b border-line">
                   <Typography variation="h2" className="font-heading-bold">
                     {modalTitle || label || "Select an option"}
                   </Typography>
@@ -246,11 +247,11 @@ export function Select({
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
                 ItemSeparatorComponent={() => (
-                  <View className="h-px bg-gray-100" />
+                  <View className="h-px bg-line" />
                 )}
                 ListEmptyComponent={
                   <View className="flex-1 justify-center items-center py-12">
-                    <SearchIcon width={40} height={40} color="#D1D5DB" />
+                    <SearchIcon width={40} height={40} color={colors.lineStrong} />
                     <Typography variation="body" className="text-gray-500 mt-3">
                       {searchQuery.trim()
                         ? `No results for "${searchQuery.trim()}"`

@@ -1,5 +1,6 @@
 import * as React from "react";
 import Svg, { Path, SvgProps } from "react-native-svg";
+import { colors } from "@/constants/tokens";
 
 interface TrendingUpIconProps extends SvgProps {
   size?: number;
@@ -15,14 +16,14 @@ const TrendingUpIcon: React.FC<TrendingUpIconProps> = ({ size, ...props }) => (
   >
     <Path
       d="M3 17l6-6 4 4 8-8"
-      stroke={props.color || "#000000"}
+      stroke={props.color || colors.ink}
       strokeWidth={2.2}
       strokeLinecap="round"
       strokeLinejoin="round"
     />
     <Path
       d="M14 7h7v7"
-      stroke={props.color || "#000000"}
+      stroke={props.color || colors.ink}
       strokeWidth={2.2}
       strokeLinecap="round"
       strokeLinejoin="round"

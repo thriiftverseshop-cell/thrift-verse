@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import { useRouter } from "expo-router";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 export const HomeExploreSearchBar: React.FC = () => {
   const router = useRouter();
@@ -19,19 +20,19 @@ export const HomeExploreSearchBar: React.FC = () => {
         className="flex-row items-center bg-white rounded-full px-5"
         style={{
           height: 50,
-          shadowColor: "#000",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.06,
           shadowRadius: 8,
           elevation: 2,
           borderWidth: 1,
-          borderColor: "rgba(59,47,47,0.08)",
+          borderColor: alpha(colors.ink, 0.08),
         }}
       >
-        <SearchIcon width={18} height={18} color="#9CA3AF" />
+        <SearchIcon width={18} height={18} color={colors.inkFaint} />
         <Typography
           variation="body"
-          style={{ color: "#9CA3AF", marginLeft: 10, flex: 1, fontSize: 15 }}
+          style={{ color: colors.inkFaint, marginLeft: 10, flex: 1, fontSize: 15 }}
         >
           Search items, brands, or stores
         </Typography>

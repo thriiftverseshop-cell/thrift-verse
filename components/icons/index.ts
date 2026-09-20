@@ -2,6 +2,8 @@
 
 // Original icons
 export { default as AddCameraIcon } from "./AddCameraIcon";
+export { default as UploadIcon } from "./UploadIcon";
+export { default as ChevronLeftIcon } from "./ChevronLeftIcon";
 export { default as AddPhotoIcon } from "./AddPhotoIcon";
 export { default as AtSignIcon } from "./AtSignIcon";
 export { default as BackIcon } from "./BackIcon";
@@ -44,6 +46,7 @@ export { default as XIcon } from "./XIcon";
 
 // New icons (SVG replacements for IconSymbol)
 export { default as ArrowDownRightIcon } from "./ArrowDownRightIcon";
+export { default as ArrowRightIcon } from "./ArrowRightIcon";
 export { default as ArrowUpCircleFillIcon } from "./ArrowUpCircleFillIcon";
 export { default as ArrowUpRightIcon } from "./ArrowUpRightIcon";
 export { default as BellFillIcon } from "./BellFillIcon";
@@ -62,6 +65,7 @@ export { default as CubeIcon } from "./CubeIcon";
 export { default as FlameFillIcon } from "./FlameFillIcon";
 export { default as GearIcon } from "./GearIcon";
 export { default as GlobeIcon } from "./GlobeIcon";
+export { default as GridIcon } from "./GridIcon";
 export { default as HeartIcon } from "./HeartIcon";
 export { default as HelpIcon } from "./HelpIcon";
 export { default as LayersIcon } from "./LayersIcon";

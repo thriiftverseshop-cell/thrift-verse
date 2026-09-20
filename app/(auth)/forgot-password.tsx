@@ -1,6 +1,4 @@
-import BackIcon from "@/components/icons/BackIcon";
-import ForgotIcon from "@/components/icons/ForgotIcon";
-import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
+import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input/Input";
 import { Typography } from "@/components/ui/Typography/Typography";
@@ -9,7 +7,10 @@ import { useToast } from "@/contexts/ToastContext";
 import { checkEmailExists, getUserAuthMethod } from "@/lib/database-helpers";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
+
+/** One-off headline scale, matching sign-in. The `display` token stays 36/42. */
+const TITLE = { fontSize: 32, lineHeight: 38 } as const;
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -104,136 +105,113 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <AuthScreenLayout
-      showHeader
-      headerTitle="Forgot Password"
-      onBack={() => router.back()}
-    >
-      <View className="flex-1">
-        <ScrollView
-          className="flex-1"
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View className="px-6 pt-8">
-            <View className="items-center mb-8">
-              <View className="w-24 h-24 bg-brand-badge/30 rounded-full items-center justify-center">
-                <ForgotIcon />
-              </View>
-            </View>
+    <BrandHeaderLayout logoSize="sm">
+      <View className="px-hero pt-6 flex-1">
+        {/* ── Headline ───────────────────────────────────────── */}
+        <Typography variation="display" className="text-ink" style={TITLE}>
+          Reset your password
+        </Typography>
+        <Typography variation="body" className="text-ink-soft mt-2">
+          Enter the email on your account and we&apos;ll mail you a code.
+        </Typography>
 
-            <View className="mb-8">
-              <Typography
-                variation="h1"
-                className="text-center font-sans-bold text-3xl mb-4"
-              >
-                Reset Your Password
+        {/* ── Email + CTA ────────────────────────────────────── */}
+        <View className="mt-7 gap-6">
+          <Input
+            label="Email"
+            value={email}
+            onChangeText={handleEmailChange}
+            onBlur={handleEmailBlur}
+            placeholder="name@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            editable={!loading}
+            errorMessage={emailError}
+            variant={emailError ? "error" : "default"}
+            testID="forgot-password-email"
+          />
+
+          <Button
+            label="Send code"
+            size="hero"
+            onPress={onSubmit}
+            isLoading={loading}
+            disabled={loading}
+            fullWidth
+            testID="forgot-password-submit"
+          />
+        </View>
+
+        {/* ── Footer ─────────────────────────────────────────── */}
+        <Pressable
+          className="mt-auto pt-10 flex-row items-center justify-center gap-1"
+          onPress={() => router.back()}
+          accessibilityRole="link"
+          testID="forgot-password-back-to-signin"
+        >
+          <Typography variation="body" className="text-ink-soft">
+            Remembered it?
+          </Typography>
+          <Typography variation="body" className="text-caramel font-sans-bold">
+            Back to sign in
+          </Typography>
+        </Pressable>
+      </View>
+
+      {/* ── Google-account interstitial ─────────────────────────
+          This email has no password to reset — it signs in through Google —
+          so send them to the provider instead of mailing a dead code. */}
+      <Modal
+        visible={isGoogleUser}
+        transparent
+        statusBarTranslucent
+        animationType="fade"
+        onRequestClose={() => setIsGoogleUser(false)}
+      >
+        <View className="flex-1 bg-ink/45 justify-center items-center px-hero">
+          <View className="bg-white rounded-card w-full p-6 gap-6">
+            <View className="gap-2">
+              <Typography variation="h1" className="text-ink text-center">
+                Google account detected
               </Typography>
               <Typography
                 variation="body"
-                className="text-center text-slate-600"
+                className="text-ink-soft text-center"
               >
-                Enter your email address and we&apos;ll send you a verification
-                code.
+                This email signs in with Google, so there&apos;s no password to
+                reset. Continue with Google instead.
               </Typography>
             </View>
 
-            <View className="mb-8">
-              <Input
-                label="EMAIL ADDRESS"
-                value={email}
-                onChangeText={handleEmailChange}
-                onBlur={handleEmailBlur}
-                placeholder="hello@thriftverse.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                editable={!loading}
-                errorMessage={emailError}
-                variant={emailError ? "error" : "default"}
+            <View className="gap-3">
+              <Button
+                label="Continue with Google"
+                size="hero"
+                onPress={handleGoogleSignIn}
+                isLoading={loading}
+                disabled={loading}
+                fullWidth
+                testID="forgot-password-google"
               />
+              <Pressable
+                onPress={() => {
+                  setIsGoogleUser(false);
+                  setEmail("");
+                  setEmailError("");
+                }}
+                className="py-2 items-center"
+                accessibilityRole="button"
+              >
+                <Typography variation="body" className="text-ink-soft">
+                  Try a different email
+                </Typography>
+              </Pressable>
             </View>
           </View>
-
-          <View className="px-6 py-6 gap-4">
-            <Button
-              label="Send Code"
-              variant="primary"
-              onPress={onSubmit}
-              isLoading={loading}
-              disabled={loading || !email.trim()}
-              fullWidth
-            />
-            <Pressable
-              onPress={() => router.back()}
-              className="items-center py-3 gap-2 flex-row justify-center"
-            >
-              <BackIcon width={16} height={16} color={"#475569"} />
-              <Typography variation="body" className="text-slate-600">
-                Back to Sign In
-              </Typography>
-            </Pressable>
-          </View>
-        </ScrollView>
-
-        <Modal
-          visible={isGoogleUser}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setIsGoogleUser(false)}
-        >
-          <View className="flex-1 bg-black/50 justify-center items-center">
-            <View className="bg-white rounded-2xl mx-6 p-6 gap-6">
-              <View className="items-center">
-                <View className="w-16 h-16 bg-brand-badge rounded-full items-center justify-center">
-                  <Typography variation="h1" className="text-2xl">
-                    🔒
-                  </Typography>
-                </View>
-              </View>
-
-              <View className="gap-3">
-                <Typography
-                  variation="h1"
-                  className="text-center font-sans-bold text-2xl"
-                >
-                  Google Account Detected
-                </Typography>
-                <Typography
-                  variation="body"
-                  className="text-center text-slate-600"
-                >
-                  This email is connected to a Google account. Please sign in
-                  with Google to reset your password.
-                </Typography>
-              </View>
-
-              <View className="gap-3">
-                <Button
-                  label="Sign In with Google"
-                  variant="primary"
-                  onPress={handleGoogleSignIn}
-                  isLoading={loading}
-                  disabled={loading}
-                  fullWidth
-                />
-                <Pressable
-                  onPress={() => {
-                    setIsGoogleUser(false);
-                    setEmail("");
-                    setEmailError("");
-                  }}
-                  className="py-3 items-center"
-                >
-                  <Typography variation="body-sm" className="text-slate-600">
-                    Try Different Email
-                  </Typography>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      </View>
-    </AuthScreenLayout>
+        </View>
+      </Modal>
+    </BrandHeaderLayout>
   );
 }

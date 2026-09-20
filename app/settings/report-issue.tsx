@@ -29,6 +29,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 const MAX_SCREENSHOTS = 3;
 
@@ -148,7 +149,7 @@ export default function ReportIssueScreen() {
   return (
     <ScreenLayout
       title="Report an Issue"
-      contentBackgroundColor="#F5F5F5"
+      contentBackgroundColor={colors.canvasSunk}
       paddingHorizontal={0}
     >
       <View>
@@ -156,7 +157,7 @@ export default function ReportIssueScreen() {
         <View className="px-4 pt-6 pb-4">
           <Typography
             variation="h3"
-            className="text-brand-espresso font-folito-bold mb-1"
+            className="text-brand-espresso font-sans-bold mb-1"
           >
             {"We're here to help"}
           </Typography>
@@ -233,12 +234,12 @@ export default function ReportIssueScreen() {
                       width: 22,
                       height: 22,
                       borderRadius: 11,
-                      backgroundColor: "rgba(59,48,48,0.75)",
+                      backgroundColor: alpha(colors.ink, 0.75),
                       alignItems: "center",
                       justifyContent: "center",
                     }}
                   >
-                    <Ionicons name="close" size={14} color="#FFFFFF" />
+                    <Ionicons name="close" size={14} color={colors.white} />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -251,19 +252,19 @@ export default function ReportIssueScreen() {
                   style={{
                     borderWidth: 1.5,
                     borderStyle: "dashed",
-                    borderColor: "rgba(59,48,48,0.2)",
-                    backgroundColor: "rgba(59,48,48,0.04)",
+                    borderColor: alpha(colors.ink, 0.2),
+                    backgroundColor: alpha(colors.ink, 0.04),
                   }}
                 >
                   <Ionicons
                     name="camera-outline"
                     size={24}
-                    color="rgba(59,48,48,0.4)"
+                    color={alpha(colors.ink, 0.4)}
                   />
                   <Typography
                     variation="body-xs"
                     className="text-center mt-1"
-                    style={{ color: "rgba(59,48,48,0.4)" }}
+                    style={{ color: alpha(colors.ink, 0.4) }}
                   >
                     Add Photo
                   </Typography>
@@ -278,17 +279,17 @@ export default function ReportIssueScreen() {
             {submitError && (
               <View
                 className="flex-row items-center gap-2 px-4 py-3 rounded-2xl"
-                style={{ backgroundColor: "rgba(220,38,38,0.08)" }}
+                style={{ backgroundColor: alpha(colors.error, 0.08) }}
               >
                 <Ionicons
                   name="alert-circle-outline"
                   size={18}
-                  color="#DC2626"
+                  color={colors.error}
                 />
                 <Typography
                   variation="body-sm"
                   className="flex-1"
-                  style={{ color: "#DC2626", lineHeight: 20 }}
+                  style={{ color: colors.error, lineHeight: 20 }}
                 >
                   {submitError}
                 </Typography>

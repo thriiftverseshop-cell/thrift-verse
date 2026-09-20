@@ -9,6 +9,7 @@ import {
   ViewStyle,
 } from "react-native";
 import Typography from "../Typography";
+import { colors, fonts } from "@/constants/tokens";
 
 export type TextareaVariant = "default" | "error" | "success" | "disabled";
 
@@ -42,34 +43,40 @@ export function Textarea({
   informationMessage,
   infoMessageType = "default",
   value = "",
+  // Pulled OUT of `...props` — see the same note in Input. A caller's onBlur
+  // used to clobber `setIsFocused(false)`, pinning the border to the focus
+  // colour so an errored field never went red.
+  onFocus,
+  onBlur,
   ...props
 }: TextareaProps) {
   const [isFocused, setIsFocused] = useState(false);
   const isDisabled = variant === "disabled" || !editable;
 
   const getContainerStyle = () => {
-    const baseClasses = `rounded-3xl px-4 ${Platform.OS === "ios" ? "py-4" : ""} bg-white`;
+    // v2.1: textareas take the 18px content corner, not the control pill.
+    const baseClasses = `rounded-card px-4 ${Platform.OS === "ios" ? "py-4" : ""} bg-white`;
     if (variant === "disabled") {
       return (
         baseClasses +
-        " border border-ui-border-light bg-brand-off-white opacity-50"
+        " border-[1.5px] border-line bg-canvas opacity-50"
       );
     }
     if (errorMessage) {
-      return baseClasses + " border border-status-error";
+      return baseClasses + " border-[1.5px] border-status-error";
     }
-    return baseClasses + " border";
+    return baseClasses + " border-[1.5px]";
   };
 
   const borderColor = isFocused
     ? INPUT_COLORS.borderFocus
     : errorMessage
-      ? "#DC2626"
+      ? colors.error
       : INPUT_COLORS.border;
 
   const characterCount = typeof value === "string" ? value.length : 0;
   const charCounterColor =
-    characterCount >= (maxLength || 500) ? "#DC2626" : "#9CA3AF";
+    characterCount >= (maxLength || 500) ? colors.error : colors.inkFaint;
 
   // Line height 22 per line + internal padding
   const inputHeight = numberOfLines * 22 + 16;
@@ -79,7 +86,7 @@ export function Textarea({
       {/* Label */}
       {label && (
         <Typography
-          variation="body"
+          variation="h3"
           className={`mb-2 ${labelClassName || "text-input-label font-sans-semibold"}`}
         >
           {label}
@@ -94,7 +101,8 @@ export function Textarea({
         <TextInput
           style={{
             color: INPUT_COLORS.text,
-            fontSize: Platform.OS === "ios" ? 20 : 16,
+            fontSize: 16,
+            fontFamily: fonts.regular,
             lineHeight: 22,
             textAlignVertical: "top",
             height: inputHeight,
@@ -107,8 +115,14 @@ export function Textarea({
           multiline
           maxLength={maxLength}
           value={value}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
           {...props}
         />
 
@@ -137,7 +151,7 @@ export function Textarea({
           variation="caption"
           className="mt-2 ml-1"
           style={{
-            color: infoMessageType === "secondary" ? "#9CA3AF" : "#6B7280",
+            color: infoMessageType === "secondary" ? colors.inkFaint : colors.inkSoft,
           }}
         >
           {informationMessage}

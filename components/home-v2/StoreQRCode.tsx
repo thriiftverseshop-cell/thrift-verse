@@ -3,7 +3,8 @@ import { Typography } from "@/components/ui/Typography";
 import React, { forwardRef } from "react";
 import { View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
-import ViewShot from "react-native-view-shot";
+import ViewShot, { type ViewShotRef } from "react-native-view-shot";
+import { alpha, colors } from "@/constants/tokens";
 
 interface StoreQRCodeProps {
   /** Full URL that the QR should encode (e.g., https://alex.thriftverse.shop) */
@@ -23,7 +24,7 @@ interface StoreQRCodeProps {
  * call `captureRef(ref, ...)` to export the card as an image (used for
  * sharing and saving to the device).
  */
-export const StoreQRCode = forwardRef<ViewShot, StoreQRCodeProps>(
+export const StoreQRCode = forwardRef<ViewShotRef, StoreQRCodeProps>(
   ({ value, displayUrl, storeName, size = 220 }, ref) => {
     return (
       <ViewShot
@@ -40,7 +41,7 @@ export const StoreQRCode = forwardRef<ViewShot, StoreQRCodeProps>(
             numberOfLines={1}
             style={{
               fontSize: 20,
-              color: "#3B2F2F",
+              color: colors.ink,
               textAlign: "center",
             }}
           >
@@ -50,7 +51,7 @@ export const StoreQRCode = forwardRef<ViewShot, StoreQRCodeProps>(
             variation="body-xs"
             style={{
               fontSize: 12,
-              color: "rgba(59,47,47,0.5)",
+              color: alpha(colors.ink, 0.5),
               marginTop: 2,
               textAlign: "center",
             }}
@@ -62,19 +63,19 @@ export const StoreQRCode = forwardRef<ViewShot, StoreQRCodeProps>(
           <View
             className="mt-5 rounded-2xl p-4"
             style={{
-              backgroundColor: "#FAF7F2",
+              backgroundColor: colors.canvas,
               borderWidth: 1,
-              borderColor: "rgba(59,47,47,0.08)",
+              borderColor: alpha(colors.ink, 0.08),
             }}
           >
             <QRCode
               value={value}
               size={size}
-              color="#3B2F2F"
-              backgroundColor="#FAF7F2"
+              color={colors.ink}
+              backgroundColor={colors.canvas}
               logo={LOGOS.icon}
               logoSize={size * 0.22}
-              logoBackgroundColor="#FFFFFF"
+              logoBackgroundColor={colors.white}
               logoBorderRadius={10}
               logoMargin={4}
               ecl="H"
@@ -88,7 +89,7 @@ export const StoreQRCode = forwardRef<ViewShot, StoreQRCodeProps>(
             numberOfLines={1}
             style={{
               fontSize: 13,
-              color: "#3B2F2F",
+              color: colors.ink,
               marginTop: 16,
               textAlign: "center",
             }}
@@ -103,14 +104,14 @@ export const StoreQRCode = forwardRef<ViewShot, StoreQRCodeProps>(
                 width: 6,
                 height: 6,
                 borderRadius: 3,
-                backgroundColor: "#D4A373",
+                backgroundColor: colors.amber,
               }}
             />
             <Typography
               variation="caption"
               style={{
                 fontSize: 10,
-                color: "rgba(59,47,47,0.5)",
+                color: alpha(colors.ink, 0.5),
                 letterSpacing: 0.8,
               }}
             >

@@ -7,6 +7,7 @@ import { ChartBarFillIcon, MailIcon } from "@/components/icons";
 import { PrivacyRow } from "./PrivacyRow";
 import React from "react";
 import { ActivityIndicator, Switch, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface PreferencesSectionProps {
   loaded: boolean;
@@ -30,38 +31,38 @@ export function PreferencesSection({
         {loaded ? (
           <>
             <PrivacyRow
-              icon={<MailIcon width={18} height={18} color="#3B3030" />}
+              icon={<MailIcon width={18} height={18} color={colors.ink} />}
               title="Marketing Emails"
               subtitle="Deals, product drops & seller tips"
               right={
                 <Switch
                   value={marketingEnabled}
                   onValueChange={onMarketingToggle}
-                  trackColor={{ false: "#E5E1DA", true: "#3B3030" }}
-                  thumbColor="#FFFFFF"
-                  ios_backgroundColor="#E5E1DA"
+                  trackColor={{ false: colors.line, true: colors.ink }}
+                  thumbColor={colors.white}
+                  ios_backgroundColor={colors.line}
                 />
               }
             />
             <SettingsDivider />
             <PrivacyRow
-              icon={<ChartBarFillIcon width={18} height={18} color="#3B3030" />}
+              icon={<ChartBarFillIcon width={18} height={18} color={colors.ink} />}
               title="Usage Analytics"
               subtitle="Anonymous data that improves the app"
               right={
                 <Switch
                   value={analyticsEnabled}
                   onValueChange={onAnalyticsToggle}
-                  trackColor={{ false: "#E5E1DA", true: "#3B3030" }}
-                  thumbColor="#FFFFFF"
-                  ios_backgroundColor="#E5E1DA"
+                  trackColor={{ false: colors.line, true: colors.ink }}
+                  thumbColor={colors.white}
+                  ios_backgroundColor={colors.line}
                 />
               }
             />
           </>
         ) : (
           <View className="py-8 items-center">
-            <ActivityIndicator color="#3B3030" />
+            <ActivityIndicator color={colors.ink} />
           </View>
         )}
       </SettingsCard>

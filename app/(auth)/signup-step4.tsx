@@ -37,6 +37,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 const BIO_MAX_LENGTH = 500;
 
@@ -422,7 +423,7 @@ export default function SignupStep4Screen() {
             disabled={loading}
             fullWidth
             iconPosition="right"
-            icon={<ForwardIcon width={20} height={20} color={"#FFFFFF"} />}
+            icon={<ForwardIcon width={20} height={20} color={colors.white} />}
           />
         </View>
       </View>

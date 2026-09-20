@@ -897,6 +897,68 @@ export const validateAdminCheckoutOfferCode = async (params: {
   }
 };
 
+// ─── Free-delivery campaigns ──────────────────────────────────────────────────
+// Platform-wide, code-less shipping waivers (migrations 040 / 042). Unlike an
+// offer code the buyer types nothing: if a campaign is live and the order
+// matches its filters, delivery is free and ThriftVerse pays the courier.
+//
+// The read below is a preview for the UI only: it returns the campaign's own
+// rules, and lib/free-delivery.ts applies them to a cart. The waiver that
+// actually counts is re-resolved server-side inside create_buyer_cod_order /
+// create_buyer_coin_order under a row lock, so a campaign that runs out between
+// preview and submit is caught there rather than here.
+
+/** A live campaign, for the buyer-facing banner. */
+export interface FreeDeliveryCampaign {
+  campaignId: string;
+  name: string;
+  description: string | null;
+  /** Item subtotal the order must reach to qualify (null = no minimum). */
+  minOrderAmount: number | null;
+  /** Delivery methods the waiver covers — a subset of ["home", "branch"]. */
+  deliveryMethods: ("home" | "branch")[];
+  /** Date-window campaigns only; null for usage-cap campaigns. */
+  endsAt: string | null;
+}
+
+/**
+ * The one campaign currently running, or null. Used for the banner, which is
+ * shown before a cart exists — so it carries the campaign's filters (minimum
+ * order, delivery methods) for the copy rather than a resolved amount.
+ */
+export const getActiveFreeDeliveryCampaign =
+  async (): Promise<FreeDeliveryCampaign | null> => {
+    try {
+      const { data, error } = await supabase.rpc(
+        "get_active_free_delivery_campaign",
+      );
+
+      if (error) {
+        // Campaigns not migrated yet — behave exactly as "no campaign running"
+        // so every checkout screen keeps working on an older database.
+        if (error.code === "PGRST202" || error.code === "PGRST205") return null;
+        console.error("getActiveFreeDeliveryCampaign RPC failed:", error);
+        return null;
+      }
+
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) return null;
+
+      return {
+        campaignId: row.campaign_id,
+        name: row.name,
+        description: row.description ?? null,
+        minOrderAmount:
+          row.min_order_amount != null ? Number(row.min_order_amount) : null,
+        deliveryMethods: (row.delivery_methods ?? []) as ("home" | "branch")[],
+        endsAt: row.ends_at ?? null,
+      };
+    } catch (error) {
+      console.error("Unexpected error in getActiveFreeDeliveryCampaign:", error);
+      return null;
+    }
+  };
+
 /**
  * Create a new product
  */

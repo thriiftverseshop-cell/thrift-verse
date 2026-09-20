@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 const TRACK_PADDING = 4;
 const TRACK_HEIGHT = 44;
@@ -65,14 +66,14 @@ export const HomeModeToggle: React.FC = () => {
         onLayout={handleTrackLayout}
         style={{
           flexDirection: "row",
-          backgroundColor: "rgba(59,47,47,0.06)",
+          backgroundColor: alpha(colors.ink, 0.06),
           borderRadius: 999,
           padding: TRACK_PADDING,
           width: "100%",
           height: TRACK_HEIGHT,
           position: "relative",
           borderWidth: 1,
-          borderColor: "rgba(59,47,47,0.06)",
+          borderColor: alpha(colors.ink, 0.06),
         }}
       >
         {segmentWidth > 0 && (
@@ -85,8 +86,8 @@ export const HomeModeToggle: React.FC = () => {
                 width: segmentWidth,
                 height: TRACK_HEIGHT - TRACK_PADDING * 2,
                 borderRadius: 999,
-                backgroundColor: "#3B2F2F",
-                shadowColor: "#3B2F2F",
+                backgroundColor: colors.ink,
+                shadowColor: colors.ink,
                 shadowOffset: { width: 0, height: 2 },
                 shadowOpacity: 0.18,
                 shadowRadius: 6,
@@ -131,7 +132,7 @@ const Segment: React.FC<SegmentProps> = ({ label, active, onPress }) => (
     <Typography
       variation="label"
       style={{
-        color: active ? "#FFFFFF" : "rgba(59,47,47,0.7)",
+        color: active ? colors.white : alpha(colors.ink, 0.7),
         fontSize: 14,
         fontWeight: "600",
       }}

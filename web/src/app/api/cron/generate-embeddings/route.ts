@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { generateEmbedding, createProductSearchText } from '@/lib/ai/embeddings';
 import { Product } from '@/types/database';
@@ -6,14 +6,44 @@ import { Product } from '@/types/database';
 export const maxDuration = 60; // Allow up to 60 seconds for processing
 export const dynamic = 'force-dynamic';
 
+/** Cap per run so one invocation cannot run away with the 60s budget. */
+const MAX_PRODUCTS_PER_RUN = 20;
+
 /**
- * Cron job endpoint to generate embeddings for products without embeddings
- * Scheduled to run every 5 minutes via Vercel Cron Jobs
- *
- * Security: Verify CRON_SECRET in production
+ * Fail closed. An unset CRON_SECRET means "nobody may run this", not "everybody
+ * may" - the same stance as /api/revalidate, and for the same reason: the thing
+ * being protected is billed CPU.
  */
-export async function GET() {
+function isAuthorized(request: NextRequest): boolean {
+  const expected = process.env.CRON_SECRET;
+  if (!expected) {
+    console.error('CRON_SECRET is not set; refusing to generate embeddings');
+    return false;
+  }
+
+  const auth = request.headers.get('authorization');
+  if (auth && auth === `Bearer ${expected}`) return true;
+
+  return request.nextUrl.searchParams.get('secret') === expected;
+}
+
+/**
+ * Cron job endpoint to generate embeddings for products without embeddings.
+ *
+ * Auth is not optional here. This is the single most expensive code path in the
+ * app: each call downloads the ~23MB MiniLM model into the function and runs up
+ * to MAX_PRODUCTS_PER_RUN ONNX inferences, with maxDuration 60. Left open - as
+ * it was - the URL is a button anyone (or any crawler that finds it) can press
+ * to burn Fluid Active CPU, repeatedly and in parallel.
+ *
+ * Send "Authorization: Bearer $CRON_SECRET", which is what Vercel Cron sends.
+ */
+export async function GET(request: NextRequest) {
   const startTime = Date.now();
+
+  if (!isAuthorized(request)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
 
   try {
     console.log('🤖 Cron job started: Generate embeddings for products');
@@ -26,7 +56,7 @@ export async function GET() {
       .select('*')
       .is('embedding', null)
       .eq('is_active', true)
-      .limit(20);
+      .limit(MAX_PRODUCTS_PER_RUN);
 
     if (error) {
       console.error('Error fetching products:', error);

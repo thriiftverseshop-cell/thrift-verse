@@ -19,6 +19,7 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
+import { colors } from "@/constants/tokens";
 
 export default function NotificationsScreen() {
   const { user } = useAuth();
@@ -118,21 +119,21 @@ export default function NotificationsScreen() {
     />
   );
 
-  const renderSeparator = () => <View className="h-[1px] bg-[#F0F0F0]" />;
+  const renderSeparator = () => <View className="h-[1px] bg-canvas-sunk" />;
 
   const renderEmpty = () => {
     if (loading) return null;
     return (
       <View className="flex-1 items-center justify-center px-8 pt-20">
-        <View className="w-20 h-20 rounded-full bg-[#F3F4F6] items-center justify-center mb-4">
-          <BellSlashFillIcon width={36} height={36} color="#D1D5DB" />
+        <View className="w-20 h-20 rounded-full bg-canvas-sunk items-center justify-center mb-4">
+          <BellSlashFillIcon width={36} height={36} color={colors.lineStrong} />
         </View>
-        <Typography variation="h3" className="text-center mb-2" style={{ color: '#1F2937' }}>
+        <Typography variation="h3" className="text-center mb-2" style={{ color: colors.ink }}>
           No Notifications
         </Typography>
         <Typography
           variation="body-sm"
-          style={{ color: '#6B7280', textAlign: 'center', lineHeight: 22 }}
+          style={{ color: colors.inkSoft, textAlign: 'center', lineHeight: 22 }}
         >
           You will see order updates and alerts here when they arrive.
         </Typography>
@@ -161,7 +162,7 @@ export default function NotificationsScreen() {
           }
           onScrollBeginDrag={() => openSwipeableRef.current?.close()}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#3B2F2F" />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.ink} />
           }
         />
       )}

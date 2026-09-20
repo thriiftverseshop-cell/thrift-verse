@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { fonts } from "@/constants/tokens";
 
 interface SearchInputProps extends Omit<TextInputProps, "ref"> {
   value: string;
@@ -59,7 +60,7 @@ export const SearchInput = forwardRef<TextInput, SearchInputProps>(
     };
 
     return (
-      <View className="flex-row items-center bg-gray-100 rounded-full px-6">
+      <View className="flex-row items-center h-input bg-canvas border-[1.5px] border-line rounded-full px-4">
         {/* Search Icon */}
         {showSearchIcon && (
           <SearchIcon width={20} height={20} color={INPUT_COLORS.icon} />
@@ -72,11 +73,12 @@ export const SearchInput = forwardRef<TextInput, SearchInputProps>(
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={INPUT_COLORS.placeholder}
-          className={`flex-1 font-sans-regular text-input-text px-2 py-4 ${
+          className={`flex-1 font-sans-regular text-ink px-2 ${
             showSearchIcon ? "ml-2" : ""
           }`}
           style={{
-            fontSize: 20,
+            fontSize: 16,
+            fontFamily: fonts.regular,
             color: INPUT_COLORS.text,
             textAlignVertical: "center",
           }}

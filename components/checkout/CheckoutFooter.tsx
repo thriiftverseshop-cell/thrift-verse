@@ -4,6 +4,7 @@ import { Typography } from "@/components/ui/Typography";
 import { formatPrice, PaymentMethod } from "@/lib/validations/checkout";
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface Props {
   step: number;
@@ -62,7 +63,7 @@ export function CheckoutFooter({
           variant="primary"
           onPress={onSubmit}
           disabled={submitting}
-          icon={<BagIcon width={18} height={18} color="#FFFFFF" />}
+          icon={<BagIcon width={18} height={18} color={colors.white} />}
           noShadow
         />
       ) : (
@@ -70,7 +71,7 @@ export function CheckoutFooter({
           label={continueLabel(step)}
           variant="primary"
           onPress={onNext}
-          icon={<RightArrowIcon width={18} height={18} color="#FFFFFF" />}
+          icon={<RightArrowIcon width={18} height={18} color={colors.white} />}
           iconPosition="right"
           noShadow
         />

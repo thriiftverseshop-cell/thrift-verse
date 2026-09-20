@@ -18,6 +18,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { colors } from "@/constants/tokens";
 
 const DURATION_OPTIONS = [
   { label: "1 Day", hours: 24 },
@@ -197,7 +198,7 @@ export default function OfferCodeScreen() {
     <ScreenLayout
       title="Offer Code"
       paddingHorizontal={0}
-      contentBackgroundColor="#F5F5F5"
+      contentBackgroundColor={colors.canvasSunk}
     >
       <View className="pt-4 pb-8 gap-6">
         {/* Info Section */}
@@ -238,7 +239,7 @@ export default function OfferCodeScreen() {
                 Current Status
               </Typography>
               {statusUpdating ? (
-                <ActivityIndicator size="small" color="#3B3030" />
+                <ActivityIndicator size="small" color={colors.ink} />
               ) : currentOffer ? (
                 <>
                   <Typography variation="h3" className="font-sans-bold">

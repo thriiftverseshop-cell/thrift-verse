@@ -4,25 +4,26 @@ import { ProductWithStore } from "@/lib/types/database";
 import * as Linking from "expo-linking";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 const VERIFICATION_CONFIG = {
   pending: {
-    bg: "#FEF3C7",
-    text: "#92400E",
+    bg: colors.warningFill,
+    text: colors.warningText,
     label: "Under Review",
     message:
       "This product is under review for marketplace visibility. In the meantime, it's already live on your storefront.",
   },
   verified: {
-    bg: "#D1FAE5",
-    text: "#065F46",
+    bg: colors.successFill,
+    text: colors.successText,
     label: "Live on Marketplace",
     message:
       "Your product is approved and visible to buyers on the Thriftverse marketplace.",
   },
   rejected: {
-    bg: "#FEE2E2",
-    text: "#991B1B",
+    bg: colors.errorFill,
+    text: colors.errorText,
     label: "Not Approved",
     message:
       "Your product wasn't approved for the marketplace. Review the reason below, make the necessary updates, and resubmit.",

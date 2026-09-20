@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface ProductImage {
   uri: string;
@@ -127,7 +128,7 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
           Product Photos
         </Typography>
         <Typography variation="label"
-          style={{ color: images.length >= maxImages ? "#EF4444" : "#6B7280", fontSize: 12 }}
+          style={{ color: images.length >= maxImages ? colors.error : colors.inkSoft, fontSize: 12 }}
         >
           {images.length}/{maxImages}
         </Typography>
@@ -149,10 +150,10 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
             disabled={uploading}
             style={{
               flex: 1,
-              backgroundColor: "#FAFAFA",
+              backgroundColor: colors.canvas,
               borderWidth: 3,
               borderStyle: "dashed",
-              borderColor: error ? "#EF4444" : "#E5E1DB",
+              borderColor: error ? colors.error : colors.line,
               borderRadius: 24,
               justifyContent: "center",
               alignItems: "center",
@@ -162,11 +163,11 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
           >
             {uploading ? (
               <View className="items-center">
-                <ActivityIndicator size="large" color="#3B2F2F" />
+                <ActivityIndicator size="large" color={colors.ink} />
                 <Typography variation="label" className="mt-4" style={{ fontSize: 16 }}>
                   Uploading images...
                 </Typography>
-                <Typography variation="body" className="mt-2" style={{ color: "#6B7280", fontSize: 13 }}>
+                <Typography variation="body" className="mt-2" style={{ color: colors.inkSoft, fontSize: 13 }}>
                   Please wait
                 </Typography>
               </View>
@@ -177,21 +178,21 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
                     width: 80,
                     height: 80,
                     borderRadius: 40,
-                    backgroundColor: "#FFFFFF",
+                    backgroundColor: colors.white,
                     justifyContent: "center",
                     alignItems: "center",
                     marginBottom: 16,
                   }}
                 >
-                  <AddPhotoIcon width={40} height={40} color="#3B2F2F" />
+                  <AddPhotoIcon width={40} height={40} color={colors.ink} />
                 </View>
                 <Typography variation="h2" className="mb-2" style={{ fontSize: 18 }}>
                   Add Product Photos
                 </Typography>
-                <Typography variation="body" className="text-center px-8" style={{ color: "#6B7280" }}>
+                <Typography variation="body" className="text-center px-8" style={{ color: colors.inkSoft }}>
                   Upload up to {maxImages} high-quality images
                 </Typography>
-                <Typography variation="caption" className="mt-2" style={{ color: "#9CA3AF" }}>
+                <Typography variation="caption" className="mt-2" style={{ color: colors.inkFaint }}>
                   First image will be the cover photo
                 </Typography>
               </View>
@@ -235,17 +236,17 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
                       width: 36,
                       height: 36,
                       borderRadius: 18,
-                      backgroundColor: "rgba(255, 255, 255, 0.95)",
+                      backgroundColor: alpha(colors.white, 0.95),
                       justifyContent: "center",
                       alignItems: "center",
-                      shadowColor: "#000",
+                      shadowColor: colors.ink,
                       shadowOffset: { width: 0, height: 2 },
                       shadowOpacity: 0.1,
                       shadowRadius: 4,
                     }}
                     activeOpacity={0.8}
                   >
-                    <TrashIcon width={16} height={16} color="#EF4444" />
+                    <TrashIcon width={16} height={16} color={colors.error} />
                   </TouchableOpacity>
                   {/* Cover Badge */}
                   {image.id === images[0].id && (
@@ -257,11 +258,11 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
                         paddingHorizontal: 12,
                         paddingVertical: 6,
                         borderRadius: 12,
-                        backgroundColor: "rgba(59, 47, 47, 0.9)",
+                        backgroundColor: alpha(colors.ink, 0.9),
                       }}
                     >
                       <Typography variation="caption"
-                        style={{ color: "#FFFFFF", textTransform: "uppercase", letterSpacing: 0.5, fontSize: 11 }}
+                        style={{ color: colors.white, textTransform: "uppercase", letterSpacing: 0.5, fontSize: 11 }}
                       >
                         Cover Photo
                       </Typography>
@@ -292,8 +293,8 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
                     borderRadius: 4,
                     backgroundColor:
                       index === activeIndex
-                        ? "#FFFFFF"
-                        : "rgba(255, 255, 255, 0.5)",
+                        ? colors.white
+                        : alpha(colors.white, 0.5),
                   }}
                 />
               ))}
@@ -319,7 +320,7 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
                 borderRadius: 12,
                 overflow: "hidden",
                 borderWidth: 3,
-                borderColor: activeIndex === index ? "#3B2F2F" : "#E5E7EB",
+                borderColor: activeIndex === index ? colors.ink : colors.line,
               }}
               activeOpacity={0.8}
             >
@@ -340,10 +341,10 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
                 width: 72,
                 height: 72,
                 borderRadius: 12,
-                backgroundColor: "#FAFAFA",
+                backgroundColor: colors.canvas,
                 borderWidth: 2,
                 borderStyle: "dashed",
-                borderColor: "#E5E1DB",
+                borderColor: colors.line,
                 justifyContent: "center",
                 alignItems: "center",
                 opacity: uploading ? 0.6 : 1,
@@ -351,11 +352,11 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
               activeOpacity={0.7}
             >
               {uploading ? (
-                <ActivityIndicator size="small" color="#3B2F2F" />
+                <ActivityIndicator size="small" color={colors.ink} />
               ) : (
                 <>
-                  <PlusIcon width={20} height={20} color="#3B2F2F" />
-                  <Typography variation="caption" className="mt-1" style={{ color: "#6B7280", fontSize: 9 }}>
+                  <PlusIcon width={20} height={20} color={colors.ink} />
+                  <Typography variation="caption" className="mt-1" style={{ color: colors.inkSoft, fontSize: 9 }}>
                     Add More
                   </Typography>
                 </>
@@ -368,7 +369,7 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
       {/* Error Message */}
       {error && (
         <View className="mt-2">
-          <Typography variation="label" style={{ color: "#EF4444", fontSize: 12 }}>
+          <Typography variation="label" style={{ color: colors.error, fontSize: 12 }}>
             {error}
           </Typography>
         </View>
@@ -377,7 +378,7 @@ export const ImageCarouselUploader: React.FC<ImageCarouselUploaderProps> = ({
       {/* Helper Text */}
       {!error && images.length > 0 && (
         <View className="mt-2">
-          <Typography variation="caption" style={{ color: "#6B7280" }}>
+          <Typography variation="caption" style={{ color: colors.inkSoft }}>
             Swipe to reorder images. First image is the cover photo.
           </Typography>
         </View>

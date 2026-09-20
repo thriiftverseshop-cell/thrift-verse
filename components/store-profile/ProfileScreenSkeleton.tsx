@@ -3,6 +3,7 @@ import { TabScreenLayout } from "@/components/layouts/TabScreenLayout";
 import { ProductCardGridSkeleton } from "@/components/molecules/ProductCardSkeleton";
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface ProfileScreenSkeletonProps {
   /** Settings button rendered in the header, kept consistent with the loaded screen. */
@@ -72,7 +73,7 @@ export function ProfileScreenSkeleton({
           paddingBottom: 14,
           gap: 28,
           borderBottomWidth: 1,
-          borderBottomColor: "#E8E4E0",
+          borderBottomColor: colors.line,
         }}
       >
         <SkeletonLoader width={52} height={13} borderRadius={6} />

@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { Dimensions, View } from "react-native";
 import { LineChart } from "react-native-chart-kit";
+import { alpha, colors } from "@/constants/tokens";
 
 interface SalesChartProps {
   data: number[];
@@ -26,7 +27,7 @@ export const SalesChart: React.FC<SalesChartProps> = ({
     <View
       className="bg-white rounded-2xl p-4 mx-4"
       style={{
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 8,
@@ -35,7 +36,7 @@ export const SalesChart: React.FC<SalesChartProps> = ({
     >
       <View className="flex-row items-center justify-between mb-4">
         <View>
-          <Typography variation="body-sm" style={{ color: "#6B7280", fontSize: 13 }}>
+          <Typography variation="body-sm" style={{ color: colors.inkSoft, fontSize: 13 }}>
             {title}
           </Typography>
           <Typography variation="h2" style={{ fontSize: 24, marginTop: 4 }}>
@@ -44,9 +45,9 @@ export const SalesChart: React.FC<SalesChartProps> = ({
         </View>
         <View
           className="px-3 py-1.5 rounded-full"
-          style={{ backgroundColor: "rgba(59, 130, 246, 0.1)" }}
+          style={{ backgroundColor: alpha(colors.info, 0.1) }}
         >
-          <Typography variation="label" style={{ color: "#3B82F6", fontSize: 12 }}>
+          <Typography variation="label" style={{ color: colors.info, fontSize: 12 }}>
             This Week
           </Typography>
         </View>
@@ -58,7 +59,7 @@ export const SalesChart: React.FC<SalesChartProps> = ({
           datasets: [
             {
               data: chartData,
-              color: (opacity = 1) => `rgba(59, 47, 47, ${opacity})`,
+              color: (opacity = 1) => alpha(colors.ink, opacity),
               strokeWidth: 2,
             },
           ],
@@ -68,23 +69,23 @@ export const SalesChart: React.FC<SalesChartProps> = ({
         yAxisLabel="Rs."
         yAxisSuffix=""
         chartConfig={{
-          backgroundColor: "#FFFFFF",
-          backgroundGradientFrom: "#FFFFFF",
-          backgroundGradientTo: "#FFFFFF",
+          backgroundColor: colors.white,
+          backgroundGradientFrom: colors.white,
+          backgroundGradientTo: colors.white,
           decimalPlaces: 0,
-          color: (opacity = 1) => `rgba(59, 47, 47, ${opacity})`,
-          labelColor: (opacity = 1) => `rgba(107, 114, 128, ${opacity})`,
+          color: (opacity = 1) => alpha(colors.ink, opacity),
+          labelColor: (opacity = 1) => alpha(colors.inkSoft, opacity),
           style: {
             borderRadius: 16,
           },
           propsForDots: {
             r: "4",
             strokeWidth: "2",
-            stroke: "#3B2F2F",
+            stroke: colors.ink,
           },
           propsForBackgroundLines: {
             strokeDasharray: "",
-            stroke: "#F3F4F6",
+            stroke: colors.canvasSunk,
             strokeWidth: 1,
           },
         }}

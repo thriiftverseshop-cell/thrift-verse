@@ -3,6 +3,7 @@ import Typography from "@/components/ui/Typography";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import { BookFillIcon, PencilIcon } from "@/components/icons";
+import { colors } from "@/constants/tokens";
 
 interface OrderDetailHeaderProps {
   orderCode: string;
@@ -28,8 +29,8 @@ export function OrderDetailHeader({
                 activeOpacity={0.7}
                 className="flex-row items-center gap-1 px-3 py-1.5 rounded-full bg-blue-50"
               >
-                <PencilIcon width={14} height={14} color="#3B82F6" />
-                <Typography variation="body-sm" style={{ color: "#3B82F6" }}>Edit</Typography>
+                <PencilIcon width={14} height={14} color={colors.info} />
+                <Typography variation="body-sm" style={{ color: colors.info }}>Edit</Typography>
               </TouchableOpacity>
             )}
             <TouchableOpacity
@@ -37,7 +38,7 @@ export function OrderDetailHeader({
               activeOpacity={0.7}
               className="flex-row items-center gap-1 px-3 py-1.5 rounded-full bg-brand-espresso/5"
             >
-              <BookFillIcon width={14} height={14} color="#3B2F2F" />
+              <BookFillIcon width={14} height={14} color={colors.ink} />
               <Typography variation="body-sm" className="text-brand-espresso">Guide</Typography>
             </TouchableOpacity>
           </View>

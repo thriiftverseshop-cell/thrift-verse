@@ -7,6 +7,7 @@ import { OrderDetail } from "@/lib/types/order";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 function toReceiptData(order: OrderDetail): ReceiptData {
   const quantity = order.quantity || 1;
@@ -23,6 +24,7 @@ function toReceiptData(order: OrderDetail): ReceiptData {
     offerCode: order.payment.offerCode,
     discountAmount: order.payment.offerDiscountAmount,
     shippingFee: order.shipping.fee,
+    deliveryDiscount: order.shipping.deliveryDiscount,
     total: order.payment.total,
   };
 }
@@ -93,9 +95,9 @@ export function PurchaseReceiptActions({
         paddingHorizontal: 16,
         paddingTop: 12,
         paddingBottom: 28,
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderTopWidth: 1,
-        borderTopColor: "rgba(59,48,48,0.08)",
+        borderTopColor: alpha(colors.ink, 0.08),
       }}
     >
       <View style={{ flexDirection: "row", gap: 12 }}>
@@ -111,18 +113,18 @@ export function PurchaseReceiptActions({
           gap: 8,
           paddingVertical: 14,
           borderRadius: 14,
-          backgroundColor: "#3B2F2F",
+          backgroundColor: colors.ink,
           opacity: busy && busy !== "download" ? 0.5 : 1,
         }}
       >
         {busy === "download" ? (
-          <ActivityIndicator size="small" color="#FFFFFF" />
+          <ActivityIndicator size="small" color={colors.white} />
         ) : (
-          <ReceiptIcon width={18} height={18} color="#FFFFFF" />
+          <ReceiptIcon width={18} height={18} color={colors.white} />
         )}
         <Typography
           variation="label"
-          style={{ fontSize: 14, color: "#FFFFFF" }}
+          style={{ fontSize: 14, color: colors.white }}
         >
           Download Receipt
         </Typography>
@@ -140,18 +142,18 @@ export function PurchaseReceiptActions({
           paddingVertical: 14,
           paddingHorizontal: 20,
           borderRadius: 14,
-          backgroundColor: "rgba(59,48,48,0.08)",
+          backgroundColor: alpha(colors.ink, 0.08),
           opacity: busy && busy !== "share" ? 0.5 : 1,
         }}
       >
         {busy === "share" ? (
-          <ActivityIndicator size="small" color="#3B2F2F" />
+          <ActivityIndicator size="small" color={colors.ink} />
         ) : (
-          <ShareIcon width={18} height={18} color="#3B2F2F" />
+          <ShareIcon width={18} height={18} color={colors.ink} />
         )}
         <Typography
           variation="label"
-          style={{ fontSize: 14, color: "#3B2F2F" }}
+          style={{ fontSize: 14, color: colors.ink }}
         >
           Share
         </Typography>
@@ -170,14 +172,14 @@ export function PurchaseReceiptActions({
             paddingVertical: 14,
             borderRadius: 14,
             borderWidth: 1.5,
-            borderColor: "rgba(59,48,48,0.18)",
-            backgroundColor: "#FFFFFF",
+            borderColor: alpha(colors.ink, 0.18),
+            backgroundColor: colors.white,
           }}
         >
-          <HomeIcon width={18} height={18} color="#3B2F2F" />
+          <HomeIcon width={18} height={18} color={colors.ink} />
           <Typography
             variation="label"
-            style={{ fontSize: 14, color: "#3B2F2F" }}
+            style={{ fontSize: 14, color: colors.ink }}
           >
             Back to Home
           </Typography>
@@ -196,13 +198,13 @@ export function PurchaseReceiptActions({
             paddingVertical: 14,
             borderRadius: 14,
             borderWidth: 1.5,
-            borderColor: "rgba(220,38,38,0.35)",
-            backgroundColor: "#FFFFFF",
+            borderColor: alpha(colors.error, 0.35),
+            backgroundColor: colors.white,
           }}
         >
           <Typography
             variation="label"
-            style={{ fontSize: 14, color: "#DC2626" }}
+            style={{ fontSize: 14, color: colors.error }}
           >
             Cancel Order
           </Typography>
@@ -217,7 +219,7 @@ export function PurchaseReceiptActions({
         <Typography
           variation="body-sm"
           style={{
-            color: "#6B7280",
+            color: colors.inkSoft,
             textDecorationLine: "underline",
           }}
         >

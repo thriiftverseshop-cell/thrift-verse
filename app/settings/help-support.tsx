@@ -12,6 +12,7 @@ import { FAQ_CATEGORIES, TOP_QUESTIONS } from "@/constants/help-content";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Linking, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? "";
 const SUPPORT_PHONE = process.env.EXPO_PUBLIC_SUPPORT_PHONE ?? "";
@@ -68,7 +69,7 @@ export default function HelpSupportScreen() {
   return (
     <ScreenLayout
       title="Help & Support"
-      contentBackgroundColor="#F5F5F5"
+      contentBackgroundColor={colors.canvasSunk}
       paddingHorizontal={0}
     >
       {/* FAQ Categories */}
@@ -97,18 +98,18 @@ export default function HelpSupportScreen() {
         description="Our support team is available 24/7 to help you with any vintage treasures or troubles."
         primaryOption={{
           label: "Chat with Us",
-          icon: <ChatIcon width={20} height={20} color="#3B3030" />,
+          icon: <ChatIcon width={20} height={20} color={colors.ink} />,
           onPress: () => setShowWIP(true),
         }}
         secondaryOptions={[
           {
             label: "Email",
-            icon: <MailIcon width={18} height={18} color="#FFFFFF" />,
+            icon: <MailIcon width={18} height={18} color={colors.white} />,
             onPress: handleEmail,
           },
           {
             label: "Call Us",
-            icon: <PhoneFillIcon width={18} height={18} color="#FFFFFF" />,
+            icon: <PhoneFillIcon width={18} height={18} color={colors.white} />,
             onPress: handleCall,
           },
         ]}

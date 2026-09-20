@@ -3,6 +3,7 @@ import { TrashIcon, WarningFillIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 const COUNTDOWN_SEC = 10;
 
@@ -61,7 +62,7 @@ export function DeleteModal({
     return (
       <ActionModal
         visible={visible}
-        icon={<ActivityIndicator size="large" color="#3B3030" />}
+        icon={<ActivityIndicator size="large" color={colors.ink} />}
         title="Checking your account"
         description="Please wait while we verify there are no active orders on your account."
         primaryLabel="Please wait…"
@@ -80,7 +81,7 @@ export function DeleteModal({
     return (
       <ActionModal
         visible={visible}
-        icon={<WarningFillIcon width={28} height={28} color="#F59E0B" />}
+        icon={<WarningFillIcon width={28} height={28} color={colors.warning} />}
         title="Cannot Delete Account"
         description={`You have ${deleteInfo.activeOrders} active order${deleteInfo.activeOrders > 1 ? "s" : ""} still in progress. Complete or cancel all orders before deleting your account.`}
         primaryLabel="View My Orders"
@@ -101,7 +102,7 @@ export function DeleteModal({
   return (
     <ActionModal
       visible={visible}
-      icon={<TrashIcon width={28} height={28} color="#DC2626" />}
+      icon={<TrashIcon width={28} height={28} color={colors.error} />}
       title="Delete Account?"
       description={`This will permanently remove your profile${deleteInfo ? `, ${deleteInfo.totalListings} listing${deleteInfo.totalListings !== 1 ? "s" : ""},` : ","} payment details, and all personal data. This cannot be undone.`}
       primaryLabel={primaryLabel}
@@ -122,7 +123,7 @@ function BlockedOrdersInfo({ orderCount }: { orderCount: number }) {
   return (
     <View
       className="rounded-2xl p-4 mt-2 gap-1.5"
-      style={{ backgroundColor: "rgba(245,158,11,0.08)", borderWidth: 1, borderColor: "rgba(245,158,11,0.2)" }}
+      style={{ backgroundColor: alpha(colors.warning, 0.08), borderWidth: 1, borderColor: alpha(colors.warning, 0.2) }}
     >
       <Typography variation="body-sm" className="text-amber-700 font-sans-semibold">
         Why can&apos;t I delete my account?

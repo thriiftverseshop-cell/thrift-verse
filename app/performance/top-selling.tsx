@@ -6,12 +6,16 @@ import React, { useMemo } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChartBarFillIcon, CubeBoxIcon, FlameFillIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
+// Gold / silver / bronze must stay distinguishable from each other AND from
+// the plain badge every rank below them gets.
 const rankColors: Record<number, { bg: string; text: string }> = {
-  0: { bg: "#FEF9C3", text: "#A16207" },
-  1: { bg: "#F1F5F9", text: "#475569" },
-  2: { bg: "#FFF7ED", text: "#C2410C" },
+  0: { bg: colors.warningFill, text: colors.warningText }, // gold
+  1: { bg: colors.canvasSunk, text: colors.ink }, // silver
+  2: { bg: colors.tanWash, text: colors.caramel }, // bronze
 };
+const DEFAULT_RANK = { bg: colors.line, text: colors.inkSoft };
 
 const ItemRow = ({
   item,
@@ -20,7 +24,7 @@ const ItemRow = ({
   item: TopSellingItem;
   index: number;
 }) => {
-  const rankStyle = rankColors[index] ?? { bg: "#F8F4EF", text: "#6B5E5E" };
+  const rankStyle = rankColors[index] ?? DEFAULT_RANK;
 
   return (
     <View className="flex-row items-center gap-3 py-3 border-b border-brand-beige/30 last:border-b-0">
@@ -49,7 +53,7 @@ const ItemRow = ({
           className="items-center justify-center bg-brand-beige/30"
           style={{ width: 44, height: 44, borderRadius: 10, flexShrink: 0 }}
         >
-          <CubeBoxIcon width={20} height={20} color="#3B3030" style={{ opacity: 0.25 }} />
+          <CubeBoxIcon width={20} height={20} color={colors.ink} style={{ opacity: 0.25 }} />
         </View>
       )}
 
@@ -95,7 +99,7 @@ export default function TopSellingScreen() {
 
   return (
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: "#FAF7F2" }}
+      style={{ flex: 1, backgroundColor: colors.canvas }}
       edges={["top"]}
     >
       <Stack.Screen options={{ headerShown: false }} />
@@ -108,7 +112,7 @@ export default function TopSellingScreen() {
         {/* Summary pill */}
         <View className="flex-row items-center gap-2 mb-4">
           <View className="w-6 h-6 bg-orange-100 rounded-lg items-center justify-center">
-            <FlameFillIcon width={14} height={14} color="#EA580C" />
+            <FlameFillIcon width={14} height={14} color={colors.warning} />
           </View>
           <Typography
             variation="body-sm"
@@ -127,7 +131,7 @@ export default function TopSellingScreen() {
 
           {items.length === 0 && (
             <View className="py-12 items-center gap-3">
-              <ChartBarFillIcon width={32} height={32} color="rgba(59,47,47,0.2)" />
+              <ChartBarFillIcon width={32} height={32} color={alpha(colors.ink, 0.2)} />
               <Typography
                 variation="body-sm"
                 className="text-sm text-brand-espresso/40 text-center"

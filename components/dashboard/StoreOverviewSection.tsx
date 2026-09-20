@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { View } from "react-native";
 import { DashboardStatCard } from "./DashboardStatCard";
+import { alpha, colors } from "@/constants/tokens";
 
 interface StoreOverviewSectionProps {
   totalOrders: number;
@@ -32,8 +33,8 @@ export const StoreOverviewSection: React.FC<StoreOverviewSectionProps> = ({
             title="Total Orders"
             value={totalOrders}
             icon="bag.fill"
-            iconColor="#3B82F6"
-            iconBgColor="rgba(59, 130, 246, 0.1)"
+            iconColor={colors.info}
+            iconBgColor={alpha(colors.info, 0.1)}
             onPress={() => router.push("/(tabs)/orders")}
           />
         </View>
@@ -42,8 +43,8 @@ export const StoreOverviewSection: React.FC<StoreOverviewSectionProps> = ({
             title="Available Products"
             value={availableProducts}
             icon="shippingbox.fill"
-            iconColor="#8B5CF6"
-            iconBgColor="rgba(139, 92, 246, 0.1)"
+            iconColor={colors.refund}
+            iconBgColor={alpha(colors.refund, 0.1)}
             onPress={() => router.push("/(tabs)/my-products?filter=available")}
           />
         </View>
@@ -52,8 +53,8 @@ export const StoreOverviewSection: React.FC<StoreOverviewSectionProps> = ({
             title="Pending Orders"
             value={pendingOrders}
             icon="clock.fill"
-            iconColor="#F59E0B"
-            iconBgColor="rgba(245, 158, 11, 0.1)"
+            iconColor={colors.warning}
+            iconBgColor={alpha(colors.warning, 0.1)}
             onPress={() => router.push("/(tabs)/orders?filter=pending")}
           />
         </View>
@@ -62,8 +63,8 @@ export const StoreOverviewSection: React.FC<StoreOverviewSectionProps> = ({
             title="Out of Stock"
             value={outOfStock}
             icon="exclamationmark.triangle.fill"
-            iconColor="#EF4444"
-            iconBgColor="rgba(239, 68, 68, 0.1)"
+            iconColor={colors.error}
+            iconBgColor={alpha(colors.error, 0.1)}
             onPress={() =>
               router.push("/(tabs)/my-products?filter=out_of_stock")
             }

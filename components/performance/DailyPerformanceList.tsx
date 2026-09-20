@@ -2,8 +2,9 @@ import { Typography } from "@/components/ui/Typography";
 import { formatAmount } from "@/lib/format-currency";
 import React from "react";
 import { View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
-const SECONDARY = "#D4A373";
+const SECONDARY = colors.amber;
 
 export interface DailyPerformanceEntry {
   label: string;
@@ -31,7 +32,7 @@ export function DailyPerformanceList({
         style={{
           fontSize: 11,
           fontWeight: "700",
-          color: "rgba(59,47,47,0.4)",
+          color: alpha(colors.ink, 0.4),
           textTransform: "uppercase",
           letterSpacing: 1.2,
           marginBottom: 10,
@@ -43,16 +44,16 @@ export function DailyPerformanceList({
 
       <View
         style={{
-          backgroundColor: "#FFFFFF",
+          backgroundColor: colors.white,
           borderRadius: 16,
           overflow: "hidden",
-          shadowColor: "#3B2F2F",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.05,
           shadowRadius: 8,
           elevation: 2,
           borderWidth: 1,
-          borderColor: "rgba(59,47,47,0.05)",
+          borderColor: alpha(colors.ink, 0.05),
         }}
       >
         {entries.map((entry, index) => {
@@ -74,7 +75,7 @@ export function DailyPerformanceList({
                     style={{
                       fontSize: 14,
                       fontWeight: "600",
-                      color: isTop ? "#3B2F2F" : "rgba(59,47,47,0.7)",
+                      color: isTop ? colors.ink : alpha(colors.ink, 0.7),
                     }}
                   >
                     {entry.label}
@@ -85,7 +86,7 @@ export function DailyPerformanceList({
                       style={{
                         fontSize: 14,
                         fontWeight: "700",
-                        color: isTop ? SECONDARY : "#3B2F2F",
+                        color: isTop ? SECONDARY : colors.ink,
                       }}
                     >
                       {formatAmount(entry.earnings, currencySymbol)}
@@ -95,7 +96,7 @@ export function DailyPerformanceList({
                         variation="caption"
                         style={{
                           fontSize: 11,
-                          color: "rgba(59,47,47,0.4)",
+                          color: alpha(colors.ink, 0.4),
                           marginTop: 1,
                         }}
                       >
@@ -109,7 +110,7 @@ export function DailyPerformanceList({
                 <View
                   style={{
                     height: 4,
-                    backgroundColor: "rgba(59,47,47,0.06)",
+                    backgroundColor: alpha(colors.ink, 0.06),
                     borderRadius: 4,
                     overflow: "hidden",
                   }}
@@ -128,7 +129,7 @@ export function DailyPerformanceList({
                 <View
                   style={{
                     height: 1,
-                    backgroundColor: "rgba(59,47,47,0.06)",
+                    backgroundColor: alpha(colors.ink, 0.06),
                     marginHorizontal: 16,
                   }}
                 />

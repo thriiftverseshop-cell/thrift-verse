@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import { WeeklyBarChart } from "./WeeklyBarChart";
+import { alpha, colors } from "@/constants/tokens";
 
 interface WeeklyPerformanceCardProps {
   data: number[];
@@ -30,25 +31,25 @@ export const WeeklyPerformanceCard: React.FC<WeeklyPerformanceCardProps> = ({
         onPress={() => router.push("/performance" as any)}
         className="bg-white p-5 rounded-2xl"
         style={{
-          shadowColor: "#000",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.05,
           shadowRadius: 8,
           elevation: 3,
           borderWidth: 1,
-          borderColor: "rgba(59,47,47,0.05)",
+          borderColor: alpha(colors.ink, 0.05),
         }}
       >
         <View className="flex-row items-center justify-between mb-6">
-          <Typography variation="h5" style={{ fontSize: 16, color: "#3B2F2F" }}>
+          <Typography variation="h5" style={{ fontSize: 16, color: colors.ink }}>
             Weekly Performance
           </Typography>
           <View className="flex-row items-center" style={{ gap: 8 }}>
             <View className="flex-row items-center" style={{ gap: 4 }}>
-              <TrendingUpIcon width={14} height={14} color="#D4A373" />
+              <TrendingUpIcon width={14} height={14} color={colors.amber} />
               <Typography
                 variation="label"
-                style={{ fontSize: 12, fontWeight: "700", color: "#D4A373" }}
+                style={{ fontSize: 12, fontWeight: "700", color: colors.amber }}
               >
                 {sign}
                 {growthPercent}%
@@ -57,7 +58,7 @@ export const WeeklyPerformanceCard: React.FC<WeeklyPerformanceCardProps> = ({
             <ChevronRightIcon
               width={14}
               height={14}
-              color="rgba(59,47,47,0.3)"
+              color={alpha(colors.ink, 0.3)}
             />
           </View>
         </View>

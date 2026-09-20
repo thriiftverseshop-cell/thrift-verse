@@ -1,4 +1,5 @@
 import { resolveCheckoutOfferForPayment } from '@/actions/admin-offer-codes';
+import { resolveFreeDeliveryForCheckout } from '@/actions/free-delivery';
 import { getProductById } from '@/actions/products';
 import { bookIntentPayment } from '@/lib/esewa/intent';
 import { createServiceRoleClient } from '@/lib/supabase/server';
@@ -71,7 +72,21 @@ export async function GET(request: NextRequest) {
 
   const discountedItemsTotal =
     offerResult.offer?.discountedItemsTotal ?? itemsSubtotal;
-  const totalAmount = discountedItemsTotal + deliveryCharge;
+
+  // Free delivery needs no parameter from the app: the campaign is code-less
+  // and platform-wide, so the app sends the full fee and the waiver is decided
+  // (and snapshotted) here, at the moment the buyer is charged. Doing it
+  // server-side also means an older app build gets the discount for free.
+  const freeDelivery = await resolveFreeDeliveryForCheckout({
+    itemsSubtotal,
+    shippingOption,
+    shippingFee: deliveryCharge,
+  });
+  const payableDeliveryCharge =
+    freeDelivery?.payableShippingFee ?? deliveryCharge;
+  const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
+
+  const totalAmount = discountedItemsTotal + payableDeliveryCharge;
 
   // Store metadata keyed by transaction_uuid so /intent/status can create the
   // order once eSewa reports COMPLETE.
@@ -98,6 +113,8 @@ export async function GET(request: NextRequest) {
       offer_discount_amount: offerResult.offer?.discountAmount ?? null,
       offer_source: offerResult.offer?.source ?? null,
       admin_offer_code_id: offerResult.offer?.adminOfferCodeId ?? null,
+      free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
+      delivery_discount_amount: deliveryDiscount || null,
     });
 
   if (metadataError) {

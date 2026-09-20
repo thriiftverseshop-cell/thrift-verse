@@ -5,6 +5,7 @@ import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 dayjs.extend(relativeTime);
 
@@ -28,12 +29,12 @@ const statusStyles: Record<
   string,
   { label: string; bg: string; text: string }
 > = {
-  pending: { label: "Processing", bg: "#FEF3C7", text: "#B45309" },
-  processing: { label: "Processing", bg: "#FEF3C7", text: "#B45309" },
-  shipped: { label: "Shipped", bg: "#D1FAE5", text: "#047857" },
-  completed: { label: "Delivered", bg: "#E2E8F0", text: "#475569" },
-  delivered: { label: "Delivered", bg: "#E2E8F0", text: "#475569" },
-  cancelled: { label: "Cancelled", bg: "#FEE2E2", text: "#B91C1C" },
+  pending: { label: "Processing", bg: colors.warningFill, text: colors.warningDeep },
+  processing: { label: "Processing", bg: colors.warningFill, text: colors.warningDeep },
+  shipped: { label: "Shipped", bg: colors.successFill, text: colors.successDeep },
+  completed: { label: "Delivered", bg: colors.line, text: colors.inkSoft },
+  delivered: { label: "Delivered", bg: colors.line, text: colors.inkSoft },
+  cancelled: { label: "Cancelled", bg: colors.errorFill, text: colors.error },
 };
 
 export const HomeOrderCard: React.FC<HomeOrderCardProps> = ({
@@ -51,13 +52,13 @@ export const HomeOrderCard: React.FC<HomeOrderCardProps> = ({
       className="bg-white p-4 rounded-2xl flex-row items-center"
       style={{
         borderWidth: 1,
-        borderColor: "rgba(59,47,47,0.05)",
+        borderColor: alpha(colors.ink, 0.05),
         gap: 14,
       }}
     >
       <View
         className="w-14 h-14 rounded-xl overflow-hidden items-center justify-center"
-        style={{ backgroundColor: "rgba(59,47,47,0.05)" }}
+        style={{ backgroundColor: alpha(colors.ink, 0.05) }}
       >
         {order.product?.cover_image ? (
           <Image
@@ -74,13 +75,13 @@ export const HomeOrderCard: React.FC<HomeOrderCardProps> = ({
         <Typography
           variation="label"
           numberOfLines={1}
-          style={{ fontSize: 14, fontWeight: "700", color: "#3B2F2F" }}
+          style={{ fontSize: 14, fontWeight: "700", color: colors.ink }}
         >
           {order.product?.title || "Product"}
         </Typography>
         <Typography
           variation="caption"
-          style={{ color: "rgba(59,47,47,0.6)", fontSize: 12, marginTop: 2 }}
+          style={{ color: alpha(colors.ink, 0.6), fontSize: 12, marginTop: 2 }}
         >
           #{shortId} • {dayjs(order.created_at).fromNow(true)} ago
         </Typography>
@@ -89,7 +90,7 @@ export const HomeOrderCard: React.FC<HomeOrderCardProps> = ({
       <View className="items-end" style={{ gap: 4 }}>
         <Typography
           variation="label"
-          style={{ fontSize: 14, fontWeight: "700", color: "#3B2F2F" }}
+          style={{ fontSize: 14, fontWeight: "700", color: colors.ink }}
         >
           Rs. {order.amount.toLocaleString()}
         </Typography>

@@ -39,7 +39,7 @@ export function FounderCircleVerificationForm({
         <View>
           <Typography
             variation="h4"
-            className="text-brand-espresso font-folito-bold mb-1"
+            className="text-brand-espresso font-sans-bold mb-1"
           >
             Verification Form
           </Typography>

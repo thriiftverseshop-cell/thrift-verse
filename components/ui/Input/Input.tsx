@@ -3,7 +3,6 @@ import EyeIcon from "@/components/icons/EyeIcon";
 import { INPUT_COLORS } from "@/constants/theme";
 import React, { useState } from "react";
 import {
-  Platform,
   Pressable,
   StyleProp,
   TextInput,
@@ -12,6 +11,7 @@ import {
   ViewStyle,
 } from "react-native";
 import Typography from "../Typography";
+import { colors, fonts } from "@/constants/tokens";
 
 export type InputVariant = "default" | "error" | "success" | "disabled";
 
@@ -42,6 +42,13 @@ export function Input({
   containerStyle,
   editable = true,
   secureTextEntry = false,
+  // Pulled OUT of `...props` on purpose. The spread sits after the handlers
+  // below, so a caller's onBlur (every RHF field passes one) used to replace
+  // `setIsFocused(false)` outright — `isFocused` then stayed true for the rest
+  // of the screen's life and the focus colour permanently beat the error
+  // colour, which is why required fields never turned red.
+  onFocus,
+  onBlur,
   ...props
 }: InputProps) {
   const [isFocused, setIsFocused] = useState(false);
@@ -50,46 +57,48 @@ export function Input({
 
   // Get variant-specific styles
   const getContainerStyle = () => {
-    const verticalPadding = Platform.OS === "ios" ? "py-4" : "";
-    const baseClasses = `flex-row items-center rounded-3xl px-4 bg-white ${verticalPadding}`;
+    // v2.1: pill radius, 46px control height, white ground, 1.5px hairline.
+    const baseClasses =
+      "flex-row items-center rounded-full h-input px-6 bg-white";
 
     if (variant === "disabled") {
-      return (
-        baseClasses +
-        " border border-ui-border-light bg-brand-off-white opacity-50 "
-      );
+      return baseClasses + " border-[1.5px] border-line bg-canvas opacity-50 ";
     }
     if (errorMessage) {
-      return baseClasses + " border border-status-error";
+      return baseClasses + " border-[1.5px] border-status-error";
     }
-    return baseClasses + " border";
+    return baseClasses + " border-[1.5px]";
   };
-
-  const EyeToggleIcon = (): React.ReactElement => (
-    <Pressable onPress={() => setShowPassword(!showPassword)} className="p-1">
-      {showPassword ? (
-        <EyeIcon width={20} height={20} color={INPUT_COLORS.icon} />
-      ) : (
-        <EyeCloseIcon width={20} height={20} color={INPUT_COLORS.icon} />
-      )}
-    </Pressable>
-  );
 
   // Determine border color based on focus and error state
   const borderColor = isFocused
     ? INPUT_COLORS.borderFocus
     : errorMessage
-      ? "#DC2626"
+      ? colors.error
       : INPUT_COLORS.border;
+
+  // The eye rides the border, not the icon token: it sits on the pill's edge,
+  // so a fixed grey read as a third colour against a focused (ink) or errored
+  // (red) outline. Now the field is one colour end to end in every state.
+  const EyeToggleIcon = (): React.ReactElement => (
+    <Pressable onPress={() => setShowPassword(!showPassword)} className="p-1">
+      {showPassword ? (
+        <EyeIcon width={20} height={20} color={borderColor} />
+      ) : (
+        <EyeCloseIcon width={20} height={20} color={borderColor} />
+      )}
+    </Pressable>
+  );
 
   return (
     <View>
       {label && (
+        // `h4` (16/600), not the `label` token (13/600): the v2.1 spec's Label
+        // style is the 11/700 caps `overline`, and the field labels in the mocks
+        // are sentence-case at body size. 13 made every field read as cramped.
         <Typography
-          variation="body"
-          className={
-            labelClassName || "text-input-label font-sans-semibold mb-2"
-          }
+          variation="h4"
+          className={labelClassName || "text-ink font-sans-semibold mb-2"}
         >
           {label}
         </Typography>
@@ -116,21 +125,27 @@ export function Input({
           style={{
             flex: 1,
             textAlignVertical: "center",
-            minHeight: 26,
             color: INPUT_COLORS.text,
-            fontSize: Platform.OS === "ios" ? 20 : 16,
+            fontSize: 16,
+            fontFamily: fonts.regular,
           }}
           className={
             inputClassName ||
-            "flex-1 font-sans-regular flex-row items-center text-input-text"
+            "flex-1 font-sans-regular flex-row items-center text-ink"
           }
           placeholder={placeholder}
           placeholderTextColor={INPUT_COLORS.placeholder}
           editable={!isDisabled}
           scrollEnabled={false}
           secureTextEntry={showPassword}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
+          onFocus={(e) => {
+            setIsFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setIsFocused(false);
+            onBlur?.(e);
+          }}
           {...props}
         />
 

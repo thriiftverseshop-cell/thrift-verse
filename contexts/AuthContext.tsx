@@ -1,3 +1,4 @@
+import { setRememberMe } from "@/lib/auth/rememberMe";
 import { clearSignupDraft } from "@/lib/auth/signupDraft";
 import {
   savePushTokenToProfile,
@@ -22,9 +23,6 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { makeRedirectUri } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import React, { createContext, useContext, useEffect } from "react";
-
-const REMEMBER_ME_KEY = "@thriftverse:remember_me";
-const SAVED_EMAIL_KEY = "@thriftverse:saved_email";
 
 interface AuthContextType {
   user: User | null;
@@ -136,22 +134,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (!error && data.session) {
-      // Persist the remember-me preference for app relaunches
-      // Save the checkbox state (true/false) so it persists user's preference
-      if (rememberMe) {
-        console.log(
-          "✅ Remember me enabled - session will be restored on next launch",
-        );
-        await AsyncStorage.setItem(REMEMBER_ME_KEY, "true");
-        // Save email for pre-filling the signin form
-        await AsyncStorage.setItem(SAVED_EMAIL_KEY, email);
-      } else {
-        console.log("❌ Remember me disabled - preference saved");
-        // Explicitly save as false to persist user's preference
-        await AsyncStorage.setItem(REMEMBER_ME_KEY, "false");
-        // But don't save email when unchecked
-        await AsyncStorage.removeItem(SAVED_EMAIL_KEY);
-      }
+      // Opting out means this session is discarded at the next cold start —
+      // see lib/auth/rememberMe.ts.
+      await setRememberMe(rememberMe, email);
 
       dispatch(setSession(data.session));
       dispatch(setUser(data.user));
@@ -242,7 +227,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: sessionError };
       }
 
-      await AsyncStorage.setItem(REMEMBER_ME_KEY, "true");
+      await setRememberMe(true);
 
       return { error: null };
     } catch (error) {
@@ -332,7 +317,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      await AsyncStorage.setItem(REMEMBER_ME_KEY, "true");
+      await setRememberMe(true);
 
       return { error: null };
     } catch (error: any) {
@@ -419,7 +404,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: sessionError };
       }
 
-      await AsyncStorage.setItem(REMEMBER_ME_KEY, "true");
+      await setRememberMe(true);
 
       return { error: null };
     } catch (error) {
@@ -448,11 +433,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await unregisterPushToken(user.id);
     }
 
-    // Keep remember me preference but clear the flag to prevent auto-login
-    // Set to false so user sees unchecked checkbox on next signin screen
-    await AsyncStorage.setItem(REMEMBER_ME_KEY, "false");
-    // Also clear saved email for security - user should re-enter it on next login
-    await AsyncStorage.removeItem(SAVED_EMAIL_KEY);
+    // An explicit sign-out clears the preference and the saved email, so the
+    // next visitor to this device gets an empty, unchecked form.
+    await setRememberMe(false);
 
     // Sign out from Supabase
     await supabase.auth.signOut();

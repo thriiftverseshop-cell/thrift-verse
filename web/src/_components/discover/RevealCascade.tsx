@@ -1,12 +1,12 @@
 'use client'
 
-import { ProductWithStore } from '@/types/database'
+import type { CatalogueProduct } from '@/lib/seo/catalogue-types'
 import { Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import ProductCard from '../ProductCard'
 
 interface RevealCascadeProps {
-  products: ProductWithStore[]
+  products: CatalogueProduct[]
 }
 
 /**

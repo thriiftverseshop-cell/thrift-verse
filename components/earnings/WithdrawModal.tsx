@@ -17,6 +17,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "@/constants/tokens";
 
 interface WithdrawModalProps {
   visible: boolean;
@@ -79,7 +80,7 @@ export function WithdrawModal({
       onRequestClose={handleClose}
       presentationStyle="pageSheet"
     >
-      <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+      <View style={{ flex: 1, backgroundColor: colors.white }}>
         {/* Header — outside KAV so it never moves */}
         <View
           style={{
@@ -89,7 +90,7 @@ export function WithdrawModal({
             paddingTop: insets.top + 16,
             paddingBottom: 12,
             borderBottomWidth: 1,
-            borderBottomColor: "#F3F4F6",
+            borderBottomColor: colors.canvasSunk,
           }}
         >
           <View
@@ -97,22 +98,22 @@ export function WithdrawModal({
               width: 40,
               height: 40,
               borderRadius: 10,
-              backgroundColor: "#D1FAE5",
+              backgroundColor: colors.successSurface,
               alignItems: "center",
               justifyContent: "center",
               marginRight: 12,
             }}
           >
-            <CashIcon width={20} height={20} color="#059669" />
+            <CashIcon width={20} height={20} color={colors.success} />
           </View>
           <View style={{ flex: 1 }}>
             <Typography variation="h3">Request Withdrawal</Typography>
-            <Typography variation="caption" style={{ color: "#6B7280", marginTop: 2 }}>
+            <Typography variation="caption" style={{ color: colors.inkSoft, marginTop: 2 }}>
               Funds will be sent to your eSewa wallet
             </Typography>
           </View>
           <TouchableOpacity onPress={handleClose} hitSlop={12}>
-            <XIcon width={22} height={22} color="#6B7280" />
+            <XIcon width={22} height={22} color={colors.inkSoft} />
           </TouchableOpacity>
         </View>
 
@@ -132,36 +133,36 @@ export function WithdrawModal({
               <View
                 style={{
                   flex: 1,
-                  backgroundColor: "#F0FDF4",
+                  backgroundColor: colors.successFill,
                   borderWidth: 1,
-                  borderColor: "#86EFAC",
+                  borderColor: colors.successBorder,
                   borderRadius: 12,
                   padding: 12,
                 }}
               >
-                <Typography variation="caption" style={{ color: "#6B7280", marginBottom: 4 }}>
+                <Typography variation="caption" style={{ color: colors.inkSoft, marginBottom: 4 }}>
                   Available
                 </Typography>
-                <Typography variation="label" style={{ color: "#059669", fontSize: 16 }}>
+                <Typography variation="label" style={{ color: colors.success, fontSize: 16 }}>
                   {formatAmount(availableBalance)}
                 </Typography>
               </View>
               <View
                 style={{
                   flex: 1,
-                  backgroundColor: "#F9FAFB",
+                  backgroundColor: colors.canvas,
                   borderWidth: 1,
-                  borderColor: "#E5E7EB",
+                  borderColor: colors.line,
                   borderRadius: 12,
                   padding: 12,
                 }}
               >
-                <Typography variation="caption" style={{ color: "#6B7280", marginBottom: 4 }}>
+                <Typography variation="caption" style={{ color: colors.inkSoft, marginBottom: 4 }}>
                   Payout to
                 </Typography>
                 <Typography
                   variation="label"
-                  style={{ color: "#3B2F2F", fontSize: 13 }}
+                  style={{ color: colors.ink, fontSize: 13 }}
                   numberOfLines={1}
                 >
                   @{paymentUsername}
@@ -209,8 +210,8 @@ export function WithdrawModal({
               paddingTop: 12,
               paddingBottom: insets.bottom + 16,
               borderTopWidth: 1,
-              borderTopColor: "#F3F4F6",
-              backgroundColor: "#FFFFFF",
+              borderTopColor: colors.canvasSunk,
+              backgroundColor: colors.white,
             }}
           >
             <Button

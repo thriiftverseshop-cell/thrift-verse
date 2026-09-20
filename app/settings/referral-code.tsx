@@ -12,6 +12,7 @@ import { useAppSelector } from "@/store/hooks";
 import * as Clipboard from "expo-clipboard";
 import { useCallback, useState } from "react";
 import { ScrollView, Share, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function ReferralCodeScreen() {
   const toast = useToast();
@@ -33,29 +34,29 @@ export default function ReferralCodeScreen() {
       icon: "percent",
       title: "5-15% Commission",
       description: "Earn a percentage on every purchase from your referrals",
-      iconColor: "#059669",
-      iconBg: "#D1FAE5",
+      iconColor: colors.success,
+      iconBg: colors.successFill,
     },
     {
       icon: "trending_up",
       title: "Unlimited Earnings",
       description: "No cap on how much you can earn from referrals",
-      iconColor: "#D97706",
-      iconBg: "#FEF3C7",
+      iconColor: colors.warning,
+      iconBg: colors.warningFill,
     },
     {
       icon: "local_offer",
       title: "Exclusive Rewards",
       description: "Unlock special badges and perks as a top referrer",
-      iconColor: "#6366F1",
-      iconBg: "#E0E7FF",
+      iconColor: colors.infoText,
+      iconBg: colors.infoFill,
     },
     {
       icon: "speed",
       title: "Instant Payouts",
       description: "Get paid quickly once referral sales are confirmed",
-      iconColor: "#3B82F6",
-      iconBg: "#DBEAFE",
+      iconColor: colors.info,
+      iconBg: colors.infoFill,
     },
   ];
 
@@ -106,7 +107,7 @@ export default function ReferralCodeScreen() {
   return (
     <ScreenLayout
       title="Referral Code"
-      contentBackgroundColor="#F5F5F5"
+      contentBackgroundColor={colors.canvasSunk}
       paddingHorizontal={0}
     >
       <ScrollView

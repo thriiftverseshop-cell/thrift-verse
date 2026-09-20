@@ -19,6 +19,7 @@ import {
   View,
 } from "react-native";
 import { useProductComments } from "@/app/product/hooks/useProductComments";
+import { colors } from "@/constants/tokens";
 
 interface Props {
   productId: string;
@@ -59,7 +60,7 @@ function Avatar({ author, size = 34 }: { author: Author; size?: number }) {
       style={{ width: size, height: size, borderRadius: size / 2 }}
       className="bg-brand-beige items-center justify-center"
     >
-      <UserIcon width={size * 0.5} height={size * 0.5} color="#3B3030" />
+      <UserIcon width={size * 0.5} height={size * 0.5} color={colors.ink} />
     </View>
   );
 }
@@ -205,11 +206,11 @@ export function ProductComments({ productId, sellerId, refreshTrigger }: Props) 
       {/* List */}
       {loading ? (
         <View className="py-8 items-center">
-          <ActivityIndicator color="#B8860B" />
+          <ActivityIndicator color={colors.goldDeep} />
         </View>
       ) : comments.length === 0 ? (
         <View className="items-center py-8 gap-2">
-          <ChatIcon width={28} height={28} color="#9CA3AF" />
+          <ChatIcon width={28} height={28} color={colors.inkFaint} />
           <Typography
             variation="body-sm"
             className="text-brand-espresso font-sans-semibold"
@@ -259,7 +260,7 @@ export function ProductComments({ productId, sellerId, refreshTrigger }: Props) 
           {hasMore && (
             <Pressable onPress={loadMore} className="items-center py-1">
               {loadingMore ? (
-                <ActivityIndicator size="small" color="#B8860B" />
+                <ActivityIndicator size="small" color={colors.goldDeep} />
               ) : (
                 <Typography variation="caption" className="text-ui-secondary">
                   View more comments
@@ -282,7 +283,7 @@ export function ProductComments({ productId, sellerId, refreshTrigger }: Props) 
             accessibilityRole="button"
             accessibilityLabel="Cancel reply"
           >
-            <XIcon width={12} height={12} color="#9CA3AF" />
+            <XIcon width={12} height={12} color={colors.inkFaint} />
           </Pressable>
         </View>
       )}
@@ -324,7 +325,7 @@ export function ProductComments({ productId, sellerId, refreshTrigger }: Props) 
           />
           {posting ? (
             <View className="px-2">
-              <ActivityIndicator size="small" color="#B8860B" />
+              <ActivityIndicator size="small" color={colors.goldDeep} />
             </View>
           ) : (
             <Pressable

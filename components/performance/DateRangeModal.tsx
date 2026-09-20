@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { ScrollView, TouchableOpacity, View } from "react-native";
 import { BlurModal } from "../ui/BlurModal";
 import { BackIcon, CalendarIcon, ChevronRightIcon, XIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 export type DatePreset = "week" | "month" | "thisMonth";
 
@@ -158,7 +159,7 @@ export function DateRangeModal({
       <View
         style={{
           flex: 1,
-          backgroundColor: "rgba(59,47,47,0.3)",
+          backgroundColor: alpha(colors.ink, 0.3),
           justifyContent: "center",
           alignItems: "center",
           paddingHorizontal: 16,
@@ -168,10 +169,10 @@ export function DateRangeModal({
           style={{
             width: "100%",
             maxWidth: 400,
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.white,
             borderRadius: 20,
             overflow: "hidden",
-            shadowColor: "#000",
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 8 },
             shadowOpacity: 0.15,
             shadowRadius: 24,
@@ -191,7 +192,7 @@ export function DateRangeModal({
           >
             <Typography
               variation="h4"
-              style={{ fontSize: 17, color: "#3B2F2F" }}
+              style={{ fontSize: 17, color: colors.ink }}
             >
               Select Date Range
             </Typography>
@@ -202,12 +203,12 @@ export function DateRangeModal({
                 width: 32,
                 height: 32,
                 borderRadius: 16,
-                backgroundColor: "#F5F0EF",
+                backgroundColor: colors.canvas,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <XIcon width={16} height={16} color="#3B2F2F" />
+              <XIcon width={16} height={16} color={colors.ink} />
             </TouchableOpacity>
           </View>
 
@@ -233,7 +234,7 @@ export function DateRangeModal({
                   variation="caption"
                   style={{
                     fontSize: 10,
-                    color: "rgba(59,47,47,0.4)",
+                    color: alpha(colors.ink, 0.4),
                     fontWeight: "700",
                     textTransform: "uppercase",
                     letterSpacing: 1,
@@ -244,7 +245,7 @@ export function DateRangeModal({
                 </Typography>
                 <View
                   style={{
-                    backgroundColor: "#F5F0EF",
+                    backgroundColor: colors.canvas,
                     paddingHorizontal: 14,
                     paddingVertical: 12,
                     borderRadius: 12,
@@ -253,16 +254,16 @@ export function DateRangeModal({
                     gap: 8,
                     borderWidth: 1.5,
                     borderColor:
-                      selecting === "start" ? "#3B2F2F" : "transparent",
+                      selecting === "start" ? colors.ink : "transparent",
                   }}
                 >
-                  <CalendarIcon width={16} height={16} color="rgba(59,47,47,0.6)" />
+                  <CalendarIcon width={16} height={16} color={alpha(colors.ink, 0.6)} />
                   <Typography
                     variation="body-sm"
                     style={{
                       fontSize: 13,
                       fontWeight: "600",
-                      color: "#3B2F2F",
+                      color: colors.ink,
                     }}
                   >
                     {draft.startDate.format("MMM D, YYYY")}
@@ -279,7 +280,7 @@ export function DateRangeModal({
                   variation="caption"
                   style={{
                     fontSize: 10,
-                    color: "rgba(59,47,47,0.4)",
+                    color: alpha(colors.ink, 0.4),
                     fontWeight: "700",
                     textTransform: "uppercase",
                     letterSpacing: 1,
@@ -290,7 +291,7 @@ export function DateRangeModal({
                 </Typography>
                 <View
                   style={{
-                    backgroundColor: "#F5F0EF",
+                    backgroundColor: colors.canvas,
                     paddingHorizontal: 14,
                     paddingVertical: 12,
                     borderRadius: 12,
@@ -299,16 +300,16 @@ export function DateRangeModal({
                     gap: 8,
                     borderWidth: 1.5,
                     borderColor:
-                      selecting === "end" ? "#3B2F2F" : "transparent",
+                      selecting === "end" ? colors.ink : "transparent",
                   }}
                 >
-                  <CalendarIcon width={16} height={16} color="#3B2F2F" />
+                  <CalendarIcon width={16} height={16} color={colors.ink} />
                   <Typography
                     variation="body-sm"
                     style={{
                       fontSize: 13,
                       fontWeight: "600",
-                      color: "#3B2F2F",
+                      color: colors.ink,
                     }}
                   >
                     {draft.endDate.format("MMM D, YYYY")}
@@ -339,8 +340,8 @@ export function DateRangeModal({
                       paddingVertical: 7,
                       borderRadius: 999,
                       backgroundColor: active
-                        ? "#3B2F2F"
-                        : "rgba(59,47,47,0.08)",
+                        ? colors.ink
+                        : alpha(colors.ink, 0.08),
                     }}
                   >
                     <Typography
@@ -348,7 +349,7 @@ export function DateRangeModal({
                       style={{
                         fontSize: 12,
                         fontWeight: "600",
-                        color: active ? "#FFFFFF" : "#3B2F2F",
+                        color: active ? colors.white : colors.ink,
                       }}
                     >
                       {p.label}
@@ -371,13 +372,13 @@ export function DateRangeModal({
               >
                 <Typography
                   variation="h5"
-                  style={{ fontSize: 15, color: "#3B2F2F" }}
+                  style={{ fontSize: 15, color: colors.ink }}
                 >
                   {monthLabel}
                 </Typography>
                 <View style={{ flexDirection: "row", gap: 16 }}>
                   <TouchableOpacity onPress={prevMonth} activeOpacity={0.7}>
-                    <BackIcon width={18} height={18} color="rgba(59,47,47,0.4)" />
+                    <BackIcon width={18} height={18} color={alpha(colors.ink, 0.4)} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={nextMonth}
@@ -394,7 +395,7 @@ export function DateRangeModal({
                           : 1,
                     }}
                   >
-                    <ChevronRightIcon width={18} height={18} color="rgba(59,47,47,0.4)" />
+                    <ChevronRightIcon width={18} height={18} color={alpha(colors.ink, 0.4)} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -415,7 +416,7 @@ export function DateRangeModal({
                       style={{
                         fontSize: 10,
                         fontWeight: "700",
-                        color: "rgba(59,47,47,0.35)",
+                        color: alpha(colors.ink, 0.35),
                       }}
                     >
                       {d}
@@ -469,7 +470,7 @@ export function DateRangeModal({
                             bottom: 4,
                             left: start ? "50%" : 0,
                             right: end ? "50%" : 0,
-                            backgroundColor: "rgba(59,47,47,0.08)",
+                            backgroundColor: alpha(colors.ink, 0.08),
                           }}
                         />
                       )}
@@ -480,7 +481,7 @@ export function DateRangeModal({
                             width: 32,
                             height: 32,
                             borderRadius: 16,
-                            backgroundColor: "#3B2F2F",
+                            backgroundColor: colors.ink,
                             alignItems: "center",
                             justifyContent: "center",
                           }}
@@ -490,7 +491,7 @@ export function DateRangeModal({
                             style={{
                               fontSize: 13,
                               fontWeight: "700",
-                              color: "#FFFFFF",
+                              color: colors.white,
                             }}
                           >
                             {day.date()}
@@ -505,7 +506,7 @@ export function DateRangeModal({
                             height: 32,
                             borderRadius: 16,
                             borderWidth: 1.5,
-                            borderColor: "rgba(59,47,47,0.3)",
+                            borderColor: alpha(colors.ink, 0.3),
                             alignItems: "center",
                             justifyContent: "center",
                           }}
@@ -515,7 +516,7 @@ export function DateRangeModal({
                             style={{
                               fontSize: 13,
                               fontWeight: "600",
-                              color: "#3B2F2F",
+                              color: colors.ink,
                             }}
                           >
                             {day.date()}
@@ -529,7 +530,7 @@ export function DateRangeModal({
                           style={{
                             fontSize: 13,
                             fontWeight: inRange ? "600" : "400",
-                            color: inRange ? "#3B2F2F" : "rgba(59,47,47,0.7)",
+                            color: inRange ? colors.ink : alpha(colors.ink, 0.7),
                           }}
                         >
                           {day.date()}
@@ -549,9 +550,9 @@ export function DateRangeModal({
               gap: 12,
               paddingHorizontal: 20,
               paddingVertical: 16,
-              backgroundColor: "#F5F0EF",
+              backgroundColor: colors.canvas,
               borderTopWidth: 1,
-              borderTopColor: "rgba(59,47,47,0.06)",
+              borderTopColor: alpha(colors.ink, 0.06),
             }}
           >
             <TouchableOpacity
@@ -561,16 +562,16 @@ export function DateRangeModal({
                 flex: 1,
                 height: 48,
                 borderRadius: 14,
-                backgroundColor: "#FFFFFF",
+                backgroundColor: colors.white,
                 alignItems: "center",
                 justifyContent: "center",
                 borderWidth: 1,
-                borderColor: "rgba(59,47,47,0.2)",
+                borderColor: alpha(colors.ink, 0.2),
               }}
             >
               <Typography
                 variation="label"
-                style={{ fontSize: 14, fontWeight: "700", color: "#3B2F2F" }}
+                style={{ fontSize: 14, fontWeight: "700", color: colors.ink }}
               >
                 Cancel
               </Typography>
@@ -582,10 +583,10 @@ export function DateRangeModal({
                 flex: 1,
                 height: 48,
                 borderRadius: 14,
-                backgroundColor: "#3B2F2F",
+                backgroundColor: colors.ink,
                 alignItems: "center",
                 justifyContent: "center",
-                shadowColor: "#3B2F2F",
+                shadowColor: colors.ink,
                 shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.25,
                 shadowRadius: 8,
@@ -594,7 +595,7 @@ export function DateRangeModal({
             >
               <Typography
                 variation="label"
-                style={{ fontSize: 14, fontWeight: "700", color: "#FFFFFF" }}
+                style={{ fontSize: 14, fontWeight: "700", color: colors.white }}
               >
                 Apply Range
               </Typography>

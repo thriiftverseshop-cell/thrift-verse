@@ -1,5 +1,6 @@
 import React from "react";
 import Svg, { Path, SvgProps } from "react-native-svg";
+import { colors } from "@/constants/tokens";
 
 interface RightArrowIconProps extends SvgProps {
   size?: number;
@@ -14,7 +15,7 @@ const RightArrowIcon: React.FC<RightArrowIconProps> = ({ size, ...props }) => (
     {...props}
   >
     <Path
-      stroke={props.color || "#000000"}
+      stroke={props.color || colors.ink}
       strokeLinecap="round"
       strokeLinejoin="round"
       strokeWidth={3}

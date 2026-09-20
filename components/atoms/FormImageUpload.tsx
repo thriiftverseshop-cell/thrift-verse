@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface FormImageUploadProps {
   label?: string;
@@ -109,7 +110,7 @@ export const FormImageUpload: React.FC<FormImageUploadProps> = ({
           {label}
         </Typography>
         {required && (
-          <Typography variation="label" className="ml-1" style={{ color: "#EF4444", fontSize: 13 }}>
+          <Typography variation="label" className="ml-1" style={{ color: colors.error, fontSize: 13 }}>
             *
           </Typography>
         )}
@@ -122,8 +123,8 @@ export const FormImageUpload: React.FC<FormImageUploadProps> = ({
           overflow: "hidden",
           borderWidth: 3,
           borderStyle: value ? "solid" : "dashed",
-          borderColor: error ? "#EF4444" : value ? "#3B2F2F" : "#E5E1DB",
-          backgroundColor: value ? "transparent" : "#FAFAFA",
+          borderColor: error ? colors.error : value ? colors.ink : colors.line,
+          backgroundColor: value ? "transparent" : colors.canvas,
         }}
       >
         {value ? (
@@ -145,17 +146,17 @@ export const FormImageUpload: React.FC<FormImageUploadProps> = ({
                 width: 40,
                 height: 40,
                 borderRadius: 20,
-                backgroundColor: "rgba(255, 255, 255, 0.95)",
+                backgroundColor: alpha(colors.white, 0.95),
                 justifyContent: "center",
                 alignItems: "center",
-                shadowColor: "#000",
+                shadowColor: colors.ink,
                 shadowOffset: { width: 0, height: 2 },
                 shadowOpacity: 0.1,
                 shadowRadius: 4,
               }}
               activeOpacity={0.8}
             >
-              <TrashIcon width={18} height={18} color="#EF4444" />
+              <TrashIcon width={18} height={18} color={colors.error} />
             </TouchableOpacity>
             {/* Cover Badge */}
             <View
@@ -166,11 +167,11 @@ export const FormImageUpload: React.FC<FormImageUploadProps> = ({
                 paddingHorizontal: 12,
                 paddingVertical: 6,
                 borderRadius: 12,
-                backgroundColor: "rgba(59, 47, 47, 0.9)",
+                backgroundColor: alpha(colors.ink, 0.9),
               }}
             >
               <Typography variation="caption"
-                style={{ color: "#FFFFFF", textTransform: "uppercase", letterSpacing: 0.5, fontSize: 11 }}
+                style={{ color: colors.white, textTransform: "uppercase", letterSpacing: 0.5, fontSize: 11 }}
               >
                 Cover Photo
               </Typography>
@@ -191,11 +192,11 @@ export const FormImageUpload: React.FC<FormImageUploadProps> = ({
           >
             {uploading ? (
               <View className="items-center">
-                <ActivityIndicator size="large" color="#3B2F2F" />
+                <ActivityIndicator size="large" color={colors.ink} />
                 <Typography variation="label" className="mt-4" style={{ fontSize: 16 }}>
                   Uploading image...
                 </Typography>
-                <Typography variation="body" className="mt-2" style={{ color: "#6B7280", fontSize: 13 }}>
+                <Typography variation="body" className="mt-2" style={{ color: colors.inkSoft, fontSize: 13 }}>
                   Please wait
                 </Typography>
               </View>
@@ -206,18 +207,18 @@ export const FormImageUpload: React.FC<FormImageUploadProps> = ({
                     width: 80,
                     height: 80,
                     borderRadius: 40,
-                    backgroundColor: "#FFFFFF",
+                    backgroundColor: colors.white,
                     justifyContent: "center",
                     alignItems: "center",
                     marginBottom: 16,
                   }}
                 >
-                  <AddPhotoIcon width={40} height={40} color="#3B2F2F" />
+                  <AddPhotoIcon width={40} height={40} color={colors.ink} />
                 </View>
                 <Typography variation="h2" className="mb-2" style={{ fontSize: 18 }}>
                   Upload Cover Photo
                 </Typography>
-                <Typography variation="body" className="text-center" style={{ color: "#6B7280" }}>
+                <Typography variation="body" className="text-center" style={{ color: colors.inkSoft }}>
                   Tap to select an image
                 </Typography>
               </View>
@@ -228,14 +229,14 @@ export const FormImageUpload: React.FC<FormImageUploadProps> = ({
 
       {/* Hint */}
       {hint && !error && (
-        <Typography variation="caption" className="mt-2" style={{ color: "#6B7280" }}>
+        <Typography variation="caption" className="mt-2" style={{ color: colors.inkSoft }}>
           {hint}
         </Typography>
       )}
 
       {/* Error Message */}
       {error && (
-        <Typography variation="label" className="mt-2" style={{ color: "#EF4444", fontSize: 13 }}>
+        <Typography variation="label" className="mt-2" style={{ color: colors.error, fontSize: 13 }}>
           {error}
         </Typography>
       )}

@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import { PRODUCT_CATEGORIES } from "@/constants/categories";
 import React from "react";
 import { ScrollView, TouchableOpacity } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface Props {
   selected: string[];
@@ -27,12 +28,12 @@ export function ExploreCategoryChips({
         onPress={onClearAll}
         activeOpacity={0.75}
         className="h-9 px-4 rounded-full items-center justify-center"
-        style={{ backgroundColor: allSelected ? "#3B2F2F" : "#FFFFFF" }}
+        style={{ backgroundColor: allSelected ? colors.ink : colors.white }}
       >
         <Typography
           variation="body-sm"
           style={{
-            color: allSelected ? "#FFFFFF" : "#3B2F2F",
+            color: allSelected ? colors.white : colors.ink,
             fontWeight: "500",
           }}
         >
@@ -48,12 +49,12 @@ export function ExploreCategoryChips({
             onPress={() => onToggle(cat)}
             activeOpacity={0.75}
             className="h-9 px-4 rounded-full items-center justify-center"
-            style={{ backgroundColor: isActive ? "#3B2F2F" : "#FFFFFF" }}
+            style={{ backgroundColor: isActive ? colors.ink : colors.white }}
           >
             <Typography
               variation="body-sm"
               style={{
-                color: isActive ? "#FFFFFF" : "#3B2F2F",
+                color: isActive ? colors.white : colors.ink,
                 fontWeight: "500",
               }}
             >

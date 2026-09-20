@@ -18,7 +18,9 @@ import {
   initiateMultiProductFonepayPayment,
 } from '@/actions/payment';
 import { useCart } from '@/contexts/CartContext';
+import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
 import { districtsOfNepal } from '@/lib/constants/districts';
+import { amountToUnlockFreeDelivery, quoteDelivery } from '@/lib/free-delivery';
 import { CheckoutFormData, checkoutSchema } from '@/lib/validations/checkout';
 import { ShippingAddress } from '@/types/database';
 import { AppliedOfferCodeSummary } from '@/types/offer-codes';
@@ -67,6 +69,7 @@ export default function MultiProductCheckout({
   const [offerError, setOfferError] = useState<string | null>(null);
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [policyError, setPolicyError] = useState<string | null>(null);
+  const { campaign: freeDeliveryCampaign } = useFreeDeliveryCampaign();
 
   const cart = getStoreCart(storeId);
 
@@ -116,8 +119,22 @@ export default function MultiProductCheckout({
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-  const shippingFee = getShippingFee(shippingOption);
+  const listShippingFee = getShippingFee(shippingOption);
   const discountedItemsTotal = appliedOffer?.discountedItemsTotal ?? itemsTotal;
+
+  // Free delivery is per-ORDER, so a multi-item cart gets exactly one waiver.
+  // Preview only — the server actions re-resolve it before charging anything.
+  const delivery = quoteDelivery(
+    freeDeliveryCampaign,
+    shippingOption,
+    itemsTotal,
+    listShippingFee
+  );
+  const shippingFee = delivery.payableShippingFee;
+  const unlockAmount = amountToUnlockFreeDelivery(
+    freeDeliveryCampaign,
+    itemsTotal
+  );
   const totalAmount = discountedItemsTotal + shippingFee;
   const currency = cart.currency;
 
@@ -251,7 +268,10 @@ export default function MultiProductCheckout({
         const result = await createMultiProductCodOrder({
           storeId: cart.storeId,
           items: cart.items,
-          shippingFee,
+          // The LIST fee: the waiver is resolved and booked server-side, so
+          // sending the discounted fee would both hide the subsidy from the
+          // order record and let a tampered client claim free delivery.
+          shippingFee: listShippingFee,
           shippingOption,
           buyer_name: data.buyer_name,
           buyer_email: data.buyer_email,
@@ -277,7 +297,10 @@ export default function MultiProductCheckout({
           storeId: cart.storeId,
           storeName: cart.storeName,
           items: cart.items,
-          shippingFee,
+          // The LIST fee: the waiver is resolved and booked server-side, so
+          // sending the discounted fee would both hide the subsidy from the
+          // order record and let a tampered client claim free delivery.
+          shippingFee: listShippingFee,
           shippingOption,
           buyer_name: data.buyer_name,
           buyer_email: data.buyer_email,
@@ -309,7 +332,10 @@ export default function MultiProductCheckout({
           storeId: cart.storeId,
           storeName: cart.storeName,
           items: cart.items,
-          shippingFee,
+          // The LIST fee: the waiver is resolved and booked server-side, so
+          // sending the discounted fee would both hide the subsidy from the
+          // order record and let a tampered client claim free delivery.
+          shippingFee: listShippingFee,
           shippingOption,
           buyer_name: data.buyer_name,
           buyer_email: data.buyer_email,
@@ -366,7 +392,18 @@ export default function MultiProductCheckout({
               selectedOption={shippingOption}
               onOptionChange={setShippingOption}
               currency={currency}
+              freeDeliveryCampaign={freeDeliveryCampaign}
+              itemsSubtotal={itemsTotal}
             />
+            {unlockAmount > 0 && (
+              <p className="text-primary/70 text-sm">
+                Add{' '}
+                <span className="font-semibold">
+                  {formatCheckoutPrice(unlockAmount, currency)}
+                </span>{' '}
+                more to your cart to get free delivery.
+              </p>
+            )}
           </div>
         );
 
@@ -586,9 +623,21 @@ export default function MultiProductCheckout({
                       ? 'Home Delivery'
                       : 'Branch Pickup'}
                   </p>
-                  <p className="text-sm text-amber-600">
-                    +{formatCheckoutPrice(shippingFee, currency)}
-                  </p>
+                  {delivery.isFree ? (
+                    <p className="flex items-center gap-2 text-sm">
+                      <span className="text-primary/40 line-through">
+                        {formatCheckoutPrice(
+                          delivery.deliveryDiscountAmount,
+                          currency
+                        )}
+                      </span>
+                      <span className="font-bold text-emerald-600">FREE</span>
+                    </p>
+                  ) : (
+                    <p className="text-sm text-amber-600">
+                      +{formatCheckoutPrice(shippingFee, currency)}
+                    </p>
+                  )}
                 </div>
                 <div className="border-border/30 bg-surface/50 rounded-2xl border p-4">
                   <h4 className="text-primary/60 mb-2 text-sm font-semibold tracking-wide uppercase">
@@ -691,10 +740,31 @@ export default function MultiProductCheckout({
                   )}
                   <div className="flex justify-between text-sm">
                     <span className="text-primary/60">Shipping</span>
-                    <span className="font-medium text-amber-600">
-                      +{formatCheckoutPrice(shippingFee, currency)}
-                    </span>
+                    {delivery.isFree ? (
+                      <span className="flex items-center gap-2">
+                        <span className="text-primary/40 line-through">
+                          {formatCheckoutPrice(
+                            delivery.deliveryDiscountAmount,
+                            currency
+                          )}
+                        </span>
+                        <span className="font-bold text-emerald-600">FREE</span>
+                      </span>
+                    ) : (
+                      <span className="font-medium text-amber-600">
+                        +{formatCheckoutPrice(shippingFee, currency)}
+                      </span>
+                    )}
                   </div>
+                  {delivery.isFree && (
+                    <p className="text-xs font-medium text-emerald-600">
+                      Delivery covered by ThriftVerse — you save{' '}
+                      {formatCheckoutPrice(
+                        delivery.deliveryDiscountAmount,
+                        currency
+                      )}
+                    </p>
+                  )}
                   <div className="border-primary/10 flex justify-between border-t pt-2">
                     <span className="text-primary font-semibold">Total</span>
                     <span className="font-heading text-secondary text-2xl font-bold">
@@ -766,7 +836,11 @@ export default function MultiProductCheckout({
                   <p className="font-heading text-secondary text-xl font-bold">
                     {formatCheckoutPrice(totalAmount, currency)}
                   </p>
-                  {appliedOffer ? (
+                  {delivery.isFree ? (
+                    <p className="text-xs font-medium text-emerald-600">
+                      free delivery applied
+                    </p>
+                  ) : appliedOffer ? (
                     <p className="text-xs text-green-700">
                       offer applied before shipping
                     </p>

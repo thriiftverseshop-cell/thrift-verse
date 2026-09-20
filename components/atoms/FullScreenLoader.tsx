@@ -1,6 +1,7 @@
 import React from "react";
 import { Typography } from "@/components/ui/Typography";
 import { ActivityIndicator, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface FullScreenLoaderProps {
   message?: string;
@@ -11,7 +12,7 @@ interface FullScreenLoaderProps {
 export const FullScreenLoader: React.FC<FullScreenLoaderProps> = ({
   message,
   backgroundColor,
-  color = "#3B2F2F",
+  color = colors.ink,
 }) => {
   return (
     <View
@@ -24,7 +25,7 @@ export const FullScreenLoader: React.FC<FullScreenLoaderProps> = ({
     >
       <ActivityIndicator size="large" color={color} />
       {message && (
-        <Typography variation="body-sm" style={{ color: "#9CA3AF", marginTop: 12 }}>
+        <Typography variation="body-sm" style={{ color: colors.inkFaint, marginTop: 12 }}>
           {message}
         </Typography>
       )}

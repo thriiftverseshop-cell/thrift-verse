@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography/Typography";
 
 import React from "react";
 import { Image, Pressable, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface UploadBoxProps {
   icon: React.ReactNode;
@@ -31,7 +32,7 @@ export function UploadBox({
         `border-2 border-dashed rounded-3xl py-12 px-6 items-center justify-center bg-white`
       }
       style={{
-        borderColor: "#3b303033",
+        borderColor: alpha(colors.ink, 0.2),
         opacity: disabled ? 0.5 : 1,
       }}
     >

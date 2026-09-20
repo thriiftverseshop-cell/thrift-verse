@@ -22,6 +22,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PagerView from "react-native-pager-view";
 import Typography from "@/components/ui/Typography";
+import { alpha, colors } from "@/constants/tokens";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const MAX_SCALE = 4;
@@ -75,7 +76,7 @@ export function ImageViewer({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <StatusBar barStyle="light-content" backgroundColor="#000000" translucent />
+      <StatusBar barStyle="light-content" backgroundColor={colors.ink} translucent />
       <View style={styles.container}>
         <PagerView
           style={styles.pager}
@@ -116,7 +117,7 @@ export function ImageViewer({
             accessibilityLabel="Close image viewer"
             style={styles.closeButton}
           >
-            <XIcon width={20} height={20} color="#111111" />
+            <XIcon width={20} height={20} color={colors.ink} />
           </TouchableOpacity>
         </View>
       </View>
@@ -250,7 +251,7 @@ function ZoomableImage({ uri, isActive, onZoomChange }: ZoomableImageProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: colors.ink,
   },
   pager: {
     flex: 1,
@@ -282,13 +283,13 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   counterPill: {
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: alpha(colors.ink, 0.45),
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
   counterText: {
-    color: "#FFFFFF",
+    color: colors.white,
     fontSize: 14,
   },
   closeButton: {
@@ -297,7 +298,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.white,
   },
 });
 

@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   ViewStyle,
 } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface SocialAuthButtonProps {
   label: string;
@@ -76,7 +77,7 @@ export function SocialAuthButton({
       {icon && <Image source={icon} className="w-5 h-5" resizeMode="contain" />}
 
       {isLoading ? (
-        <ActivityIndicator size="small" color="#3B3030" />
+        <ActivityIndicator size="small" color={colors.ink} />
       ) : (
         <Text className="text-slate-700 dark:text-slate-200 font-sans-bold text-base">
           {label}

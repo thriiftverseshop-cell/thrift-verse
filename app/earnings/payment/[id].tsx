@@ -6,6 +6,7 @@ import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 // ─────────────── Types ───────────────
 interface PaymentRequestDetail {
@@ -46,14 +47,14 @@ const formatDateTime = (dateStr: string | null | undefined) => {
 };
 
 const STATUS_META = {
-  pending: { label: "Under review", color: "#B45309", bg: "#FFFBEB" },
-  approved: { label: "Payment coming soon", color: "#1D4ED8", bg: "#EFF6FF" },
+  pending: { label: "Under review", color: colors.warningDeep, bg: colors.warningFill },
+  approved: { label: "Payment coming soon", color: colors.info, bg: colors.infoFill },
   released: {
     label: "Payment sent to your eSewa",
-    color: "#065F46",
-    bg: "#ECFDF5",
+    color: colors.successText,
+    bg: colors.successFill,
   },
-  rejected: { label: "Request rejected", color: "#B91C1C", bg: "#FEF2F2" },
+  rejected: { label: "Request rejected", color: colors.error, bg: colors.errorFill },
 };
 
 function getTimelineSteps(req: PaymentRequestDetail): TimelineStep[] {
@@ -101,7 +102,7 @@ function StepDot({ state }: { state: StepState }) {
     return (
       <View
         className="w-[22px] h-[22px] rounded-full items-center justify-center"
-        style={{ backgroundColor: "#3B2F2F" }}
+        style={{ backgroundColor: colors.ink }}
       >
         <View className="w-[7px] h-[7px] rounded-full bg-white" />
       </View>
@@ -111,11 +112,11 @@ function StepDot({ state }: { state: StepState }) {
     return (
       <View
         className="w-[22px] h-[22px] rounded-full items-center justify-center"
-        style={{ backgroundColor: "#DC2626" }}
+        style={{ backgroundColor: colors.error }}
       >
         <Typography
           variation="caption"
-          style={{ color: "#FFFFFF", lineHeight: 13 }}
+          style={{ color: colors.white, lineHeight: 13 }}
         >
           ✕
         </Typography>
@@ -125,7 +126,7 @@ function StepDot({ state }: { state: StepState }) {
   return (
     <View
       className="w-[22px] h-[22px] rounded-full border-[1.5px]"
-      style={{ backgroundColor: "#F3F4F6", borderColor: "#D1D5DB" }}
+      style={{ backgroundColor: colors.canvasSunk, borderColor: colors.lineStrong }}
     />
   );
 }
@@ -144,16 +145,16 @@ function InfoRow({
       className="flex-row justify-between items-center py-3"
       style={{
         borderBottomWidth: last ? 0 : 1,
-        borderBottomColor: "rgba(59,48,48,0.06)",
+        borderBottomColor: alpha(colors.ink, 0.06),
       }}
     >
-      <Typography variation="caption" style={{ color: "rgba(59,48,48,0.5)" }}>
+      <Typography variation="caption" style={{ color: alpha(colors.ink, 0.5) }}>
         {label}
       </Typography>
       <Typography
         variation="label"
         className="text-right"
-        style={{ color: "#3B2F2F", maxWidth: "60%" }}
+        style={{ color: colors.ink, maxWidth: "60%" }}
         numberOfLines={2}
       >
         {value}
@@ -164,9 +165,9 @@ function InfoRow({
 
 const CARD_CLASS = "rounded-[20px] p-4 border";
 const cardStyle = {
-  backgroundColor: "#FFFFFF",
-  borderColor: "rgba(59,48,48,0.07)",
-  shadowColor: "#000",
+  backgroundColor: colors.white,
+  borderColor: alpha(colors.ink, 0.07),
+  shadowColor: colors.ink,
   shadowOffset: { width: 0, height: 1 },
   shadowOpacity: 0.05,
   shadowRadius: 8,
@@ -208,11 +209,11 @@ export default function PaymentDetailScreen() {
     return (
       <ScreenLayout
         title="Payment Details"
-        backgroundColor="#FAF7F2"
-        contentBackgroundColor="#FAF7F2"
+        backgroundColor={colors.canvas}
+        contentBackgroundColor={colors.canvas}
       >
         <View className="flex-1 items-center justify-center pt-20">
-          <ActivityIndicator size="large" color="#3B2F2F" />
+          <ActivityIndicator size="large" color={colors.ink} />
         </View>
       </ScreenLayout>
     );
@@ -222,13 +223,13 @@ export default function PaymentDetailScreen() {
     return (
       <ScreenLayout
         title="Payment Details"
-        backgroundColor="#FAF7F2"
-        contentBackgroundColor="#FAF7F2"
+        backgroundColor={colors.canvas}
+        contentBackgroundColor={colors.canvas}
       >
         <View className="items-center pt-20">
           <Typography
             variation="body-sm"
-            style={{ color: "rgba(59,48,48,0.5)" }}
+            style={{ color: alpha(colors.ink, 0.5) }}
           >
             Payment request not found.
           </Typography>
@@ -249,8 +250,8 @@ export default function PaymentDetailScreen() {
   return (
     <ScreenLayout
       title="Payment Details"
-      backgroundColor="#FAF7F2"
-      contentBackgroundColor="#FAF7F2"
+      backgroundColor={colors.canvas}
+      contentBackgroundColor={colors.canvas}
       onRefresh={loadRequest}
     >
       <View className="gap-3.5 pt-4 pb-8">
@@ -258,7 +259,7 @@ export default function PaymentDetailScreen() {
         <View className={`${CARD_CLASS} items-center py-7`} style={cardStyle}>
           <Typography
             variation="h1"
-            style={{ fontSize: 36, color: "#3B2F2F", marginBottom: 10 }}
+            style={{ fontSize: 36, color: colors.ink, marginBottom: 10 }}
           >
             {formatAmount(request.amount)}
           </Typography>
@@ -275,7 +276,7 @@ export default function PaymentDetailScreen() {
           </View>
           <Typography
             variation="caption"
-            style={{ color: "rgba(59,48,48,0.4)" }}
+            style={{ color: alpha(colors.ink, 0.4) }}
           >
             Submitted {formatDateTime(request.created_at)}
           </Typography>
@@ -286,7 +287,7 @@ export default function PaymentDetailScreen() {
           <Typography
             variation="caption"
             className="uppercase mb-4"
-            style={{ color: "rgba(59,48,48,0.45)", letterSpacing: 0.8 }}
+            style={{ color: alpha(colors.ink, 0.45), letterSpacing: 0.8 }}
           >
             Payment Journey
           </Typography>
@@ -295,16 +296,16 @@ export default function PaymentDetailScreen() {
             const isLast = i === steps.length - 1;
             const lineColor =
               step.state === "done"
-                ? "#3B2F2F"
+                ? colors.ink
                 : step.state === "rejected"
-                  ? "#DC2626"
-                  : "#E5E7EB";
+                  ? colors.error
+                  : colors.line;
             const labelColor =
               step.state === "upcoming"
-                ? "#9CA3AF"
+                ? colors.inkFaint
                 : step.state === "rejected"
-                  ? "#DC2626"
-                  : "#3B2F2F";
+                  ? colors.error
+                  : colors.ink;
 
             return (
               <View key={step.label} className="flex-row">
@@ -335,7 +336,7 @@ export default function PaymentDetailScreen() {
                     <Typography
                       variation="caption"
                       className="mt-0.5"
-                      style={{ color: "rgba(59,48,48,0.45)" }}
+                      style={{ color: alpha(colors.ink, 0.45) }}
                     >
                       {formatDateTime(step.timestamp)}
                     </Typography>
@@ -343,7 +344,7 @@ export default function PaymentDetailScreen() {
                     <Typography
                       variation="caption"
                       className="mt-0.5"
-                      style={{ color: "#D1D5DB" }}
+                      style={{ color: colors.lineStrong }}
                     >
                       {step.state === "upcoming" ? "Pending" : "—"}
                     </Typography>
@@ -359,7 +360,7 @@ export default function PaymentDetailScreen() {
           <Typography
             variation="caption"
             className="uppercase mb-1"
-            style={{ color: "rgba(59,48,48,0.45)", letterSpacing: 0.8 }}
+            style={{ color: alpha(colors.ink, 0.45), letterSpacing: 0.8 }}
           >
             Request Details
           </Typography>
@@ -380,11 +381,11 @@ export default function PaymentDetailScreen() {
             <Typography
               variation="caption"
               className="uppercase mb-2"
-              style={{ color: "rgba(59,48,48,0.45)", letterSpacing: 0.8 }}
+              style={{ color: alpha(colors.ink, 0.45), letterSpacing: 0.8 }}
             >
               Your Note
             </Typography>
-            <Typography variation="body-sm" style={{ color: "#3B2F2F" }}>
+            <Typography variation="body-sm" style={{ color: colors.ink }}>
               {request.notes}
             </Typography>
           </View>
@@ -397,11 +398,11 @@ export default function PaymentDetailScreen() {
             style={{
               ...cardStyle,
               backgroundColor:
-                request.status === "rejected" ? "#FEF2F2" : "#FFFFFF",
+                request.status === "rejected" ? colors.errorFill : colors.white,
               borderColor:
                 request.status === "rejected"
-                  ? "rgba(220,38,38,0.12)"
-                  : "rgba(59,48,48,0.07)",
+                  ? alpha(colors.error, 0.12)
+                  : alpha(colors.ink, 0.07),
             }}
           >
             <Typography
@@ -410,8 +411,8 @@ export default function PaymentDetailScreen() {
               style={{
                 color:
                   request.status === "rejected"
-                    ? "rgba(185,28,28,0.6)"
-                    : "rgba(59,48,48,0.45)",
+                    ? alpha(colors.error, 0.6)
+                    : alpha(colors.ink, 0.45),
                 letterSpacing: 0.8,
               }}
             >
@@ -422,7 +423,7 @@ export default function PaymentDetailScreen() {
             <Typography
               variation="body-sm"
               style={{
-                color: request.status === "rejected" ? "#B91C1C" : "#3B2F2F",
+                color: request.status === "rejected" ? colors.error : colors.ink,
               }}
             >
               {request.admin_notes}
@@ -436,7 +437,7 @@ export default function PaymentDetailScreen() {
             <Typography
               variation="caption"
               className="uppercase mb-2"
-              style={{ color: "rgba(59,48,48,0.45)", letterSpacing: 0.8 }}
+              style={{ color: alpha(colors.ink, 0.45), letterSpacing: 0.8 }}
             >
               Transaction ID
             </Typography>
@@ -445,7 +446,7 @@ export default function PaymentDetailScreen() {
                 variation="body-xs"
                 className="flex-1"
                 numberOfLines={2}
-                style={{ color: "#3B2F2F" }}
+                style={{ color: colors.ink }}
               >
                 {request.transaction_id}
               </Typography>
@@ -453,11 +454,11 @@ export default function PaymentDetailScreen() {
                 onPress={handleCopyTxn}
                 activeOpacity={0.75}
                 className="px-3.5 py-[7px] rounded-[10px]"
-                style={{ backgroundColor: "#3B2F2F" }}
+                style={{ backgroundColor: colors.ink }}
               >
                 <Typography
                   variation="caption"
-                  style={{ color: "#FFFFFF", fontWeight: "600" }}
+                  style={{ color: colors.white, fontWeight: "600" }}
                 >
                   Copy
                 </Typography>

@@ -2,12 +2,52 @@ import { IIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography/Typography";
 import React from "react";
 import { View, ViewProps } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface InfoBoxProps extends ViewProps {
   message: string;
   type?: "info" | "success" | "warning" | "error" | "secondary";
   showIcon?: boolean;
 }
+
+/**
+ * Every variant is the same shape: the palest step of a status ramp as the
+ * ground, that ramp's own border, and its `*Text` step for icon + copy so the
+ * text clears 4.5:1 on the tint.
+ *
+ * Ground and border are token CLASSES (never raw values) — an earlier version
+ * returned an rgba() string for one variant, which the render then interpolated
+ * into className, producing an unparseable class and a variant with no
+ * background at all.
+ */
+const VARIANTS = {
+  error: {
+    bg: "bg-status-error-surface",
+    border: "border-status-error-border",
+    color: colors.errorText,
+  },
+  success: {
+    bg: "bg-status-success-surface",
+    border: "border-status-success-border",
+    color: colors.successText,
+  },
+  warning: {
+    bg: "bg-status-warning-surface",
+    border: "border-status-warning-border",
+    color: colors.warningText,
+  },
+  info: {
+    bg: "bg-status-info-surface",
+    border: "border-status-info-border",
+    color: colors.infoText,
+  },
+  // The warm brand wash — a tan-wash ground with an amber hairline.
+  secondary: {
+    bg: "bg-tanwash",
+    border: "border-brand-amber/30",
+    color: colors.caramel,
+  },
+} as const;
 
 export const InfoBox: React.FC<InfoBoxProps> = ({
   message,
@@ -16,80 +56,22 @@ export const InfoBox: React.FC<InfoBoxProps> = ({
   className,
   ...props
 }) => {
-  const getStyles = () => {
-    switch (type) {
-      case "error":
-        return {
-          bg: "bg-red-50",
-          border: "border-red-200",
-          icon: "#DC2626",
-          text: "#DC2626",
-        };
-      case "success":
-        return {
-          bg: "bg-green-50",
-          border: "border-green-200",
-          icon: "#10b981",
-          text: "#10b981",
-        };
-      case "warning":
-        return {
-          bg: "bg-[#FEF3C7]",
-          border: "border-[#FEF3C7]",
-          icon: "#92400E",
-          text: "#92400E",
-        };
-      case "secondary":
-        return {
-          bg: "rgba(212, 163, 115, 0.08)",
-          border: "rgba(212, 163, 115, 0.25)",
-          icon: "#6B705C",
-          text: "#6B705C",
-        };
-      case "info":
-      default:
-        return {
-          bg: "bg-slate-50",
-          border: "border-slate-200",
-          icon: "#3B82F6",
-          text: "#3B82F6",
-        };
-    }
-  };
-
-  const styles = getStyles();
+  const variant = VARIANTS[type] ?? VARIANTS.info;
 
   return (
     <View
-      className={`flex-row items-start rounded-3xl px-4 py-3 border ${
-        typeof styles.bg === "string" ? styles.bg : ""
-      } ${typeof styles.border === "string" ? styles.border : ""} ${
-        className || ""
-      }`}
-      style={
-        typeof styles.bg !== "string" || typeof styles.border !== "string"
-          ? {
-              backgroundColor:
-                typeof styles.bg !== "string" ? styles.bg : undefined,
-              borderColor:
-                typeof styles.border !== "string" ? styles.border : undefined,
-              borderWidth: 1,
-            }
-          : undefined
-      }
+      className={`flex-row items-start rounded-card px-4 py-3 border ${variant.bg} ${variant.border} ${className || ""}`}
       {...props}
     >
       {showIcon && (
         <View style={{ marginRight: 12, marginTop: 2 }}>
-          <IIcon width={20} height={20} color={styles.icon} />
+          <IIcon width={20} height={20} color={variant.color} />
         </View>
       )}
       <Typography
         variation="body-sm"
         className="flex-1 font-sans-regular"
-        style={{
-          color: typeof styles.text === "string" ? styles.text : "#6B705C",
-        }}
+        style={{ color: variant.color }}
       >
         {message}
       </Typography>

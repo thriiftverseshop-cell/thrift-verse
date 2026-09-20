@@ -1,5 +1,8 @@
 'use client';
 
+import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
+import { freeDeliveryBadge } from '@/lib/free-delivery';
+import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { Product, ProductWithStore } from '@/types/database';
 import {
   formatProductPrice,
@@ -12,12 +15,26 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 interface ProductCardProps {
-  product: Product | ProductWithStore;
+  product: Product | ProductWithStore | CatalogueProduct;
   currency?: string;
 }
 
 const ProductCard = ({ product, currency = 'USD' }: ProductCardProps) => {
   const store = 'store' in product ? product.store : null;
+  const isSoldOut = product.availability_count === 0;
+
+  // Free delivery. The lookup is shared across every card in the grid — see the
+  // hook. Nothing to promise on a sold-out item, so it is skipped entirely.
+  const { campaign: freeDeliveryCampaign } = useFreeDeliveryCampaign();
+  const freeDelivery = isSoldOut
+    ? null
+    : freeDeliveryBadge(freeDeliveryCampaign, product.price);
+  // Only the earned badge goes on the image, where it has to stay short. The
+  // threshold case is a line of copy under the price instead — it needs more
+  // words than a pill can hold, and it is the quieter message of the two.
+  const showFreePill = freeDelivery?.qualifies === true;
+  const freeDeliveryThreshold =
+    freeDelivery && !freeDelivery.qualifies ? freeDelivery.minOrderAmount : null;
 
   // Seller-declared original price (structured `details` field) - only present
   // when it is higher than what the item is listed at.
@@ -54,10 +71,20 @@ const ProductCard = ({ product, currency = 'USD' }: ProductCardProps) => {
           )}
 
           {/* Sold Badge */}
-          {product.availability_count === 0 && (
+          {isSoldOut && (
             <div className="absolute top-2 right-2">
               <span className="rounded-full bg-red-600 px-3 py-1 text-[10px] font-semibold text-white shadow-sm sm:px-4 sm:py-1.5 sm:text-xs">
                 Sold Out
+              </span>
+            </div>
+          )}
+
+          {/* Bottom-left, clear of the Sold Out badge. On the image rather than
+              in the info block, which is a tight price row that would reflow. */}
+          {showFreePill && (
+            <div className="absolute bottom-2 left-2">
+              <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] font-bold tracking-wide text-white shadow-sm sm:px-2.5 sm:py-1 sm:text-[10px]">
+                FREE DELIVERY
               </span>
             </div>
           )}
@@ -87,6 +114,12 @@ const ProductCard = ({ product, currency = 'USD' }: ProductCardProps) => {
               {originalPrice && discountPercent > 0 && (
                 <span className="rounded-full bg-red-50 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-red-600 sm:text-[10px]">
                   -{discountPercent}%
+                </span>
+              )}
+
+              {freeDeliveryThreshold !== null && (
+                <span className="w-full truncate text-[10px] font-semibold text-emerald-600 sm:text-xs">
+                  Free delivery over {formatProductPrice(freeDeliveryThreshold, currency)}
                 </span>
               )}
             </div>

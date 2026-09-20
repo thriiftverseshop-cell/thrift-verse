@@ -20,6 +20,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { alpha, colors } from "@/constants/tokens";
 
 const PRESET_REASONS = [
   "Item not as described",
@@ -144,7 +145,7 @@ export default function RefundRequestScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#FAF7F2]">
+    <View className="flex-1 bg-canvas">
       <ScreenHeader title="Request a Refund" showBackButton />
 
       <KeyboardAvoidingView
@@ -165,7 +166,7 @@ export default function RefundRequestScreen() {
 
           <View className="bg-amber-50 rounded-2xl p-4 gap-3">
             <View className="flex-row items-start gap-3">
-              <WarningFillIcon width={18} height={18} color="#D97706" />
+              <WarningFillIcon width={18} height={18} color={colors.warning} />
               <Typography variation="body-sm" className="flex-1 text-amber-900">
                 Return windows depend on the item&apos;s category (2–7 days from
                 delivery). Items not as described can be reported within 48
@@ -200,14 +201,14 @@ export default function RefundRequestScreen() {
                     onPress={() => setPreset(selected ? null : label)}
                     className="rounded-full px-4 py-2"
                     style={{
-                      backgroundColor: selected ? "#3B2F2F" : "#FFFFFF",
+                      backgroundColor: selected ? colors.ink : colors.white,
                       borderWidth: 1,
-                      borderColor: selected ? "#3B2F2F" : "rgba(59,48,48,0.15)",
+                      borderColor: selected ? colors.ink : alpha(colors.ink, 0.15),
                     }}
                   >
                     <Typography
                       variation="body-sm"
-                      style={{ color: selected ? "#FFFFFF" : "#3B2F2F" }}
+                      style={{ color: selected ? colors.white : colors.ink }}
                     >
                       {label}
                     </Typography>
@@ -250,11 +251,11 @@ export default function RefundRequestScreen() {
                       position: "absolute",
                       top: -8,
                       right: -8,
-                      backgroundColor: "#FFFFFF",
+                      backgroundColor: colors.white,
                       borderRadius: 999,
                     }}
                   >
-                    <XCircleFillIcon width={24} height={24} color="#DC2626" />
+                    <XCircleFillIcon width={24} height={24} color={colors.error} />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -267,14 +268,14 @@ export default function RefundRequestScreen() {
                     height: 96,
                     borderRadius: 14,
                     borderWidth: 1.5,
-                    borderColor: "rgba(59,48,48,0.2)",
+                    borderColor: alpha(colors.ink, 0.2),
                     borderStyle: "dashed",
                     alignItems: "center",
                     justifyContent: "center",
-                    backgroundColor: "#FFFFFF",
+                    backgroundColor: colors.white,
                   }}
                 >
-                  <PlusIcon width={24} height={24} color="#3B2F2F" />
+                  <PlusIcon width={24} height={24} color={colors.ink} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -285,14 +286,14 @@ export default function RefundRequestScreen() {
             home indicator with the bottom safe-area inset. */}
         <View
           style={{
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.white,
             flexDirection: "row",
             gap: 12,
             paddingHorizontal: 16,
             paddingTop: 12,
             paddingBottom: keyboardShown ? 12 : insets.bottom + 8,
             borderTopWidth: 1,
-            borderTopColor: "rgba(59,48,48,0.08)",
+            borderTopColor: alpha(colors.ink, 0.08),
           }}
         >
             <TouchableOpacity
@@ -306,13 +307,13 @@ export default function RefundRequestScreen() {
                 paddingVertical: 16,
                 borderRadius: 16,
                 borderWidth: 1.5,
-                borderColor: "rgba(59,48,48,0.15)",
-                backgroundColor: "#FFFFFF",
+                borderColor: alpha(colors.ink, 0.15),
+                backgroundColor: colors.white,
               }}
             >
               <Typography
                 variation="label"
-                style={{ fontSize: 15, color: "#3B2F2F" }}
+                style={{ fontSize: 15, color: colors.ink }}
               >
                 Not now
               </Typography>
@@ -330,16 +331,16 @@ export default function RefundRequestScreen() {
                 gap: 8,
                 paddingVertical: 16,
                 borderRadius: 16,
-                backgroundColor: "#3B2F2F",
+                backgroundColor: colors.ink,
                 opacity: submitting ? 0.7 : 1,
               }}
             >
               {submitting ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={colors.white} />
               ) : (
                 <Typography
                   variation="label"
-                  style={{ fontSize: 15, color: "#FFFFFF" }}
+                  style={{ fontSize: 15, color: colors.white }}
                 >
                   Submit Request
                 </Typography>

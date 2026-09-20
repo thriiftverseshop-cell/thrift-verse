@@ -30,6 +30,7 @@ import {
   ScrollView,
   View,
 } from "react-native";
+import { colors } from "@/constants/tokens";
 
 /**
  * Change Password Screen
@@ -154,7 +155,7 @@ export default function ChangePasswordScreen() {
     const textColor = met
       ? "text-accent font-semibold"
       : "text-ui-secondary/40";
-    const iconColor = met ? "#D4A373" : "#9CA3AF";
+    const iconColor = met ? colors.amber : colors.inkFaint;
 
     return (
       <View className="flex-row items-center gap-3">
@@ -181,7 +182,7 @@ export default function ChangePasswordScreen() {
     <ScreenLayout
       title="Change Password"
       scrollable={false}
-      contentBackgroundColor="#F5F5F5"
+      contentBackgroundColor={colors.canvasSunk}
     >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -198,7 +199,7 @@ export default function ChangePasswordScreen() {
             <View className="px-6 py-8">
               <View className="bg-blue-50 rounded-lg p-6 border border-blue-200">
                 <View className="flex-row gap-3 mb-4">
-                  <IIcon width={24} height={24} color="#3B82F6" />
+                  <IIcon width={24} height={24} color={colors.info} />
                   <Typography
                     variation="h3"
                     className="font-semibold text-blue-900 flex-1"
@@ -280,12 +281,12 @@ export default function ChangePasswordScreen() {
                           className="p-2"
                         >
                           {showCurrentPassword ? (
-                            <EyeIcon width={20} height={20} color="#9CA3AF" />
+                            <EyeIcon width={20} height={20} color={colors.inkFaint} />
                           ) : (
                             <EyeCloseIcon
                               width={20}
                               height={20}
-                              color="#9CA3AF"
+                              color={colors.inkFaint}
                             />
                           )}
                         </Pressable>
@@ -307,12 +308,12 @@ export default function ChangePasswordScreen() {
                           className="p-2"
                         >
                           {showNewPassword ? (
-                            <EyeIcon width={20} height={20} color="#9CA3AF" />
+                            <EyeIcon width={20} height={20} color={colors.inkFaint} />
                           ) : (
                             <EyeCloseIcon
                               width={20}
                               height={20}
-                              color="#9CA3AF"
+                              color={colors.inkFaint}
                             />
                           )}
                         </Pressable>
@@ -336,12 +337,12 @@ export default function ChangePasswordScreen() {
                           className="p-2"
                         >
                           {showConfirmPassword ? (
-                            <EyeIcon width={20} height={20} color="#9CA3AF" />
+                            <EyeIcon width={20} height={20} color={colors.inkFaint} />
                           ) : (
                             <EyeCloseIcon
                               width={20}
                               height={20}
-                              color="#9CA3AF"
+                              color={colors.inkFaint}
                             />
                           )}
                         </Pressable>
@@ -399,7 +400,7 @@ export default function ChangePasswordScreen() {
                 {apiError && (
                   <View className="bg-red-50 rounded-xl p-4 border border-red-200 mt-6">
                     <View className="flex-row items-start gap-3">
-                      <WarningFillIcon width={20} height={20} color="#DC2626" />
+                      <WarningFillIcon width={20} height={20} color={colors.error} />
                       <Typography
                         variation="body-sm"
                         className="text-red-700 flex-1"

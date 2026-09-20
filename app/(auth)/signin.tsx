@@ -1,81 +1,41 @@
-import { OnboardingCard } from "@/components/_atomic/OnboardingCard";
 import { LoginForm } from "@/components/forms/LoginForm";
-import { SocialAuthButton } from "@/components/forms/SocialAuthButton";
-import { AuthScreenLayout } from "@/components/layouts/AuthScreenLayout";
+import { BrandHeaderLayout } from "@/components/layouts";
 import { CompleteYourProfileModal } from "@/components/modals/CompleteYourProfileModal";
+import { ArrowRightIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
-import { Link } from "@/components/ui/Link";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { colors } from "@/constants/tokens";
 import { useTour } from "@/contexts/TourContext";
 import { useAppleSignIn } from "@/hooks/useAppleSignIn";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { consumeReturnTo } from "@/lib/auth-return";
+import { resolveOpenStoreResume } from "@/lib/open-store";
+import { healOnboardingFlags } from "@/lib/auth/heal-onboarding";
 import { isOnboardingComplete } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
-import { setGuestMode } from "@/store";
-import { useAppDispatch } from "@/store/hooks";
-import { CommonActions, useNavigation } from "@react-navigation/native";
+import { CommonActions, useNavigation } from "expo-router/react-navigation";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import React, { useEffect, useState } from "react";
-import {
-  ImageSourcePropType,
-  Platform,
-  View,
-} from "react-native";
+import { Image, Platform, Pressable, View } from "react-native";
 
 WebBrowser.maybeCompleteAuthSession();
 
-/**
- * Carousel slide data for onboarding
- */
-interface CarouselSlide {
-  id: string;
-  image: ImageSourcePropType;
-  tag: string;
-  title: string;
-  subtitle: string;
-}
+/** One-off headline scale for this screen — the app-wide `display` stays 36/42. */
+const TITLE = { fontSize: 32, lineHeight: 38 } as const;
 
-const CAROUSEL_SLIDES: CarouselSlide[] = [
-  {
-    id: "1",
-    image: require("@/assets/auth/signin/Image1.png"),
-    tag: "VINTAGE AESTHETIC",
-    title: "Find Your Unique Style",
-    subtitle: "Browse curated vintage collections",
-  },
-  {
-    id: "2",
-    image: require("@/assets/auth/signin/Image1.png"),
-    tag: "SUSTAINABLE FASHION",
-    title: "Shop Responsibly",
-    subtitle: "Support eco-friendly thrifting",
-  },
-  {
-    id: "3",
-    image: require("@/assets/auth/signin/Image1.png"),
-    tag: "COMMUNITY DRIVEN",
-    title: "Join Our Community",
-    subtitle: "Discover and share unique finds",
-  },
-];
+/**
+ * The outline pill shared by both OAuth buttons. Secondary height (46), not the
+ * hero step — "Sign in" is the one primary on this screen.
+ */
+const OAUTH_BUTTON =
+  "flex-row items-center justify-center rounded-full h-control-sm bg-white border-[1.5px] border-line-strong active:opacity-80";
 
 export default function SignInScreen() {
   const router = useRouter();
   const navigation = useNavigation();
-  const dispatch = useAppDispatch();
   const { reason } = useLocalSearchParams<{ reason?: string }>();
   const fromGuest = reason === "guest";
-
-  // Let the user skip auth and browse the public marketplace. Account-gated
-  // actions (buy, sell, notifications) prompt sign-in on demand.
-  const handleContinueAsGuest = () => {
-    dispatch(setGuestMode(true));
-    navigation.dispatch(
-      CommonActions.reset({ index: 0, routes: [{ name: "(tabs)" }] }),
-    );
-  };
 
   // Pre-warm Chrome Custom Tabs on Android so the first OAuth call doesn't fail.
   // warmUpAsync is optional — swallow errors on devices without Google Play Services.
@@ -96,17 +56,16 @@ export default function SignInScreen() {
     isLoading: appleLoading,
     error: appleError,
   } = useAppleSignIn();
-  const [loginError, setLoginError] = useState("");
   const [showCompleteProfileModal, setShowCompleteProfileModal] =
     useState(false);
   const [nextSignupStep, setNextSignupStep] = useState(2);
 
   const { startTour } = useTour();
-  const displayError = loginError || googleError || appleError;
+  const oauthError = googleError || appleError;
+  const oauthBusy = googleLoading || appleLoading;
+  const showApple = Platform.OS === "ios";
 
   const handleLoginSuccess = async (): Promise<void> => {
-    setLoginError("");
-
     try {
       // Check user's signup status
       const {
@@ -117,7 +76,9 @@ export default function SignInScreen() {
         // Fetch user's profile to check signup progress
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
-          .select("signup_step, auth_completed, name, store_username")
+          .select(
+            "signup_step, auth_completed, name, store_username, seller_type, seller_onboarding_completed, bio, address, seller_data",
+          )
           .eq("id", user.id)
           .single();
 
@@ -128,13 +89,29 @@ export default function SignInScreen() {
           return;
         }
 
+        // A store account that never finished app/open-store. It reads as
+        // "complete" to the closet checks below — auth_completed and the name
+        // both land at email verification — so it has to be caught first, or
+        // signing back in silently drops the user at home with a store that
+        // cannot sell. Null for every closet user; nothing below changes.
+        const storeResume = await resolveOpenStoreResume(profile as any);
+        if (storeResume) {
+          router.replace(storeResume as any);
+          return;
+        }
+
+        // Same backfill the boot resolver runs: an account finished under the
+        // old rules would otherwise be told to "complete onboarding" on every
+        // sign-in, with nowhere to actually complete it.
+        const healed = (await healOnboardingFlags(profile as any, user)) ?? profile;
+
         // Single source of truth — same check the app boot resolver uses, so a
         // freshly-onboarded closet user is never bounced back into the wizard.
-        if (!isOnboardingComplete(profile)) {
+        if (!isOnboardingComplete(healed as any)) {
           // Show "Complete Your Profile" modal
           const nextStep = Math.min(
             6,
-            Math.max(2, (profile.signup_step ?? 1) + 1),
+            Math.max(2, ((healed as any).signup_step ?? 1) + 1),
           );
           setNextSignupStep(nextStep);
           setShowCompleteProfileModal(true);
@@ -160,184 +137,135 @@ export default function SignInScreen() {
   };
 
   return (
-    <AuthScreenLayout statusBarStyle="dark-content">
-      {/* ============================================
-          ONBOARDING CARD SECTION
-          ============================================ */}
-      <View className="px-6 pt-8 pb-2">
-        <OnboardingCard
-          image={CAROUSEL_SLIDES[0].image}
-          tag={CAROUSEL_SLIDES[0].tag}
-          title={CAROUSEL_SLIDES[0].title}
-          subtitle={CAROUSEL_SLIDES[0].subtitle}
-        />
-      </View>
-
-      {/* ============================================
-          WELCOME SECTION
-          ============================================ */}
-      <View className="px-6 mt-8 mb-8 items-center gap-2">
-        <Typography variation="h1" className="text-brand-espresso text-center">
-          {fromGuest ? "Sign in to continue" : "Welcome Back"}
+    <BrandHeaderLayout>
+      <View className="px-hero pt-6 flex-1">
+        {/* ── Headline ───────────────────────────────────────── */}
+        <Typography variation="display" className="text-ink" style={TITLE}>
+          {fromGuest ? "Sign in to continue" : "Welcome back"}
         </Typography>
-        <Typography
-          variation="body-sm"
-          className="text-slate-500 dark:text-slate-400 text-center"
-        >
+        <Typography variation="body" className="text-ink-soft mt-2">
           {fromGuest
-            ? "Create an account or sign in to finish what you started"
-            : "Sign in to explore curated thrift finds"}
+            ? "Sign in to finish what you started — your cart is right where you left it."
+            : "Sign in to your closet — your saves, orders, and coins are waiting."}
         </Typography>
-      </View>
 
-      {/* ============================================
-          LOGIN FORM SECTION - Uses LoginForm Component
-          ============================================ */}
-      <View className="px-6 flex-1 gap-4">
-        <LoginForm onLoginSuccess={handleLoginSuccess} />
-
-        {/* Secondary action: skip auth and browse the public marketplace. */}
-        <Button
-          label="Explore Marketplace"
-          variant="secondary"
-          onPress={handleContinueAsGuest}
-          fullWidth
-        />
-      </View>
-
-      {/* ============================================
-          ERROR MESSAGE DISPLAY
-          ============================================ */}
-      {displayError && (
-        <View className="mx-6 mb-4 p-4 bg-status-error-bg rounded-2xl border border-status-error">
-          <Typography variation="body-sm" className="text-status-error">
-            {displayError}
-          </Typography>
+        {/* ── Email + password ───────────────────────────────── */}
+        <View className="mt-7">
+          <LoginForm onLoginSuccess={handleLoginSuccess} />
         </View>
-      )}
 
-      {/* ============================================
-          SOCIAL AUTH DIVIDER
-          ============================================ */}
-      <View className="flex-row items-center mx-6 my-8 gap-3">
-        <View className="flex-1 h-px bg-slate-300" />
-        <Typography
-          variation="body-xs"
-          className="font-sans-semibold uppercase text-slate-500"
-        >
-          Or Continue With
-        </Typography>
-        <View className="flex-1 h-px bg-slate-300" />
-      </View>
+        {/* OAuth errors surface here; the form owns its own error slot. */}
+        {oauthError ? (
+          <View className="mt-4 rounded-2xl border border-status-error bg-status-error-bg p-3">
+            <Typography variation="body-sm" className="text-status-error">
+              {oauthError}
+            </Typography>
+          </View>
+        ) : null}
 
-      {/* ============================================
-          SOCIAL AUTHENTICATION BUTTONS
-          ============================================ */}
-      <View className="px-6 gap-3 mb-4">
-        {/* Google Sign In Button */}
-        <SocialAuthButton
-          onPress={handleGoogleSignIn}
-          label="Continue with Google"
-          icon={require("@/assets/auth/signin/google.png")}
-          disabled={googleLoading || appleLoading}
-          isLoading={googleLoading}
-        />
-
-        {/* Apple Sign In Button (iOS only) */}
-        {Platform.OS === "ios" && (
-          <SocialAuthButton
-            onPress={handleAppleSignIn}
-            label="Continue with Apple"
-            icon={require("@/assets/auth/signin/apple.png")}
-            disabled={googleLoading || appleLoading}
-            isLoading={appleLoading}
-          />
-        )}
-      </View>
-
-      {/* ============================================
-          SIGN UP LINK
-          ============================================ */}
-      <View className="flex-row items-center justify-center px-6 pt-8 pb-2 gap-1">
-        <Typography
-          variation="body"
-          className="text-slate-600 dark:text-slate-400"
-        >
-          Don&apos;t have an account?
-        </Typography>
-        <Link
-          label="Sign Up"
-          href="/(auth)/signup"
-          variant="primary"
-          underline={false}
-          className="font-sans-bold text-brand-tan"
-        />
-      </View>
-
-      {/* ============================================
-          FOOTER POLICY LINKS
-          ============================================ */}
-      <View className="pt-2 pb-2 px-6">
-        <View className="flex-row justify-center items-center flex-wrap gap-2">
-          <Link
-            label="Privacy Policy"
-            href="/policies/privacy"
-            type="internal"
-            variant="secondary"
-            underline={false}
-            className="text-slate-500 dark:text-slate-400"
-          />
+        {/* ── OR divider ─────────────────────────────────────── */}
+        <View className="flex-row items-center gap-3 my-7">
+          <View className="flex-1 h-0.5 bg-line" />
           <Typography
-            variation="caption"
-            className="text-slate-300 dark:text-slate-700"
+            variation="body"
+            className="text-ink-faint font-sans-semibold"
           >
-            •
+            OR
           </Typography>
-          <Link
-            label="Terms & Conditions"
-            href="/policies/terms"
-            type="internal"
-            variant="secondary"
-            underline={false}
-            className="text-slate-500 dark:text-slate-400"
-          />
-          <Typography
-            variation="caption"
-            className="text-slate-300 dark:text-slate-700"
+          <View className="flex-1 h-0.5 bg-line" />
+        </View>
+
+        {/* ── OAuth pair ─────────────────────────────────────── */}
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Button
+              label="Google"
+              variant="secondary"
+              className={OAUTH_BUTTON}
+              textClassName="text-ink font-sans-medium"
+              icon={
+                <Image
+                  source={require("@/assets/auth/signin/google.png")}
+                  style={{ width: 20, height: 20 }}
+                  resizeMode="contain"
+                />
+              }
+              onPress={handleGoogleSignIn}
+              disabled={oauthBusy}
+              isLoading={googleLoading}
+              testID="signin-google"
+            />
+          </View>
+
+          {showApple && (
+            <View className="flex-1">
+              <Button
+                label="Apple"
+                variant="secondary"
+                className={OAUTH_BUTTON}
+                textClassName="text-ink font-sans-medium"
+                icon={
+                  <Image
+                    source={require("@/assets/auth/signin/apple.png")}
+                    style={{ width: 20, height: 20 }}
+                    resizeMode="contain"
+                  />
+                }
+                onPress={handleAppleSignIn}
+                disabled={oauthBusy}
+                isLoading={appleLoading}
+                testID="signin-apple"
+              />
+            </View>
+          )}
+        </View>
+
+        {/* ── Footer: the two ways out ───────────────────────── */}
+        <View className="pt-8 gap-4">
+          <Pressable
+            className="flex-row items-center justify-center gap-1"
+            onPress={() => router.push("/(auth)/signup")}
+            accessibilityRole="link"
+            testID="signin-create-account"
           >
-            •
-          </Typography>
-          <Link
-            label="Cookie Policy"
-            href="https://www.thriftverse.shop/cookies"
-            type="external"
-            variant="secondary"
-            underline={false}
-            className="text-slate-500 dark:text-slate-400"
-          />
+            <Typography variation="body" className="text-ink-soft">
+              New to Thriftverse?
+            </Typography>
+            <Typography
+              variation="body"
+              className="text-caramel font-sans-bold"
+            >
+              Create account
+            </Typography>
+          </Pressable>
+        </View>
+
+        <View className="mt-auto gap-4">
+          <Pressable
+            className="flex-row items-center justify-center gap-1 "
+            onPress={() => router.push("/(auth)/signup")}
+            accessibilityRole="link"
+            testID="signin-open-store"
+          >
+            <Typography variation="body" className="text-ink-soft">
+              Join as a Store Owner?
+            </Typography>
+            <Typography
+              variation="body"
+              className="text-caramel font-sans-bold"
+            >
+              Open a Store
+            </Typography>
+            <ArrowRightIcon size={16} color={colors.caramel} />
+          </Pressable>
         </View>
       </View>
 
-      {/* ============================================
-          BRANDING FOOTER
-          ============================================ */}
-      <View className="py-2 pb-4">
-        <Typography
-          variation="caption"
-          className="text-center text-slate-500 dark:text-slate-400"
-        >
-          Thriftverse • Sustainable Fashion Marketplace
-        </Typography>
-      </View>
-
-      {/* ============================================
-          COMPLETE YOUR PROFILE MODAL
-          ============================================ */}
       <CompleteYourProfileModal
         visible={showCompleteProfileModal}
         nextStep={nextSignupStep}
         onClose={() => setShowCompleteProfileModal(false)}
       />
-    </AuthScreenLayout>
+    </BrandHeaderLayout>
   );
 }

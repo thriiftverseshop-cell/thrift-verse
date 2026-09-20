@@ -2,6 +2,7 @@ import { renderSFSymbolIcon } from "@/lib/icon-mapper";
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface QuickActionButtonProps {
   icon: string;
@@ -37,16 +38,16 @@ export const QuickActionButton: React.FC<QuickActionButtonProps> = ({
         {badge !== undefined && badge > 0 && (
           <View
             className="absolute -top-1 -right-1 min-w-5 h-5 rounded-full items-center justify-center px-1"
-            style={{ backgroundColor: "#EF4444" }}
+            style={{ backgroundColor: colors.error }}
           >
-            <Typography variation="body-sm" style={{ color: "#FFFFFF", fontSize: 10 }}>
+            <Typography variation="body-sm" style={{ color: colors.white, fontSize: 10 }}>
               {badge > 99 ? "99+" : badge}
             </Typography>
           </View>
         )}
       </View>
       <Typography variation="body-sm"
-        style={{ color: "#374151", fontSize: 12, textAlign: "center" }}
+        style={{ color: colors.ink, fontSize: 12, textAlign: "center" }}
         numberOfLines={1}
       >
         {label}

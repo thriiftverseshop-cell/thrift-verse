@@ -225,13 +225,14 @@ Can be paired with other form inputs for a complete search interface:
 Colors are pulled from `INPUT_COLORS` constant:
 
 ```typescript
+// constants/theme.ts — derived from constants/tokens.js
 export const INPUT_COLORS = {
-  label: "#3B3030",
-  border: "#3b303033",
-  borderFocus: "#3B3030",
-  placeholder: "#3b303066",
-  text: "#3B3030",
-  icon: "#3b303099",
+  label: colors.ink,
+  border: colors.lineStrong,
+  borderFocus: colors.ink,
+  placeholder: colors.inkFaint,
+  text: colors.ink,
+  icon: colors.inkSoft,
 };
 ```
 

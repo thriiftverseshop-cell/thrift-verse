@@ -3,6 +3,7 @@ import Typography from "@/components/ui/Typography";
 import * as Clipboard from "expo-clipboard";
 import React, { useState } from "react";
 import { TouchableOpacity, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface NCMSuccessContentProps {
   ncmOrderId: number | null;
@@ -40,12 +41,12 @@ export function NCMSuccessContent({ ncmOrderId }: NCMSuccessContentProps) {
             className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-gray-200"
           >
             {copied
-              ? <CheckmarkIcon width={14} height={14} color="#059669" />
-              : <CopyIcon width={14} height={14} color="#6B7280" />
+              ? <CheckmarkIcon width={14} height={14} color={colors.success} />
+              : <CopyIcon width={14} height={14} color={colors.inkSoft} />
             }
             <Typography
               variation="caption"
-              style={{ color: copied ? "#059669" : "#6B7280" }}
+              style={{ color: copied ? colors.success : colors.inkSoft }}
             >
               {copied ? "Copied" : "Copy"}
             </Typography>

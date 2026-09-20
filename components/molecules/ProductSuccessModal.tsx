@@ -6,6 +6,7 @@ import { getProductImageUrl } from "@/lib/storage-helpers";
 import React, { ReactNode, useEffect, useRef } from "react";
 import { Animated, Image, View } from "react-native";
 import { BagIcon, CheckMarkCircleIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 interface ProductSuccessModalProps {
   visible: boolean;
@@ -85,19 +86,19 @@ export const ProductSuccessModal: React.FC<ProductSuccessModalProps> = ({
                 width: 76,
                 height: 76,
                 borderRadius: 38,
-                backgroundColor: "#DCFCE7",
+                backgroundColor: colors.successFill,
                 alignItems: "center",
                 justifyContent: "center",
                 borderWidth: 4,
-                borderColor: "#FFFFFF",
-                shadowColor: "#16A34A",
+                borderColor: colors.white,
+                shadowColor: colors.success,
                 shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.18,
                 shadowRadius: 10,
                 elevation: 6,
               }}
             >
-              <CheckMarkCircleIcon width={52} height={52} color="#16A34A" />
+              <CheckMarkCircleIcon width={52} height={52} color={colors.success} />
             </View>
           </Animated.View>
         </View>
@@ -106,7 +107,7 @@ export const ProductSuccessModal: React.FC<ProductSuccessModalProps> = ({
         <View
           className="w-full bg-white rounded-3xl pt-14 pb-6 px-6"
           style={{
-            shadowColor: "#000",
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 4 },
             shadowOpacity: 0.08,
             shadowRadius: 20,
@@ -117,7 +118,7 @@ export const ProductSuccessModal: React.FC<ProductSuccessModalProps> = ({
           <Typography
             variation="h2"
             className="text-center mb-1.5"
-            style={{ color: "#3B2F2F", fontSize: 24 }}
+            style={{ color: colors.ink, fontSize: 24 }}
           >
             Product Listed!
           </Typography>
@@ -126,7 +127,7 @@ export const ProductSuccessModal: React.FC<ProductSuccessModalProps> = ({
           <Typography
             variation="body-sm"
             className="text-center mb-6"
-            style={{ color: "rgba(59,47,47,0.55)", lineHeight: 20 }}
+            style={{ color: alpha(colors.ink, 0.55), lineHeight: 20 }}
           >
             Your product is live on your storefront.{"\n"}It's under review and will appear on the marketplace once approved.
           </Typography>
@@ -135,14 +136,14 @@ export const ProductSuccessModal: React.FC<ProductSuccessModalProps> = ({
           {product && !children && (
             <View
               className="flex-row items-center gap-3 p-3 rounded-2xl mb-5"
-              style={{ backgroundColor: "#FAF7F2" }}
+              style={{ backgroundColor: colors.canvas }}
             >
               {/* Thumbnail */}
               <View
                 className="w-[60px] h-[60px] rounded-xl overflow-hidden flex-shrink-0"
                 style={{
                   borderWidth: 1,
-                  borderColor: "rgba(59,47,47,0.08)",
+                  borderColor: alpha(colors.ink, 0.08),
                 }}
               >
                 {coverUri ? (
@@ -154,9 +155,9 @@ export const ProductSuccessModal: React.FC<ProductSuccessModalProps> = ({
                 ) : (
                   <View
                     className="w-full h-full items-center justify-center"
-                    style={{ backgroundColor: "rgba(59,47,47,0.06)" }}
+                    style={{ backgroundColor: alpha(colors.ink, 0.06) }}
                   >
-                    <BagIcon width={26} height={26} color="rgba(59,47,47,0.22)" />
+                    <BagIcon width={26} height={26} color={alpha(colors.ink, 0.22)} />
                   </View>
                 )}
               </View>
@@ -166,7 +167,7 @@ export const ProductSuccessModal: React.FC<ProductSuccessModalProps> = ({
                 <Typography
                   variation="label"
                   numberOfLines={2}
-                  style={{ color: "#3B2F2F", fontSize: 14, lineHeight: 19 }}
+                  style={{ color: colors.ink, fontSize: 14, lineHeight: 19 }}
                 >
                   {product.title}
                 </Typography>
@@ -174,7 +175,7 @@ export const ProductSuccessModal: React.FC<ProductSuccessModalProps> = ({
                 <Typography
                   variation="label"
                   style={{
-                    color: "#D4A373",
+                    color: colors.amber,
                     fontSize: 14,
                     fontWeight: "700",
                   }}
@@ -185,11 +186,11 @@ export const ProductSuccessModal: React.FC<ProductSuccessModalProps> = ({
                 {/* Status pill */}
                 <View
                   className="self-start px-2 py-0.5 rounded-md"
-                  style={{ backgroundColor: "#DCFCE7" }}
+                  style={{ backgroundColor: colors.successFill }}
                 >
                   <Typography
                     variation="caption"
-                    style={{ color: "#15803D", fontSize: 11, fontWeight: "600" }}
+                    style={{ color: colors.successText, fontSize: 11, fontWeight: "600" }}
                   >
                     Under Review
                   </Typography>
@@ -206,7 +207,7 @@ export const ProductSuccessModal: React.FC<ProductSuccessModalProps> = ({
           {/* Divider */}
           <View
             className="mb-5"
-            style={{ height: 1, backgroundColor: "rgba(59,47,47,0.07)" }}
+            style={{ height: 1, backgroundColor: alpha(colors.ink, 0.07) }}
           />
 
           {/* Actions */}

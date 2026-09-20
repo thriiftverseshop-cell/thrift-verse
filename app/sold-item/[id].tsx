@@ -4,6 +4,7 @@ import { Typography } from "@/components/ui/Typography";
 import { Stack, useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { TouchableOpacity, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 /**
  * This screen is deprecated.
@@ -28,8 +29,8 @@ export default function SoldItemDetailScreen() {
       <CustomHeader title="Order Details" showBackButton />
 
       <View className="flex-1 justify-center items-center px-8">
-        <View className="w-20 h-20 rounded-full bg-[#FEF3C7] justify-center items-center mb-6">
-          <RefreshIcon width={36} height={36} color="#D97706" />
+        <View className="w-20 h-20 rounded-full bg-status-warning-bg justify-center items-center mb-6">
+          <RefreshIcon width={36} height={36} color={colors.warning} />
         </View>
 
         <Typography
@@ -47,7 +48,7 @@ export default function SoldItemDetailScreen() {
         <Typography
           variation="body-sm"
           style={{
-            color: "#6B7280",
+            color: colors.inkSoft,
             textAlign: "center",
             lineHeight: 22,
             marginBottom: 24,
@@ -59,12 +60,12 @@ export default function SoldItemDetailScreen() {
 
         <TouchableOpacity
           onPress={() => router.replace("/(tabs)/orders")}
-          className="bg-[#3B2F2F] px-8 py-4 rounded-xl"
+          className="bg-ink px-8 py-4 rounded-xl"
           activeOpacity={0.8}
         >
           <Typography
             variation="body-sm"
-            style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}
+            style={{ color: colors.white, fontSize: 16, fontWeight: "600" }}
           >
             Go to Orders
           </Typography>

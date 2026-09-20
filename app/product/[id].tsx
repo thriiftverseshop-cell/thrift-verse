@@ -1,6 +1,12 @@
 import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
 import { InfoBox } from "@/components/atoms/InfoBox";
-import { BagIcon, ShareIcon, TrashIcon, WarningIcon } from "@/components/icons";
+import {
+  BagIcon,
+  ShareIcon,
+  ShippingBoxIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { ScreenLayout } from "@/components/layouts";
 import {
   BuyerActions,
@@ -20,6 +26,9 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { FreeDeliveryBanner } from "@/components/checkout";
+import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
+import { freeDeliveryAvailable } from "@/lib/free-delivery";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   clearSelectedProduct,
@@ -30,6 +39,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Alert, Linking, Share, TouchableOpacity, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "@/constants/tokens";
 
 const formatPrice = (amount: number) => `NPR ${amount.toLocaleString()}`;
 
@@ -40,6 +50,7 @@ export default function ProductDetailScreen() {
   const { user } = useAuth();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const { campaign: freeDeliveryCampaign } = useFreeDeliveryCampaign();
 
   const {
     selectedProduct: product,
@@ -121,7 +132,7 @@ export default function ProductDetailScreen() {
 
   if (loading && !product) {
     return (
-      <SafeAreaView className="flex-1" style={{ backgroundColor: "#F5F5F5" }}>
+      <SafeAreaView className="flex-1" style={{ backgroundColor: colors.canvasSunk }}>
         <FullScreenLoader message="Loading product..." />
       </SafeAreaView>
     );
@@ -129,8 +140,8 @@ export default function ProductDetailScreen() {
 
   if (error && !product) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F5F5F5] justify-center items-center px-6">
-        <WarningIcon width={48} height={48} color="#EF4444" />
+      <SafeAreaView className="flex-1 bg-canvas-sunk justify-center items-center px-6">
+        <WarningIcon width={48} height={48} color={colors.error} />
         <Typography variation="h3" className="text-brand-espresso mt-4 text-center">
           Something Went Wrong
         </Typography>
@@ -159,8 +170,8 @@ export default function ProductDetailScreen() {
 
   if (!product) {
     return (
-      <SafeAreaView className="flex-1 bg-[#F5F5F5] justify-center items-center px-6">
-        <WarningIcon width={48} height={48} color="#9CA3AF" />
+      <SafeAreaView className="flex-1 bg-canvas-sunk justify-center items-center px-6">
+        <WarningIcon width={48} height={48} color={colors.inkFaint} />
         <Typography variation="h3" className="text-brand-espresso mt-4 text-center">
           Product Not Found
         </Typography>
@@ -192,7 +203,7 @@ export default function ProductDetailScreen() {
       activeOpacity={0.7}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
     >
-      <ShareIcon width={20} height={20} color="#3B3030" />
+      <ShareIcon width={20} height={20} color={colors.ink} />
     </TouchableOpacity>
   );
 
@@ -200,7 +211,7 @@ export default function ProductDetailScreen() {
     <View style={{ flex: 1 }}>
       <ScreenLayout
         title="Product Details"
-        contentBackgroundColor="#F5F5F5"
+        contentBackgroundColor={colors.canvasSunk}
         paddingHorizontal={0}
         rightComponent={shareButton}
         onRefresh={handleRefresh}
@@ -223,6 +234,12 @@ export default function ProductDetailScreen() {
           )}
 
           <ProductInfo title={product.title} price={product.price} />
+
+          {/* Free delivery, stated at the moment of desire — right under the
+              price, before the buyer starts weighing the cost. Renders nothing
+              unless a campaign is live and covers an order of this size.
+              Sellers viewing their own listing don't need the pitch. */}
+          {!isOwner && <FreeDeliveryBanner className="" />}
 
           <ProductStats
             availabilityCount={product.availability_count}
@@ -268,7 +285,7 @@ export default function ProductDetailScreen() {
 
         <ActionModal
           visible={showDeleteModal}
-          icon={<TrashIcon width={24} height={24} color="#DC2626" />}
+          icon={<TrashIcon width={24} height={24} color={colors.error} />}
           title="Delete Product?"
           description={`Are you sure you want to delete "${product.title}"? This action cannot be undone.`}
           primaryLabel={deleting ? "Deleting…" : "Delete"}
@@ -287,19 +304,34 @@ export default function ProductDetailScreen() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.white,
             borderTopWidth: 1,
-            borderTopColor: "#F1F5F9",
+            borderTopColor: colors.canvas,
             paddingHorizontal: 16,
             paddingTop: 12,
             paddingBottom: Math.max(insets.bottom, 12),
-            shadowColor: "#000",
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: -2 },
             shadowOpacity: 0.06,
             shadowRadius: 10,
             elevation: 12,
           }}
         >
+          {/* One compact line, not the full banner: this bar is already dense,
+              and before a delivery method is chosen the only honest claim is
+              that free delivery is available on this order. */}
+          {freeDeliveryAvailable(freeDeliveryCampaign, product.price * quantity) && (
+            <View className="flex-row items-center gap-1.5 mb-2">
+              <ShippingBoxIcon width={14} height={14} color={colors.success} />
+              <Typography
+                variation="caption"
+                style={{ color: colors.success, fontWeight: "700" }}
+              >
+                Free delivery on this order
+              </Typography>
+            </View>
+          )}
+
           <View className="flex-row items-center gap-3">
             <View className="flex-1">
               <Typography variation="caption" className="text-ui-secondary">
@@ -316,7 +348,7 @@ export default function ProductDetailScreen() {
                 variant="primary"
                 onPress={handleBuyNow}
                 disabled={!isAvailable}
-                icon={<BagIcon width={18} height={18} color="#FFFFFF" />}
+                icon={<BagIcon width={18} height={18} color={colors.white} />}
                 noShadow
               />
             </View>

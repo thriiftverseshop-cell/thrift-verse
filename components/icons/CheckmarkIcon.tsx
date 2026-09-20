@@ -1,5 +1,6 @@
 import React from "react";
 import Svg, { Path, SvgProps } from "react-native-svg";
+import { colors } from "@/constants/tokens";
 
 interface CheckmarkIconProps extends SvgProps {
   size?: number;
@@ -14,7 +15,7 @@ const CheckmarkIcon: React.FC<CheckmarkIconProps> = ({ size, ...props }) => (
     {...props}
   >
     <Path
-      stroke={props.color || "#000000"}
+      stroke={props.color || colors.ink}
       strokeLinecap="round"
       strokeLinejoin="round"
       strokeWidth={2.5}

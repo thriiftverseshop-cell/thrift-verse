@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import { OrderDetail } from "@/lib/types/order";
 import React from "react";
 import { Image, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface RefundStatusCardProps {
   refund: NonNullable<OrderDetail["refund"]>;
@@ -13,20 +14,20 @@ const STATUS_CONFIG: Record<
   { bg: string; text: string; label: string; note: string }
 > = {
   pending: {
-    bg: "#FEF3C7",
-    text: "#D97706",
+    bg: colors.warningFill,
+    text: colors.warning,
     label: "Refund Requested",
     note: "Our team is reviewing your request.",
   },
   approved: {
-    bg: "#E9D5FF",
-    text: "#7C3AED",
+    bg: colors.refundFill,
+    text: colors.refund,
     label: "Refund Approved",
     note: "Your refund has been approved and is being processed.",
   },
   rejected: {
-    bg: "#FEE2E2",
-    text: "#DC2626",
+    bg: colors.errorFill,
+    text: colors.error,
     label: "Refund Rejected",
     note: "This refund request was not approved.",
   },
@@ -50,11 +51,11 @@ export function RefundStatusCard({ refund }: RefundStatusCardProps) {
   return (
     <View
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 16,
         padding: 16,
         gap: 10,
-        shadowColor: "#000",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 10,
@@ -70,7 +71,7 @@ export function RefundStatusCard({ refund }: RefundStatusCardProps) {
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <RefundIcon width={18} height={18} color={cfg.text} />
-          <Typography variation="label" style={{ fontSize: 14, color: "#3B2F2F" }}>
+          <Typography variation="label" style={{ fontSize: 14, color: colors.ink }}>
             Refund
           </Typography>
         </View>
@@ -90,17 +91,17 @@ export function RefundStatusCard({ refund }: RefundStatusCardProps) {
 
       <Typography
         variation="caption"
-        style={{ fontSize: 12, color: "rgba(59,48,48,0.5)" }}
+        style={{ fontSize: 12, color: alpha(colors.ink, 0.5) }}
       >
         Requested on {formatDate(refund.createdAt)}
       </Typography>
 
-      <Typography variation="body-sm" style={{ color: "#3B2F2F" }}>
+      <Typography variation="body-sm" style={{ color: colors.ink }}>
         {cfg.note}
       </Typography>
 
       {refund.reason ? (
-        <Typography variation="body-sm" style={{ color: "#3B2F2F" }}>
+        <Typography variation="body-sm" style={{ color: colors.ink }}>
           Reason: {refund.reason}
         </Typography>
       ) : null}
@@ -115,7 +116,7 @@ export function RefundStatusCard({ refund }: RefundStatusCardProps) {
                 width: 64,
                 height: 64,
                 borderRadius: 10,
-                backgroundColor: "rgba(59,48,48,0.06)",
+                backgroundColor: alpha(colors.ink, 0.06),
               }}
             />
           ))}
@@ -125,7 +126,7 @@ export function RefundStatusCard({ refund }: RefundStatusCardProps) {
       {refund.adminNote ? (
         <View
           style={{
-            backgroundColor: "rgba(59,48,48,0.04)",
+            backgroundColor: alpha(colors.ink, 0.04),
             borderRadius: 12,
             padding: 12,
             marginTop: 2,
@@ -133,11 +134,11 @@ export function RefundStatusCard({ refund }: RefundStatusCardProps) {
         >
           <Typography
             variation="caption"
-            style={{ fontSize: 11, color: "rgba(59,48,48,0.45)" }}
+            style={{ fontSize: 11, color: alpha(colors.ink, 0.45) }}
           >
             Note from our team
           </Typography>
-          <Typography variation="body-sm" style={{ color: "#3B2F2F", marginTop: 2 }}>
+          <Typography variation="body-sm" style={{ color: colors.ink, marginTop: 2 }}>
             {refund.adminNote}
           </Typography>
         </View>

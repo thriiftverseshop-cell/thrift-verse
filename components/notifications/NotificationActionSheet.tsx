@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { alpha, colors } from "@/constants/tokens";
 
 interface Props {
   item: AppNotification | null;
@@ -35,19 +36,19 @@ export function NotificationActionSheet({
     {
       icon: item.is_read ? 'ellipse-outline' : 'checkmark-circle-outline',
       label: item.is_read ? 'Mark as Unread' : 'Mark as Read',
-      color: '#1F2937',
+      color: colors.ink,
       onPress: () => { onToggleRead(); onClose(); },
     },
     {
       icon: 'trash-outline',
       label: 'Delete Notification',
-      color: '#DC2626',
+      color: colors.error,
       onPress: () => { onDelete(); onClose(); },
     },
     {
       icon: 'flag-outline',
       label: 'Report Notification',
-      color: '#1F2937',
+      color: colors.ink,
       onPress: () => { onReport(); onClose(); },
     },
   ];
@@ -62,7 +63,7 @@ export function NotificationActionSheet({
       <BlurView intensity={20} tint="dark" style={StyleSheet.absoluteFill}>
         {/* Dark overlay — tap to dismiss */}
         <Pressable
-          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: alpha(colors.ink, 0.6) }]}
           onPress={onClose}
         />
 
@@ -73,13 +74,13 @@ export function NotificationActionSheet({
           >
             {/* Header */}
             <View className="px-6 pt-6 pb-4 border-b border-gray-100">
-              <Typography variation="caption" style={{ color: '#9CA3AF', marginBottom: 4 }}>
+              <Typography variation="caption" style={{ color: colors.inkFaint, marginBottom: 4 }}>
                 Notification
               </Typography>
               <Typography
                 variation="body"
                 numberOfLines={1}
-                style={{ color: '#1F2937', fontWeight: '600' }}
+                style={{ color: colors.ink, fontWeight: '600' }}
               >
                 {item.title}
               </Typography>
@@ -100,7 +101,7 @@ export function NotificationActionSheet({
                       width: 38,
                       height: 38,
                       borderRadius: 19,
-                      backgroundColor: opt.color === '#DC2626' ? '#FEE2E2' : '#F3F4F6',
+                      backgroundColor: opt.color === colors.error ? colors.errorFill : colors.canvasSunk,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
@@ -121,7 +122,7 @@ export function NotificationActionSheet({
                 activeOpacity={0.7}
                 className="py-4 items-center"
               >
-                <Typography variation="body" style={{ color: '#6B7280', fontWeight: '600' }}>
+                <Typography variation="body" style={{ color: colors.inkSoft, fontWeight: '600' }}>
                   Cancel
                 </Typography>
               </TouchableOpacity>

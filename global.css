@@ -1,29 +1,77 @@
 /* global.css */
+/* =========================================================================
+ * GENERATED FILE — DO NOT EDIT.
+ * Source: constants/tokens.js   Regenerate: npm run tokens:css
+ * ========================================================================= */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Thriftverse Color Palette Variables */
 @layer base {
   :root {
-    --color-primary: #3b2f2f;
-    --color-secondary: #d4a373;
-    --color-background: #d9d9d9;
-    --color-surface: #ffffff;
-    --color-border: #c7bfb3;
-    --color-muted: #c7bfb3;
-    --color-accent1: #6b705c;
-    --color-accent2: #cb997e;
+    /* Color */
+    --color-white: #FFFFFF;
+    --color-surface: #FFFFFF;
+    --color-canvas: #FAF9F7;
+    --color-canvas-sunk: #F2EFEB;
+    --color-tan-wash: #F8EEDD;
+    --color-ink: #231C1C;
+    --color-ink-soft: #6E6462;
+    --color-ink-faint: #9A908D;
+    --color-ink-lift: #4A3B36;
+    --color-ink-deep: #2C2220;
+    --color-line: #ECE7E2;
+    --color-line-strong: #DCD5CE;
+    --color-amber: #C98F4E;
+    --color-caramel: #96602A;
+    --color-gold: #FCD34D;
+    --color-gold-deep: #B8860B;
+    --color-esewa: #4CA32E;
+    --color-launch: #C08B7B;
+    --color-success: #059669;
+    --color-success-surface: #ECFDF5;
+    --color-success-fill: #D1FAE5;
+    --color-success-border: #A7F3D0;
+    --color-success-text: #065F46;
+    --color-success-deep: #047857;
+    --color-error: #DC2626;
+    --color-error-surface: #FEF2F2;
+    --color-error-fill: #FEE2E2;
+    --color-error-border: #FECACA;
+    --color-error-text: #991B1B;
+    --color-error-deep: #7F1D1D;
+    --color-warning: #D97706;
+    --color-warning-surface: #FFFBEB;
+    --color-warning-fill: #FEF3C7;
+    --color-warning-border: #FDE68A;
+    --color-warning-text: #92400E;
+    --color-warning-deep: #B45309;
+    --color-info: #2563EB;
+    --color-info-surface: #EFF6FF;
+    --color-info-fill: #DBEAFE;
+    --color-info-border: #BFDBFE;
+    --color-info-text: #1E40AF;
+    --color-info-deep: #1D4ED8;
+    --color-refund: #7C3AED;
+    --color-refund-surface: #F5F3FF;
+    --color-refund-fill: #E9D5FF;
+    --color-refund-border: #DDD6FE;
+    --color-refund-text: #5B21B6;
+    --color-refund-deep: #6D28D9;
+
+    /* Elevation */
+    --shadow-l1: 0 4px 20px rgba(35, 28, 28, 0.06);
+    --shadow-l2: 0 8px 30px rgba(35, 28, 28, 0.1);
   }
 
-  /* Default font family and background color */
+  /* Plus Jakarta Sans is the only family. */
   * {
-    font-family: "NunitoSans_400Regular";
+    font-family: "PlusJakartaSans_400Regular";
   }
 
-  /* Apply default background color to all screens */
   html,
   body {
-    @apply bg-[#D9D9D9];
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
   }
 }

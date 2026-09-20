@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export interface FormInputProps extends TextInputProps {
   label?: string;
@@ -18,7 +19,7 @@ export const FormInput = React.forwardRef<TextInput, FormInputProps>(
   ({ label, error, required, className, secureTextEntry, ...props }, ref) => {
     const [isFocused, setIsFocused] = useState(false);
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-    const textColor = "#3B2F2F";
+    const textColor = colors.ink;
 
     const isPasswordField = secureTextEntry !== undefined;
 
@@ -28,7 +29,7 @@ export const FormInput = React.forwardRef<TextInput, FormInputProps>(
           <Typography variation="label" className="mb-3" style={{ fontSize: 13 }}>
             {label}
             {required && (
-              <Typography variation="label" style={{ color: "#EF4444", fontSize: 13 }}>
+              <Typography variation="label" style={{ color: colors.error, fontSize: 13 }}>
                 {" "}
                 *
               </Typography>
@@ -50,20 +51,20 @@ export const FormInput = React.forwardRef<TextInput, FormInputProps>(
             secureTextEntry={isPasswordField ? !isPasswordVisible : false}
             className={`${
               props.multiline ? "min-h-[58px] py-4" : "h-[58px]"
-            } px-4 ${isPasswordField ? "pr-12" : ""} rounded-2xl border-[2px] text-[15px] font-[NunitoSans_400Regular] ${
+            } px-4 ${isPasswordField ? "pr-12" : ""} rounded-2xl border-[2px] text-[15px] font-sans-regular ${
               error
-                ? "border-[#EF4444] bg-[#FEF2F2]"
+                ? "border-status-error bg-status-error-bg"
                 : props.editable === false
-                  ? "border-[#E5E7EB] bg-[#F9FAFB]"
+                  ? "border-line bg-canvas"
                   : isFocused
-                    ? "border-[#3B2F2F] bg-white"
-                    : "border-[#E5E7EB] bg-white"
+                    ? "border-ink bg-white"
+                    : "border-line bg-white"
             } ${className || ""}`}
             style={{
-              color: props.editable === false ? "#6B7280" : textColor,
+              color: props.editable === false ? colors.inkSoft : textColor,
               textAlignVertical: props.multiline ? "top" : "center",
             }}
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.inkFaint}
             {...props}
           />
           {isPasswordField && (
@@ -73,9 +74,9 @@ export const FormInput = React.forwardRef<TextInput, FormInputProps>(
               activeOpacity={0.7}
             >
               {isPasswordVisible ? (
-                <EyeIcon width={20} height={20} color="#9CA3AF" />
+                <EyeIcon width={20} height={20} color={colors.inkFaint} />
               ) : (
-                <EyeCloseIcon width={20} height={20} color="#9CA3AF" />
+                <EyeCloseIcon width={20} height={20} color={colors.inkFaint} />
               )}
             </TouchableOpacity>
           )}
@@ -84,7 +85,7 @@ export const FormInput = React.forwardRef<TextInput, FormInputProps>(
         {error && (
           <Typography variation="caption"
             className="mt-2"
-            style={{ color: "#EF4444", fontSize: 13 }}
+            style={{ color: colors.error, fontSize: 13 }}
           >
             {error}
           </Typography>

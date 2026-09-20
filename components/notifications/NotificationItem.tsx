@@ -16,6 +16,7 @@ import relativeTime from "dayjs/plugin/relativeTime";
 import React, { useRef } from "react";
 import { Animated, Text, TouchableOpacity, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
+import { colors } from "@/constants/tokens";
 
 dayjs.extend(relativeTime);
 
@@ -24,71 +25,71 @@ const ICON_MAP: Record<
   { color: string; bg: string; icon: React.ReactNode }
 > = {
   new_order: {
-    color: "#059669",
-    bg: "#D1FAE5",
-    icon: <BagIcon width={20} height={20} color="#059669" />,
+    color: colors.success,
+    bg: colors.successFill,
+    icon: <BagIcon width={20} height={20} color={colors.success} />,
   },
   order_cancelled: {
-    color: "#DC2626",
-    bg: "#FEE2E2",
-    icon: <XCircleFillIcon width={20} height={20} color="#DC2626" />,
+    color: colors.error,
+    bg: colors.errorFill,
+    icon: <XCircleFillIcon width={20} height={20} color={colors.error} />,
   },
   order_refunded: {
-    color: "#7C3AED",
-    bg: "#E9D5FF",
-    icon: <RefundIcon width={20} height={20} color="#7C3AED" />,
+    color: colors.refund,
+    bg: colors.refundFill,
+    icon: <RefundIcon width={20} height={20} color={colors.refund} />,
   },
   refund_requested: {
-    color: "#D97706",
-    bg: "#FEF3C7",
-    icon: <RefundIcon width={20} height={20} color="#D97706" />,
+    color: colors.warning,
+    bg: colors.warningFill,
+    icon: <RefundIcon width={20} height={20} color={colors.warning} />,
   },
   product_approved: {
-    color: "#065F46",
-    bg: "#D1FAE5",
-    icon: <CheckmarkSealFillIcon width={20} height={20} color="#065F46" />,
+    color: colors.successText,
+    bg: colors.successFill,
+    icon: <CheckmarkSealFillIcon width={20} height={20} color={colors.successText} />,
   },
   product_rejected: {
-    color: "#DC2626",
-    bg: "#FEE2E2",
-    icon: <WarningFillIcon width={20} height={20} color="#DC2626" />,
+    color: colors.error,
+    bg: colors.errorFill,
+    icon: <WarningFillIcon width={20} height={20} color={colors.error} />,
   },
   product_comment_added: {
-    color: "#6B7280",
-    bg: "#F3F4F6",
-    icon: <BellFillIcon width={20} height={20} color="#6B7280" />,
+    color: colors.inkSoft,
+    bg: colors.canvasSunk,
+    icon: <BellFillIcon width={20} height={20} color={colors.inkSoft} />,
   },
   payment_approved: {
-    color: "#2563EB",
-    bg: "#DBEAFE",
-    icon: <CreditCardFillIcon width={20} height={20} color="#2563EB" />,
+    color: colors.info,
+    bg: colors.infoFill,
+    icon: <CreditCardFillIcon width={20} height={20} color={colors.info} />,
   },
   payment_rejected: {
-    color: "#DC2626",
-    bg: "#FEE2E2",
-    icon: <XCircleFillIcon width={20} height={20} color="#DC2626" />,
+    color: colors.error,
+    bg: colors.errorFill,
+    icon: <XCircleFillIcon width={20} height={20} color={colors.error} />,
   },
   payment_released: {
-    color: "#059669",
-    bg: "#D1FAE5",
-    icon: <CashIcon width={20} height={20} color="#059669" />,
+    color: colors.success,
+    bg: colors.successFill,
+    icon: <CashIcon width={20} height={20} color={colors.success} />,
   },
   store_verification_approved: {
-    color: "#065F46",
-    bg: "#D1FAE5",
-    icon: <CheckmarkSealFillIcon width={20} height={20} color="#065F46" />,
+    color: colors.successText,
+    bg: colors.successFill,
+    icon: <CheckmarkSealFillIcon width={20} height={20} color={colors.successText} />,
   },
   store_verification_rejected: {
-    color: "#DC2626",
-    bg: "#FEE2E2",
-    icon: <WarningFillIcon width={20} height={20} color="#DC2626" />,
+    color: colors.error,
+    bg: colors.errorFill,
+    icon: <WarningFillIcon width={20} height={20} color={colors.error} />,
   },
 };
 
 const DEFAULT_ICON = {
-  color: "#6B7280",
-  bg: "#F3F4F6",
-  icon: <BellFillIcon width={20} height={20} color="#6B7280" />,
+  color: colors.inkSoft,
+  bg: colors.canvasSunk,
+  icon: <BellFillIcon width={20} height={20} color={colors.inkSoft} />,
 };
 
 interface Props {
@@ -134,10 +135,10 @@ export function NotificationItem({
           onPress={handleDelete}
           activeOpacity={0.85}
           className="w-28 h-full items-center justify-center gap-1"
-          style={{ backgroundColor: "#DC2626" }}
+          style={{ backgroundColor: colors.error }}
         >
-          <TrashIcon width={20} height={20} color="#FFFFFF" />
-          <Text style={{ color: "#FFFFFF", fontSize: 12, fontWeight: "600" }}>
+          <TrashIcon width={20} height={20} color={colors.white} />
+          <Text style={{ color: colors.white, fontSize: 12, fontWeight: "600" }}>
             Delete
           </Text>
         </TouchableOpacity>
@@ -165,7 +166,9 @@ export function NotificationItem({
         delayLongPress={400}
         activeOpacity={0.7}
         className="flex-row px-4 py-4"
-        style={{ backgroundColor: item.is_read ? "#FFFFFF" : "#FEFCE8" }}
+        style={{
+          backgroundColor: item.is_read ? colors.white : colors.warningSurface,
+        }}
       >
         {/* Icon bubble + unread dot */}
         <View className="relative mr-3">
@@ -179,9 +182,9 @@ export function NotificationItem({
             <View
               className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full"
               style={{
-                backgroundColor: "#3B82F6",
+                backgroundColor: colors.info,
                 borderWidth: 1.5,
-                borderColor: "#FEFCE8",
+                borderColor: colors.warningSurface,
               }}
             />
           )}
@@ -193,7 +196,7 @@ export function NotificationItem({
             <Typography
               variation="body-sm"
               style={{
-                color: item.is_read ? "#6B7280" : "#1F2937",
+                color: item.is_read ? colors.inkSoft : colors.ink,
                 flex: 1,
                 marginRight: 8,
                 fontWeight: "600",
@@ -204,7 +207,7 @@ export function NotificationItem({
             </Typography>
             <Typography
               variation="caption"
-              style={{ color: "#9CA3AF", fontSize: 11 }}
+              style={{ color: colors.inkFaint, fontSize: 11 }}
             >
               {timeAgo}
             </Typography>
@@ -213,7 +216,7 @@ export function NotificationItem({
           <Typography
             variation="body-sm"
             style={{
-              color: item.is_read ? "#9CA3AF" : "#6B7280",
+              color: item.is_read ? colors.inkFaint : colors.inkSoft,
               marginTop: 2,
             }}
             numberOfLines={2}
@@ -226,13 +229,13 @@ export function NotificationItem({
               <View
                 className="px-2 py-0.5 rounded-md"
                 style={{
-                  backgroundColor: item.is_read ? "#F3F4F6" : "#FEF3C7",
+                  backgroundColor: item.is_read ? colors.canvasSunk : colors.warningFill,
                 }}
               >
                 <Typography
                   variation="caption"
                   style={{
-                    color: item.is_read ? "#6B7280" : "#92400E",
+                    color: item.is_read ? colors.inkSoft : colors.warningText,
                     fontWeight: "700",
                   }}
                 >

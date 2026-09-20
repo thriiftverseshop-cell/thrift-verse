@@ -3,6 +3,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 export interface ReceiptData {
   orderCode: string;
@@ -15,12 +16,15 @@ export interface ReceiptData {
   subtotal: number;
   offerCode?: string | null;
   discountAmount?: number;
+  /** What the buyer paid for delivery — 0 when a campaign covered it. */
   shippingFee: number;
+  /** What ThriftVerse covered under a free-delivery campaign; 0 when none. */
+  deliveryDiscount?: number;
   total: number;
 }
 
-const ESPRESSO = "#3B2F2F";
-const TAN = "#D4A373";
+const ESPRESSO = colors.ink;
+const TAN = colors.amber;
 
 const npr = (n: number) => `NPR ${Math.round(n).toLocaleString()}`;
 
@@ -43,14 +47,32 @@ function buildReceiptHtml(d: ReceiptData): string {
   const discountRow =
     d.discountAmount && d.discountAmount > 0
       ? `<tr>
-           <td style="color:#059669;">Discount${
+           <td style="color:${colors.success};">Discount${
              d.offerCode ? ` (${escapeHtml(d.offerCode)})` : ""
            }</td>
-           <td style="text-align:right;color:#059669;">- ${npr(
+           <td style="text-align:right;color:${colors.success};">- ${npr(
              d.discountAmount,
            )}</td>
          </tr>`
       : "";
+
+  // A covered delivery keeps its row rather than showing NPR 0 — the receipt
+  // should record that ThriftVerse paid the courier, and what that was worth.
+  const shippingRow =
+    d.deliveryDiscount && d.deliveryDiscount > 0
+      ? `<tr>
+           <td>Shipping</td>
+           <td style="text-align:right;color:${colors.success};">FREE <span style="text-decoration:line-through;color:${colors.inkFaint};">${npr(
+             d.deliveryDiscount,
+           )}</span></td>
+         </tr>
+         <tr>
+           <td colspan="2" style="font-size:11px;color:${colors.success};">Delivery covered by ThriftVerse</td>
+         </tr>`
+      : `<tr>
+           <td>Shipping</td>
+           <td style="text-align:right;">${npr(d.shippingFee)}</td>
+         </tr>`;
 
   return `<!DOCTYPE html>
 <html>
@@ -68,34 +90,34 @@ function buildReceiptHtml(d: ReceiptData): string {
       .wrap { padding: 40px 36px; }
       .header {
         background: linear-gradient(135deg, ${ESPRESSO} 0%, ${TAN} 100%);
-        color: #fff;
+        color: ${colors.white};
         padding: 32px 36px;
         text-align: center;
       }
       .brand { font-size: 26px; font-weight: 800; letter-spacing: 1px; }
       .tagline { font-size: 13px; opacity: 0.85; margin-top: 4px; }
       .status { font-size: 20px; font-weight: 700; margin: 28px 0 6px; }
-      .muted { color: rgba(59,47,47,0.55); font-size: 12px; }
+      .muted { color: ${alpha(colors.ink, 0.55)}; font-size: 12px; }
       .section-title {
         text-transform: uppercase;
         letter-spacing: 2px;
         font-size: 11px;
         font-weight: 700;
-        color: rgba(59,47,47,0.5);
+        color: ${alpha(colors.ink, 0.5)};
         margin: 26px 0 10px;
       }
       table { width: 100%; border-collapse: collapse; font-size: 14px; }
       td { padding: 7px 0; }
-      .divider { border-top: 1px solid rgba(59,47,47,0.12); margin: 12px 0; }
+      .divider { border-top: 1px solid ${alpha(colors.ink, 0.12)}; margin: 12px 0; }
       .total-row td { font-size: 18px; font-weight: 800; padding-top: 14px; }
       .total-amount { color: ${TAN}; }
-      .info td:first-child { color: rgba(59,47,47,0.55); }
+      .info td:first-child { color: ${alpha(colors.ink, 0.55)}; }
       .info td:last-child { text-align: right; font-weight: 600; }
       .footer {
         margin-top: 36px;
         text-align: center;
         font-size: 11px;
-        color: rgba(59,47,47,0.45);
+        color: ${alpha(colors.ink, 0.45)};
         line-height: 1.6;
       }
     </style>
@@ -129,10 +151,7 @@ function buildReceiptHtml(d: ReceiptData): string {
           <td style="text-align:right;">${npr(d.subtotal)}</td>
         </tr>
         ${discountRow}
-        <tr>
-          <td>Shipping</td>
-          <td style="text-align:right;">${npr(d.shippingFee)}</td>
-        </tr>
+        ${shippingRow}
       </table>
       <div class="divider"></div>
       <table>

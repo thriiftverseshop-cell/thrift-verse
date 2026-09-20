@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import { renderSFSymbolIcon } from "@/lib/icon-mapper";
 import React from "react";
 import { Pressable, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface SettingsRowProps {
   icon: string;
@@ -21,7 +22,7 @@ export function SettingsRow({
   rightContent,
   destructive = false,
 }: SettingsRowProps) {
-  const iconColor = destructive ? "#DC2626" : "#3B3030";
+  const iconColor = destructive ? colors.error : colors.ink;
   const iconOpacity = destructive ? 1 : 0.55;
 
   return (
@@ -48,7 +49,7 @@ export function SettingsRow({
       {rightContent ? (
         rightContent
       ) : showChevron ? (
-        <ChevronRightIcon width={16} height={16} color="#3B3030" style={{ opacity: 0.3 }} />
+        <ChevronRightIcon width={16} height={16} color={colors.ink} style={{ opacity: 0.3 }} />
       ) : null}
     </Pressable>
   );

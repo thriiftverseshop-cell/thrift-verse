@@ -3,10 +3,11 @@ import { Typography } from "@/components/ui/Typography";
 import { ProductWithStore } from "@/lib/types/database";
 import React from "react";
 import { View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 const STATUS_CONFIG = {
-  available: { bg: "#D1FAE5", text: "#059669", label: "Available" },
-  out_of_stock: { bg: "#FEE2E2", text: "#DC2626", label: "Out of Stock" },
+  available: { bg: colors.successFill, text: colors.success, label: "Available" },
+  out_of_stock: { bg: colors.errorFill, text: colors.error, label: "Out of Stock" },
 };
 
 interface Props {

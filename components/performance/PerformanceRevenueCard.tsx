@@ -2,8 +2,9 @@ import { ArrowDownRightIcon, ArrowUpRightIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
-const SECONDARY = "#D4A373";
+const SECONDARY = colors.amber;
 
 interface PerformanceRevenueCardProps {
   total: number;
@@ -34,16 +35,16 @@ export function PerformanceRevenueCard({
   return (
     <View
       style={{
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 20,
         padding: 20,
-        shadowColor: "#3B2F2F",
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 12,
         elevation: 3,
         borderWidth: 1,
-        borderColor: "rgba(59,47,47,0.05)",
+        borderColor: alpha(colors.ink, 0.05),
       }}
     >
       {/* Top row: label + growth badge */}
@@ -60,7 +61,7 @@ export function PerformanceRevenueCard({
           style={{
             fontSize: 11,
             fontWeight: "700",
-            color: "rgba(59,47,47,0.4)",
+            color: alpha(colors.ink, 0.4),
             textTransform: "uppercase",
             letterSpacing: 1.2,
           }}
@@ -76,21 +77,21 @@ export function PerformanceRevenueCard({
             paddingVertical: 4,
             borderRadius: 999,
             backgroundColor: isPositive
-              ? "rgba(34,197,94,0.1)"
-              : "rgba(239,68,68,0.1)",
+              ? alpha(colors.success, 0.1)
+              : alpha(colors.error, 0.1),
           }}
         >
           {isPositive ? (
-            <ArrowUpRightIcon width={12} height={12} color="#22C55E" />
+            <ArrowUpRightIcon width={12} height={12} color={colors.success} />
           ) : (
-            <ArrowDownRightIcon width={12} height={12} color="#EF4444" />
+            <ArrowDownRightIcon width={12} height={12} color={colors.error} />
           )}
           <Typography
             variation="label"
             style={{
               fontSize: 12,
               fontWeight: "700",
-              color: isPositive ? "#22C55E" : "#EF4444",
+              color: isPositive ? colors.success : colors.error,
             }}
           >
             {isPositive ? "+" : ""}
@@ -102,7 +103,7 @@ export function PerformanceRevenueCard({
       {/* Big revenue number */}
       <Typography
         variation="h1"
-        style={{ fontSize: 36, color: "#3B2F2F", marginBottom: 24 }}
+        style={{ fontSize: 36, color: colors.ink, marginBottom: 24 }}
       >
         {formatRevenue(total, currencySymbol)}
       </Typography>
@@ -141,7 +142,7 @@ export function PerformanceRevenueCard({
                 style={{
                   fontSize: 10,
                   fontWeight: isHighlight ? "700" : "400",
-                  color: isHighlight ? SECONDARY : "rgba(59,47,47,0.35)",
+                  color: isHighlight ? SECONDARY : alpha(colors.ink, 0.35),
                 }}
               >
                 {chartLabels[idx] ?? ""}

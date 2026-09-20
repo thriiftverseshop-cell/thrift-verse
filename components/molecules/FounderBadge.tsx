@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import React, { ComponentType } from "react";
 import { View } from "react-native";
 import { SvgProps } from "react-native-svg";
+import { colors } from "@/constants/tokens";
 
 interface FounderBadgeProps {
   /** "creator" shows a crown, "seller" shows a storefront, "both" shows a star */
@@ -24,26 +25,26 @@ const BADGE_CONFIG: Record<
   creator: {
     Icon: CrownFillIcon,
     label: "Founding Creator",
-    bg: "#FEF3C7",
-    border: "#F59E0B",
-    text: "#B45309",
-    icon_color: "#D97706",
+    bg: colors.warningFill,
+    border: colors.warning,
+    text: colors.warningDeep,
+    icon_color: colors.warning,
   },
   seller: {
     Icon: StoreIcon,
     label: "Founding Seller",
-    bg: "#EFF6FF",
-    border: "#3B82F6",
-    text: "#1D4ED8",
-    icon_color: "#2563EB",
+    bg: colors.infoFill,
+    border: colors.infoBorder,
+    text: colors.infoText,
+    icon_color: colors.info,
   },
   both: {
     Icon: StarIcon,
     label: "Founder",
-    bg: "#F5F3FF",
-    border: "#8B5CF6",
-    text: "#6D28D9",
-    icon_color: "#7C3AED",
+    bg: colors.refundFill,
+    border: colors.refundBorder,
+    text: colors.refundText,
+    icon_color: colors.refund,
   },
 };
 

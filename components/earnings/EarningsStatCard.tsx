@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import { renderSFSymbolIcon } from "@/lib/icon-mapper";
 import React from "react";
 import { View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface EarningsStatCardProps {
   label: string;
@@ -34,13 +35,13 @@ export function EarningsStatCard({
 }: EarningsStatCardProps) {
   const isEmphasis = variant === "emphasis";
 
-  const surface = isEmphasis ? "#3B2F2F" : "#FFFFFF";
-  const amountColor = isEmphasis ? "#FAF7F2" : "#3B2F2F";
+  const surface = isEmphasis ? colors.ink : colors.white;
+  const amountColor = isEmphasis ? colors.canvas : colors.ink;
   const labelColor = isEmphasis
-    ? "rgba(250,247,242,0.6)"
-    : "rgba(59,47,47,0.55)";
-  const chipBg = isEmphasis ? "rgba(212,163,115,0.22)" : `${accentColor}1A`;
-  const iconColor = isEmphasis ? "#D4A373" : accentColor;
+    ? alpha(colors.canvas, 0.6)
+    : alpha(colors.ink, 0.55);
+  const chipBg = isEmphasis ? alpha(colors.amber, 0.22) : `${accentColor}1A`;
+  const iconColor = isEmphasis ? colors.amber : accentColor;
 
   return (
     <View
@@ -50,8 +51,8 @@ export function EarningsStatCard({
         borderRadius: 20,
         padding: 16,
         borderWidth: 1,
-        borderColor: isEmphasis ? "transparent" : "rgba(59,47,47,0.06)",
-        shadowColor: "#3B2F2F",
+        borderColor: isEmphasis ? "transparent" : alpha(colors.ink, 0.06),
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: isEmphasis ? 0.18 : 0.05,
         shadowRadius: 8,
@@ -84,8 +85,8 @@ export function EarningsStatCard({
             description={tooltip}
             title={label}
             size={20}
-            iconColor={isEmphasis ? "rgba(250,247,242,0.8)" : "rgba(59,47,47,0.55)"}
-            chipBg={isEmphasis ? "rgba(250,247,242,0.14)" : "rgba(59,47,47,0.07)"}
+            iconColor={isEmphasis ? alpha(colors.canvas, 0.8) : alpha(colors.ink, 0.55)}
+            chipBg={isEmphasis ? alpha(colors.canvas, 0.14) : alpha(colors.ink, 0.07)}
             accessibilityLabel={`What is ${label}?`}
           />
         )}

@@ -29,6 +29,7 @@ import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert, ScrollView, View } from "react-native";
 import * as yup from "yup";
+import { alpha, colors } from "@/constants/tokens";
 
 const ID_TYPE_OPTIONS = [
   { label: "Citizenship Certificate", value: "citizenship" },
@@ -253,7 +254,7 @@ export default function VerifyStoreScreen() {
   });
 
   return (
-    <ScreenLayout title="Store Verification" contentBackgroundColor="#F5F5F5">
+    <ScreenLayout title="Store Verification" contentBackgroundColor={colors.canvasSunk}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 }}
@@ -263,7 +264,7 @@ export default function VerifyStoreScreen() {
           {!canVerify && (
             <View className="items-center gap-4 py-10">
               <View className="w-20 h-20 rounded-full bg-slate-100 items-center justify-center">
-                <StoreIcon width={36} height={36} color="#94A3B8" />
+                <StoreIcon width={36} height={36} color={colors.inkFaint} />
               </View>
               <Typography variation="h3" className="text-center">
                 Verification unavailable
@@ -281,7 +282,7 @@ export default function VerifyStoreScreen() {
           {canVerify && status === "approved" && (
             <View className="items-center gap-4 py-8">
               <View className="w-20 h-20 rounded-full bg-green-100 items-center justify-center">
-                <CheckmarkSealFillIcon width={40} height={40} color="#10b981" />
+                <CheckmarkSealFillIcon width={40} height={40} color={colors.success} />
               </View>
               <Typography variation="h3" className="text-center">
                 {isStore ? "Your store is verified" : "You're verified"}
@@ -301,7 +302,7 @@ export default function VerifyStoreScreen() {
           {canVerify && status === "pending" && (
             <View className="items-center gap-4 py-8">
               <View className="w-20 h-20 rounded-full bg-amber-100 items-center justify-center">
-                <ClockIcon width={36} height={36} color="#92400E" />
+                <ClockIcon width={36} height={36} color={colors.warningText} />
               </View>
               <Typography variation="h3" className="text-center">
                 Verification under review
@@ -334,9 +335,9 @@ export default function VerifyStoreScreen() {
               <View
                 className="rounded-3xl p-5 gap-4"
                 style={{
-                  backgroundColor: "rgba(59,48,48,0.05)",
+                  backgroundColor: alpha(colors.ink, 0.05),
                   borderWidth: 1,
-                  borderColor: "rgba(59,48,48,0.10)",
+                  borderColor: alpha(colors.ink, 0.10),
                 }}
               >
                 <View className="flex-row items-center gap-3">
@@ -344,7 +345,7 @@ export default function VerifyStoreScreen() {
                     <CheckmarkSealFillIcon
                       width={22}
                       height={22}
-                      color="#FFFFFF"
+                      color={colors.white}
                     />
                   </View>
                   <View className="flex-1">
@@ -362,12 +363,12 @@ export default function VerifyStoreScreen() {
                     <View key={item} className="flex-row items-start gap-3">
                       <View
                         className="w-5 h-5 rounded-full items-center justify-center mt-0.5"
-                        style={{ backgroundColor: "rgba(59,48,48,0.12)" }}
+                        style={{ backgroundColor: alpha(colors.ink, 0.12) }}
                       >
                         <CheckmarkSealFillIcon
                           width={12}
                           height={12}
-                          color="#3B3030"
+                          color={colors.ink}
                         />
                       </View>
                       <Typography
@@ -423,7 +424,7 @@ export default function VerifyStoreScreen() {
             ? "Submit your details and documents"
             : "Submit your details and government ID"
         }
-        icon={<CheckmarkSealFillIcon width={20} height={20} color="#3B3030" />}
+        icon={<CheckmarkSealFillIcon width={20} height={20} color={colors.ink} />}
       >
         <View className="gap-6">
           {/* Social media link — required for both cases */}
@@ -494,7 +495,7 @@ export default function VerifyStoreScreen() {
                   placeholder="Enter your store PAN number"
                   autoCapitalize="characters"
                   autoCorrect={false}
-                  leftIcon={<ReceiptIcon color="#94A3B8" />}
+                  leftIcon={<ReceiptIcon color={colors.inkFaint} />}
                 />
               </View>
 

@@ -35,6 +35,7 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Image, TouchableOpacity, View } from "react-native";
 import * as yup from "yup";
+import { colors } from "@/constants/tokens";
 
 // ─────────────────────────────────────────────────────────────
 // Schema — item fields removed; products come from the picker
@@ -134,7 +135,7 @@ function SelectedItemRow({
   return (
     <View
       className="flex-row items-center rounded-2xl px-3 py-2.5 gap-3 border border-gray-200"
-      style={{ backgroundColor: "#F8F5F1" }}
+      style={{ backgroundColor: colors.canvas }}
     >
       <View className="w-10 h-10 rounded-xl overflow-hidden bg-gray-100 shrink-0">
         {imageUri ? (
@@ -145,7 +146,7 @@ function SelectedItemRow({
           />
         ) : (
           <View className="flex-1 items-center justify-center">
-            <AddPhotoIcon width={16} height={16} color="#D1D5DB" />
+            <AddPhotoIcon width={16} height={16} color={colors.lineStrong} />
           </View>
         )}
       </View>
@@ -285,13 +286,13 @@ export default function CustomOrderScreen() {
                 onPress={() => setPickerVisible(true)}
                 activeOpacity={0.7}
                 className="flex-row items-center gap-3 rounded-2xl px-4 py-3.5 border border-gray-200"
-                style={{ backgroundColor: "#F8F5F1" }}
+                style={{ backgroundColor: colors.canvas }}
               >
                 <View
                   className="w-10 h-10 rounded-full items-center justify-center shrink-0"
-                  style={{ backgroundColor: "#EDE8E1" }}
+                  style={{ backgroundColor: colors.line }}
                 >
-                  <CubeIcon width={18} height={18} color="#6B5E52" />
+                  <CubeIcon width={18} height={18} color={colors.inkSoft} />
                 </View>
                 <View className="flex-1">
                   <Typography variation="label" className="text-brand-espresso">
@@ -308,7 +309,7 @@ export default function CustomOrderScreen() {
                       : "Pick items for this order"}
                   </Typography>
                 </View>
-                <ChevronRightIcon width={15} height={15} color="#CBD5E1" />
+                <ChevronRightIcon width={15} height={15} color={colors.lineStrong} />
               </TouchableOpacity>
             </View>
           </View>
@@ -341,7 +342,7 @@ export default function CustomOrderScreen() {
                       style={{
                         width: 1,
                         height: 20,
-                        backgroundColor: "#E5E7EB",
+                        backgroundColor: colors.line,
                       }}
                     />
                   </View>
@@ -437,7 +438,7 @@ export default function CustomOrderScreen() {
             disabled={loading}
             fullWidth
             iconPosition="right"
-            icon={<RightArrowIcon width={20} height={20} color="#fff" />}
+            icon={<RightArrowIcon width={20} height={20} color={colors.white} />}
           />
         </View>
       </ScreenLayout>

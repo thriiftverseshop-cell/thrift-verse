@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { Image, TouchableOpacity, View } from "react-native";
 import { GearIcon } from "@/components/icons";
+import { colors } from "@/constants/tokens";
 
 interface DashboardHeaderProps {
   profile: Profile | null;
@@ -27,7 +28,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 width: 44,
                 height: 44,
                 borderRadius: 22,
-                backgroundColor: "#F3F4F6",
+                backgroundColor: colors.canvasSunk,
               }}
             />
           ) : (
@@ -36,18 +37,18 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 width: 44,
                 height: 44,
                 borderRadius: 22,
-                backgroundColor: "#3B2F2F",
+                backgroundColor: colors.ink,
                 justifyContent: "center",
                 alignItems: "center",
               }}
             >
-              <Typography variation="label" style={{ color: "#FFFFFF", fontSize: 18 }}>
+              <Typography variation="label" style={{ color: colors.white, fontSize: 18 }}>
                 {profile?.name?.charAt(0)?.toUpperCase() || "U"}
               </Typography>
             </View>
           )}
           <View className="ml-3">
-            <Typography variation="body-sm" style={{ color: "#6B7280", fontSize: 13 }}>
+            <Typography variation="body-sm" style={{ color: colors.inkSoft, fontSize: 13 }}>
               Welcome back,
             </Typography>
             <Typography variation="h2" style={{ fontSize: 18 }}>
@@ -59,14 +60,14 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           onPress={() => router.push("/settings")}
           className="w-10 h-10 rounded-full bg-white items-center justify-center"
           style={{
-            shadowColor: "#000",
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: 0.06,
             shadowRadius: 4,
             elevation: 2,
           }}
         >
-          <GearIcon width={20} height={20} color="#6B7280" />
+          <GearIcon width={20} height={20} color={colors.inkSoft} />
         </TouchableOpacity>
       </View>
     </View>

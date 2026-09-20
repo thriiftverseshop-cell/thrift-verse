@@ -13,6 +13,7 @@ import React, {
 } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { alpha, colors } from "@/constants/tokens";
 
 type ToastType = "success" | "error" | "warning" | "info";
 
@@ -36,24 +37,24 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 const toastConfig = {
   success: {
-    bg: "#3B2F2F",
-    iconColor: "#4ADE80",
-    icon: <CheckMarkCircleIcon width={22} height={22} color="#4ADE80" />,
+    bg: colors.success,
+    iconColor: colors.white,
+    icon: <CheckMarkCircleIcon width={22} height={22} color={colors.white} />,
   },
   error: {
-    bg: "#DC2626",
-    iconColor: "#FFFFFF",
-    icon: <XCircleFillIcon width={22} height={22} color="#FFFFFF" />,
+    bg: colors.error,
+    iconColor: colors.white,
+    icon: <XCircleFillIcon width={22} height={22} color={colors.white} />,
   },
   warning: {
-    bg: "#F59E0B",
-    iconColor: "#FFFFFF",
-    icon: <WarningFillIcon width={22} height={22} color="#FFFFFF" />,
+    bg: colors.warning,
+    iconColor: colors.white,
+    icon: <WarningFillIcon width={22} height={22} color={colors.white} />,
   },
   info: {
-    bg: "#3B82F6",
-    iconColor: "#FFFFFF",
-    icon: <CheckMarkCircleIcon width={22} height={22} color="#FFFFFF" />,
+    bg: colors.info,
+    iconColor: colors.white,
+    icon: <CheckMarkCircleIcon width={22} height={22} color={colors.white} />,
   },
 };
 
@@ -229,7 +230,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     maxWidth: 400,
     width: "100%",
-    shadowColor: "#000",
+    shadowColor: colors.ink,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
@@ -242,17 +243,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    color: "#FFFFFF",
+    color: colors.white,
     fontSize: 15,
     marginBottom: 2,
   },
   message: {
-    color: "rgba(255, 255, 255, 0.9)",
+    color: alpha(colors.white, 0.9),
     fontSize: 14,
     lineHeight: 20,
   },
   messageOnly: {
-    color: "#FFFFFF",
+    color: colors.white,
     fontSize: 15,
   },
 });

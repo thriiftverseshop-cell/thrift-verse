@@ -1,4 +1,5 @@
 import { getProductById, getProductsByStoreId, getCategories } from '@/actions'
+import FreeDeliveryBanner from '@/_components/FreeDeliveryBanner';
 import ProductPurchaseSection from '@/_components/ProductPurchaseSection'
 import ImageGallery from '@/_components/ImageGallery'
 import ProductCard from '@/_components/ProductCard'
@@ -411,6 +412,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
             {/* Purchase actions */}
             <div className="mt-auto">
+              {/* Renders nothing unless a campaign is live. Placed directly
+                  above the buy button because that is where the delivery cost
+                  is about to become the shopper's problem. */}
+              <FreeDeliveryBanner className="mb-4" />
               <ProductPurchaseSection
                 productId={product.id}
                 productName={product.title}

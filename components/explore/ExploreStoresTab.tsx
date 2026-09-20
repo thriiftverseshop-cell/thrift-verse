@@ -20,6 +20,7 @@ import {
   RefreshControl,
   View,
 } from "react-native";
+import { colors } from "@/constants/tokens";
 
 const PAGE_SIZE = 10;
 
@@ -98,7 +99,7 @@ export function ExploreStoresTab() {
   );
 
   const renderListHeader = useCallback(
-    () => <View style={{ backgroundColor: "#FAF7F2", height: 8 }} />,
+    () => <View style={{ backgroundColor: colors.canvas, height: 8 }} />,
     [],
   );
 
@@ -116,8 +117,8 @@ export function ExploreStoresTab() {
     }
     return (
       <View className="py-16 items-center px-4">
-        <Ionicons name="storefront-outline" size={56} color="#CCCCCC" />
-        <Typography variation="h4" style={{ color: "#3B2F2F", marginTop: 12 }}>
+        <Ionicons name="storefront-outline" size={56} color={colors.lineStrong} />
+        <Typography variation="h4" style={{ color: colors.ink, marginTop: 12 }}>
           No stores found
         </Typography>
       </View>
@@ -129,7 +130,7 @@ export function ExploreStoresTab() {
       {/* Search bar is outside FlatList so it never remounts on keystroke */}
       <View
         style={{
-          backgroundColor: "#FAF7F2",
+          backgroundColor: colors.canvas,
           paddingHorizontal: 16,
           paddingTop: 12,
           paddingBottom: 4,
@@ -149,7 +150,7 @@ export function ExploreStoresTab() {
           loadingMore ? (
             <ActivityIndicator
               size="small"
-              color="#3B2F2F"
+              color={colors.ink}
               style={{ marginVertical: 16 }}
             />
           ) : null
@@ -170,8 +171,8 @@ export function ExploreStoresTab() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor="#3B2F2F"
-            colors={["#3B2F2F"]}
+            tintColor={colors.ink}
+            colors={[colors.ink]}
           />
         }
         renderItem={({ item }) => (

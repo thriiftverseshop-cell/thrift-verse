@@ -1,16 +1,20 @@
 import { AddPhotoIcon, ArrowUpRightIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
+import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
+import { freeDeliveryBadge } from "@/lib/free-delivery";
 import {
   formatProductPrice,
   getDiscountPercent,
   getOriginalPrice,
 } from "@/lib/product-price";
 import { getProductImageUrl } from "@/lib/storage-helpers";
+import { formatPrice } from "@/lib/validations/checkout";
 import { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
 import React from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 interface ProductCardProps {
   product: ProductWithStore;
@@ -30,6 +34,19 @@ function ProductCardBase({
     ? getProductImageUrl(product.cover_image)
     : null;
   const isSoldOut = product.availability_count === 0;
+
+  // Free delivery. The lookup is shared across every card on screen — see the
+  // hook. Nothing to promise on a sold-out item, so it is skipped entirely.
+  const { campaign: freeDeliveryCampaign } = useFreeDeliveryCampaign();
+  const freeDelivery = isSoldOut
+    ? null
+    : freeDeliveryBadge(freeDeliveryCampaign, product.price);
+  // Only the earned badge goes on the image, where it has to stay short. The
+  // threshold case is a line of copy in the info block instead — it needs more
+  // words than a pill can hold, and it is the quieter message of the two.
+  const showFreePill = freeDelivery?.qualifies === true;
+  const freeDeliveryThreshold =
+    freeDelivery && !freeDelivery.qualifies ? freeDelivery.minOrderAmount : null;
   const currency = product.store?.currency ?? "NPR";
   const storeHandle = product.store?.store_username;
 
@@ -53,8 +70,8 @@ function ProductCardBase({
         style={{
           opacity: isSoldOut ? 0.75 : 1,
           borderRadius: 16,
-          backgroundColor: "#FFFFFF",
-          shadowColor: "#000",
+          backgroundColor: colors.white,
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: 0.08,
           shadowRadius: 6,
@@ -80,19 +97,30 @@ function ProductCardBase({
             />
           ) : (
             <View className="flex-1 items-center justify-center bg-gray-100">
-              <AddPhotoIcon width={40} height={40} color="#D1D5DB" />
+              <AddPhotoIcon width={40} height={40} color={colors.lineStrong} />
             </View>
           )}
           {isSoldOut && (
-            <View className="absolute inset-0 bg-black/30 items-center justify-center">
+            <View className="absolute inset-0 bg-ink/30 items-center justify-center">
               <View className="bg-red-600 px-3 py-1 rounded-md">
                 <Typography
                   variation="caption"
-                  style={{ color: "#FFFFFF", fontWeight: "700" }}
+                  style={{ color: colors.white, fontWeight: "700" }}
                 >
                   Sold Out
                 </Typography>
               </View>
+            </View>
+          )}
+          {/* Sits on the image, not in the info block: the info block is a
+              tight price row that would reflow, and on the image it reads at a
+              glance while scrolling. Hidden when sold out — there is nothing to
+              deliver. */}
+          {showFreePill && (
+            <View style={styles.freeDeliveryBadge}>
+              <Typography variation="caption" style={styles.freeDeliveryText}>
+                FREE DELIVERY
+              </Typography>
             </View>
           )}
         </View>
@@ -103,7 +131,7 @@ function ProductCardBase({
             variation="body-sm"
             numberOfLines={1}
             style={{
-              color: isSoldOut ? "#9CA3AF" : "#1A1A1A",
+              color: isSoldOut ? colors.inkFaint : colors.ink,
               fontWeight: "600",
               marginBottom: 6,
             }}
@@ -119,7 +147,7 @@ function ProductCardBase({
                   variation="caption"
                   style={[
                     styles.originalPrice,
-                    isSoldOut && { color: "#C4C4C4" },
+                    isSoldOut && { color: colors.lineStrong },
                   ]}
                 >
                   {formatProductPrice(originalPrice, currency)}
@@ -129,7 +157,7 @@ function ProductCardBase({
               <Typography
                 variation="body"
                 style={{
-                  color: isSoldOut ? "#9CA3AF" : "#DC2626",
+                  color: isSoldOut ? colors.inkFaint : colors.error,
                   fontWeight: "700",
                 }}
               >
@@ -148,10 +176,19 @@ function ProductCardBase({
               <ArrowUpRightIcon
                 width={16}
                 height={16}
-                color={isSoldOut ? "#9CA3AF" : "#3B2F2F"}
+                color={isSoldOut ? colors.inkFaint : colors.ink}
               />
             </View>
           </View>
+          {freeDeliveryThreshold !== null && (
+            <Typography
+              variation="caption"
+              numberOfLines={1}
+              style={styles.freeDeliveryHint}
+            >
+              Free delivery over {formatPrice(freeDeliveryThreshold)}
+            </Typography>
+          )}
         </View>
       </TouchableOpacity>
     );
@@ -179,7 +216,7 @@ function ProductCardBase({
           />
         ) : (
           <View style={styles.gridPlaceholder}>
-            <AddPhotoIcon width={36} height={36} color="#C4C4C4" />
+            <AddPhotoIcon width={36} height={36} color={colors.lineStrong} />
           </View>
         )}
         {isSoldOut && (
@@ -187,11 +224,22 @@ function ProductCardBase({
             <View style={styles.soldOutBadge}>
               <Typography
                 variation="caption"
-                style={{ color: "#FFFFFF", fontWeight: "700" }}
+                style={{ color: colors.white, fontWeight: "700" }}
               >
                 Sold Out
               </Typography>
             </View>
+          </View>
+        )}
+        {/* Sits on the image, not in the info block: the info block is a
+            tight price row that would reflow, and on the image it reads at a
+            glance while scrolling. Hidden when sold out — there is nothing to
+            deliver. */}
+        {showFreePill && (
+          <View style={styles.freeDeliveryBadge}>
+            <Typography variation="caption" style={styles.freeDeliveryText}>
+              FREE DELIVERY
+            </Typography>
           </View>
         )}
       </View>
@@ -201,14 +249,14 @@ function ProductCardBase({
         <Typography
           variation="body-sm"
           numberOfLines={1}
-          style={{ color: "#3B2F2F", fontWeight: "700" }}
+          style={{ color: colors.ink, fontWeight: "700" }}
         >
           {product.title}
         </Typography>
         {storeHandle && (
           <Typography
             variation="body-xs"
-            style={{ color: "#D4A373", fontWeight: "600" }}
+            style={{ color: colors.amber, fontWeight: "600" }}
           >
             @{storeHandle}
           </Typography>
@@ -218,7 +266,7 @@ function ProductCardBase({
           {originalPrice !== null && (
             <Typography
               variation="caption"
-              style={[styles.originalPrice, isSoldOut && { color: "#C4C4C4" }]}
+              style={[styles.originalPrice, isSoldOut && { color: colors.lineStrong }]}
             >
               {formatProductPrice(originalPrice, currency)}
             </Typography>
@@ -228,7 +276,7 @@ function ProductCardBase({
             variation="body"
             numberOfLines={1}
             style={{
-              color: isSoldOut ? "#9CA3AF" : "#3B2F2F",
+              color: isSoldOut ? colors.inkFaint : colors.ink,
               fontWeight: "800",
             }}
           >
@@ -243,6 +291,15 @@ function ProductCardBase({
             </View>
           )}
         </View>
+        {freeDeliveryThreshold !== null && (
+          <Typography
+            variation="caption"
+            numberOfLines={1}
+            style={styles.freeDeliveryHint}
+          >
+            Free delivery over {formatPrice(freeDeliveryThreshold)}
+          </Typography>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -256,7 +313,7 @@ const styles = StyleSheet.create({
     width: "100%",
     borderRadius: 16,
     overflow: "hidden",
-    backgroundColor: "#eeecec",
+    backgroundColor: colors.line,
   },
   gridImage: {
     width: "100%",
@@ -268,13 +325,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   soldOutOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.3)",
+    ...StyleSheet.absoluteFill,
+    backgroundColor: alpha(colors.ink, 0.3),
     alignItems: "center",
     justifyContent: "center",
   },
   soldOutBadge: {
-    backgroundColor: "#DC2626",
+    backgroundColor: colors.error,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 6,
@@ -295,12 +352,12 @@ const styles = StyleSheet.create({
   originalPrice: {
     fontSize: 11,
     lineHeight: 16,
-    color: "#9CA3AF",
+    color: colors.inkFaint,
     fontWeight: "500",
     textDecorationLine: "line-through",
   },
   discountBadge: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: colors.errorFill,
     paddingHorizontal: 5,
     paddingVertical: 1,
     borderRadius: 999,
@@ -308,9 +365,32 @@ const styles = StyleSheet.create({
   discountText: {
     fontSize: 9,
     lineHeight: 14,
-    color: "#DC2626",
+    color: colors.error,
     fontWeight: "700",
     letterSpacing: 0.2,
+  },
+  freeDeliveryBadge: {
+    position: "absolute",
+    left: 6,
+    bottom: 6,
+    backgroundColor: colors.success,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  freeDeliveryText: {
+    fontSize: 9,
+    lineHeight: 13,
+    color: colors.white,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+  },
+  freeDeliveryHint: {
+    marginTop: 2,
+    fontSize: 10,
+    lineHeight: 14,
+    color: colors.success,
+    fontWeight: "600",
   },
 });
 

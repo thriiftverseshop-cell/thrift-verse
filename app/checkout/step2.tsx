@@ -7,9 +7,10 @@ import { ScreenLayout } from "@/components/layouts";
 import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
+import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
+import { quoteDelivery } from "@/lib/free-delivery";
 import {
   PaymentMethod,
-  SHIPPING_FEES,
   ShippingOption,
   STEP_FIELDS,
 } from "@/lib/validations/checkout";
@@ -19,12 +20,14 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { FormProvider } from "react-hook-form";
 import { ScrollView, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 export default function CheckoutStep2() {
   const router = useRouter();
   const toast = useToast();
   const dispatch = useAppDispatch();
   const { form, product, quantity, checkout } = useCheckoutForm();
+  const { campaign: freeDelivery } = useFreeDeliveryCampaign();
 
   const shipping = form.watch("shipping") as ShippingOption | undefined;
   const payment = form.watch("payment") as PaymentMethod | undefined;
@@ -36,8 +39,10 @@ export default function CheckoutStep2() {
     checkout.appliedOffer && checkout.appliedOffer.itemsSubtotal === subtotal
       ? checkout.appliedOffer.discountAmount
       : 0;
-  const shippingFee = shipping ? SHIPPING_FEES[shipping] : 0;
-  const total = subtotal - discount + shippingFee;
+  // A live campaign waives the delivery fee automatically — no code, so the
+  // buyer sees the discounted total the moment they pick a covered method.
+  const delivery = quoteDelivery(freeDelivery, shipping, subtotal);
+  const total = subtotal - discount + delivery.payableShippingFee;
 
   const handleNext = async () => {
     try {
@@ -61,10 +66,10 @@ export default function CheckoutStep2() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#FAFAFA" }}>
+    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
       <ScreenLayout
         title="Checkout"
-        contentBackgroundColor="#F5F5F5"
+        contentBackgroundColor={colors.canvasSunk}
         paddingHorizontal={0}
         scrollable={false}
       >

@@ -4,6 +4,7 @@ import { Product } from "@/lib/types/database";
 import React from "react";
 import { Image, Pressable, TouchableOpacity, View } from "react-native";
 import { AddPhotoIcon, CheckmarkIcon, MinusIcon, PlusIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 interface ProductPickerCardProps {
   product: Product;
@@ -42,13 +43,13 @@ export function ProductPickerCard({
               />
             ) : (
               <View className="flex-1 items-center justify-center">
-                <AddPhotoIcon width={32} height={32} color="#D1D5DB" />
+                <AddPhotoIcon width={32} height={32} color={colors.lineStrong} />
               </View>
             )}
 
             {/* Sold out overlay */}
             {isSoldOut && (
-              <View className="absolute inset-0 bg-black/30 items-center justify-center">
+              <View className="absolute inset-0 bg-ink/30 items-center justify-center">
                 <View className="bg-status-error px-2.5 py-1 rounded-md">
                   <Typography
                     variation="caption"
@@ -65,17 +66,17 @@ export function ProductPickerCard({
               {selected ? (
                 <View
                   className="w-6 h-6 rounded-full items-center justify-center"
-                  style={{ backgroundColor: "#3B2F2F" }}
+                  style={{ backgroundColor: colors.ink }}
                 >
-                  <CheckmarkIcon width={11} height={11} color="#FFFFFF" />
+                  <CheckmarkIcon width={11} height={11} color={colors.white} />
                 </View>
               ) : (
                 <View
                   className="w-6 h-6 rounded-full"
                   style={{
-                    backgroundColor: "rgba(255,255,255,0.75)",
+                    backgroundColor: alpha(colors.white, 0.75),
                     borderWidth: 1.5,
-                    borderColor: "rgba(255,255,255,0.9)",
+                    borderColor: alpha(colors.white, 0.9),
                   }}
                 />
               )}
@@ -113,9 +114,9 @@ export function ProductPickerCard({
               activeOpacity={0.7}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               className="w-6 h-6 rounded-full items-center justify-center"
-              style={{ backgroundColor: "#F3F4F6" }}
+              style={{ backgroundColor: colors.canvasSunk }}
             >
-              <MinusIcon width={10} height={10} color="#3B2F2F" />
+              <MinusIcon width={10} height={10} color={colors.ink} />
             </TouchableOpacity>
 
             <Typography
@@ -131,9 +132,9 @@ export function ProductPickerCard({
               activeOpacity={0.7}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               className="w-6 h-6 rounded-full items-center justify-center"
-              style={{ backgroundColor: "#3B2F2F" }}
+              style={{ backgroundColor: colors.ink }}
             >
-              <PlusIcon width={10} height={10} color="#FFFFFF" />
+              <PlusIcon width={10} height={10} color={colors.white} />
             </TouchableOpacity>
           </View>
         </View>

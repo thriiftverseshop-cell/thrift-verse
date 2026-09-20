@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { SceneMap, TabView } from "react-native-tab-view";
+import { alpha, colors } from "@/constants/tokens";
 
 const renderScene = SceneMap({
   products: ExploreProductsTab,
@@ -34,18 +35,18 @@ function NotificationButton() {
         height: 36,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: "#FFFFFF",
+        backgroundColor: colors.white,
         borderRadius: 10,
         borderWidth: 1,
-        borderColor: "rgba(59,47,47,0.06)",
-        shadowColor: "#000",
+        borderColor: alpha(colors.ink, 0.06),
+        shadowColor: colors.ink,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 6,
         elevation: 2,
       }}
     >
-      <NotificationIcon width={20} height={20} fill="#3B2F2F" />
+      <NotificationIcon width={20} height={20} fill={colors.ink} />
       {unreadCount > 0 && (
         <View
           style={{
@@ -55,9 +56,9 @@ function NotificationButton() {
             minWidth: 16,
             height: 16,
             borderRadius: 8,
-            backgroundColor: "#EF4444",
+            backgroundColor: colors.error,
             borderWidth: 1.5,
-            borderColor: "#FFFFFF",
+            borderColor: colors.white,
             alignItems: "center",
             justifyContent: "center",
             paddingHorizontal: 3,
@@ -65,7 +66,7 @@ function NotificationButton() {
         >
           <Typography
             variation="body-xs"
-            style={{ color: "#FFFFFF", fontSize: 9, lineHeight: 12 }}
+            style={{ color: colors.white, fontSize: 9, lineHeight: 12 }}
           >
             {unreadCount > 99 ? "99+" : unreadCount}
           </Typography>
@@ -84,9 +85,9 @@ export default function ExploreScreen() {
       style={{
         flexDirection: "row",
         paddingHorizontal: 16,
-        backgroundColor: "#FAF7F2",
+        backgroundColor: colors.canvas,
         borderBottomWidth: 1,
-        borderBottomColor: "rgba(59,47,47,0.1)",
+        borderBottomColor: alpha(colors.ink, 0.1),
       }}
     >
       {navigationState.routes.map((route: any, i: number) => {
@@ -101,14 +102,14 @@ export default function ExploreScreen() {
               paddingTop: 8,
               marginRight: 32,
               borderBottomWidth: 2,
-              borderBottomColor: isActive ? "#3B2F2F" : "transparent",
+              borderBottomColor: isActive ? colors.ink : "transparent",
             }}
           >
             <Typography
               variation="body-sm"
               style={{
                 fontWeight: "700",
-                color: isActive ? "#3B2F2F" : "rgba(59,47,47,0.4)",
+                color: isActive ? colors.ink : alpha(colors.ink, 0.4),
               }}
             >
               {route.title}
@@ -122,9 +123,9 @@ export default function ExploreScreen() {
   return (
     <ScreenLayout
       title="Explore"
-      headerBackgroundColor="#FAF7F2"
-      backgroundColor="#FAF7F2"
-      contentBackgroundColor="#FAF7F2"
+      headerBackgroundColor={colors.canvas}
+      backgroundColor={colors.canvas}
+      contentBackgroundColor={colors.canvas}
       scrollable={false}
       rightComponent={<NotificationButton />}
     >

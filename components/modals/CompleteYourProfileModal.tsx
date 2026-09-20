@@ -55,7 +55,7 @@ export function CompleteYourProfileModal({
       onRequestClose={() => {}}
     >
       {/* Dark overlay */}
-      <View className="flex-1 bg-black/50 justify-center items-center">
+      <View className="flex-1 bg-ink/50 justify-center items-center">
         {/* Modal card */}
         <View className="bg-white rounded-3xl mx-8 p-8 gap-6">
           {/* Header */}

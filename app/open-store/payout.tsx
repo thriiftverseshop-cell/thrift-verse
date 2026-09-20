@@ -1,0 +1,157 @@
+import { RHFInput } from "@/components/forms/ReactHookForm";
+import { QRCodeIcon } from "@/components/icons";
+import { OpenStoreStepLayout, OpenStoreUploadRow } from "@/components/open-store";
+import { Typography } from "@/components/ui/Typography/Typography";
+import { colors } from "@/constants/tokens";
+import { pickImage } from "@/lib/image-picker-helpers";
+import { saveOpenStoreStep } from "@/lib/open-store";
+import { uploadPaymentQRImage } from "@/lib/storage-helpers";
+import {
+  OpenStorePayoutForm,
+  openStorePayoutSchema,
+} from "@/lib/validations/open-store";
+import { fetchUserProfile } from "@/store";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { useRouter } from "expo-router";
+import React, { useState } from "react";
+import { useForm } from "react-hook-form";
+import { Pressable } from "react-native";
+
+/**
+ * Open Store — step 4/5: payouts, and the point the store becomes sellable.
+ *
+ * `seller_onboarding_completed` flips here and nowhere else. Verification (step
+ * 5) is optional and must not gate listing, so this is the last REQUIRED screen
+ * — a user who skips the badge still leaves with a working store.
+ */
+export default function OpenStorePayoutScreen() {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  const profile = useAppSelector((state) => state.profile.profile);
+
+  const [qrImage, setQrImage] = useState<string | null>(
+    profile?.payment_qr_image || null,
+  );
+  const [qrError, setQrError] = useState<string | undefined>();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const { control, handleSubmit } = useForm<OpenStorePayoutForm>({
+    resolver: yupResolver(openStorePayoutSchema),
+    mode: "onBlur",
+    defaultValues: { paymentUsername: profile?.payment_username || "" },
+  });
+
+  const handlePickQR = async () => {
+    const result = await pickImage({ aspectRatio: [1, 1] });
+    if (result.error) {
+      setQrError(result.error);
+      return;
+    }
+    if (result.uri) {
+      setQrImage(result.uri);
+      setQrError(undefined);
+    }
+  };
+
+  const onSubmit = async (data: OpenStorePayoutForm) => {
+    if (!profile) {
+      setError("We couldn't load your store. Please sign in again.");
+      return;
+    }
+
+    // The QR lives outside the form (the picker owns it), so it is checked here
+    // rather than by the resolver.
+    if (!qrImage) {
+      setQrError("Upload your eSewa QR code so we can pay you out");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      // A stored image is already an https URL — only a fresh local file URI
+      // needs uploading, so revisiting this step doesn't re-upload the same QR.
+      let qrUrl = qrImage;
+      if (!qrImage.startsWith("http")) {
+        const upload = await uploadPaymentQRImage(profile.id, qrImage);
+        if (!upload.success || !upload.url) {
+          console.error("Failed to upload QR image:", upload.error);
+          setError("We couldn't upload your QR code. Please try again.");
+          setLoading(false);
+          return;
+        }
+        qrUrl = upload.url;
+      }
+
+      const result = await saveOpenStoreStep(profile.id, {
+        payment_username: data.paymentUsername.trim(),
+        payment_qr_image: qrUrl,
+        seller_onboarding_completed: true,
+      });
+
+      if (!result.success) {
+        setError(result.error ?? null);
+        setLoading(false);
+        return;
+      }
+
+      // Refresh before leaving — the listing gates read
+      // seller_onboarding_completed straight off the profile in Redux.
+      await dispatch(fetchUserProfile(profile.id));
+      router.push("/open-store/verification");
+    } catch (err) {
+      console.error("Error in open-store payout step:", err);
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <OpenStoreStepLayout
+      step={4}
+      title="Where should we send your money?"
+      subtitle="Earnings go to your eSewa after each completed order."
+      onBack={() => router.back()}
+      onContinue={handleSubmit(onSubmit)}
+      loading={loading}
+      error={error}
+      below={
+        <Pressable
+          onPress={() => router.push("/settings/referral-code")}
+          accessibilityRole="link"
+          testID="open-store-referral-code"
+        >
+          <Typography variation="body" className="text-caramel font-sans-bold">
+            Have a referral code?
+          </Typography>
+        </Pressable>
+      }
+      footnote="You can change payout details any time in Store settings."
+    >
+      <RHFInput
+        control={control}
+        name="paymentUsername"
+        label="eSewa ID"
+        placeholder="9841052210"
+        keyboardType="phone-pad"
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+
+      <OpenStoreUploadRow
+        label="eSewa QR code"
+        title="Upload QR image"
+        hint="PNG or JPG, up to 5MB"
+        filledHint="Buyers scan this at checkout"
+        icon={<QRCodeIcon width={26} height={26} color={colors.inkFaint} />}
+        value={qrImage}
+        onPress={handlePickQR}
+        error={qrError}
+      />
+    </OpenStoreStepLayout>
+  );
+}

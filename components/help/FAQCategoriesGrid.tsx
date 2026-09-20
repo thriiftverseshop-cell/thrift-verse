@@ -19,7 +19,7 @@ export function FAQCategoriesGrid({ categories }: FAQCategoriesGridProps) {
     <View className="px-4 py-2">
       <Typography
         variation="h4"
-        className="text-brand-espresso font-folito-bold mb-4 px-1"
+        className="text-brand-espresso font-sans-bold mb-4 px-1"
       >
         FAQ Categories
       </Typography>

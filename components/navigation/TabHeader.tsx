@@ -16,6 +16,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 export type TabHeaderVariant = "dark" | "light";
 
@@ -35,11 +36,11 @@ export const TAB_ICON_BTN_STYLE: ViewStyle = {
   height: 36,
   alignItems: "center",
   justifyContent: "center",
-  backgroundColor: "#FFFFFF",
+  backgroundColor: colors.white,
   borderRadius: 10,
   borderWidth: 1,
-  borderColor: "rgba(59,47,47,0.06)",
-  shadowColor: "#000",
+  borderColor: alpha(colors.ink, 0.06),
+  shadowColor: colors.ink,
   shadowOffset: { width: 0, height: 2 },
   shadowOpacity: 0.05,
   shadowRadius: 6,
@@ -58,9 +59,9 @@ function UnreadBadge({ count }: { count: number }) {
         minWidth: 16,
         height: 16,
         borderRadius: 8,
-        backgroundColor: "#EF4444",
+        backgroundColor: colors.error,
         borderWidth: 1.5,
-        borderColor: "#FFFFFF",
+        borderColor: colors.white,
         alignItems: "center",
         justifyContent: "center",
         paddingHorizontal: 3,
@@ -68,7 +69,7 @@ function UnreadBadge({ count }: { count: number }) {
     >
       <Typography
         variation="body-xs"
-        style={{ color: "#FFFFFF", fontSize: 9, lineHeight: 12 }}
+        style={{ color: colors.white, fontSize: 9, lineHeight: 12 }}
       >
         {count > 99 ? "99+" : count}
       </Typography>
@@ -89,21 +90,21 @@ function LightTabHeader({
   return (
     <View
       style={{
-        backgroundColor: "#FAF7F2",
+        backgroundColor: colors.canvas,
         paddingHorizontal: 20,
         paddingVertical: 8,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         borderBottomWidth: 1,
-        borderBottomColor: "rgba(59,48,48,0.07)",
+        borderBottomColor: alpha(colors.ink, 0.07),
       }}
     >
-      <StatusBar barStyle="dark-content" backgroundColor="#FAF7F2" />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.canvas} />
 
       {/* Title */}
       <Typography variation="h2"
-        style={{ fontSize: 20, color: "#3B2F2F", letterSpacing: -0.3 }}
+        style={{ fontSize: 20, color: colors.ink, letterSpacing: -0.3 }}
       >
         {title ?? ""}
       </Typography>
@@ -116,7 +117,7 @@ function LightTabHeader({
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={TAB_ICON_BTN_STYLE}
         >
-          <NotificationIcon width={20} height={20} fill="#3B2F2F" />
+          <NotificationIcon width={20} height={20} fill={colors.ink} />
           <UnreadBadge count={unreadCount} />
         </TouchableOpacity>
 
@@ -149,8 +150,8 @@ function DarkTabHeader({
   };
 
   return (
-    <View className="px-4 pb-4" style={{ backgroundColor: "#3B2F2F" }}>
-      <StatusBar barStyle="light-content" backgroundColor="#3B2F2F" />
+    <View className="px-4 pb-4" style={{ backgroundColor: colors.ink }}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.ink} />
       <View className="flex-row items-center justify-between h-10">
         {/* Left */}
         <View className="flex-row items-center">
@@ -161,10 +162,10 @@ function DarkTabHeader({
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 activeOpacity={0.7}
               >
-                <BackIcon width={22} height={22} color="#FFFFFF" />
+                <BackIcon width={22} height={22} color={colors.white} />
               </TouchableOpacity>
               {title && (
-                <Typography variation="h2" style={{ fontSize: 18, color: "#FFFFFF" }}>
+                <Typography variation="h2" style={{ fontSize: 18, color: colors.white }}>
                   {title}
                 </Typography>
               )}
@@ -183,7 +184,7 @@ function DarkTabHeader({
                 resizeMode="contain"
               />
               <Typography variation="h2"
-                style={{ fontSize: 20, color: "#FFFFFF", marginLeft: 10 }}
+                style={{ fontSize: 20, color: colors.white, marginLeft: 10 }}
               >
                 {title || "Thriftverse"}
               </Typography>
@@ -202,7 +203,7 @@ function DarkTabHeader({
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 activeOpacity={0.7}
               >
-                <SearchIcon width={24} height={24} color="#FFFFFF" />
+                <SearchIcon width={24} height={24} color={colors.white} />
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => router.push("/notifications" as never)}
@@ -210,7 +211,7 @@ function DarkTabHeader({
                 activeOpacity={0.7}
               >
                 <View>
-                  <NotificationIcon width={24} height={24} color="#FFFFFF" />
+                  <NotificationIcon width={24} height={24} color={colors.white} />
                   {unreadCount > 0 && (
                     <View
                       style={{
@@ -220,7 +221,7 @@ function DarkTabHeader({
                         minWidth: 18,
                         height: 18,
                         borderRadius: 9,
-                        backgroundColor: "#EF4444",
+                        backgroundColor: colors.error,
                         alignItems: "center",
                         justifyContent: "center",
                         paddingHorizontal: 4,
@@ -229,7 +230,7 @@ function DarkTabHeader({
                       <Typography
                         variation="body-xs"
                         style={{
-                          color: "#FFFFFF",
+                          color: colors.white,
                           fontSize: 10,
                           lineHeight: 14,
                         }}
@@ -244,7 +245,7 @@ function DarkTabHeader({
                 onPress={() => router.push("/settings")}
                 className="rounded-full items-center justify-center"
               >
-                <GearIcon width={24} height={24} color="#FFFFFF" />
+                <GearIcon width={24} height={24} color={colors.white} />
               </TouchableOpacity>
             </>
           ) : null}

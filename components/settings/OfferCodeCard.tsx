@@ -2,6 +2,7 @@ import { Typography } from "@/components/ui/Typography";
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 import { TagFillIcon } from "@/components/icons";
+import { colors } from "@/constants/tokens";
 
 interface OfferCodeCardProps {
   code: string;
@@ -22,7 +23,7 @@ export function OfferCodeCard({
     >
       <View className="flex-row items-center gap-4 flex-1">
         <View style={{ opacity: 0.55 }}>
-          <TagFillIcon width={20} height={20} color="#3B3030" />
+          <TagFillIcon width={20} height={20} color={colors.ink} />
         </View>
         <View className="gap-0.5">
           <Typography

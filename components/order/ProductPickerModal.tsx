@@ -27,6 +27,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "../ui/Button";
 import { CubeIcon } from "@/components/icons";
+import { alpha, colors } from "@/constants/tokens";
 
 const PAGE_SIZE = 20;
 
@@ -194,7 +195,7 @@ export function ProductPickerModal({
         <View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: "rgba(0,0,0,0.45)" },
+            { backgroundColor: alpha(colors.ink, 0.45) },
           ]}
         />
         {/* Tap-to-dismiss area above the sheet */}
@@ -204,7 +205,7 @@ export function ProductPickerModal({
         <View
           style={{
             height: "80%",
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.white,
             borderTopLeftRadius: 24,
             borderTopRightRadius: 24,
             overflow: "hidden",
@@ -217,7 +218,7 @@ export function ProductPickerModal({
                 width: 36,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: "#E5E7EB",
+                backgroundColor: colors.line,
               }}
             />
           </View>
@@ -225,7 +226,7 @@ export function ProductPickerModal({
           {/* Header */}
           <View
             className="flex-row items-center justify-between px-5 pb-4"
-            style={{ borderBottomWidth: 1, borderBottomColor: "#F3F4F6" }}
+            style={{ borderBottomWidth: 1, borderBottomColor: colors.canvasSunk }}
           >
             <View className="flex-1 pr-4">
               <Typography variation="h3" className="text-brand-espresso">
@@ -243,7 +244,7 @@ export function ProductPickerModal({
               activeOpacity={0.7}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               className="w-9 h-9 rounded-full items-center justify-center"
-              style={{ backgroundColor: "#F3F4F6" }}
+              style={{ backgroundColor: colors.canvasSunk }}
             >
               <XIcon width={15} height={15} />
             </TouchableOpacity>
@@ -273,7 +274,7 @@ export function ProductPickerModal({
           {/* Product grid */}
           {loading ? (
             <View className="flex-1 items-center justify-center gap-3">
-              <ActivityIndicator size="large" color="#3B2F2F" />
+              <ActivityIndicator size="large" color={colors.ink} />
               <Typography variation="body-sm" className="text-ui-secondary">
                 Loading products...
               </Typography>
@@ -301,9 +302,9 @@ export function ProductPickerModal({
                 <View className="flex-1 items-center justify-center px-8 gap-4 py-12">
                   <View
                     className="w-16 h-16 rounded-full items-center justify-center"
-                    style={{ backgroundColor: "#F3F4F6" }}
+                    style={{ backgroundColor: colors.canvasSunk }}
                   >
-                    <CubeIcon width={30} height={30} color="#9CA3AF" />
+                    <CubeIcon width={30} height={30} color={colors.inkFaint} />
                   </View>
                   <View className="items-center gap-1">
                     <Typography
@@ -326,7 +327,7 @@ export function ProductPickerModal({
                     <View className="w-full">
                       <Button
                         fullWidth
-                        icon={<PlusIcon width={14} height={14} color="#fff" />}
+                        icon={<PlusIcon width={14} height={14} color={colors.white} />}
                         iconPosition="left"
                         onPress={handleAddProduct}
                         label="Add product"
@@ -339,7 +340,7 @@ export function ProductPickerModal({
                 clientHasMore || loadingMore ? (
                   <View className="py-4 items-center">
                     {loadingMore ? (
-                      <ActivityIndicator size="small" color="#3B2F2F" />
+                      <ActivityIndicator size="small" color={colors.ink} />
                     ) : (
                       <TouchableOpacity
                         onPress={handleShowMore}
@@ -367,7 +368,7 @@ export function ProductPickerModal({
               paddingTop: 12,
               paddingBottom: insets.bottom + 12,
               borderTopWidth: 1,
-              borderTopColor: "#F3F4F6",
+              borderTopColor: colors.canvasSunk,
             }}
           >
             <TouchableOpacity
@@ -376,13 +377,13 @@ export function ProductPickerModal({
               activeOpacity={0.8}
               className="rounded-2xl py-4 items-center"
               style={{
-                backgroundColor: selectedCount > 0 ? "#3B2F2F" : "#E5E7EB",
+                backgroundColor: selectedCount > 0 ? colors.ink : colors.line,
               }}
             >
               <Typography
                 variation="label"
                 style={{
-                  color: selectedCount > 0 ? "#FFFFFF" : "#9CA3AF",
+                  color: selectedCount > 0 ? colors.white : colors.inkFaint,
                 }}
               >
                 {selectedCount > 0

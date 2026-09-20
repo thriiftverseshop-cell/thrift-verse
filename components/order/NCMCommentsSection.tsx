@@ -17,6 +17,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { alpha, colors } from "@/constants/tokens";
 
 // ============================================================================
 // TYPES
@@ -116,14 +117,14 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
   const getAuthorConfig = (addedBy: string) => {
     if (addedBy === "NCM Staff") {
       return {
-        color: "#2563EB",
-        bgColor: "rgba(37, 99, 235, 0.1)",
+        color: colors.info,
+        bgColor: alpha(colors.info, 0.1),
         label: "NCM Staff",
       };
     }
     return {
-      color: "#059669",
-      bgColor: "rgba(5, 150, 105, 0.1)",
+      color: colors.success,
+      bgColor: alpha(colors.success, 0.1),
       label: "You",
     };
   };
@@ -132,7 +133,7 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
     <View className="mt-4">
       {/* Section Header */}
       <Typography variation="label"
-        style={{ fontSize: 15, marginBottom: 10, color: "#374151" }}
+        style={{ fontSize: 15, marginBottom: 10, color: colors.ink }}
       >
         NCM Comments
       </Typography>
@@ -141,7 +142,7 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
       <View
         className="bg-white rounded-2xl overflow-hidden"
         style={{
-          shadowColor: "#000",
+          shadowColor: colors.ink,
           shadowOffset: { width: 0, height: 1 },
           shadowOpacity: 0.04,
           shadowRadius: 6,
@@ -155,22 +156,22 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
           activeOpacity={0.7}
         >
           <View className="flex-row items-center">
-            <MailIcon width={16} height={16} color="#9CA3AF" style={{ marginRight: 10 }} />
-            <Typography variation="body" style={{ color: "#6B7280", fontSize: 14 }}>
+            <MailIcon width={16} height={16} color={colors.inkFaint} style={{ marginRight: 10 }} />
+            <Typography variation="body" style={{ color: colors.inkSoft, fontSize: 14 }}>
               Communication with NCM
             </Typography>
           </View>
           <View className="flex-row items-center">
             {loading ? (
-              <ActivityIndicator size="small" color="#9CA3AF" />
+              <ActivityIndicator size="small" color={colors.inkFaint} />
             ) : (
               <>
-                <Typography variation="caption" style={{ color: "#9CA3AF", marginRight: 4 }}>
+                <Typography variation="caption" style={{ color: colors.inkFaint, marginRight: 4 }}>
                   {comments.length > 0 ? `${comments.length} messages` : "View"}
                 </Typography>
                 {renderSFSymbolIcon(expanded ? "chevron.up" : "chevron.down", {
                   size: 12,
-                  color: "#9CA3AF",
+                  color: colors.inkFaint,
                 })}
               </>
             )}
@@ -179,22 +180,22 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
 
         {/* Comments Content (when expanded) */}
         {expanded && (
-          <View style={{ borderTopWidth: 1, borderTopColor: "#F3F4F6" }}>
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.canvasSunk }}>
             {/* Add Comment Input */}
-            <View className="px-4 py-3" style={{ backgroundColor: "#F9FAFB" }}>
+            <View className="px-4 py-3" style={{ backgroundColor: colors.canvas }}>
               <View
                 className="flex-row items-end rounded-xl overflow-hidden"
                 style={{
-                  backgroundColor: "#FFFFFF",
+                  backgroundColor: colors.white,
                   borderWidth: 1,
-                  borderColor: "#E5E7EB",
+                  borderColor: colors.line,
                 }}
               >
                 <TextInput
                   value={newComment}
                   onChangeText={setNewComment}
                   placeholder="Add a comment..."
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor={colors.inkFaint}
                   multiline
                   maxLength={500}
                   style={{
@@ -202,7 +203,7 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
                     paddingHorizontal: 12,
                     paddingVertical: 10,
                     fontSize: 14,
-                    color: "#1F2937",
+                    color: colors.ink,
                     maxHeight: 80,
                   }}
                 />
@@ -216,14 +217,14 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
                   activeOpacity={0.7}
                 >
                   {submitting ? (
-                    <ActivityIndicator size="small" color="#3B82F6" />
+                    <ActivityIndicator size="small" color={colors.info} />
                   ) : (
-                    <SendIcon width={18} height={18} color="#3B82F6" />
+                    <SendIcon width={18} height={18} color={colors.info} />
                   )}
                 </TouchableOpacity>
               </View>
               <Typography variation="caption"
-                style={{ color: "#9CA3AF", marginTop: 4, textAlign: "right" }}
+                style={{ color: colors.inkFaint, marginTop: 4, textAlign: "right" }}
               >
                 {newComment.length}/500
               </Typography>
@@ -233,18 +234,18 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
             <View className="px-4 pb-4">
               {loading ? (
                 <View className="py-6 items-center">
-                  <ActivityIndicator size="small" color="#9CA3AF" />
-                  <Typography variation="caption" style={{ color: "#9CA3AF", marginTop: 8 }}>
+                  <ActivityIndicator size="small" color={colors.inkFaint} />
+                  <Typography variation="caption" style={{ color: colors.inkFaint, marginTop: 8 }}>
                     Loading comments...
                   </Typography>
                 </View>
               ) : comments.length === 0 ? (
                 <View className="py-6 items-center">
-                  <MailIcon width={32} height={32} color="#D1D5DB" />
-                  <Typography variation="caption" style={{ color: "#9CA3AF", marginTop: 8 }}>
+                  <MailIcon width={32} height={32} color={colors.lineStrong} />
+                  <Typography variation="caption" style={{ color: colors.inkFaint, marginTop: 8 }}>
                     No comments yet
                   </Typography>
-                  <Typography variation="caption" style={{ color: "#9CA3AF", marginTop: 2 }}>
+                  <Typography variation="caption" style={{ color: colors.inkFaint, marginTop: 2 }}>
                     Add a comment to communicate with NCM
                   </Typography>
                 </View>
@@ -257,7 +258,7 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
                     return (
                       <View
                         key={`${comment.orderid}-${comment.added_time}-${index}`}
-                        className={`py-3 ${!isLast ? "border-b border-[#F3F4F6]" : ""}`}
+                        className={`py-3 ${!isLast ? "border-b border-canvas-sunk" : ""}`}
                       >
                         {/* Comment Header */}
                         <View className="flex-row items-center justify-between mb-2">
@@ -274,7 +275,7 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
                               {authorConfig.label}
                             </Typography>
                           </View>
-                          <Typography variation="caption" style={{ color: "#9CA3AF" }}>
+                          <Typography variation="caption" style={{ color: colors.inkFaint }}>
                             {dayjs(comment.added_time).format("DD MMM, h:mm A")}
                           </Typography>
                         </View>
@@ -282,7 +283,7 @@ export const NCMCommentsSection: React.FC<NCMCommentsSectionProps> = ({
                         {/* Comment Content */}
                         <Typography variation="body"
                           style={{
-                            color: "#374151",
+                            color: colors.ink,
                             fontSize: 14,
                             lineHeight: 20,
                           }}

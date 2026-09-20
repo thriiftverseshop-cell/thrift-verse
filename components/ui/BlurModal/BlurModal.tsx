@@ -13,6 +13,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { alpha, colors } from "@/constants/tokens";
 
 interface BlurModalProps {
   visible: boolean;
@@ -40,7 +41,7 @@ export function BlurModal({
     >
       <StatusBar
         barStyle="light-content"
-        backgroundColor="rgba(0,0,0,0.7)"
+        backgroundColor={alpha(colors.ink, 0.7)}
         translucent
       />
       <Pressable
@@ -53,7 +54,7 @@ export function BlurModal({
           <Pressable
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: "rgba(0,0,0,0.6)" },
+              { backgroundColor: alpha(colors.ink, 0.6) },
             ]}
             onPress={onDismiss}
           />
@@ -73,7 +74,7 @@ export function BlurModal({
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 accessibilityLabel="Close modal"
                 className="w-10 h-10 rounded-full items-center justify-center"
-                style={{ backgroundColor: "#FFFFFF" }}
+                style={{ backgroundColor: colors.white }}
               >
                 <XIcon width={20} height={20} />
               </TouchableOpacity>

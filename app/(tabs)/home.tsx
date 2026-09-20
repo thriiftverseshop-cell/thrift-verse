@@ -26,6 +26,7 @@ import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StatusBar, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { colors } from "@/constants/tokens";
 
 interface ProfileRevenue {
   pendingAmount: number;
@@ -187,7 +188,7 @@ export default function HomeScreen() {
     return (
       <SafeAreaView
         className="flex-1"
-        style={{ backgroundColor: "#FAF7F2" }}
+        style={{ backgroundColor: colors.canvas }}
         edges={["top"]}
       >
         <StatusBar barStyle="dark-content" />
@@ -199,7 +200,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView
       className="flex-1"
-      style={{ backgroundColor: "#FAF7F2" }}
+      style={{ backgroundColor: colors.canvas }}
       edges={["top"]}
     >
       <StatusBar barStyle="dark-content" />
@@ -212,6 +213,7 @@ export default function HomeScreen() {
 
         {/* Thrift Coin balance is a buyer-side perk — hide it in seller view. */}
         {(isGuest || homeMode === "buyer") && <ThriftCoinBanner />}
+
 
         {isGuest || homeMode === "buyer" ? (
           <BuyerHomeView />

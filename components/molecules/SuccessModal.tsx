@@ -8,6 +8,7 @@ import { Typography } from "@/components/ui/Typography";
 import { BlurModal } from "@/components/ui/BlurModal";
 import React from "react";
 import { Pressable, TouchableOpacity, View } from "react-native";
+import { colors } from "@/constants/tokens";
 
 interface SuccessModalAction {
   label: string;
@@ -79,7 +80,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               style={{ marginLeft: 12 }}
             >
-              <XIcon width={20} height={20} color="#9CA3AF" />
+              <XIcon width={20} height={20} color={colors.inkFaint} />
             </TouchableOpacity>
           </View>
 
@@ -88,7 +89,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
             <View style={{ marginBottom: 24 }}>{children}</View>
           ) : message ? (
             <Typography variation="body"
-              style={{ color: "#6B7280", lineHeight: 22, marginBottom: 24 }}
+              style={{ color: colors.inkSoft, lineHeight: 22, marginBottom: 24 }}
             >
               {message}
             </Typography>
@@ -112,7 +113,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
                     }}
                     activeOpacity={0.7}
                   >
-                    <Typography variation="body" style={{ color: "#6B7280" }}>
+                    <Typography variation="body" style={{ color: colors.inkSoft }}>
                       {action.label}
                     </Typography>
                   </TouchableOpacity>
@@ -128,7 +129,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
                     alignItems: "center",
                     justifyContent: "center",
                     backgroundColor:
-                      variant === "primary" ? "#3B2F2F" : "#F3F4F6",
+                      variant === "primary" ? colors.ink : colors.canvasSunk,
                     paddingVertical: 14,
                     borderRadius: 12,
                     gap: 8,
@@ -138,11 +139,11 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
                   {action.icon &&
                     getActionIcon(
                       action.icon,
-                      variant === "primary" ? "#FFFFFF" : "#3B2F2F",
+                      variant === "primary" ? colors.white : colors.ink,
                     )}
                   <Typography variation="label"
                     style={{
-                      color: variant === "primary" ? "#FFFFFF" : "#3B2F2F",
+                      color: variant === "primary" ? colors.white : colors.ink,
                     }}
                   >
                     {action.label}

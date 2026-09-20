@@ -22,7 +22,22 @@ export async function uploadToS3(
   });
 
   if (error) {
-    throw new Error(`Failed to get upload URL: ${error.message}`);
+    // supabase-js collapses every non-2xx into the same "returned a non-2xx
+    // status code" string, which hides the only thing worth knowing: a 401
+    // (expired/missing session) and a 400 (`Invalid folder: x` — the deployed
+    // function's allowlist is behind this repo's) need completely different
+    // fixes. The response body is on `context`; read it before giving up.
+    let detail = error.message;
+    const response = (error as { context?: Response }).context;
+    if (response && typeof response.text === "function") {
+      try {
+        const body = await response.text();
+        detail = `${response.status} ${body || error.message}`;
+      } catch {
+        detail = `${response.status ?? "?"} ${error.message}`;
+      }
+    }
+    throw new Error(`Failed to get upload URL (folder "${folder}"): ${detail}`);
   }
   const { uploadUrl, key } = (data ?? {}) as { uploadUrl?: string; key?: string };
   if (!uploadUrl || !key) {

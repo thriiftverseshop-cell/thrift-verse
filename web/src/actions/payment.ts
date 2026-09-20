@@ -32,6 +32,10 @@ import {
   resolveCheckoutOfferForPayment,
 } from './admin-offer-codes';
 import {
+  recordFreeDeliveryUsage,
+  resolveFreeDeliveryForCheckout,
+} from './free-delivery';
+import {
   createMultiProductOrder,
   createOrder,
   getOrderByTransactionUuid,
@@ -180,7 +184,23 @@ export async function initiateEsewaPayment(
 
     const discountedItemsTotal =
       offerResult.offer?.discountedItemsTotal ?? itemsSubtotal;
-    const totalAmount = discountedItemsTotal + taxAmount + deliveryCharge;
+
+    // Free delivery, resolved server-side from the cart (no code involved).
+    // eSewa is book-then-settle, so the waiver is decided HERE, at the moment
+    // the buyer is quoted and charged, and snapshotted below — the campaign may
+    // end or hit its cap before the gateway confirms, and the order must still
+    // settle at the price that was actually paid.
+    const freeDelivery = await resolveFreeDeliveryForCheckout({
+      itemsSubtotal,
+      shippingOption: params.shippingOption || null,
+      shippingFee: deliveryCharge,
+    });
+    const payableDeliveryCharge =
+      freeDelivery?.payableShippingFee ?? deliveryCharge;
+    const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
+
+    const totalAmount =
+      discountedItemsTotal + taxAmount + payableDeliveryCharge;
 
     // Store payment metadata for order creation after payment success. Seller
     // and admin codes share the offer_* snapshot columns; offer_source + the
@@ -207,6 +227,8 @@ export async function initiateEsewaPayment(
         offer_discount_amount: offerResult.offer?.discountAmount || null,
         offer_source: offerResult.offer?.source ?? null,
         admin_offer_code_id: offerResult.offer?.adminOfferCodeId || null,
+        free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
+        delivery_discount_amount: deliveryDiscount || null,
       });
 
     if (metadataError) {
@@ -292,7 +314,12 @@ export async function initiateEsewaPayment(
             <input type="hidden" name="total_amount" value="${totalAmount}" />
             <input type="hidden" name="transaction_uuid" value="${transactionUuid}" />
             <input type="hidden" name="product_code" value="${config.merchantCode}" />
-            <input type="hidden" name="product_service_charge" value="${deliveryCharge}" />
+            <!-- eSewa requires total_amount == amount + tax_amount +
+                 product_service_charge + product_delivery_charge, so the
+                 breakdown must carry the PAYABLE fee. Sending the list fee here
+                 while total_amount excludes it makes the gateway reject the
+                 request. -->
+            <input type="hidden" name="product_service_charge" value="${payableDeliveryCharge}" />
             <input type="hidden" name="product_delivery_charge" value="0" />
             <input type="hidden" name="success_url" value="${params.successUrl ?? `${baseUrl}/payment/success`}" />
             <input type="hidden" name="failure_url" value="${params.failureUrl ?? `${baseUrl}/payment/failed`}" />
@@ -441,6 +468,32 @@ export async function createOrderFromPayment(
       shippingFee = 170;
     } else if (metadata.shipping_option === 'branch') {
       shippingFee = 120;
+    }
+
+    // A free-delivery campaign that was live at BOOK time waived some or all of
+    // that fee, and the buyer was charged accordingly. The campaign may since
+    // have ended or hit its cap, so the snapshot — not a fresh resolve — is
+    // what decides here: re-resolving would recompute the full 170/120 and every
+    // amountsMatch() check below would then fail on an order that paid correctly.
+    const deliveryDiscount = Number(metadata.delivery_discount_amount ?? 0) || 0;
+    const freeDeliveryCampaignId = metadata.free_delivery_campaign_id ?? null;
+
+    if (deliveryDiscount > 0) {
+      if (!freeDeliveryCampaignId || deliveryDiscount > shippingFee + 0.01) {
+        console.error('Invalid free-delivery snapshot in payment_metadata', {
+          transactionUuid,
+          free_delivery_campaign_id: freeDeliveryCampaignId,
+          delivery_discount_amount: metadata.delivery_discount_amount,
+          shippingFee,
+        });
+        return {
+          success: false,
+          error: 'Payment metadata is invalid. Please contact support.',
+        };
+      }
+      // From here on `shippingFee` is what the buyer PAID, which is what every
+      // total check and the order row itself are expressed in.
+      shippingFee = roundCurrency(shippingFee - deliveryDiscount);
     }
 
     // Use passed transactionCode first, then metadata, then fallback to transactionUuid
@@ -690,6 +743,8 @@ export async function createOrderFromPayment(
           appliedOfferSnapshot?.offer_discount_percent ?? null,
         offer_discount_amount:
           appliedOfferSnapshot?.offer_discount_amount ?? null,
+        free_delivery_campaign_id: freeDeliveryCampaignId,
+        delivery_discount_amount: deliveryDiscount || null,
       });
     } else {
       // Single product order (legacy flow)
@@ -730,6 +785,8 @@ export async function createOrderFromPayment(
             ? 'seller'
             : null,
         admin_offer_code_id: appliedAdminSnapshot?.admin_offer_code_id ?? null,
+        free_delivery_campaign_id: freeDeliveryCampaignId,
+        delivery_discount_amount: deliveryDiscount || null,
       });
     }
 
@@ -779,6 +836,30 @@ export async function createOrderFromPayment(
 
       if (!usageResult.success) {
         console.error('Failed to persist offer code usage:', usageResult.error);
+      }
+    }
+
+    // Free-delivery usage is recorded separately from the offer-code branches
+    // above, not as another `else if`: a campaign discounts SHIPPING while a
+    // code discounts ITEMS, so one order can legitimately consume both. The RPC
+    // is idempotent per order, which matters here because eSewa status polling
+    // can drive this path more than once for the same transaction.
+    if (orderResult.order && freeDeliveryCampaignId && deliveryDiscount > 0) {
+      const deliveryUsage = await recordFreeDeliveryUsage({
+        campaignId: freeDeliveryCampaignId,
+        orderId: orderResult.order.id,
+        clientEmail: metadata.buyer_email,
+        itemsSubtotal,
+        shippingOption: metadata.shipping_option || null,
+        deliveryDiscountAmount: deliveryDiscount,
+        finalAmount,
+      });
+
+      if (!deliveryUsage.success) {
+        console.error(
+          'Failed to persist free delivery usage:',
+          deliveryUsage.error
+        );
       }
     }
 
@@ -927,7 +1008,22 @@ export async function createCodOrder(
 
     const discountedItemsTotal =
       offerResult.offer?.discountedItemsTotal ?? params.amount;
-    const totalAmount = discountedItemsTotal + params.shippingFee;
+
+    // Free delivery is code-less and platform-funded, so it is resolved from
+    // the cart rather than from anything the buyer typed — and independently of
+    // the offer code above, since a code discounts ITEMS and a campaign
+    // discounts SHIPPING. Resolved here on the server, never trusted from the
+    // client: the browser sends the full list fee and we decide what is payable.
+    const freeDelivery = await resolveFreeDeliveryForCheckout({
+      itemsSubtotal: params.amount,
+      shippingOption: params.shippingOption,
+      shippingFee: params.shippingFee,
+    });
+    const payableShippingFee =
+      freeDelivery?.payableShippingFee ?? params.shippingFee;
+    const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
+
+    const totalAmount = discountedItemsTotal + payableShippingFee;
 
     // Create order directly (no transaction code/uuid needed for COD)
     const orderResult = await createOrder({
@@ -939,7 +1035,9 @@ export async function createCodOrder(
       amount: totalAmount,
       items_subtotal: params.amount,
       discounted_items_total: discountedItemsTotal,
-      shipping_fee: params.shippingFee,
+      // What the BUYER pays, so 0 under a campaign; the waived amount is booked
+      // separately as the platform's subsidy.
+      shipping_fee: payableShippingFee,
       shipping_option: params.shippingOption,
       quantity: params.quantity,
       payment_method: PAYMENT_METHOD.COD,
@@ -949,6 +1047,8 @@ export async function createCodOrder(
       offer_code_text: offerResult.offer?.code || null,
       offer_discount_percent: offerResult.offer?.discountPercent || null,
       offer_discount_amount: offerResult.offer?.discountAmount || null,
+      free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
+      delivery_discount_amount: deliveryDiscount || null,
     });
 
     if (!orderResult.success || !orderResult.order) {
@@ -977,6 +1077,30 @@ export async function createCodOrder(
 
       if (!usageResult.success) {
         console.error('Failed to record COD offer usage:', usageResult.error);
+      }
+    }
+
+    // Burn a campaign slot. Independent of the offer-code block above — an
+    // order can use both — and idempotent per order inside the RPC. A failure
+    // here is logged rather than surfaced: the order is already placed at the
+    // quoted price, and unwinding it over a bookkeeping write would be worse
+    // for the buyer than a usage row we reconcile later.
+    if (orderResult.order && freeDelivery) {
+      const deliveryUsage = await recordFreeDeliveryUsage({
+        campaignId: freeDelivery.campaignId,
+        orderId: orderResult.order.id,
+        clientEmail: params.buyer_email,
+        itemsSubtotal: params.amount,
+        shippingOption: params.shippingOption,
+        deliveryDiscountAmount: freeDelivery.deliveryDiscountAmount,
+        finalAmount: totalAmount,
+      });
+
+      if (!deliveryUsage.success) {
+        console.error(
+          'Failed to record COD free-delivery usage:',
+          deliveryUsage.error
+        );
       }
     }
 
@@ -1013,7 +1137,8 @@ export async function createCodOrder(
             storeName:
               seller.store_username || seller.name || 'Thriftverse Store',
             currency: seller.currency || 'NPR',
-            shippingFee: params.shippingFee,
+            // The receipt must show what was charged, not the list fee.
+            shippingFee: payableShippingFee,
           },
         });
         console.log('COD order confirmation emails sent successfully');
@@ -1070,7 +1195,19 @@ export async function createMultiProductCodOrder(
 
     const discountedItemsTotal =
       offerResult.offer?.discountedItemsTotal ?? itemsTotal;
-    const totalAmount = discountedItemsTotal + params.shippingFee;
+
+    // Free delivery is per-ORDER, not per-item, so a multi-item cart resolves it
+    // exactly like a single-product one — one delivery, one waiver.
+    const freeDelivery = await resolveFreeDeliveryForCheckout({
+      itemsSubtotal: itemsTotal,
+      shippingOption: params.shippingOption,
+      shippingFee: params.shippingFee,
+    });
+    const payableShippingFee =
+      freeDelivery?.payableShippingFee ?? params.shippingFee;
+    const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
+
+    const totalAmount = discountedItemsTotal + payableShippingFee;
 
     // Prepare order items
     const orderItems = params.items.map((item) => ({
@@ -1091,7 +1228,7 @@ export async function createMultiProductCodOrder(
       total_amount: totalAmount,
       items_subtotal: itemsTotal,
       discounted_items_total: discountedItemsTotal,
-      shipping_fee: params.shippingFee,
+      shipping_fee: payableShippingFee,
       shipping_option: params.shippingOption,
       payment_method: PAYMENT_METHOD.COD,
       status: 'pending',
@@ -1100,6 +1237,8 @@ export async function createMultiProductCodOrder(
       offer_code_text: offerResult.offer?.code || null,
       offer_discount_percent: offerResult.offer?.discountPercent || null,
       offer_discount_amount: offerResult.offer?.discountAmount || null,
+      free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
+      delivery_discount_amount: deliveryDiscount || null,
     });
 
     if (!orderResult.success || !orderResult.order) {
@@ -1131,6 +1270,27 @@ export async function createMultiProductCodOrder(
         console.error(
           'Failed to record multi-product COD offer usage:',
           usageResult.error
+        );
+      }
+    }
+
+    // Separate from the offer-code block: an order can consume both a code and
+    // a campaign slot. Logged rather than surfaced — the order is already placed.
+    if (orderResult.order && freeDelivery) {
+      const deliveryUsage = await recordFreeDeliveryUsage({
+        campaignId: freeDelivery.campaignId,
+        orderId: orderResult.order.id,
+        clientEmail: params.buyer_email,
+        itemsSubtotal: itemsTotal,
+        shippingOption: params.shippingOption,
+        deliveryDiscountAmount: freeDelivery.deliveryDiscountAmount,
+        finalAmount: totalAmount,
+      });
+
+      if (!deliveryUsage.success) {
+        console.error(
+          'Failed to record multi-product COD free-delivery usage:',
+          deliveryUsage.error
         );
       }
     }
@@ -1175,7 +1335,8 @@ export async function createMultiProductCodOrder(
             storeName:
               seller.store_username || seller.name || 'Thriftverse Store',
             currency: seller.currency || 'NPR',
-            shippingFee: params.shippingFee,
+            // What was charged, not the list fee.
+            shippingFee: payableShippingFee,
             orderItems: params.items.map((item) => ({
               productName: item.productName,
               quantity: item.quantity,
@@ -1247,7 +1408,20 @@ export async function initiateMultiProductEsewaPayment(
 
     const discountedItemsTotal =
       offerResult.offer?.discountedItemsTotal ?? itemsTotal;
-    const totalAmount = discountedItemsTotal + params.shippingFee;
+
+    // Free delivery: one waiver per ORDER regardless of item count, resolved
+    // server-side and snapshotted into payment_metadata so the settle path
+    // honours the price the buyer was actually charged.
+    const freeDelivery = await resolveFreeDeliveryForCheckout({
+      itemsSubtotal: itemsTotal,
+      shippingOption: params.shippingOption,
+      shippingFee: params.shippingFee,
+    });
+    const payableShippingFee =
+      freeDelivery?.payableShippingFee ?? params.shippingFee;
+    const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
+
+    const totalAmount = discountedItemsTotal + payableShippingFee;
 
     // Prepare cart items for storage (convert CartItem to storable format)
     const cartItemsForStorage = params.items.map((item) => ({
@@ -1280,6 +1454,8 @@ export async function initiateMultiProductEsewaPayment(
         offer_code_text: offerResult.offer?.code || null,
         offer_discount_percent: offerResult.offer?.discountPercent || null,
         offer_discount_amount: offerResult.offer?.discountAmount || null,
+        free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
+        delivery_discount_amount: deliveryDiscount || null,
       });
 
     if (metadataError) {
@@ -1365,7 +1541,9 @@ export async function initiateMultiProductEsewaPayment(
             <input type="hidden" name="total_amount" value="${totalAmount}" />
             <input type="hidden" name="transaction_uuid" value="${transactionUuid}" />
             <input type="hidden" name="product_code" value="${config.merchantCode}" />
-            <input type="hidden" name="product_service_charge" value="${params.shippingFee}" />
+            <!-- Must be the PAYABLE fee: eSewa checks that total_amount
+                 equals amount + tax + service charge + delivery charge. -->
+            <input type="hidden" name="product_service_charge" value="${payableShippingFee}" />
             <input type="hidden" name="product_delivery_charge" value="0" />
             <input type="hidden" name="success_url" value="${baseUrl}/payment/success" />
             <input type="hidden" name="failure_url" value="${baseUrl}/payment/failed" />
@@ -1432,7 +1610,20 @@ export async function initiateMultiProductFonepayPayment(
 
     const discountedItemsTotal =
       offerResult.offer?.discountedItemsTotal ?? itemsTotal;
-    const totalAmount = discountedItemsTotal + params.shippingFee;
+
+    // Free delivery: one waiver per ORDER regardless of item count, resolved
+    // server-side and snapshotted into payment_metadata so the settle path
+    // honours the price the buyer was actually charged.
+    const freeDelivery = await resolveFreeDeliveryForCheckout({
+      itemsSubtotal: itemsTotal,
+      shippingOption: params.shippingOption,
+      shippingFee: params.shippingFee,
+    });
+    const payableShippingFee =
+      freeDelivery?.payableShippingFee ?? params.shippingFee;
+    const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
+
+    const totalAmount = discountedItemsTotal + payableShippingFee;
 
     // Prepare cart items for storage
     const cartItemsForStorage = params.items.map((item) => ({
@@ -1466,6 +1657,8 @@ export async function initiateMultiProductFonepayPayment(
         offer_code_text: offerResult.offer?.code || null,
         offer_discount_percent: offerResult.offer?.discountPercent || null,
         offer_discount_amount: offerResult.offer?.discountAmount || null,
+        free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
+        delivery_discount_amount: deliveryDiscount || null,
       });
 
     if (metadataError) {
@@ -1658,7 +1851,19 @@ export async function initiateFonepayPayment(
 
     const discountedItemsTotal =
       offerResult.offer?.discountedItemsTotal ?? itemsSubtotal;
-    const totalAmount = discountedItemsTotal + shippingFee;
+
+    // Free delivery, resolved server-side and snapshotted below — FonePay is
+    // book-then-settle like eSewa, so the order must later settle at the price
+    // the buyer was actually charged, not at whatever the campaign says by then.
+    const freeDelivery = await resolveFreeDeliveryForCheckout({
+      itemsSubtotal,
+      shippingOption: params.shippingOption || null,
+      shippingFee,
+    });
+    const payableShippingFee = freeDelivery?.payableShippingFee ?? shippingFee;
+    const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
+
+    const totalAmount = discountedItemsTotal + payableShippingFee;
 
     // Store payment metadata for order creation after payment success
     const supabase = createServiceRoleClient();
@@ -1682,6 +1887,8 @@ export async function initiateFonepayPayment(
         offer_code_text: offerResult.offer?.code || null,
         offer_discount_percent: offerResult.offer?.discountPercent || null,
         offer_discount_amount: offerResult.offer?.discountAmount || null,
+        free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
+        delivery_discount_amount: deliveryDiscount || null,
       });
 
     if (metadataError) {

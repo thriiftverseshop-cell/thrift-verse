@@ -3,6 +3,7 @@ import { getProfileImageUrl } from "@/lib/storage-helpers";
 import React from "react";
 import { Image, View } from "react-native";
 import { CheckmarkIcon } from "@/components/icons";
+import { colors } from "@/constants/tokens";
 
 interface StoreProfileHeaderProps {
   name: string;
@@ -42,7 +43,7 @@ export function StoreProfileHeader({
           )}
           {isFounder && (
             <View className="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-brand-espresso items-center justify-center border-2 border-brand-off-white">
-              <CheckmarkIcon width={11} height={11} color="#FFFFFF" />
+              <CheckmarkIcon width={11} height={11} color={colors.white} />
             </View>
           )}
         </View>
@@ -50,7 +51,7 @@ export function StoreProfileHeader({
         {/* Name */}
         <Typography
           variation="h3"
-          className="text-brand-espresso font-folito-bold text-center mt-3"
+          className="text-brand-espresso font-sans-bold text-center mt-3"
         >
           {name}
         </Typography>

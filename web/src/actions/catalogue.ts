@@ -4,8 +4,53 @@ import { unstable_cache } from 'next/cache'
 import { createServiceRoleClient } from '@/lib/supabase/server'
 import { resolveProfileCitySlug } from '@/lib/seo/locations'
 import { SEO_CATALOGUE_TAG } from '@/lib/revalidate'
-import type { SeoCatalogue } from '@/lib/seo/catalogue-types'
-import type { ProductWithStore, Profile } from '@/types/database'
+import type {
+  CatalogueProduct,
+  CatalogueStore,
+  SeoCatalogue,
+} from '@/lib/seo/catalogue-types'
+
+/**
+ * Explicit column lists, never `select('*')`.
+ *
+ * Every column fetched here is JSON-parsed out of the Data Cache and
+ * re-serialised into the RSC payload on each render of the (dynamic) homepage,
+ * then shipped to the browser. `*` was carrying the 384-float `embedding`
+ * vector - ~85% of each product row - plus seller PII from `profiles`. See the
+ * type comments in lib/seo/catalogue-types.
+ *
+ * Columns used only in the WHERE clause (`is_active`, `verification_status`,
+ * `role`) are filtered on but not selected.
+ */
+const PRODUCT_COLUMNS = [
+  'id',
+  'store_id',
+  'title',
+  'description',
+  'category',
+  'price',
+  'cover_image',
+  'availability_count',
+  'status',
+  'condition',
+  'details',
+  'created_at',
+  'updated_at',
+].join(',')
+
+const STORE_COLUMNS = [
+  'id',
+  'name',
+  'bio',
+  'address',
+  'seller_data',
+  'profile_image',
+  'currency',
+  'store_username',
+  'is_verified',
+  'created_at',
+  'updated_at',
+].join(',')
 
 /**
  * Single catalogue fetch shared by every generated SEO landing page.
@@ -34,14 +79,14 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
     const [productsResult, profilesResult] = await Promise.all([
       supabase
         .from('products')
-        .select('*')
+        .select(PRODUCT_COLUMNS)
         .eq('is_active', true)
         .eq('verification_status', 'verified')
         .eq('status', 'available')
         .order('created_at', { ascending: false }),
       supabase
         .from('profiles')
-        .select('*')
+        .select(STORE_COLUMNS)
         .eq('role', 'USER')
         .order('created_at', { ascending: false }),
     ])
@@ -53,8 +98,14 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
       console.error('SEO catalogue: profiles fetch failed', profilesResult.error)
     }
 
-    const rawProducts = productsResult.data ?? []
-    const rawProfiles = (profilesResult.data ?? []) as Profile[]
+    // The typed client cannot infer a row shape from a runtime column string,
+    // so it falls back to GenericStringError; the cast restores the shape the
+    // column list above actually returns.
+    const rawProducts = (productsResult.data ?? []) as unknown as Omit<
+      CatalogueProduct,
+      'store'
+    >[]
+    const rawProfiles = (profilesResult.data ?? []) as unknown as CatalogueStore[]
 
     // store_id -> city slug, resolved once for every seller. Sellers we cannot
     // place are counted rather than silently dropped: an unresolved address
@@ -76,7 +127,7 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
 
     const storeMap = new Map(rawProfiles.map((p) => [p.id, p]))
 
-    const products: ProductWithStore[] = rawProducts.map((product) => {
+    const products: CatalogueProduct[] = rawProducts.map((product) => {
       const store = storeMap.get(product.store_id)
       return {
         ...product,
@@ -89,7 +140,7 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
             }
           : null,
       }
-    }) as ProductWithStore[]
+    })
 
     const stores = rawProfiles.filter((p) => p.is_verified)
 

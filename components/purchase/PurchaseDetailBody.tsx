@@ -9,6 +9,7 @@ import { OrderDetail } from "@/lib/types/order";
 import React from "react";
 import { RefreshControl, ScrollView, TouchableOpacity, View } from "react-native";
 import { PurchasePaymentSummary } from "./PurchasePaymentSummary";
+import { alpha, colors } from "@/constants/tokens";
 
 interface PurchaseDetailBodyProps {
   order: OrderDetail;
@@ -51,8 +52,8 @@ export function PurchaseDetailBody({
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor="#3B2F2F"
-          colors={["#3B2F2F"]}
+          tintColor={colors.ink}
+          colors={[colors.ink]}
         />
       }
     >
@@ -74,11 +75,11 @@ export function PurchaseDetailBody({
       {order.status === "cancelled" && order.cancellation ? (
         <View
           style={{
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.white,
             borderRadius: 16,
             padding: 16,
             gap: 6,
-            shadowColor: "#000",
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: 0.06,
             shadowRadius: 10,
@@ -86,14 +87,14 @@ export function PurchaseDetailBody({
           }}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <XCircleFillIcon width={18} height={18} color="#DC2626" />
-            <Typography variation="label" style={{ fontSize: 14, color: "#DC2626" }}>
+            <XCircleFillIcon width={18} height={18} color={colors.error} />
+            <Typography variation="label" style={{ fontSize: 14, color: colors.error }}>
               Order cancelled
             </Typography>
           </View>
           <Typography
             variation="caption"
-            style={{ fontSize: 12, color: "rgba(59,48,48,0.5)" }}
+            style={{ fontSize: 12, color: alpha(colors.ink, 0.5) }}
           >
             {new Date(order.cancellation.cancelledAt).toLocaleDateString("en-GB", {
               day: "numeric",
@@ -102,12 +103,12 @@ export function PurchaseDetailBody({
             })}
           </Typography>
           {order.cancellation.reason ? (
-            <Typography variation="body-sm" style={{ color: "#3B2F2F" }}>
+            <Typography variation="body-sm" style={{ color: colors.ink }}>
               Reason: {order.cancellation.reason}
             </Typography>
           ) : null}
           {order.cancellation.refundDue ? (
-            <Typography variation="body-sm" style={{ color: "#B45309" }}>
+            <Typography variation="body-sm" style={{ color: colors.warningDeep }}>
               Refund pending — our team will process it manually.
             </Typography>
           ) : null}
@@ -121,10 +122,10 @@ export function PurchaseDetailBody({
             flexDirection: "row",
             alignItems: "center",
             gap: 12,
-            backgroundColor: "#FFFFFF",
+            backgroundColor: colors.white,
             borderRadius: 16,
             padding: 16,
-            shadowColor: "#000",
+            shadowColor: colors.ink,
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: 0.06,
             shadowRadius: 10,
@@ -136,23 +137,23 @@ export function PurchaseDetailBody({
               width: 40,
               height: 40,
               borderRadius: 12,
-              backgroundColor: "rgba(59,47,47,0.06)",
+              backgroundColor: alpha(colors.ink, 0.06),
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <StoreIcon width={20} height={20} color="#3B2F2F" />
+            <StoreIcon width={20} height={20} color={colors.ink} />
           </View>
           <View style={{ flex: 1 }}>
             <Typography
               variation="caption"
-              style={{ fontSize: 11, color: "rgba(59,48,48,0.45)" }}
+              style={{ fontSize: 11, color: alpha(colors.ink, 0.45) }}
             >
               Sold by
             </Typography>
             <Typography
               variation="label"
-              style={{ fontSize: 14, color: "#3B2F2F" }}
+              style={{ fontSize: 14, color: colors.ink }}
               numberOfLines={1}
             >
               {storeName}
@@ -160,7 +161,7 @@ export function PurchaseDetailBody({
             {order.seller.storeUsername ? (
               <Typography
                 variation="caption"
-                style={{ fontSize: 12, color: "rgba(59,48,48,0.5)" }}
+                style={{ fontSize: 12, color: alpha(colors.ink, 0.5) }}
               >
                 @{order.seller.storeUsername}
               </Typography>
@@ -227,6 +228,7 @@ export function PurchaseDetailBody({
         offerDiscountPercent={order.payment.offerDiscountPercent}
         offerDiscountAmount={order.payment.offerDiscountAmount}
         shippingFee={order.shipping.fee}
+        deliveryDiscount={order.shipping.deliveryDiscount}
         total={order.payment.total}
         items={
           order.items.length > 1
@@ -250,7 +252,7 @@ export function PurchaseDetailBody({
         <View style={{ alignItems: "center", paddingTop: 2, paddingBottom: 4 }}>
           <Typography
             variation="body"
-            style={{ fontSize: 14, color: "#3B2F2F" }}
+            style={{ fontSize: 14, color: colors.ink }}
           >
             Something wrong with this order?
           </Typography>
@@ -264,7 +266,7 @@ export function PurchaseDetailBody({
               variation="label"
               style={{
                 fontSize: 15,
-                color: "#3B2F2F",
+                color: colors.ink,
                 textDecorationLine: "underline",
               }}
             >
