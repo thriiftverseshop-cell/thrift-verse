@@ -2,6 +2,7 @@
 
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
 import { freeDeliveryBadge } from '@/lib/free-delivery';
+import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { Product, ProductWithStore } from '@/types/database';
 import {
   formatProductPrice,
@@ -14,7 +15,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 interface ProductCardProps {
-  product: Product | ProductWithStore;
+  product: Product | ProductWithStore | CatalogueProduct;
   currency?: string;
 }
 

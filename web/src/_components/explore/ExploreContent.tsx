@@ -3,7 +3,10 @@
 import { getCategories } from '@/actions';
 import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
-import { ProductWithStore, Profile } from '@/types/database';
+import type {
+  CatalogueProduct,
+  CatalogueStore,
+} from '@/lib/seo/catalogue-types';
 import {
   filterProductsByCategory,
   filterProductsBySearch,
@@ -36,8 +39,8 @@ import {
 const PAGE_SIZE = 12;
 
 interface ExploreContentProps {
-  initialProducts: ProductWithStore[];
-  initialStores: Profile[];
+  initialProducts: CatalogueProduct[];
+  initialStores: CatalogueStore[];
   /**
    * Server-rendered SEO slots. The marketplace is an image grid built entirely
    * in client state, so the crawlable prose - heading, intro copy, city and

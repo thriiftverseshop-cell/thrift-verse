@@ -1,6 +1,6 @@
 'use client'
 
-import { ProductWithStore } from '@/types/database'
+import type { CatalogueProduct } from '@/lib/seo/catalogue-types'
 import { formatProductPrice } from '@/utils/formatPrice'
 import { ArrowRight, Crown } from 'lucide-react'
 import Image from 'next/image'
@@ -8,7 +8,7 @@ import Link from 'next/link'
 import ProductCard from '../ProductCard'
 
 interface RevealSpotlightProps {
-  products: ProductWithStore[]
+  products: CatalogueProduct[]
 }
 
 /**

@@ -1,6 +1,6 @@
 'use client';
 
-import { ProductWithStore } from '@/types/database';
+import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import {
   filterProductsByCategory,
   filterProductsByPriceRange,
@@ -14,7 +14,7 @@ import { useMemo, useState } from 'react';
 import RevealShuffle from './RevealShuffle';
 
 interface DiscoverResultsProps {
-  initialProducts: ProductWithStore[];
+  initialProducts: CatalogueProduct[];
 }
 
 /** Deterministic shuffle so "surprise" ordering is stable between SSR and
