@@ -15,7 +15,7 @@ import {
 } from '@/lib/seo/categories-seo'
 import { productsInCategory, productsInCity } from '@/lib/seo/landing'
 import { NEPAL_CITIES } from '@/lib/seo/locations'
-import { buildPageMetadata } from '@/lib/seo/metadata'
+import { buildPageMetadata, fitTitle } from '@/lib/seo/metadata'
 import {
   buildBreadcrumbSchema,
   buildCollectionPageSchema,
@@ -39,7 +39,11 @@ interface CategoryPageProps {
 }
 
 const titleFor = (label: string) =>
-  `Thrift ${label} Nepal | Buy Secondhand ${label} Online`
+  fitTitle([
+    `Thrift ${label} Nepal | Buy Secondhand ${label} Online`,
+    `Thrift ${label} Nepal | Buy Secondhand Online`,
+    `Thrift ${label} in Nepal`,
+  ])
 
 const pathFor = (slug: string) => `/thrift/${slug}`
 

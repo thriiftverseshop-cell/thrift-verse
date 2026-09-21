@@ -12,6 +12,17 @@ export interface BlogStep {
    * so buyer guides should almost always have one.
    */
   link?: { href: string; label: string };
+  /**
+   * Renders a real <table>. Tables are the one snippet format the site had no
+   * eligibility for at all - Google lifts them wholesale into a table snippet,
+   * and AI engines quote them because the structure survives extraction where
+   * a bulleted price range does not.
+   */
+  table?: {
+    caption: string;
+    columns: string[];
+    rows: string[][];
+  };
 }
 
 export interface Blog {
@@ -21,11 +32,28 @@ export interface Blog {
   category: string;
   readTime: string;
   publishedAt: string;
+  /**
+   * Shorter title for the SERP, when the editorial headline runs past the
+   * ~60-character display budget. The on-page H1 keeps the full headline.
+   */
+  metaTitle?: string;
+  /**
+   * Last substantive edit. Without it dateModified equals datePublished in the
+   * BlogPosting schema, which tells search engines the page has never been
+   * touched since the day it shipped.
+   */
+  updatedAt?: string;
   author: string;
   coverEmoji: string;
   intro: string;
   steps: BlogStep[];
   conclusion: string;
+  /**
+   * Rendered as a visible Q&A block and emitted as FAQPage schema. Question
+   * headings with a tight answer underneath are what wins People Also Ask and
+   * voice results; prose alone does not qualify.
+   */
+  faqs?: { question: string; answer: string }[];
 }
 
 export const blogs: Blog[] = [
@@ -223,6 +251,8 @@ export const blogs: Blog[] = [
   {
     slug: 'thrift-shopping-in-kathmandu',
     title: 'Thrift Shopping in Kathmandu: A Complete Guide',
+    metaTitle: 'Thrift Shopping in Kathmandu',
+    updatedAt: 'September 21, 2026',
     excerpt:
       'Where to thrift in Kathmandu, what preloved clothes cost across the valley, and how to buy from Kathmandu thrift sellers online.',
     category: 'Buyer Guide',
@@ -242,6 +272,17 @@ export const blogs: Blog[] = [
         title: 'What thrift clothes cost in Kathmandu',
         description:
           'Street-market pieces in Kathmandu commonly start around NPR 200-500. Curated thrift from Kathmandu sellers on Thriftverse typically runs:\n\n• Tops, tees and shirts: NPR 400 - 1,000\n• Dresses, skirts and trousers: NPR 600 - 1,800\n• Denim and jackets: NPR 1,000 - 2,800\n• Branded or genuine vintage: NPR 1,500 - 4,000+\n\nThe gap between the two reflects real work - sorting, washing, measuring, photographing - not just a markup.',
+        table: {
+          caption: 'Curated thrift prices from Kathmandu sellers',
+          columns: ['Item', 'Typical price (NPR)'],
+          rows: [
+            ['Tops, tees and shirts', '400 - 1,000'],
+            ['Dresses, skirts and trousers', '600 - 1,800'],
+            ['Denim and jackets', '1,000 - 2,800'],
+            ['Branded or genuine vintage', '1,500 - 4,000+'],
+            ['Street-market pieces (Thamel, Ason)', '200 - 500'],
+          ],
+        },
         highlight:
           'Expect NPR 200-500 at a market stall and NPR 500-2,500 for curated online thrift.',
       },
@@ -273,11 +314,35 @@ export const blogs: Blog[] = [
       },
     ],
     conclusion: `Thrifting in Kathmandu no longer means blocking out an afternoon for Thamel unless you want to. The valley's sellers are online, their stock is documented, and it is delivered to your door in a day or two. Dig in person when you feel like digging, and browse when you do not.`,
+    faqs: [
+      {
+        question: 'Where can I thrift in Kathmandu?',
+        answer:
+          'Kathmandu has two overlapping scenes. The physical one is the secondhand stalls around Thamel, Ason and New Road - cheap, high volume, and dependent on digging in person. The online one is curated sellers across Baneshwor, Koteshwor, Chabahil, Sinamangal and Kalanki who sort, clean, photograph and measure each piece before listing it.',
+      },
+      {
+        question: 'How much does thrift clothing cost in Kathmandu?',
+        answer:
+          'Street-market pieces commonly start around NPR 200-500. Curated online thrift from Kathmandu sellers runs NPR 400-1,000 for tops, NPR 600-1,800 for dresses and trousers, NPR 1,000-2,800 for denim and jackets, and NPR 1,500-4,000 and above for branded or genuine vintage.',
+      },
+      {
+        question: 'How long does thrift delivery take inside Kathmandu Valley?',
+        answer:
+          'Orders from Kathmandu Valley sellers normally reach Kathmandu, Lalitpur and Bhaktapur addresses within 1-2 days through NCM. Cash on delivery is available and a tracking code is emailed when the parcel is dropped.',
+      },
+      {
+        question: 'How do I know a Kathmandu thrift listing is trustworthy?',
+        answer:
+          'A listing worth buying from tells you what is wrong with the item, not only what is right. Look for several photographs of the actual piece including close-ups, a measured size rather than just the label, and an explicit condition note naming any fading, pilling or stains.',
+      },
+    ],
   },
 
   {
     slug: 'how-to-start-thrifting-in-nepal',
     title: 'How to Start Thrifting in Nepal: A Beginner’s Guide',
+    metaTitle: 'How to Start Thrifting in Nepal',
+    updatedAt: 'September 21, 2026',
     excerpt:
       'New to buying secondhand? How thrifting works in Nepal, what to expect on price and sizing, and how to avoid the mistakes that put beginners off.',
     category: 'Buyer Guide',
@@ -331,58 +396,134 @@ export const blogs: Blog[] = [
       },
     ],
     conclusion: `Thrifting rewards a small amount of upfront effort: learn your measurements, read condition notes properly, and buy somewhere that tracks your order. Do that and you will spend less, wear better clothes, and keep perfectly good garments out of a landfill. Start small, and give the first few pieces a chance to convince you.`,
+    faqs: [
+      {
+        question: 'How do I start thrifting in Nepal as a beginner?',
+        answer:
+          'Start by learning to read measurements rather than size labels, set a realistic first budget of NPR 1,000-3,000, and buy from listings that photograph the actual item and state its condition. Every thrift piece is one-of-one, so when something fits and you like it, decide quickly - there is no restock.',
+      },
+      {
+        question: 'How much should a beginner budget for thrifting?',
+        answer:
+          'NPR 1,000-3,000 is a realistic first budget and will usually get you two or three solid pieces. Most preloved clothing in Nepal costs NPR 300-1,500, while branded jackets, denim and genuine vintage run NPR 1,500-4,000.',
+      },
+      {
+        question: 'How do I know what size to buy when thrifting?',
+        answer:
+          'Do not trust the size label. Secondhand clothing comes from every decade and market, so a 1990s American medium, a current Uniqlo medium and a Nepali medium are three different garments. Measure a garment you already own and like - chest, length, shoulder, waist - and compare it against the measurements in the listing.',
+      },
+      {
+        question: 'Is secondhand clothing in Nepal clean and safe to buy?',
+        answer:
+          'Reputable sellers wash and inspect items before listing them, and good listings state condition honestly, naming any fading, pilling or stains rather than hiding them. Read the condition note and look closely at the close-up photographs before buying.',
+      },
+    ],
   },
 
   {
     slug: 'thrift-clothing-prices-in-nepal',
     title: 'What Thrift Clothes Cost in Nepal: A Price Guide',
+    metaTitle: 'What Thrift Clothes Cost in Nepal',
     excerpt:
       'Realistic price ranges for preloved clothing, shoes, bags and accessories in Nepal - and what actually drives the difference.',
     category: 'Buyer Guide',
     readTime: '5 min read',
     publishedAt: 'August 1, 2026',
+    updatedAt: 'September 21, 2026',
     author: 'Thriftverse Team',
     coverEmoji: '💸',
     intro: `"How much should this cost?" is the question that stops most people from buying their first thrift piece. There is no price tag convention in secondhand, and the same jacket can be NPR 800 at a stall and NPR 3,000 from a curator. Here is what the ranges actually look like in Nepal, and what explains the gap.`,
     steps: [
       {
-        title: 'Clothing',
+        title: 'How much do thrift clothes cost in Nepal?',
         description:
-          'The largest category by far, and the widest range.\n\n• Tees, tops and shirts: NPR 300 - 1,000\n• Dresses and skirts: NPR 500 - 1,800\n• Trousers and jeans: NPR 600 - 2,000\n• Jackets and outerwear: NPR 800 - 2,800\n• Branded or genuine vintage outerwear: NPR 1,500 - 4,000+',
+          'Preloved clothing in Nepal typically runs NPR 300 to 2,800, depending on the garment and its condition. Tees and shirts sit at the bottom of that range; jackets and outerwear at the top. Branded or genuine vintage outerwear goes above it.',
+        table: {
+          caption: 'Preloved clothing price ranges in Nepal',
+          columns: ['Item', 'Typical price (NPR)'],
+          rows: [
+            ['Tees, tops and shirts', '300 - 1,000'],
+            ['Dresses and skirts', '500 - 1,800'],
+            ['Trousers and jeans', '600 - 2,000'],
+            ['Jackets and outerwear', '800 - 2,800'],
+            ['Branded or vintage outerwear', '1,500 - 4,000+'],
+          ],
+        },
         link: { href: '/thrift/clothing', label: 'See preloved clothing listed now' },
         alternative: 'See what preloved clothing is currently listed and at what price.',
       },
       {
-        title: 'Shoes',
+        title: 'How much do secondhand shoes cost in Nepal?',
         description:
-          'Footwear is where thrifting saves the most in absolute terms, because new branded shoes in Nepal carry heavy import pricing.\n\n• Everyday shoes and sandals: NPR 500 - 1,500\n• Sneakers: NPR 1,000 - 3,500\n• Branded sneakers and boots in good condition: NPR 2,500 - 6,000\n\nSole condition matters more than anything else. A branded pair with a worn sole is worth far less than the label suggests.',
+          'Secondhand footwear in Nepal runs NPR 500 to 6,000. This is where thrifting saves the most in absolute terms, because new branded shoes carry heavy import pricing.\n\nSole condition matters more than anything else. A branded pair with a worn sole is worth far less than the label suggests.',
+        table: {
+          caption: 'Secondhand shoe price ranges in Nepal',
+          columns: ['Item', 'Typical price (NPR)'],
+          rows: [
+            ['Everyday shoes and sandals', '500 - 1,500'],
+            ['Sneakers', '1,000 - 3,500'],
+            ['Branded sneakers and boots', '2,500 - 6,000'],
+          ],
+        },
         link: { href: '/thrift/shoes', label: 'See secondhand shoes listed now' },
       },
       {
-        title: 'Bags and accessories',
+        title: 'What do preloved bags and accessories cost?',
         description:
-          'Bags hold their structure far better than clothing does, which makes them one of the safest secondhand buys.\n\n• Everyday bags and totes: NPR 500 - 1,800\n• Backpacks and travel bags: NPR 800 - 2,500\n• Belts, scarves, sunglasses: NPR 200 - 1,000\n• Watches and fashion jewellery: NPR 300 - 2,500',
+          'Preloved bags and accessories in Nepal run NPR 200 to 2,500. Bags hold their structure far better than clothing does, which makes them one of the safest secondhand buys.',
+        table: {
+          caption: 'Preloved bag and accessory price ranges in Nepal',
+          columns: ['Item', 'Typical price (NPR)'],
+          rows: [
+            ['Everyday bags and totes', '500 - 1,800'],
+            ['Backpacks and travel bags', '800 - 2,500'],
+            ['Belts, scarves, sunglasses', '200 - 1,000'],
+            ['Watches and fashion jewellery', '300 - 2,500'],
+          ],
+        },
         link: { href: '/thrift/accessories', label: 'See bags and accessories listed now' },
       },
       {
-        title: 'What actually drives the price',
+        title: 'What actually drives the price of a thrift item?',
         description:
           "In rough order of importance:\n\n1. Condition. A pristine unbranded piece regularly beats a worn branded one.\n2. How much work the seller did. Sorted, washed, measured and photographed costs more than a pile on a table - because it is worth more.\n3. Scarcity. Genuine vintage and pieces that were never sold in Nepal command a premium.\n4. Brand. It matters, but far less than people expect, and only alongside condition.",
         highlight:
           'Condition beats brand. Almost every overpriced thrift listing is a brand name attached to a tired garment.',
       },
       {
-        title: 'City differences',
+        title: 'Do thrift prices differ between Nepali cities?',
         description:
           'Kathmandu tends to sit slightly above the national range because demand is highest there. Butwal, Chitwan and the eastern cities usually run a little below for comparable pieces. Pokhara skews toward outdoor and trekking gear, which prices on its own logic.\n\nBecause every order ships nationwide through NCM, you are not restricted to your own city if another one has better stock.',
       },
       {
-        title: 'What you are not paying',
+        title: 'Are there any hidden fees when buying thrift online?',
         description:
           'Worth stating plainly: there is no delivery surprise waiting at checkout beyond what the listing shows, no subscription, and no charge for browsing. You pay for the item and its delivery, by eSewa or cash on delivery.',
       },
     ],
     conclusion: `Use these ranges as a sanity check rather than a rulebook. If something sits well above the range, the listing should explain why - genuine vintage, a rare piece, excellent condition. If it sits well below, look harder at the photographs. The market in Nepal is still young enough that both bargains and overpricing are common.`,
+    faqs: [
+      {
+        question: 'How much do thrift clothes cost in Nepal?',
+        answer:
+          'Most preloved clothing in Nepal costs between NPR 300 and 2,800. Tees and shirts run NPR 300-1,000, dresses NPR 500-1,800, jeans NPR 600-2,000 and jackets NPR 800-2,800. Branded or genuine vintage outerwear goes to NPR 4,000 and above.',
+      },
+      {
+        question: 'Is thrift shopping actually cheaper than buying new in Nepal?',
+        answer:
+          'For footwear and outerwear, substantially - new branded shoes carry heavy import pricing, while a comparable secondhand pair runs NPR 2,500-6,000. For basic tees the gap is narrower, so the saving comes mostly from quality at a given price rather than the price alone.',
+      },
+      {
+        question: 'Why do two similar thrift items have very different prices?',
+        answer:
+          'Condition first, then how much work the seller did. A pristine unbranded piece regularly beats a worn branded one, and a garment that has been sorted, washed, measured and photographed properly is worth more than one photographed on a pile. Brand matters less than most people expect.',
+      },
+      {
+        question: 'Are thrift clothes cheaper outside Kathmandu?',
+        answer:
+          'Slightly. Kathmandu sits a little above the national range because demand is highest there, while Butwal, Chitwan and the eastern cities usually run a little below for comparable pieces. Since every order ships nationwide through NCM, you are not restricted to your own city.',
+      },
+    ],
   },
 
   {

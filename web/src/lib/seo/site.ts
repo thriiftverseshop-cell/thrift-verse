@@ -76,3 +76,26 @@ export const SITE_KEYWORDS = [
   'preloved kathmandu',
   'secondhand kathmandu',
 ] as const
+
+/**
+ * Name, address and phone, in one place.
+ *
+ * These facts were already published on /business-info and /contact, but only
+ * as rendered text - Organization schema carried neither, so nothing
+ * machine-readable tied the brand to a real, registered, contactable business.
+ * That is one of the strongest trust signals available to both local search
+ * and AI answer engines, and it was being thrown away.
+ *
+ * Registration details are from the Cottage and Small Industries Office,
+ * Rupandehi, as published on /business-info. Keep the two in step.
+ */
+export const SITE_PHONE = '+977 9700046319'
+
+export const SITE_EMAIL = 'thriiftverse.shop@gmail.com'
+
+export const SITE_ADDRESS = {
+  streetAddress: 'Butwal-11, Devinagar',
+  addressLocality: 'Butwal',
+  addressRegion: 'Lumbini Province',
+  addressCountry: 'NP',
+} as const
