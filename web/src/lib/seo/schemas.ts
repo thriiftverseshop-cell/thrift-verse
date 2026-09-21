@@ -8,7 +8,7 @@ import {
   SITE_EMAIL,
   SITE_LOGO,
   SITE_NAME,
-  SITE_PHONE,
+  SITE_PHONES,
   SITE_SAME_AS,
   SITE_URL,
 } from './site'
@@ -48,14 +48,18 @@ export function buildOrganizationSchema(opts?: {
       '@type': 'PostalAddress',
       ...SITE_ADDRESS,
     },
-    contactPoint: {
+    // One entry per line. schema.org accepts an array here, and listing both
+    // means a knowledge panel or an assistant reading this can offer either.
+    contactPoint: SITE_PHONES.map((telephone, index) => ({
       '@type': 'ContactPoint',
       contactType: 'customer support',
-      telephone: SITE_PHONE,
-      email: SITE_EMAIL,
+      telephone,
+      // The email belongs to the primary line only; repeating it would imply
+      // two separate inboxes.
+      ...(index === 0 ? { email: SITE_EMAIL } : {}),
       areaServed: 'NP',
       availableLanguage: ['en', 'ne'],
-    },
+    })),
     areaServed: {
       '@type': 'Country',
       name: 'Nepal',
