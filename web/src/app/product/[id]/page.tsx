@@ -19,6 +19,10 @@ import {
   getSeoCategoryBySlug,
 } from '@/lib/seo/categories-seo'
 import { getReturnWindowDays } from '@/lib/constants/return-policy'
+import {
+  buildProductDescription,
+  buildProductTitle,
+} from '@/lib/seo/product-meta'
 import { SITE_NAME, SITE_OG_IMAGE, SITE_URL } from '@/lib/seo/site'
 import { formatProductPrice, getCurrencySymbol } from '@/utils/formatPrice'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
@@ -86,13 +90,19 @@ export async function generateMetadata({
   const currency = product.store?.currency || 'NPR'
   const formattedPrice = formatProductPrice(product.price, currency)
   const storeName = product.store?.name || 'Thriftverse'
-  const categoryLabel = product.category
-    ? `${product.category} `
-    : ''
-  const title = `${product.title} - ${categoryLabel}Buy ${formattedPrice} | ${storeName}`
-  const description =
-    product.description?.slice(0, 160) ||
-    `Shop ${product.title} for ${formattedPrice} at ${storeName} on Thriftverse - preloved ${product.category || 'thrift'} finds with secure checkout and tracked shipping.`
+
+  // Both fields are composed rather than taken from seller input. See
+  // lib/seo/product-meta for why: raw listing text made for 90-110 character
+  // titles and snippets like "Condition - 5/5 Not worn Summer fit".
+  const metaInput = {
+    name: product.title,
+    category: product.category,
+    formattedPrice,
+    storeName,
+    sellerDescription: product.description,
+  }
+  const title = buildProductTitle(metaInput)
+  const description = buildProductDescription(metaInput)
   const canonicalUrl = `${SITE_URL}/product/${id}`
 
   return {

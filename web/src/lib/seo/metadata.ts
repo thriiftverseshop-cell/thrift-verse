@@ -56,3 +56,24 @@ export function buildPageMetadata({
 
 /** Transactional and private routes: reachable, never indexed. */
 export const NOINDEX: Metadata['robots'] = { index: false, follow: true }
+
+/**
+ * Longest title Google will render before truncating, minus the brand suffix
+ * the root layout appends.
+ */
+export const TITLE_BUDGET = 60 - ` | ${SITE_NAME}`.length
+
+/**
+ * Pick the first title that fits the budget, falling back to the last one.
+ *
+ * Generated titles interpolate a category label, and the labels are not the
+ * same length: "Thrift Clothing Nepal | Buy Secondhand Clothing Online" fits,
+ * while the same pattern with "Accessories & Jewelry" ran to 102 characters
+ * live and was truncated mid-phrase in every result. Callers pass their
+ * preferred phrasing first and progressively shorter ones after, so the label
+ * that needs the room gets it.
+ */
+export function fitTitle(candidates: string[]): string {
+  const fitting = candidates.find((c) => c.length <= TITLE_BUDGET)
+  return fitting ?? candidates[candidates.length - 1]
+}

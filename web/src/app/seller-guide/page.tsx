@@ -1,6 +1,8 @@
 'use client';
 
 import PageLayout from '@/_components/common/PageLayout';
+import JsonLd from '@/_components/seo/JsonLd';
+import { buildHowToSchema } from '@/lib/seo/schemas';
 import {
   Camera,
   CheckCircle,
@@ -114,6 +116,9 @@ const bestPractices = [
   },
 ];
 
+/** Stable ids so each HowToStep can deep-link to its own section. */
+const stepAnchor = (step: number) => `step-${step}`
+
 export default function SellerGuidePage() {
   return (
     <PageLayout
@@ -121,6 +126,22 @@ export default function SellerGuidePage() {
       description="Your complete guide to building a successful thrift business on Thriftverse"
     >
       <div className="py-12">
+        <JsonLd
+          data={buildHowToSchema({
+            name: 'How to Sell Preloved Clothes on Thriftverse',
+            description:
+              'Open a free thrift store in Nepal, photograph and list your items, market your storefront and handle orders through NCM delivery.',
+            path: '/seller-guide',
+            steps: guideSteps.map((step) => ({
+              name: step.title,
+              // The bullets are the actual instruction; joining them gives the
+              // step real text rather than a bare heading.
+              text: step.content.join('. '),
+              anchor: stepAnchor(step.step),
+            })),
+          })}
+        />
+
         {/* Introduction */}
         <div className="border-border from-secondary/5 to-accent-2/5 mb-16 rounded-2xl border bg-gradient-to-br p-8">
           <h2 className="font-heading text-primary mb-4 text-2xl font-bold">
@@ -148,6 +169,7 @@ export default function SellerGuidePage() {
               return (
                 <div
                   key={step.step}
+                  id={stepAnchor(step.step)}
                   className="border-border bg-surface rounded-2xl border p-8"
                 >
                   <div className="mb-4 flex items-center gap-4">

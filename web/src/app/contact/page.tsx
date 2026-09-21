@@ -1,6 +1,7 @@
 'use client';
 
 import Button from '@/_components/common/Button';
+import { SITE_PHONE } from '@/lib/seo/site'
 import PageLayout from '@/_components/common/PageLayout';
 import { FormInput, FormTextarea } from '@/_components/forms';
 import { createTicket } from '@/actions/tickets';
@@ -301,10 +302,10 @@ export default function ContactPage() {
                     Mon-Fri, 9am-6pm NPT
                   </p>
                   <a
-                    href="tel:+9779849975282"
+                    href={`tel:${SITE_PHONE.replace(/\s/g, '')}`}
                     className="text-secondary hover:underline"
                   >
-                    +977 981*****19
+                    {SITE_PHONE}
                   </a>
                 </div>
               </div>

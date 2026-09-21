@@ -15,8 +15,6 @@ const CATEGORY_INDEX_MIN = 10
 /** Any inventory at all. Below this a city page is seller-acquisition only. */
 const CITY_INDEX_MIN = 1
 const COMBO_INDEX_MIN = 8
-/** Below this a combo has too little to stand alone; it 308s to its city. */
-const COMBO_RENDER_MIN = 3
 
 export const isCategoryIndexable = (productCount: number) =>
   productCount >= CATEGORY_INDEX_MIN
@@ -27,5 +25,10 @@ export const isCityIndexable = (productCount: number) =>
 export const isComboIndexable = (productCount: number) =>
   productCount >= COMBO_INDEX_MIN
 
-export const shouldRedirectCombo = (productCount: number) =>
-  productCount < COMBO_RENDER_MIN
+// There is deliberately no render gate. A combo below COMBO_INDEX_MIN still
+// renders - it just does so noindex. The previous shouldRedirectCombo() sent
+// thin combos to their city page via permanentRedirect(), which silently did
+// not work: these routes are ISR, so Next baked the redirect into the cached
+// payload and served an HTTP 200 with an empty body. 82 of 96 combos were
+// answering 200 with zero words. Rendering noindex is both honest to crawlers
+// and useful to the reader who landed there.

@@ -19,7 +19,7 @@ import {
   storesInCity,
 } from '@/lib/seo/landing'
 import { CITY_SLUGS, NEPAL_CITIES, getCityBySlug } from '@/lib/seo/locations'
-import { buildPageMetadata } from '@/lib/seo/metadata'
+import { buildPageMetadata, fitTitle } from '@/lib/seo/metadata'
 import {
   buildBreadcrumbSchema,
   buildCityBusinessSchema,
@@ -45,7 +45,11 @@ interface CityPageProps {
 }
 
 const titleFor = (cityName: string) =>
-  `Thrift Store in ${cityName} | Buy Preloved Clothes Online`
+  fitTitle([
+    `Thrift Store in ${cityName} | Buy Preloved Clothes Online`,
+    `Thrift Store in ${cityName} | Preloved Clothes`,
+    `Thrift Store in ${cityName}`,
+  ])
 
 const pathFor = (slug: string) => `/thrift-store/${slug}`
 
