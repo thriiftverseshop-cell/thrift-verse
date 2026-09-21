@@ -89,7 +89,18 @@ export const SITE_KEYWORDS = [
  * Registration details are from the Cottage and Small Industries Office,
  * Rupandehi, as published on /business-info. Keep the two in step.
  */
-export const SITE_PHONE = '+977 9700046319'
+/**
+ * Support lines, primary first.
+ *
+ * Both are real. Before this, /contact dialled +977 9849975282 behind the
+ * masked placeholder text "+977 981*****19", while /business-info published
+ * 9700046319 - so the click-to-call button reached a number that appears on no
+ * page of the site and in no filing.
+ */
+export const SITE_PHONES = ['+977 9700046319', '+977 9700046329'] as const
+
+/** The number filed with the registering authority as the complaint contact. */
+export const SITE_PHONE = SITE_PHONES[0]
 
 export const SITE_EMAIL = 'thriiftverse.shop@gmail.com'
 

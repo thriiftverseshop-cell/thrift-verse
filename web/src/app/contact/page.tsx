@@ -1,7 +1,7 @@
 'use client';
 
 import Button from '@/_components/common/Button';
-import { SITE_PHONE } from '@/lib/seo/site'
+import { SITE_PHONES } from '@/lib/seo/site'
 import PageLayout from '@/_components/common/PageLayout';
 import { FormInput, FormTextarea } from '@/_components/forms';
 import { createTicket } from '@/actions/tickets';
@@ -301,12 +301,17 @@ export default function ContactPage() {
                   <p className="text-primary/70 mb-2 text-sm">
                     Mon-Fri, 9am-6pm NPT
                   </p>
-                  <a
-                    href={`tel:${SITE_PHONE.replace(/\s/g, '')}`}
-                    className="text-secondary hover:underline"
-                  >
-                    {SITE_PHONE}
-                  </a>
+                  <div className="flex flex-col gap-1">
+                    {SITE_PHONES.map((phone) => (
+                      <a
+                        key={phone}
+                        href={`tel:${phone.replace(/\s/g, '')}`}
+                        className="text-secondary hover:underline"
+                      >
+                        {phone}
+                      </a>
+                    ))}
+                  </div>
                 </div>
               </div>
 
