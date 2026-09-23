@@ -79,7 +79,7 @@ export const discoverThriftverseSchema = yup.object({
   // ── Chosen activity ─────────────────────────
   activity: yup
     .string()
-    .oneOf(['tripcoins', 'reel'] as const, 'Choose one activity')
+    .oneOf(['thriftcoins', 'reel'] as const, 'Choose one activity')
     .required('Choose one activity')
     .defined(),
 
@@ -106,13 +106,13 @@ export const discoverThriftverseSchema = yup.object({
    * input, compared as a string - ISO dates sort lexicographically, which
    * sidesteps the timezone drift a Date round-trip would introduce.
    */
-  tripcoins_loaded_on: yup
+  thriftcoins_loaded_on: yup
     .string()
     .trim()
     .transform((val) => (val === '' ? null : val))
     .nullable()
     .when('activity', {
-      is: 'tripcoins',
+      is: 'thriftcoins',
       then: (schema) =>
         schema
           .required('Tell us the date you loaded your ThriftCoin')

@@ -9,8 +9,7 @@
 
 export const DT_CAMPAIGN = {
   /** Shown on the success screen. The campaign's entire retention mechanism. */
-  // TODO(campaign): replace before launch - no WhatsApp link exists in the repo yet.
-  whatsappCommunityUrl: 'https://chat.whatsapp.com/REPLACE_ME',
+  whatsappChannelUrl: 'https://whatsapp.com/channel/0029Vb8rjyDAojZ24HY99G0W',
 
   // TODO(campaign): replace before launch - no YouTube link exists in the repo yet.
   youtubeUrl: 'https://www.youtube.com/@REPLACE_ME',
@@ -147,4 +146,4 @@ export function isPlatformUrl(raw: string, hosts: readonly string[]): boolean {
 }
 
 /** The two activity tracks. Exactly one is chosen. */
-export type DtActivity = 'tripcoins' | 'reel';
+export type DtActivity = 'thriftcoins' | 'reel';

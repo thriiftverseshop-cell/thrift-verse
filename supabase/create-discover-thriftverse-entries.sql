@@ -3,9 +3,9 @@
 -- =====================================================
 -- Stores participation entries for the "Discover Thriftverse"
 -- acquisition campaign. Participants download the app, follow
--- the socials, complete one activity (explore TripCoins OR post
+-- the socials, complete one activity (explore ThriftCoins OR post
 -- a tagged reel), and submit this form. Each entry is issued a
--- display-only participation code in the format DT26-XXXXX.
+-- display-only 6-digit participation code.
 --
 -- Nothing is verified at submit time by design: mismatched
 -- details are disqualified by hand at judging. Judging happens
@@ -19,13 +19,19 @@
 -- =====================================================
 -- 1. CREATE TABLE
 -- =====================================================
-CREATE TABLE IF NOT EXISTS public.discover_thriftverse_entries (
+-- Destructive: drops any existing entries and rebuilds from scratch, so the
+-- table always matches this file. `CREATE TABLE IF NOT EXISTS` alone would
+-- silently keep an older shape and leave the server action inserting into
+-- columns that do not exist.
+DROP TABLE IF EXISTS public.discover_thriftverse_entries CASCADE;
+
+CREATE TABLE public.discover_thriftverse_entries (
   id                    UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
 
   -- Issued on submit, shown once on the success screen. Display-only:
   -- it unlocks nothing in the app, it identifies the entry at judging.
   participation_code    TEXT        NOT NULL
-                          CHECK (participation_code ~ '^DT26-[0-9A-Z]{5}$'),
+                          CHECK (participation_code ~ '^[0-9]{6}$'),
 
   -- Participant details. WhatsApp is the campaign's only contact channel and
   -- its uniqueness key; the server normalizes it to E.164 before insert.
@@ -48,11 +54,11 @@ CREATE TABLE IF NOT EXISTS public.discover_thriftverse_entries (
   tiktok_url            TEXT        NOT NULL CHECK (tiktok_url    ~* '^https://' AND char_length(tiktok_url)    BETWEEN 12 AND 300),
 
   -- The one chosen activity
-  activity              TEXT        NOT NULL CHECK (activity IN ('tripcoins','reel')),
+  activity              TEXT        NOT NULL CHECK (activity IN ('thriftcoins','reel')),
   reel_url              TEXT        CHECK (reel_url IS NULL OR char_length(reel_url) <= 500),
   -- A real DATE, not free text, so it can be joined against coin_purchases
   -- at judging instead of being eyeballed.
-  tripcoins_loaded_on   DATE        CHECK (tripcoins_loaded_on IS NULL OR tripcoins_loaded_on <= CURRENT_DATE + 1),
+  thriftcoins_loaded_on   DATE        CHECK (thriftcoins_loaded_on IS NULL OR thriftcoins_loaded_on <= CURRENT_DATE + 1),
 
   -- Which bio link drove the entry (?src= param, else document.referrer)
   source                TEXT        CHECK (source IS NULL OR char_length(source) <= 200),
@@ -80,8 +86,8 @@ CREATE TABLE IF NOT EXISTS public.discover_thriftverse_entries (
   ),
   -- Loading coins IS the activity on the ThriftCoin track, not an optional
   -- extra, so an entry there has to record when it happened.
-  CONSTRAINT dt_entries_tripcoins_date_required CHECK (
-    activity <> 'tripcoins' OR tripcoins_loaded_on IS NOT NULL
+  CONSTRAINT dt_entries_thriftcoins_date_required CHECK (
+    activity <> 'thriftcoins' OR thriftcoins_loaded_on IS NOT NULL
   )
 );
 
@@ -145,7 +151,7 @@ COMMENT ON TABLE  public.discover_thriftverse_entries IS
   'Entries for the Discover Thriftverse campaign. Disposable - safe to archive once the campaign closes.';
 
 COMMENT ON COLUMN public.discover_thriftverse_entries.participation_code IS
-  'Display-only code (DT26-XXXXX) issued on submit. Identifies the entry at judging; unlocks nothing.';
+  'Display-only 6-digit code issued on submit. Identifies the entry at judging; unlocks nothing.';
 
 COMMENT ON COLUMN public.discover_thriftverse_entries.whatsapp_phone IS
   'E.164 normalized (+977XXXXXXXXXX). The campaign contact channel and the one-entry-per-person key.';
@@ -157,10 +163,10 @@ COMMENT ON COLUMN public.discover_thriftverse_entries.youtube_url IS
   'Link to the profile the participant follows Thriftverse from on YouTube. Host-checked at submit, follow itself verified by hand at judging.';
 
 COMMENT ON COLUMN public.discover_thriftverse_entries.activity IS
-  'The single chosen activity: tripcoins (loaded ThriftCoin via eSewa) or reel (posted a tagged video).';
+  'The single chosen activity: thriftcoins (loaded ThriftCoin via eSewa) or reel (posted a tagged video).';
 
-COMMENT ON COLUMN public.discover_thriftverse_entries.tripcoins_loaded_on IS
-  'Required on the tripcoins track: the self-declared date the participant loaded ThriftCoin. Cross-check against coin_purchases.created_at at judging.';
+COMMENT ON COLUMN public.discover_thriftverse_entries.thriftcoins_loaded_on IS
+  'Required on the thriftcoins track: the self-declared date the participant loaded ThriftCoin. Cross-check against coin_purchases.created_at at judging.';
 
 COMMENT ON COLUMN public.discover_thriftverse_entries.source IS
   'Traffic attribution: the ?src= query param if present, else the referrer host.';
@@ -174,7 +180,7 @@ COMMENT ON COLUMN public.discover_thriftverse_entries.spam_flags IS
 -- Eligible entries, newest first:
 --   SELECT created_at, full_name, whatsapp_phone, thriftverse_username,
 --          youtube_url, instagram_url, facebook_url, tiktok_url,
---          activity, reel_url, tripcoins_loaded_on, participation_code
+--          activity, reel_url, thriftcoins_loaded_on, participation_code
 --   FROM public.discover_thriftverse_entries
 --   WHERE is_disqualified = FALSE AND spam_flags = '{}'
 --   ORDER BY created_at DESC;
@@ -192,3 +198,7 @@ COMMENT ON COLUMN public.discover_thriftverse_entries.spam_flags IS
 -- =====================================================
 -- DROP TABLE IF EXISTS public.discover_thriftverse_entries CASCADE;
 -- Do NOT drop public.handle_updated_at() - founder_circle_applications uses it.
+
+-- Make PostgREST pick up the new columns immediately instead of serving a
+-- stale schema cache (PGRST204).
+NOTIFY pgrst, 'reload schema';

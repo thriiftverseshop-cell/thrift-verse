@@ -20,10 +20,10 @@ export interface SubmitDiscoverEntryParams {
   instagram_url: string;
   facebook_url: string;
   tiktok_url: string;
-  activity: 'tripcoins' | 'reel';
+  activity: 'thriftcoins' | 'reel';
   reel_url?: string | null;
-  /** YYYY-MM-DD. Required on the tripcoins track. */
-  tripcoins_loaded_on?: string | null;
+  /** YYYY-MM-DD. Required on the thriftcoins track. */
+  thriftcoins_loaded_on?: string | null;
   source?: string | null;
   /** Honeypot. Any non-empty value means a field humans can't see got filled. */
   website?: string;
@@ -42,26 +42,25 @@ export interface SubmitDiscoverEntryResult {
 // ─────────────────────────────────────────────
 
 /**
- * Crockford-ish alphabet: no O/0, I/1, L or U. Codes get read aloud over
- * WhatsApp and typed off screenshots, so ambiguous glyphs cost real support time.
- * 30^5 ≈ 24.3M combinations - collisions are vanishingly rare but still handled,
- * because participation_code carries a UNIQUE constraint.
+ * Digits only: codes get read aloud over WhatsApp and typed off screenshots,
+ * and a number pad leaves nothing to mishear. 10^6 = 1M combinations -
+ * collisions are rare but still handled, because participation_code carries a
+ * UNIQUE constraint.
  */
-const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
-const CODE_LENGTH = 5;
+const CODE_ALPHABET = '0123456789';
+const CODE_LENGTH = 6;
 const MAX_CODE_ATTEMPTS = 5;
 
 /** Nobody fills eight fields in three seconds. Anything faster is scripted. */
 const MIN_FILL_MS = 3000;
 
 /**
- * Rejection sampling rather than `byte % 30`: 256 is not a multiple of 30, so
- * plain modulo would make the first 16 symbols ~12% likelier than the rest.
- * Discarding bytes at or above the largest multiple of 30 keeps the draw
- * uniform, which is what the collision maths below assumes.
+ * Rejection sampling rather than `byte % 10`: 256 is not a multiple of 10, so
+ * plain modulo would make 0-5 slightly likelier than 6-9. Discarding bytes at
+ * or above the largest multiple of 10 keeps the draw uniform.
  */
 function generateParticipationCode(): string {
-  const limit = 256 - (256 % CODE_ALPHABET.length); // 240
+  const limit = 256 - (256 % CODE_ALPHABET.length); // 250
   let body = '';
   while (body.length < CODE_LENGTH) {
     const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH));
@@ -71,7 +70,7 @@ function generateParticipationCode(): string {
       if (body.length === CODE_LENGTH) break;
     }
   }
-  return `DT26-${body}`;
+  return body;
 }
 
 // ─────────────────────────────────────────────
@@ -107,6 +106,9 @@ function normalizeHandle(raw: string, maxLength = 50): string {
 // Errors
 // ─────────────────────────────────────────────
 
+const DUPLICATE_PHONE_ERROR =
+  'This WhatsApp number has already entered. One entry per person - check your chat for your code.';
+
 /**
  * PostgREST puts the constraint name in `message`
  * ("duplicate key value violates unique constraint \"...\"") while `details`
@@ -116,7 +118,7 @@ function normalizeHandle(raw: string, maxLength = 50): string {
 function mapDbError(code: string, message: string): string {
   if (code === '23505') {
     if (message.includes('dt_entries_whatsapp_phone_key')) {
-      return 'This WhatsApp number has already entered. One entry per person - check your chat for your code.';
+      return DUPLICATE_PHONE_ERROR;
     }
     return 'A duplicate entry was detected. Please check your details.';
   }
@@ -124,7 +126,7 @@ function mapDbError(code: string, message: string): string {
     if (message.includes('dt_entries_reel_url_required')) {
       return 'Paste the link to your posted video to enter on the reel track.';
     }
-    if (message.includes('dt_entries_tripcoins_date_required')) {
+    if (message.includes('dt_entries_thriftcoins_date_required')) {
       return 'Tell us the date you loaded your ThriftCoin.';
     }
     return 'Some of your details did not pass validation. Please review the form.';
@@ -137,8 +139,39 @@ function mapDbError(code: string, message: string): string {
 // ─────────────────────────────────────────────
 
 /**
- * The ONLY exported action for this campaign.
- *
+ * Early duplicate check so the form can flag a used number before submit.
+ * Answers only yes/no for the one number asked about - never returns rows.
+ * Advisory: the UNIQUE constraint on insert stays the real guarantee, since
+ * two people can pass this check with the same number at the same moment.
+ */
+export async function checkWhatsappAvailable(
+  rawPhone: string
+): Promise<{ available: boolean; error?: string }> {
+  const whatsappPhone = normalizeNepaliPhone(rawPhone ?? '');
+  // Format errors are the client schema's job; nothing to look up.
+  if (!whatsappPhone) return { available: true };
+
+  try {
+    const supabase = createServiceRoleClient();
+    const { count, error } = await supabase
+      .from('discover_thriftverse_entries')
+      .select('id', { count: 'exact', head: true })
+      .eq('whatsapp_phone', whatsappPhone);
+
+    // Fail open: a lookup hiccup must not block a genuine entrant. The insert
+    // still rejects a real duplicate.
+    if (error) {
+      console.error('Error checking discover thriftverse phone:', error);
+      return { available: true };
+    }
+    return count ? { available: false, error: DUPLICATE_PHONE_ERROR } : { available: true };
+  } catch (err) {
+    console.error('Unexpected error checking discover thriftverse phone:', err);
+    return { available: true };
+  }
+}
+
+/**
  * Judging happens in Supabase Studio, so there is deliberately no read, update
  * or approve action here: a `'use server'` export is a public endpoint, and an
  * unauthenticated one that returns every participant's phone number would be a
@@ -195,7 +228,7 @@ export async function submitDiscoverEntry(
   }
 
   const activity = params.activity;
-  if (activity !== 'tripcoins' && activity !== 'reel') {
+  if (activity !== 'thriftcoins' && activity !== 'reel') {
     return { success: false, error: 'Choose one activity to complete.' };
   }
 
@@ -210,9 +243,9 @@ export async function submitDiscoverEntry(
   }
 
   // Loading coins IS the activity on this track, so the entry must record when.
-  let tripcoinsLoadedOn: string | null = null;
-  if (activity === 'tripcoins') {
-    const raw = params.tripcoins_loaded_on?.trim() || '';
+  let thriftcoinsLoadedOn: string | null = null;
+  if (activity === 'thriftcoins') {
+    const raw = params.thriftcoins_loaded_on?.trim() || '';
     if (!raw) {
       return { success: false, error: 'Tell us the date you loaded your ThriftCoin.' };
     }
@@ -240,7 +273,7 @@ export async function submitDiscoverEntry(
     if (DT_CAMPAIGN.loadWindowStart && raw < DT_CAMPAIGN.loadWindowStart) {
       return { success: false, error: 'That date is before the campaign started.' };
     }
-    tripcoinsLoadedOn = raw;
+    thriftcoinsLoadedOn = raw;
   }
   const source = params.source?.trim().slice(0, 200) || null;
 
@@ -259,7 +292,7 @@ export async function submitDiscoverEntry(
         ...socials,
         activity,
         reel_url: activity === 'reel' ? reelUrl : null,
-        tripcoins_loaded_on: tripcoinsLoadedOn,
+        thriftcoins_loaded_on: thriftcoinsLoadedOn,
         source,
         spam_flags: spamFlags,
       });

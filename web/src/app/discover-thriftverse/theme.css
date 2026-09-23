@@ -115,6 +115,19 @@ body:has(.dt-theme) {
   border-radius: 1rem;
 }
 
+/* WhatsApp channel modal. Opaque ink, not glass: it sits over the page. */
+.dt-dialog {
+  background: var(--dt-ink-2);
+  border: 1px solid var(--dt-line-strong);
+  color: var(--dt-champagne);
+  box-shadow: var(--dt-gold-glow);
+}
+
+.dt-dialog::backdrop {
+  background: rgba(11, 9, 6, 0.72);
+  backdrop-filter: blur(4px);
+}
+
 /* Selectable card (activity choice). Hover/focus live in CSS rather than the
    imperative onMouseEnter style mutation the founder-circle components use. */
 .dt-card-select {
