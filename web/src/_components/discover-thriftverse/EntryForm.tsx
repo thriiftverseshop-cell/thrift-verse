@@ -1,6 +1,6 @@
 'use client';
 
-import { submitDiscoverEntry } from '@/actions/discover-thriftverse';
+import { checkWhatsappAvailable, submitDiscoverEntry } from '@/actions/discover-thriftverse';
 import { DT_CAMPAIGN, DT_PLATFORMS, type DtActivity } from '@/lib/campaigns/discover-thriftverse';
 import {
   discoverThriftverseSchema,
@@ -32,6 +32,11 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
     reset,
     resetField,
     clearErrors,
+    getValues,
+    setError,
+    setFocus,
+    setValue,
+    trigger,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<DiscoverThriftverseFormData>({
@@ -48,7 +53,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
       // defaulting someone into a track they never picked.
       activity: undefined as unknown as DtActivity,
       reel_url: null,
-      tripcoins_loaded_on: null,
+      thriftcoins_loaded_on: null,
       confirmed_downloaded: false,
       confirmed_explored: false,
       confirmed_followed: false,
@@ -91,15 +96,51 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
   // typed-then-abandoned reel link rides along with a ThriftCoin entry.
   useEffect(() => {
     if (activity === 'reel') {
-      resetField('tripcoins_loaded_on', { defaultValue: null });
-      clearErrors('tripcoins_loaded_on');
-    } else if (activity === 'tripcoins') {
+      resetField('thriftcoins_loaded_on', { defaultValue: null });
+      clearErrors('thriftcoins_loaded_on');
+    } else if (activity === 'thriftcoins') {
       resetField('reel_url', { defaultValue: null });
       clearErrors('reel_url');
+      // Most people fill this in right after loading, so start from today.
+      // Only fill a blank field - never overwrite a date they picked.
+      if (!getValues('thriftcoins_loaded_on')) {
+        setValue('thriftcoins_loaded_on', todayISO());
+      }
     }
-  }, [activity, resetField, clearErrors]);
+  }, [activity, resetField, clearErrors, getValues, setValue]);
+
+  /**
+   * Looks the number up once it passes the format check. The response is
+   * dropped if the field changed while it was in flight, so a slow reply for
+   * an old number cannot flag the new one.
+   */
+  const isPhoneAvailable = async (phone: string): Promise<boolean> => {
+    const result = await checkWhatsappAvailable(phone);
+    if (getValues('whatsapp_phone') !== phone) return true;
+    if (!result.available) {
+      setError('whatsapp_phone', {
+        type: 'duplicate',
+        message: result.error || 'This WhatsApp number has already entered.',
+      });
+      return false;
+    }
+    return true;
+  };
+
+  const handlePhoneBlur = async () => {
+    const phone = getValues('whatsapp_phone');
+    if (!phone || !(await trigger('whatsapp_phone'))) return;
+    await isPhoneAvailable(phone);
+  };
 
   const onSubmit = async (data: DiscoverThriftverseFormData) => {
+    // Checked again here, not only on blur: autofill and a direct Enter press
+    // can both skip the blur entirely.
+    if (!(await isPhoneAvailable(data.whatsapp_phone))) {
+      setFocus('whatsapp_phone');
+      return;
+    }
+
     const result = await submitDiscoverEntry({
       full_name: data.full_name,
       whatsapp_phone: data.whatsapp_phone,
@@ -110,7 +151,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
       tiktok_url: data.tiktok_url,
       activity: data.activity as DtActivity,
       reel_url: data.reel_url ?? null,
-      tripcoins_loaded_on: data.tripcoins_loaded_on ?? null,
+      thriftcoins_loaded_on: data.thriftcoins_loaded_on ?? null,
       source: sourceRef.current,
       // Abuse signals. Both are advisory - the server records them alongside
       // the entry rather than rejecting, so a false positive never costs a
@@ -198,7 +239,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
               autoComplete="tel"
               hint="We announce and contact winners here - a wrong number means no prize."
               error={errors.whatsapp_phone?.message}
-              {...register('whatsapp_phone')}
+              {...register('whatsapp_phone', { onBlur: handlePhoneBlur })}
             />
 
             <Divider label="Your accounts" />
@@ -276,7 +317,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
               />
             )}
 
-            {activity === 'tripcoins' && (
+            {activity === 'thriftcoins' && (
               <DtField
                 label="When did you load your ThriftCoin?"
                 required
@@ -286,8 +327,8 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
                 max={maxLoadDate}
                 min={DT_CAMPAIGN.loadWindowStart || undefined}
                 hint="Any amount counts - there is no minimum, and you do not have to spend it."
-                error={errors.tripcoins_loaded_on?.message}
-                {...register('tripcoins_loaded_on')}
+                error={errors.thriftcoins_loaded_on?.message}
+                {...register('thriftcoins_loaded_on')}
               />
             )}
 

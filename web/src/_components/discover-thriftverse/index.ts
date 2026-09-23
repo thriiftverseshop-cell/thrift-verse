@@ -6,4 +6,5 @@ export { default as DtHero } from './DtHero';
 export { default as DtNavbar } from './DtNavbar';
 export { default as EntryForm } from './EntryForm';
 export { default as SuccessStep } from './SuccessStep';
+export { default as WhatsappChannelModal } from './WhatsappChannelModal';
 export { DT_DETAILS_ID, DT_FORM_ID, scrollToSection } from './scroll';

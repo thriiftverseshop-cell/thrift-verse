@@ -20,7 +20,7 @@ const OPTIONS: {
   body: string;
 }[] = [
   {
-    value: 'tripcoins',
+    value: 'thriftcoins',
     icon: Coins,
     eyebrow: 'Option A',
     title: 'Try ThriftCoin loading',
