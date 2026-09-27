@@ -14,6 +14,8 @@ export interface ProfileHeaderProps {
   /** Draws the completion ring on the avatar; unfinished also adds the "Complete your profile" card. null while loading. */
   completion?: ProfileCompletion | null;
   onOpenSettings: () => void;
+  /** The "+" at the top bar's left edge — opens the Create sheet. Hidden when absent. */
+  onCreate?: () => void;
   /** My Orders — the bag button left of the gear, as on Home. */
   onOpenOrders: () => void;
   /** Amber dot on the bag: an order is on its way. */

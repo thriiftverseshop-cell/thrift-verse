@@ -95,6 +95,8 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
   const flatListRef = useRef<FlatList>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const autoPlayTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Auto-play holds off while a finger is on the row, so it never yanks a swipe.
+  const draggingRef = useRef(false);
   const stride = itemWidth + itemSpacing;
 
   const scrollToSlide = (index: number) => {
@@ -122,6 +124,7 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
 
     const startAutoPlay = () => {
       autoPlayTimerRef.current = setInterval(() => {
+        if (draggingRef.current) return;
         scrollToSlide((currentIndex + 1) % data.length);
       }, autoPlayInterval);
     };
@@ -161,6 +164,12 @@ export function Carousel<T extends CarouselItem = CarouselItem>({
         scrollEventThrottle={16}
         showsHorizontalScrollIndicator={false}
         onScroll={handleScroll}
+        onScrollBeginDrag={() => {
+          draggingRef.current = true;
+        }}
+        onScrollEndDrag={() => {
+          draggingRef.current = false;
+        }}
         snapToAlignment={snapToAlignment}
         decelerationRate={decelerationRate}
         contentContainerStyle={{

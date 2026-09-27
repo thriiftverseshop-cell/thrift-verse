@@ -1,4 +1,3 @@
-import { LineIcon } from "@/components/_atomic/atoms";
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
 import {
@@ -21,7 +20,7 @@ import type { ReelsFeedScreenProps } from "./ReelsFeedScreen.types";
 import { fetchReel } from "@/lib/reels";
 import { useIsFocused, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReelFeedState } from "../ReelFeedStates";
@@ -41,7 +40,7 @@ const TABS: { value: FeedTab; label: string }[] = [
  * Seller view passes its own `copy` and a Studio button as `headerLeft`.
  *
  * Laid out like TikTok: the video runs edge to edge under the status bar, with
- * Following / For You centred over it and search out on the right.
+ * Following / For You centred over it.
  */
 export function ReelsFeedScreen({ startId, copy = CLOSET_FEED_COPY, headerLeft }: ReelsFeedScreenProps) {
   const router = useRouter();
@@ -105,26 +104,15 @@ export function ReelsFeedScreen({ startId, copy = CLOSET_FEED_COPY, headerLeft }
   const commentsProgress = comments.progress;
   const tabsStyle = useAnimatedStyle(() => ({ opacity: 1 - commentsProgress.get() }));
 
-  // TikTok's search is its own page with the keyboard up; this lands on
-  // Explore's search with the Reels results tab already chosen.
-  const openSearch = () => router.push(`/browse?openedAt=${Date.now()}&tab=reels&focus=1` as never);
-
   return (
     // The empty and loading states aren't video, so they keep clear of the
     // status bar; only the pager runs underneath it.
     <View style={[styles.screen, !showPager && { paddingTop: insets.top }]}>
       {isFocused ? <StatusBar barStyle="light-content" backgroundColor="transparent" translucent /> : null}
 
-      <Animated.View style={[styles.tabs, { top: insets.top }, tabsStyle]}>
+      <Animated.View style={[styles.tabs, { top: insets.top }, tabsStyle]} pointerEvents="box-none">
         <ReelFeedTabs tabs={TABS} value={tab} onChange={setTab} />
         {headerLeft ? <View style={[styles.side, styles.sideLeft]}>{headerLeft}</View> : null}
-        <View style={[styles.side, styles.sideRight]}>
-          <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel="Search reels" hitSlop={10}>
-            <View style={styles.searchIcon}>
-              <LineIcon name="search" size={25} color={colors.white} strokeWidth={2.2} />
-            </View>
-          </Pressable>
-        </View>
       </Animated.View>
 
       {feed.loading ? (
@@ -303,12 +291,5 @@ const styles = StyleSheet.create({
   // underline), out at the edges.
   side: { position: "absolute", top: 0, height: 36, justifyContent: "center" },
   sideLeft: { left: spacing.gutter },
-  sideRight: { right: spacing.gutter },
-  searchIcon: {
-    shadowColor: colors.ink,
-    shadowOpacity: 0.35,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-  },
   centre: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

@@ -3,9 +3,9 @@ import { BackTopBar, CalloutCard, ListGroup, ListRow } from "@/components/_atomi
 import { SettingsFooter } from "@/components/closet-settings/SettingsFooter";
 import { ActionModal } from "@/components/ui/ActionModal";
 import { colors, spacing } from "@/constants/tokens";
+import { useAuth } from "@/contexts/AuthContext";
 import { useOpenTab } from "@/hooks/useOpenTab";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
-import { useSwitchHomeMode } from "@/hooks/useSwitchHomeMode";
 import { useRouter } from "expo-router";
 import React from "react";
 import { ScrollView, StatusBar, StyleSheet } from "react-native";
@@ -14,8 +14,8 @@ import { CodeChip } from "../CodeChip";
 import { DetailRow } from "../DetailRow";
 
 /**
- * Store Settings (store accounts in Seller view), behind the Profile gear.
- * Laid out like the closet Settings: Sales, the way back to Buyer view,
+ * Store Settings (store accounts), behind the Profile gear.
+ * Laid out like the closet Settings: Sales, the public-profile preview,
  * Account, the Founder dashboard (flagged), Privacy & security, Support with
  * Log out, and policies + version in the footer. Every screen the old store
  * Settings reached is still here. Row values and log-out live in
@@ -25,7 +25,7 @@ export function StoreSettings() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const settings = useStoreSettings();
-  const switchHomeMode = useSwitchHomeMode();
+  const { user } = useAuth();
   // Settings is pushed over the tabs: go back down to them, don't stack more.
   const openTab = useOpenTab();
   const go = (href: string) => () => router.push(href as never);
@@ -56,13 +56,15 @@ export function StoreSettings() {
           />
         </ListGroup>
 
-        {/* The Home switcher is gone, so this is the way back to shopping. */}
-        <CalloutCard
-          title="Buyer view"
-          description="Shop Thriftverse as a buyer — your store stays as it is."
-          actionLabel="Switch"
-          onPress={() => switchHomeMode("buyer")}
-        />
+        {/* Stores don't get a Buyer view — only their own page as buyers see it. */}
+        {user ? (
+          <CalloutCard
+            title="Public profile"
+            description="See your store the way buyers see it."
+            actionLabel="View"
+            onPress={go(`/store/${user.id}`)}
+          />
+        ) : null}
 
         <ListGroup label="Account" style={styles.group}>
           <ListRow icon="user" label="Edit profile" onPress={go("/settings/edit-profile")} />

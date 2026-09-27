@@ -26,6 +26,7 @@ export function ReelsTab({
   loading,
   canPost,
   hasListings,
+  newReelBar = true,
   onNewReel,
   onAddItem,
   onOpenSellerView,
@@ -57,11 +58,11 @@ export function ReelsTab({
       {/* The dashed bar is the entry once there are reels to sit above. While
           the tab is empty the pitch below carries the one button — two entries
           for the same action is just a thing to read twice. */}
-      {empty ? null : (
+      {empty || !newReelBar ? null : (
         <View style={styles.addBar}>
           <AddEntryBar
             label="New reel"
-              hint={hasListings ? REEL_RULES_LINE : "list an item first"}
+            hint={hasListings ? REEL_RULES_LINE : "list an item first"}
             onPress={hasListings ? onNewReel : onAddItem}
           />
         </View>

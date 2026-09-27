@@ -38,8 +38,8 @@ export function useStoreHome() {
   const [orders, setOrders] = useState<Loaded<StoreOrder> | null>(null);
   const [market, setMarket] = useState<Loaded<ProductWithStore> | null>(null);
 
-  // Only in Seller view, and only once the view is known — a store that picked
-  // Buyer view never loads (or flashes) the dashboard.
+  // Only once the view is known and it's Seller view — nothing loads (or
+  // flashes) before the store's seller_type has set it.
   const canLoad = Boolean(userId) && uiHydrated && homeMode === "seller";
 
   const loadOrders = useCallback(async () => {

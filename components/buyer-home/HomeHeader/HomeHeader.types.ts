@@ -10,8 +10,6 @@ export interface HomeHeaderProps {
   onPressCoins: () => void;
   onPressOrders: () => void;
   onPressNotifications: () => void;
-  /** Store accounts in Buyer view: opens the Buyer/Seller switch. Omitted → no store button. */
-  onPressSwitchView?: () => void;
   /** Avatar tap — finish the profile, or open it once it's done. Omitted → the avatar isn't a button (guests). */
   onPressAvatar?: () => void;
 }

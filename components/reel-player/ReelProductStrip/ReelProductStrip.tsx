@@ -27,7 +27,7 @@ export function ReelProductStrip({ products, noun, onOpen, onSeeSimilar }: ReelP
   if (products.length === 0) return null;
 
   return (
-    <View>
+    <View pointerEvents="box-none">
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

@@ -1,7 +1,6 @@
 import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
 import { GuestGate } from "@/components/guest/GuestGate";
 import { PlusIcon } from "@/components/icons";
-import { ViewSwitcher } from "@/components/home-v2/ViewSwitcher";
 import { TabScreenLayout } from "@/components/layouts/TabScreenLayout";
 import type { OrderItem } from "@/components/orders";
 import {
@@ -21,8 +20,8 @@ import { colors } from "@/constants/tokens";
 
 // "selling" = orders the user received as a seller → screen shows "Orders"
 // "buying"  = orders the user placed as a buyer    → screen shows "Purchases"
-// The view follows the global buyer/seller role (no in-page tab); the role is
-// changed from the ViewSwitcher in the header, the same modal used on Home.
+// The view follows the global buyer/seller role (no in-page tab), which comes
+// from the account's seller_type — there is no switch.
 type OrderMode = "selling" | "buying";
 
 // // ─────────────── Guide banner ───────────────
@@ -106,8 +105,7 @@ export function LegacyOrdersScreen() {
   const [items, setItems] = useState<OrderItem[]>([]);
   const [loading, setLoading] = useState(true);
   // The Orders/Purchases view is driven entirely by the global buyer/seller
-  // role — buyer → Purchases, seller (or unset) → Orders. Users flip it via the
-  // ViewSwitcher in the header, so there's no separate in-page toggle.
+  // role — buyer → Purchases, seller (or unset) → Orders.
   const mode: OrderMode = homeMode === "buyer" ? "buying" : "selling";
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   // const [showGuideBanner, setShowGuideBanner] = useState(false);
@@ -351,11 +349,8 @@ export function LegacyOrdersScreen() {
       </Pressable>
     ) : null;
 
-  // Buyer/seller role switch lives in the header (same modal as Home); flipping
-  // it swaps this screen between Orders and Purchases.
   const headerActions = (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <ViewSwitcher />
       {createOrderButton}
     </View>
   );

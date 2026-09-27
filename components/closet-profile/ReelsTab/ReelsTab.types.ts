@@ -10,6 +10,11 @@ export interface ReelsTabProps {
   canPost: boolean;
   /** True when the closet has no active listing to tag (Flow 04 R2). */
   hasListings: boolean;
+  /**
+   * The dashed "New reel" bar above the grid. The closet profile turns it off
+   * (its header "+" posts reels); the store's Shop keeps it. Default true.
+   */
+  newReelBar?: boolean;
   onNewReel: () => void;
   onAddItem: () => void;
   onOpenSellerView?: () => void;

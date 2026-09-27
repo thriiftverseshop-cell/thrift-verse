@@ -25,7 +25,7 @@ describe("tab-routes — every layout gets a sound bar", () => {
     expect(barlessRoutes(false)).toContain("earnings");
   });
 
-  it("gives Seller view no reels feed tab — a store watches reels in Buyer view", () => {
+  it("gives Seller view no reels feed tab — a store's reels live in its Shop", () => {
     expect(tabOrder(false)).not.toContain("reels");
     expect(tabOrder(true)).toContain("reels");
   });

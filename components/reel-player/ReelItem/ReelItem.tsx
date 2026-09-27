@@ -7,19 +7,11 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { Extrapolation, interpolate, useAnimatedStyle } from "react-native-reanimated";
 import { ReelActionRail } from "../ReelActionRail";
 import { ReelMeta } from "../ReelMeta";
 import { ReelProductStrip } from "../ReelProductStrip";
-import { LIKE_HEART_MS, LikeHeart, SoundBadge } from "../ReelTapFeedback";
+import { LIKE_HEART_MS, LikeHeart, PausedOverlay } from "../ReelTapFeedback";
 import type { ReelItemProps } from "./ReelItem.types";
 import { authorNoun } from "@/lib/reel-copy";
 
@@ -34,8 +26,8 @@ function applyMute(player: VideoPlayer, muted: boolean) {
 
 /**
  * One full-screen reel (Flow 04 V1): muted autoplay and the overlay that turns
- * it into a shop. The gestures are Instagram's and TikTok's together — tap for
- * sound, double tap to like, hold for the options sheet.
+ * it into a shop. The gestures are TikTok's — tap to pause (sound is switched
+ * from the paused state), double tap to like, hold for the options sheet.
  *
  * `mounted` is the important prop. Only the reel on screen and its two
  * neighbours get a player at all — a player per cell runs Android out of
@@ -59,12 +51,14 @@ export function ReelItem({
   showCommentBar = true,
   mounted,
   playing,
+  paused,
   muted,
   following,
   saved,
   commentsProgress,
   commentsSheetHeight = 0,
   onToggleMute,
+  onTogglePause,
   onWatched,
   onLike,
   onComments,
@@ -82,7 +76,6 @@ export function ReelItem({
   const lastTap = useRef(0);
   const singleTap = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heartTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const soundOpacity = useSharedValue(0);
 
   const player = useVideoPlayer(mounted ? { uri: reel.videoUrl } : null, (instance) => {
     instance.loop = true;
@@ -164,10 +157,10 @@ export function ReelItem({
   };
 
   /**
-   * One tap toggles sound (Instagram), two like (both apps). The first tap
-   * waits out the double-tap window before acting, otherwise a double tap
-   * would flip the sound and like at the same time. A double tap never
-   * unlikes — it only ever adds a heart.
+   * One tap pauses or resumes, two like (TikTok). The first tap waits out the
+   * double-tap window before acting, otherwise a double tap would pause and
+   * like at the same time. A double tap never unlikes — it only ever adds a
+   * heart.
    */
   const handleTap = (event: GestureResponderEvent) => {
     const { locationX, locationY } = event.nativeEvent;
@@ -182,10 +175,7 @@ export function ReelItem({
     lastTap.current = now;
     singleTap.current = setTimeout(() => {
       singleTap.current = null;
-      onToggleMute();
-      soundOpacity.set(
-        withSequence(withTiming(1, { duration: 120 }), withDelay(650, withTiming(0, { duration: 250 })))
-      );
+      onTogglePause();
     }, DOUBLE_TAP_MS);
   };
 
@@ -211,7 +201,7 @@ export function ReelItem({
             delayLongPress={LONG_PRESS_MS}
             style={styles.videoTap}
             accessibilityRole="button"
-            accessibilityLabel={muted ? "Turn sound on" : "Mute"}
+            accessibilityLabel={paused ? "Play" : "Pause"}
             accessibilityHint="Double tap quickly to like, hold for more options"
           >
             <VideoView
@@ -223,6 +213,10 @@ export function ReelItem({
             />
           </Pressable>
         ) : null}
+
+        {/* Inside the media view, so it shrinks with the video when the
+            comments open. */}
+        {paused && mounted && !failed ? <PausedOverlay muted={muted} onToggleMute={onToggleMute} /> : null}
       </Animated.View>
 
       {failed ? (
@@ -253,8 +247,6 @@ export function ReelItem({
         </Animated.View>
       ) : null}
 
-      {failed ? null : <SoundBadge muted={muted} opacity={soundOpacity} />}
-
       {hearts.map((heart) => (
         <LikeHeart key={heart.id} x={heart.x} y={heart.y} tilt={heart.tilt} />
       ))}
@@ -266,9 +258,15 @@ export function ReelItem({
         <LinearGradient colors={["transparent", alpha(colors.ink, 0.9)]} style={styles.scrimBottom} />
       </Animated.View>
 
-      <Animated.View style={[styles.overlay, { paddingBottom: bottomInset }, chromeStyle]}>
-        <View style={styles.overlayRow}>
-          <View style={styles.metaColumn}>
+      {/* box-none all the way down: the row is as tall as the rail and as wide
+          as the screen, and without it the empty space beside the caption and
+          under the card swallows taps meant for the video. */}
+      <Animated.View
+        style={[styles.overlay, { paddingBottom: bottomInset }, chromeStyle]}
+        pointerEvents="box-none"
+      >
+        <View style={styles.overlayRow} pointerEvents="box-none">
+          <View style={styles.metaColumn} pointerEvents="box-none">
             <ReelMeta
               author={reel.author}
               caption={reel.caption}
@@ -293,7 +291,7 @@ export function ReelItem({
           />
         </View>
 
-        <View>
+        <View pointerEvents="box-none">
           <ReelProductStrip
             products={reel.products}
             noun={authorNoun(reel.author)}

@@ -1,16 +1,19 @@
 import { ChevronRightIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
-import { colors } from "@/constants/tokens";
+import { alpha, colors } from "@/constants/tokens";
 import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import type { VerificationStatus } from "@/lib/types/database";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter, useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React, { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import {
-  SafeAreaInsetsContext,
+  SafeAreaProvider,
+  useSafeAreaFrame,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { VerificationIcon } from "../VerificationIcon";
 
 /**
  * Buyers only see a store's listings once it is verified
@@ -20,45 +23,51 @@ import {
  */
 
 interface Notice {
+  status: VerificationStatus;
+  title: string;
   message: string;
-  action: string | null;
+  /** The pill on the right; every state opens the Verification screen. */
+  action: string;
   ground: string;
-  border: string;
   text: string;
 }
 
-const NOTICES: Record<VerificationStatus, Notice> = {
+const NOTICES: Record<VerificationStatus, Omit<Notice, "status">> = {
+  // Never sent, or started the form and left: nothing is with us yet.
   unverified: {
-    message: "Your products are hidden from buyers until your store is verified.",
+    title: "Finish verifying your store",
+    message: "Your products stay hidden from buyers until you do.",
     action: "Verify",
     ground: colors.tanWash,
-    border: colors.tanLine,
     text: colors.ink,
   },
   pending: {
-    message: "Verification under review. Your products go live once approved.",
-    action: null,
-    ground: colors.warningSurface,
-    border: colors.warningBorder,
+    title: "Verification under review",
+    message: "Your products go live once approved.",
+    action: "View",
+    ground: colors.warningFill,
     text: colors.warningText,
   },
   rejected: {
-    message: "Verification needs changes. Your products are hidden from buyers.",
+    title: "Verification needs changes",
+    message: "Your products are hidden. See what to fix and resubmit.",
     action: "Fix",
-    ground: colors.errorSurface,
-    border: colors.errorBorder,
+    ground: colors.errorFill,
     text: colors.errorText,
   },
   // Approved but is_verified still false — only an admin can fix that, so
   // the store is told plainly rather than sent to a form it already passed.
   approved: {
+    title: "Almost there",
     message: "Your products are hidden from buyers until your store is verified.",
-    action: null,
+    action: "View",
     ground: colors.tanWash,
-    border: colors.tanLine,
     text: colors.ink,
   },
 };
+
+/** The bar's rounded bottom edge. The screen's white shows in the corners. */
+const RADIUS = 24;
 
 /**
  * Where the bar never shows: signup and the store-setup flow (they're about
@@ -89,14 +98,17 @@ export function useStoreVerificationNotice(): Notice | null {
   // Not confirmed yet: the launch gate owns this account until it answers.
   if (!profile.store_confirmed_at) return null;
   if (isQuietRoute(segments)) return null;
-  return NOTICES[profile.verification_status] ?? NOTICES.unverified;
+  const status = NOTICES[profile.verification_status] ? profile.verification_status : "unverified";
+  return { status, ...NOTICES[status] };
 }
 
 /**
- * Wraps the root navigator. While the bar shows it takes the status-bar inset
- * itself, and hands the screens below an inset of 0 at the top so their own
- * safe-area headers don't pad twice. Same tree either way, so toggling the bar
- * never remounts the navigator.
+ * Wraps the root navigator. While the bar shows it draws under the status bar
+ * itself, and the screens below sit inside a second SafeAreaProvider. That
+ * provider measures its own position, so every screen — useSafeAreaInsets and
+ * the native SafeAreaView alike — sees a top inset of 0 under the bar and the
+ * full inset without it. Same tree either way, so toggling the bar never
+ * remounts the navigator.
  */
 export function StoreVerificationFrame({
   children,
@@ -104,56 +116,74 @@ export function StoreVerificationFrame({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const frame = useSafeAreaFrame();
   const notice = useStoreVerificationNotice();
   const router = useRouter();
 
-  const childInsets = useMemo(
-    () => (notice ? { ...insets, top: 0 } : insets),
-    [notice, insets],
+  // Only read on the inner provider's first render, before it has measured
+  // itself — without it the screens would pad for the status bar for a frame.
+  const initialMetrics = useMemo(
+    () => ({ frame, insets: notice ? { ...insets, top: 0 } : insets }),
+    [frame, insets, notice],
   );
 
   return (
     <View style={styles.frame}>
       {notice ? (
-        <Pressable
-          onPress={() => router.push("/settings/verify-store")}
-          accessibilityRole="button"
-          accessibilityLabel={notice.message}
-          accessibilityHint="Opens store verification"
-          style={[
-            styles.bar,
-            {
-              paddingTop: insets.top + 8,
-              backgroundColor: notice.ground,
-              borderBottomColor: notice.border,
-            },
-          ]}
-          testID="store-verification-banner"
-        >
-          <Typography
-            variation="body-sm"
-            style={[styles.message, { color: notice.text }]}
-            numberOfLines={2}
+        <>
+          {/* Every ground is a light wash, so the clock and battery stay dark. */}
+          <StatusBar style="dark" />
+          {/* Styling lives on the inner View: NativeWind wraps Pressable and
+              drops a style={({ pressed }) => …} function. */}
+          <Pressable
+            onPress={() => router.push("/settings/verify-store")}
+            accessibilityRole="button"
+            accessibilityLabel={`${notice.title}. ${notice.message}`}
+            accessibilityHint="Opens store verification"
+            testID="store-verification-banner"
           >
-            {notice.message}
-          </Typography>
-          {notice.action ? (
-            <View style={styles.action}>
-              <Typography
-                variation="body-sm"
-                className="font-sans-bold"
-                style={{ color: colors.caramel }}
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.bar,
+                  {
+                    paddingTop: insets.top + 6,
+                    backgroundColor: notice.ground,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
               >
-                {notice.action}
-              </Typography>
-              <ChevronRightIcon width={6} height={9} color={colors.caramel} />
-            </View>
-          ) : null}
-        </Pressable>
+                <VerificationIcon status={notice.status} size={40} />
+                <View style={styles.copy}>
+                  <Typography
+                    variation="label"
+                    style={{ color: notice.text }}
+                    numberOfLines={1}
+                  >
+                    {notice.title}
+                  </Typography>
+                  <Typography
+                    variation="caption"
+                    style={{ color: alpha(notice.text, 0.78) }}
+                    numberOfLines={2}
+                  >
+                    {notice.message}
+                  </Typography>
+                </View>
+                <View style={styles.action}>
+                  <Typography variation="label" style={{ color: colors.white }}>
+                    {notice.action}
+                  </Typography>
+                  <ChevronRightIcon width={6} height={9} color={colors.white} />
+                </View>
+              </View>
+            )}
+          </Pressable>
+        </>
       ) : null}
-      <SafeAreaInsetsContext.Provider value={childInsets}>
-        <View style={styles.frame}>{children}</View>
-      </SafeAreaInsetsContext.Provider>
+      <SafeAreaProvider initialMetrics={initialMetrics} style={styles.frame}>
+        {children}
+      </SafeAreaProvider>
     </View>
   );
 }
@@ -161,21 +191,28 @@ export function StoreVerificationFrame({
 const styles = StyleSheet.create({
   frame: {
     flex: 1,
+    backgroundColor: colors.white,
   },
   bar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
-    paddingBottom: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingBottom: 14,
+    borderBottomLeftRadius: RADIUS,
+    borderBottomRightRadius: RADIUS,
   },
-  message: {
+  copy: {
     flex: 1,
+    gap: 1,
   },
   action: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: colors.ink,
   },
 });

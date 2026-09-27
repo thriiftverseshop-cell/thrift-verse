@@ -4,7 +4,6 @@ import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, iconSizes, radius, spacing } from "@/constants/tokens";
 import { useShareProfile } from "@/hooks/useShareProfile";
 import { useStoreProfile } from "@/hooks/useStoreProfile";
-import { useSwitchHomeMode } from "@/hooks/useSwitchHomeMode";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, View } from "react-native";
@@ -15,8 +14,10 @@ import { StoreMoneyTiles } from "../StoreMoneyTiles";
 /**
  * Store Profile (Seller view) — the store as buyers meet it, and nothing else.
  * Since My Shop took the products and reels, this screen does one job: photo,
- * name, handle, bio, the counts, and the two ways out of it — Earnings and
- * Performance. The calmest screen on the seller side, on purpose.
+ * name, handle, bio, the counts, and the ways out of it — Earnings,
+ * Performance, and the public profile exactly as buyers see it. Stores have no
+ * Buyer view; that preview is as close as they get. The calmest screen on the
+ * seller side, on purpose.
  *
  * Data lives in useStoreProfile.
  */
@@ -24,7 +25,6 @@ export function StoreProfile() {
   const router = useRouter();
   const store = useStoreProfile();
   const share = useShareProfile();
-  const switchHomeMode = useSwitchHomeMode();
   const bottomPadding = useStoreTabBarClearance();
   const go = (href: string) => () => router.push(href as never);
 
@@ -62,16 +62,17 @@ export function StoreProfile() {
         />
 
         <Pressable
-          onPress={() => switchHomeMode("buyer")}
+          onPress={go(`/store/${store.userId}`)}
           accessibilityRole="button"
-          accessibilityLabel="Switch to Buyer view"
+          accessibilityLabel="View your public profile"
+          accessibilityHint="Shows your store the way buyers see it"
         >
           {({ pressed }) => (
             <View style={[styles.switchRow, pressed && styles.switchPressed]}>
-              <LineIcon name="bag" size={iconSizes.md} color={colors.caramel} strokeWidth={1.9} />
+              <LineIcon name="eye" size={iconSizes.md} color={colors.caramel} strokeWidth={1.9} />
               {/* body-sm = 15/21 */}
               <Typography variation="body-sm" style={styles.switchLabel}>
-                Switch to Buyer view
+                View as buyers see it
               </Typography>
               <LineIcon name="chevron-right" size={iconSizes.sm} color={colors.caramel} strokeWidth={2} />
             </View>

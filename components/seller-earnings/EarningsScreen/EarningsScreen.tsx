@@ -30,9 +30,8 @@ const isTab = (value: unknown): value is EarningsTab => TABS.some((tab) => tab.v
  * Earnings (Flow 01): the closet seller's money in one place — what can be
  * withdrawn, every sale with what it netted, and every payout. Opened from
  * Settings, the profile's Sold count, and the earnings card on My Orders →
- * Selling (and on Home for store accounts in Buyer view).
- * `?tab=sales` lands on that tab.
- * Store accounts in Seller view keep their own screen on this route.
+ * Selling. `?tab=sales` lands on that tab.
+ * Store accounts keep their own screen on this route.
  */
 export function EarningsScreen() {
   const router = useRouter();

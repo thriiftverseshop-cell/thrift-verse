@@ -9,9 +9,7 @@ import { ActionModal } from "@/components/ui/ActionModal";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
 import { useClosetSettings } from "@/hooks/useClosetSettings";
-import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useStartStore } from "@/hooks/useStartStore";
-import { useSwitchHomeMode } from "@/hooks/useSwitchHomeMode";
 import { formatCount } from "@/lib/format-count";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -27,16 +25,13 @@ import { SettingsFooter } from "../SettingsFooter";
  * Money, the next seller-ladder rung, Selling (earnings, performance, payouts
  * and offers, once selling is set up), then Account and App. Every screen the
  * old Settings reached is still here; policies moved to the footer. Store
- * accounts (here in Buyer view) already have a store, so their rung is the
- * way back to Seller view.
+ * accounts never land here — they have Store Settings.
  */
 export function ClosetSettings() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const settings = useClosetSettings();
   const startStore = useStartStore();
-  const isStoreAccount = useIsStoreAccount();
-  const switchHomeMode = useSwitchHomeMode();
   const go = (href: string) => () => router.push(href as never);
 
   return (
@@ -76,14 +71,7 @@ export function ClosetSettings() {
           />
         </ListGroup>
 
-        {isStoreAccount ? (
-          <CalloutCard
-            title="Seller view"
-            description="Your store dashboard, orders & payouts"
-            actionLabel="Switch"
-            onPress={() => switchHomeMode("seller")}
-          />
-        ) : settings.sellerReady ? (
+        {settings.sellerReady ? (
           <CalloutCard
             title="Start a Store"
             description="Storefront, dashboard & payouts for serious sellers"

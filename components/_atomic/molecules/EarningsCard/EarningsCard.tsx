@@ -8,7 +8,7 @@ import type { EarningsCardProps } from "./EarningsCard.types";
 /**
  * The seller's earnings strip — what they can withdraw, what's still on hold,
  * and the way into Earnings. Quiet on purpose (canvas, one line). Sits at the
- * top of My Orders → Selling, and on Home for store accounts in Buyer view.
+ * top of My Orders → Selling.
  * Styling lives on the inner View: NativeWind drops a Pressable style function.
  */
 export function EarningsCard({ available, pending, onPress }: EarningsCardProps) {

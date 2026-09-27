@@ -1,1 +1,1 @@
-export { LIKE_HEART_MS, LikeHeart, SoundBadge } from "./ReelTapFeedback";
+export { LIKE_HEART_MS, LikeHeart, PausedOverlay } from "./ReelTapFeedback";

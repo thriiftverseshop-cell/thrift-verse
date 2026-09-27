@@ -13,8 +13,10 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { ProfileHeaderProps } from "./ProfileHeader.types";
 
 /**
- * Top of the closet profile (Flow 01 E): My Orders bag (amber dot while an
- * order is on its way, as on Home) and settings gear, avatar, name,
+ * Top of the closet profile (Flow 01 E): a quiet "+" on the left to list or
+ * post (the profile is buyer-first, so selling waits here rather than in the
+ * grid); on the right, My Orders bag (amber dot while an order is on its way,
+ * as on Home) and settings gear, avatar, name,
  * "@handle · Thrifter", the Listings / Sold / Followers / Following row (Sold
  * opens Earnings), then
  * Edit profile + Share closet. The avatar carries a completion ring with the
@@ -31,6 +33,7 @@ export function ProfileHeader({
   stats,
   completion,
   onOpenSettings,
+  onCreate,
   onOpenOrders,
   hasOrderInTransit = false,
   onEditProfile,
@@ -45,13 +48,18 @@ export function ProfileHeader({
   return (
     <View>
       <View style={styles.topBar}>
-        <CircleIconButton
-          icon="bag"
-          showDot={hasOrderInTransit}
-          onPress={onOpenOrders}
-          accessibilityLabel={hasOrderInTransit ? "My orders, an order is on its way" : "My orders"}
-        />
-        <CircleIconButton icon="gear" onPress={onOpenSettings} accessibilityLabel="Settings" />
+        {onCreate ? (
+          <CircleIconButton icon="plus" onPress={onCreate} accessibilityLabel="Create — list an item or post a reel" />
+        ) : null}
+        <View style={styles.topBarEnd}>
+          <CircleIconButton
+            icon="bag"
+            showDot={hasOrderInTransit}
+            onPress={onOpenOrders}
+            accessibilityLabel={hasOrderInTransit ? "My orders, an order is on its way" : "My orders"}
+          />
+          <CircleIconButton icon="gear" onPress={onOpenSettings} accessibilityLabel="Settings" />
+        </View>
       </View>
 
       <View style={styles.identity}>
@@ -109,11 +117,11 @@ export function ProfileHeader({
 const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 10,
     paddingTop: 8,
     paddingHorizontal: spacing.gutter,
   },
+  // Pushed right whether or not the "+" is there.
+  topBarEnd: { flexDirection: "row", gap: 10, marginLeft: "auto" },
   identity: { alignItems: "center", paddingHorizontal: spacing.gutter },
   pressed: { opacity: 0.8 },
   name: { marginTop: 12, fontFamily: fonts.extrabold, color: colors.ink },

@@ -43,11 +43,16 @@ export function ReelPager({
   const playback = useReelPlayback(sheetOpen);
   // One mute choice for the session, not per reel: nobody wants to tap it twice.
   const [muted, setMuted] = useState(true);
+  // The reel the viewer tapped to pause. Swiping on clears it, so coming back
+  // to a reel finds it playing again, as TikTok does.
+  const [pausedId, setPausedId] = useState<string | null>(null);
 
   const active = playback.activeIndex;
   const handleViewable = useCallback(
-    (info: { viewableItems: { index: number | null }[] }) => {
+    (info: { viewableItems: { index: number | null; item?: Reel }[] }) => {
       playback.onViewableItemsChanged(info as never);
+      const onScreen = info.viewableItems[0]?.item?.id;
+      setPausedId((current) => (current === onScreen ? current : null));
       const index = info.viewableItems[0]?.index;
       if (index != null) onIndexChange?.(index);
     },
@@ -63,13 +68,15 @@ export function ReelPager({
         bottomInset={bottomInset}
         showCommentBar={showCommentBar}
         mounted={playback.shouldMount(index)}
-        playing={playback.canPlay && index === active}
+        playing={playback.canPlay && index === active && item.id !== pausedId}
+        paused={index === active && item.id === pausedId}
         muted={muted}
         commentsProgress={item.id === commentsReelId ? commentsProgress : undefined}
         commentsSheetHeight={commentsSheetHeight}
         following={followedIds.includes(item.userId)}
         saved={savedIds.includes(item.products[0]?.id ?? "")}
         onToggleMute={() => setMuted((current) => !current)}
+        onTogglePause={() => setPausedId((current) => (current === item.id ? null : item.id))}
         onWatched={() => onWatched(item)}
         onLike={() => onLike(item)}
         onComments={() => onComments(item)}
@@ -104,6 +111,7 @@ export function ReelPager({
       onSeeSimilar,
       onShare,
       onWatched,
+      pausedId,
       playback,
       savedIds,
     ]

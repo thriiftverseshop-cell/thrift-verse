@@ -1,5 +1,7 @@
-import { AddEntryBar, ProductGridCard } from "@/components/_atomic/molecules";
-import { spacing } from "@/constants/tokens";
+import { LineIcon } from "@/components/_atomic/atoms";
+import { EmptyState, ProductGridCard } from "@/components/_atomic/molecules";
+import { Button } from "@/components/ui/Button";
+import { colors, iconSizes, spacing } from "@/constants/tokens";
 import { productImageUri } from "@/lib/home-feed";
 import { listingMeta, listingStatus } from "@/lib/listing-status";
 import React from "react";
@@ -8,39 +10,52 @@ import { ProfileProductGrid } from "../ProfileProductGrid";
 import type { ListingsTabProps } from "./ListingsTab.types";
 
 /**
- * Profile Listings tab (Flow 01 E): the "Add item" bar, then every listing
- * with its state (ACTIVE / IN REVIEW / SOLD) and "Listed 3 days ago · 2 saves".
+ * Profile Listings tab (Flow 01 E): every listing with its state (ACTIVE / IN
+ * REVIEW / SOLD) and "Listed 3 days ago · 2 saves". Adding lives on the
+ * header "+"; only the empty tab offers a button, so a new closet still
+ * learns it can sell.
  */
 export function ListingsTab({ listings, saveCounts, loading, onAddItem, onPressListing }: ListingsTabProps) {
-  return (
-    <View>
-      <View style={styles.addBar}>
-        <AddEntryBar label="Add item" hint="live in a minute" onPress={onAddItem} />
-      </View>
-      <ProfileProductGrid
-        items={listings}
-        loading={loading}
-        empty={{
-          icon: "hanger",
-          title: "No listings yet",
-          description: "Add your first piece — it goes live under your @handle.",
-        }}
-        renderCard={(product, width) => (
-          <ProductGridCard
-            width={width}
-            title={product.title}
-            price={product.price}
-            imageUri={productImageUri(product)}
-            status={listingStatus(product)}
-            meta={listingMeta(product, saveCounts[product.id])}
-            onPress={() => onPressListing(product)}
+  if (!loading && listings.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <EmptyState
+          icon="hanger"
+          title="No listings yet"
+          description="Add your first piece — it goes live under your @handle."
+        />
+        <View style={styles.cta}>
+          <Button
+            label="List your first item"
+            onPress={onAddItem}
+            icon={<LineIcon name="plus" size={iconSizes.sm} color={colors.white} strokeWidth={2.4} />}
           />
-        )}
-      />
-    </View>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <ProfileProductGrid
+      items={listings}
+      loading={loading}
+      empty={{ icon: "hanger", title: "No listings yet", description: "" }}
+      renderCard={(product, width) => (
+        <ProductGridCard
+          width={width}
+          title={product.title}
+          price={product.price}
+          imageUri={productImageUri(product)}
+          status={listingStatus(product)}
+          meta={listingMeta(product, saveCounts[product.id])}
+          onPress={() => onPressListing(product)}
+        />
+      )}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  addBar: { paddingTop: spacing.md, paddingHorizontal: spacing.gutter },
+  empty: { paddingTop: spacing.md },
+  cta: { paddingHorizontal: spacing.gutter },
 });

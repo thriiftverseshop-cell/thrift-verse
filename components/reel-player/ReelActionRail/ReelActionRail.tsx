@@ -29,7 +29,7 @@ export function ReelActionRail({
   onMore,
 }: ReelActionRailProps) {
   return (
-    <View style={styles.rail}>
+    <View style={styles.rail} pointerEvents="box-none">
       <RailButton
         icon="heart"
         label={compact(likeCount)}

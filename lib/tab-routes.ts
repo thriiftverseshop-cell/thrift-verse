@@ -10,7 +10,7 @@
  *                  the store's own products and reels; Earnings opens
  *                  full-screen, reached from Home, Profile and Settings.
  *
- * Seller view has no Reels *feed* tab: a store watches reels in Buyer view.
+ * Seller view has no Reels *feed* tab: a store's reels live in its Shop.
  * The route stays registered, so a link to it still resolves.
  */
 

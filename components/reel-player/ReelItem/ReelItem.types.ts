@@ -18,6 +18,8 @@ export interface ReelItemProps {
   /** False for cells far from the active one: no player, cover only. */
   mounted: boolean;
   playing: boolean;
+  /** The viewer tapped to pause this reel; shows play and the sound switch. */
+  paused: boolean;
   muted: boolean;
   /**
    * 0 → 1 as the comments panel opens over this reel. Only the reel whose
@@ -29,6 +31,7 @@ export interface ReelItemProps {
   following: boolean;
   saved: boolean;
   onToggleMute: () => void;
+  onTogglePause: () => void;
   /** Called once the reel has actually played for a couple of seconds. */
   onWatched: () => void;
   onLike: () => void;

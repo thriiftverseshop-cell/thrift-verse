@@ -4,8 +4,7 @@ import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 
 /**
  * Profile tab: the Flow 01 closet profile in the closet layout (closet
- * accounts, guests, stores in Buyer view), the store profile for stores in
- * Seller view.
+ * accounts, guests), the store profile for store accounts.
  */
 export default function ProfileTab() {
   const isClosetLayout = useIsClosetLayout();

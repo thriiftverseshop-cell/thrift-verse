@@ -1,4 +1,4 @@
-import { EarningsCard, SearchPill } from "@/components/_atomic/molecules";
+import { SearchPill } from "@/components/_atomic/molecules";
 import { RefreshScrollView } from "@/components/atoms/RefreshScrollView";
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
@@ -9,7 +9,6 @@ import { useBuyerHomeActions } from "@/hooks/useBuyerHomeActions";
 import { useAskShoppingPicks } from "@/hooks/useAskShoppingPicks";
 import { useBuyerHomeData } from "@/hooks/useBuyerHomeData";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
-import { formatRupees } from "@/lib/format-currency";
 import React from "react";
 import { StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,11 +18,10 @@ import { HomePromoBanner } from "../HomePromoBanner";
 import { ProductGridSection } from "../ProductGridSection";
 import { ProductRailSection } from "../ProductRailSection";
 import { ReelsRailSection } from "../ReelsRailSection";
-import { ViewModeSheet } from "../ViewModeSheet";
 import type { BuyerHomeProps } from "./BuyerHome.types";
 
 /**
- * Buyer Home (closet accounts, guests, and store accounts in Buyer view) —
+ * Buyer Home (closet accounts and guests) —
  * Flow 01 screen A, top to bottom.
  * Data lives in useBuyerHomeData, navigation in useBuyerHomeActions; this
  * file only lays the sections out.
@@ -56,7 +54,6 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
           onPressCoins={actions.openCoins}
           onPressOrders={actions.openOrders}
           onPressNotifications={actions.openNotifications}
-          onPressSwitchView={actions.canSwitchView ? actions.openViewSheet : undefined}
           onPressAvatar={actions.openAvatar}
         />
 
@@ -65,16 +62,6 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
         </View>
 
         <HomeCategories onSelect={(category) => actions.openExplore(category)} />
-
-        {home.earnings ? (
-          <View style={styles.earnings}>
-            <EarningsCard
-              available={formatRupees(Math.floor(home.earnings.available))}
-              pending={home.earnings.pending > 0 ? formatRupees(Math.floor(home.earnings.pending)) : undefined}
-              onPress={actions.openEarnings}
-            />
-          </View>
-        ) : null}
 
         <HomePromoBanner
           campaign={home.campaign}
@@ -142,15 +129,6 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
         <ShoppingPicksSheet first={actions.picksSheet === "first"} onClose={actions.closePicks} />
       ) : null}
 
-      {actions.canSwitchView ? (
-        <ViewModeSheet
-          visible={actions.viewSheetOpen}
-          current="buyer"
-          onSelect={actions.switchHomeMode}
-          onClose={actions.closeViewSheet}
-        />
-      ) : null}
-
       <AuthPromptModal
         visible={actions.authPrompt !== null}
         title={actions.authPrompt?.title ?? "Good to see you"}
@@ -172,7 +150,6 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
 const styles = StyleSheet.create({
   // Flow 01 Home sits on white; the rest of the app uses canvas.
   screen: { flex: 1, backgroundColor: colors.white },
-  earnings: { marginTop: spacing.md },
   empty: { alignItems: "center", gap: 6, paddingTop: 40, paddingHorizontal: spacing.lg },
   emptyText: { textAlign: "center", color: colors.inkSoft },
 });

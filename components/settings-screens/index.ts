@@ -12,3 +12,5 @@ export * from "./ReportIssueScreen";
 export * from "./SettingsPage";
 export * from "./VerificationSheet";
 export * from "./VerifyStoreScreen";
+export * from "./SubmittedDocuments";
+export * from "./VerificationHero";

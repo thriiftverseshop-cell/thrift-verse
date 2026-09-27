@@ -31,8 +31,8 @@ export function ReelMeta({
   const secondLine = name === handle ? null : handle;
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.who}>
+    <View style={styles.wrap} pointerEvents="box-none">
+      <View style={styles.who} pointerEvents="box-none">
         <Pressable
           onPress={onOpenAuthor}
           accessibilityRole="button"

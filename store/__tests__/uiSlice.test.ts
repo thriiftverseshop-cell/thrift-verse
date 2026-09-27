@@ -35,6 +35,16 @@ describe("uiSlice — each account keeps its own Buyer/Seller view", () => {
     expect(store.getState().ui).toMatchObject({ homeMode: "buyer", userOverride: true, hydrated: true });
   });
 
+  it("puts a store that once saved Buyer view back in Seller view — stores can't switch", async () => {
+    await AsyncStorage.setItem("@thriftverse/homeMode:store-a", "buyer");
+    const store = makeStore();
+    await store.dispatch(hydrateHomeMode(STORE_A));
+    expect(store.getState().ui.homeMode).toBe("buyer");
+
+    store.dispatch(applyDefaultFromSellerType("store"));
+    expect(store.getState().ui.homeMode).toBe("seller");
+  });
+
   it("ignores the old device-wide value, which could belong to anyone", async () => {
     await AsyncStorage.setItem("@thriftverse/homeMode", "buyer");
     const store = makeStore();

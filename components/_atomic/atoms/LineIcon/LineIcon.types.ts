@@ -55,6 +55,11 @@ export type LineIconName =
   | "bookmark"
   | "clock"
   | "reels"
+  // Verification
+  | "id-card"
+  | "doc-review"
+  | "doc-alert"
+  | "shield-check"
   // Categories
   | "hanger"
   | "tee"

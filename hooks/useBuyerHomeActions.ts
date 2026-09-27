@@ -1,9 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdPress } from "@/hooks/useAdPress";
-import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
-import { useSwitchHomeMode } from "@/hooks/useSwitchHomeMode";
 import type { HomeReel } from "@/lib/home-feed";
 import type { ShoppingPicks } from "@/lib/shopping-preferences";
 import type { ProductWithStore } from "@/lib/types/database";
@@ -46,9 +44,6 @@ export function useBuyerHomeActions() {
   const [picksSheet, setPicksSheet] = useState<"first" | "edit" | null>(null);
   // Stable, so the ask-once timer in useAskShoppingPicks isn't reset by every render.
   const askPicks = useCallback(() => setPicksSheet("first"), []);
-  const isStoreAccount = useIsStoreAccount();
-  const switchHomeMode = useSwitchHomeMode();
-  const [viewSheetOpen, setViewSheetOpen] = useState(false);
   const { completion, openEditProfile } = useProfileCompletion();
   const adPress = useAdPress("home_hero");
 
@@ -67,8 +62,6 @@ export function useBuyerHomeActions() {
     closeAuthPrompt: () => setAuthPrompt(null),
     openExplore,
     openProduct: (product: ProductWithStore) => router.push(`/product/${product.id}` as never),
-    /** The Earnings hub — from Home's earnings strip. */
-    openEarnings: () => router.push("/(tabs)/earnings" as never),
     /** Reels tab ("Watch & shop"). */
     openReels: () => router.push("/(tabs)/reels" as never),
     /**
@@ -84,12 +77,6 @@ export function useBuyerHomeActions() {
     closePicks: () => setPicksSheet(null),
     /** "Picked for you › See all": Explore filtered to their picks, or unfiltered without any. */
     seeAllPicks: (picks: ShoppingPicks | null) => openExplore(undefined, picks ?? undefined),
-    /** Buyer/Seller switch — only store accounts have a Seller view. */
-    canSwitchView: isStoreAccount,
-    viewSheetOpen,
-    openViewSheet: () => setViewSheetOpen(true),
-    closeViewSheet: () => setViewSheetOpen(false),
-    switchHomeMode,
     openCoins: () => requireAccount(PROMPTS.coins, "/thriftcoin/buy"),
     /** My Orders — Buying and Selling (Flow 01 G/G2). */
     openOrders: () => requireAccount(PROMPTS.orders, "/my-orders"),

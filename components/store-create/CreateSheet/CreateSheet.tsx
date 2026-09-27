@@ -8,11 +8,19 @@ import { CreateOptionRow } from "../CreateOptionRow";
 import type { CreateSheetProps } from "./CreateSheet.types";
 
 /**
- * What the store's "+" opens: list a product, or post a reel. A sheet rather
- * than a screen — it's a choice, not a place, and it comes back to whatever
- * the seller was looking at.
+ * What the store's "+" (and the closet profile's header "+") opens: list a
+ * product, or post a reel. A sheet rather than a screen — it's a choice, not
+ * a place, and it comes back to whatever the seller was looking at.
  */
-export function CreateSheet({ visible, onClose, onListProduct, onPostReel }: CreateSheetProps) {
+export function CreateSheet({
+  visible,
+  onClose,
+  onListProduct,
+  onPostReel,
+  noun = "product",
+  canPostReel = true,
+}: CreateSheetProps) {
+  const aNoun = `${noun === "item" ? "an" : "a"} ${noun}`;
   return (
     <BottomSheet
       visible={visible}
@@ -23,19 +31,19 @@ export function CreateSheet({ visible, onClose, onListProduct, onPostReel }: Cre
       <View style={styles.options}>
         <CreateOptionRow
           icon="tag"
-          title="List a product"
+          title={`List ${aNoun}`}
           description="Photos, price, done — about a minute"
           onPress={onListProduct}
         />
         <CreateOptionRow
           icon="video"
           title="Post a reel"
-          description="Tag a product so buyers can shop it"
+          description={canPostReel ? `Tag ${aNoun} so buyers can shop it` : `List ${aNoun} first — every reel tags one`}
           onPress={onPostReel}
         />
         {/* caption = 12/16 */}
         <Typography variation="caption" style={styles.note}>
-          Every reel carries a tagged product — that&apos;s how buyers shop from it.
+          Every reel carries a tagged {noun} — that&apos;s how buyers shop from it.
         </Typography>
       </View>
     </BottomSheet>

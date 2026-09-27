@@ -57,14 +57,13 @@ const uiSlice = createSlice({
   name: "ui",
   initialState,
   reducers: {
-    // Called after the profile loads — assigns a default mode based on the
-    // user's seller_type, but ONLY if the user hasn't explicitly chosen one
-    // already (so we never override a deliberate toggle).
+    // Called whenever the profile loads — the mode follows the user's
+    // seller_type, even over a view saved earlier: stores can no longer pick
+    // Buyer view, so a store that once did is put back in Seller view.
     applyDefaultFromSellerType: (
       state,
       action: PayloadAction<"store" | "closet" | "" | null | undefined>,
     ) => {
-      if (state.userOverride) return;
       const sellerType = action.payload;
       // Only an explicit "store" seller defaults to the seller dashboard.
       // Everyone else — closet buyers AND new/incomplete profiles whose

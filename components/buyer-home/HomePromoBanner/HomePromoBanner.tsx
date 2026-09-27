@@ -34,7 +34,7 @@ export function HomePromoBanner({
       itemHeight={PROMO_TICKET_HEIGHT}
       contentInset={spacing.gutter}
       snapMode="item"
-      autoPlayInterval={0}
+      autoPlayInterval={5000}
       onItemChange={setCurrent}
       containerStyle={styles.container}
       dotsContainerClassName="flex-row justify-center items-center"

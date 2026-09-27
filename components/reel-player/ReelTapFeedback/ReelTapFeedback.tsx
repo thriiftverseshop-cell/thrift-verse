@@ -1,15 +1,18 @@
 import { LineIcon } from "@/components/_atomic/atoms";
-import { alpha, colors } from "@/constants/tokens";
+import { Typography } from "@/components/ui/Typography";
+import { alpha, colors, fonts, radius } from "@/constants/tokens";
 import React, { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   Extrapolation,
+  FadeIn,
+  FadeOut,
   interpolate,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
-  type SharedValue,
 } from "react-native-reanimated";
 
 const HEART_SIZE = 92;
@@ -49,23 +52,37 @@ export function LikeHeart({ x, y, tilt }: { x: number; y: number; tilt: number }
   );
 }
 
-/**
- * The tap-for-sound badge (Instagram): a round speaker in the middle of the
- * video that shows the new state for a moment and fades. `opacity` is driven
- * by the parent so each tap restarts it.
- */
-export function SoundBadge({ muted, opacity }: { muted: boolean; opacity: SharedValue<number> }) {
-  const style = useAnimatedStyle(() => ({
-    opacity: opacity.get(),
-    transform: [{ scale: interpolate(opacity.get(), [0, 1], [0.85, 1]) }],
-  }));
+const PAUSED_IN = FadeIn.duration(140).reduceMotion(ReduceMotion.System);
+const PAUSED_OUT = FadeOut.duration(120).reduceMotion(ReduceMotion.System);
 
+/**
+ * What a paused reel shows (TikTok): a play button in the middle and, under
+ * it, the sound switch — the one place to change it now that a tap pauses.
+ * The play disc lets touches through, so a tap anywhere resumes; only the
+ * sound pill takes its own.
+ */
+export function PausedOverlay({ muted, onToggleMute }: { muted: boolean; onToggleMute: () => void }) {
   return (
-    <View style={styles.soundWrap} pointerEvents="none">
-      <Animated.View style={[styles.soundDisc, style]}>
-        <LineIcon name={muted ? "mute" : "sound"} size={28} color={colors.white} />
-      </Animated.View>
-    </View>
+    <Animated.View entering={PAUSED_IN} exiting={PAUSED_OUT} style={styles.pausedWrap} pointerEvents="box-none">
+      <View style={styles.playDisc} pointerEvents="none">
+        <LineIcon name="play" size={30} color={colors.white} fill={colors.white} />
+      </View>
+      <Pressable
+        onPress={onToggleMute}
+        accessibilityRole="button"
+        accessibilityLabel={muted ? "Turn sound on" : "Mute"}
+        hitSlop={8}
+      >
+        {({ pressed }) => (
+          <View style={[styles.soundPill, pressed && styles.soundPillPressed]}>
+            <LineIcon name={muted ? "mute" : "sound"} size={18} color={colors.white} />
+            <Typography variation="caption" style={styles.soundText}>
+              {muted ? "Unmute" : "Mute"}
+            </Typography>
+          </View>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -80,13 +97,35 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
   },
-  soundWrap: { position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", zIndex: 5 },
-  soundDisc: {
+  pausedWrap: {
+    position: "absolute",
+    inset: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 16,
+    zIndex: 5,
+  },
+  playDisc: {
     width: 72,
     height: 72,
     borderRadius: 36,
+    // Nudged right: a triangle's visual centre sits left of its box's.
+    paddingLeft: 2,
     backgroundColor: alpha(colors.ink, 0.5),
     alignItems: "center",
     justifyContent: "center",
   },
+  soundPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: alpha(colors.ink, 0.55),
+    borderWidth: 1,
+    borderColor: alpha(colors.white, 0.22),
+  },
+  soundPillPressed: { opacity: 0.7 },
+  soundText: { color: colors.white, fontFamily: fonts.bold },
 });

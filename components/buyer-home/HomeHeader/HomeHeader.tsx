@@ -13,7 +13,6 @@ const AVATAR = 52;
  * Home section 1 — greeting header: avatar, "Hey {name}" over the coin
  * balance, then My Orders (bag) and notifications (bell). The amber dot on
  * the bag means an order is on its way; on the bell, unread notifications.
- * Store accounts in Buyer view get a store button first, back to Seller view.
  * An unfinished profile puts a progress ring on the avatar; tapping it goes
  * to finish the profile.
  */
@@ -27,7 +26,6 @@ export function HomeHeader({
   onPressCoins,
   onPressOrders,
   onPressNotifications,
-  onPressSwitchView,
   onPressAvatar,
 }: HomeHeaderProps) {
   const coinText = coins === null ? "Earn Thrift Coins" : `${coins.toLocaleString()} coins`;
@@ -70,13 +68,6 @@ export function HomeHeader({
       </View>
 
       <View style={styles.actions}>
-        {onPressSwitchView ? (
-          <CircleIconButton
-            icon="store"
-            onPress={onPressSwitchView}
-            accessibilityLabel="Switch view, currently Buyer view"
-          />
-        ) : null}
         <CircleIconButton
           icon="bag"
           showDot={hasOrderInTransit}

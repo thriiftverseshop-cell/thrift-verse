@@ -9,7 +9,6 @@ import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
 import { colors } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClosetProfile } from "@/hooks/useClosetProfile";
-import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useMyReels } from "@/hooks/useMyReels";
 import { useReelPicker } from "@/hooks/useReelPicker";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
@@ -28,6 +27,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { ListingsTab } from "../ListingsTab";
 import { ProfileHeader } from "../ProfileHeader";
 import { ReelPickerSheets } from "@/components/reel-create";
+import { CreateSheet } from "@/components/store-create";
 import { ReelsTab } from "../ReelsTab";
 import { SavedSortSheet } from "../SavedSortSheet";
 import { SavedTab } from "../SavedTab";
@@ -57,13 +57,12 @@ export function ClosetProfile() {
   const share = useShareProfile();
   const openExplore = useOpenExplore();
   const { completion, openEditProfile } = useProfileCompletion();
-  // Store accounts land here in Buyer view.
-  const isStoreAccount = useIsStoreAccount();
   const reelsEnabled = useFeatureFlag(FeatureFlags.REELS);
   const myReels = useMyReels(reelsEnabled);
   // "New reel" opens the gallery from here; the posting screen is pushed only
   // once a video has passed, so the picker never stacks on an empty modal.
   const reelPicker = useReelPicker();
+  const [createOpen, setCreateOpen] = useState(false);
 
   if (isGuest) {
     return (
@@ -77,6 +76,10 @@ export function ClosetProfile() {
   }
 
   const tabBarClearance = CLOSET_TAB_BAR_HEIGHT + insets.bottom;
+  const hasTaggable = data.listings.some(isTaggable);
+  const addItem = () => router.push("/(tabs)/product" as never);
+  // With reels off there's one thing to create, so "+" skips the sheet.
+  const openCreate = reelsEnabled ? () => setCreateOpen(true) : addItem;
   const refresh = () => {
     data.refresh();
     if (tab === "saved") {
@@ -99,12 +102,13 @@ export function ClosetProfile() {
         <ProfileHeader
           name={data.profile?.name ?? ""}
           handle={data.profile?.store_username}
-          roleLabel={isStoreAccount ? "Store" : "Thrifter"}
-          shareLabel={isStoreAccount ? "Share store" : "Share closet"}
+          roleLabel="Thrifter"
+          shareLabel="Share closet"
           avatarUri={data.profile?.profile_image ? getProfileImageUrl(data.profile.profile_image) : null}
           stats={data.stats}
           completion={completion}
           onOpenSettings={() => router.push("/settings" as never)}
+          onCreate={openCreate}
           onOpenOrders={() => router.push("/my-orders" as never)}
           hasOrderInTransit={data.hasOrderInTransit}
           onEditProfile={openEditProfile}
@@ -123,7 +127,7 @@ export function ClosetProfile() {
             listings={data.listings}
             saveCounts={data.saveCounts}
             loading={data.loading}
-            onAddItem={() => router.push("/(tabs)/product" as never)}
+            onAddItem={addItem}
             onPressListing={(product) => router.push(`/product/${product.id}` as never)}
           />
         ) : tab === "reels" ? (
@@ -131,12 +135,11 @@ export function ClosetProfile() {
             <ReelsTab
               reels={myReels.reels}
               loading={myReels.loading}
-              // Stores post reels too since 048 — in Buyer view they get this
-              // grid, and the Store Dashboard has its own Create tab.
               canPost
-              hasListings={data.listings.some(isTaggable)}
+              hasListings={hasTaggable}
+              newReelBar={false}
               onNewReel={reelPicker.pick}
-              onAddItem={() => router.push("/(tabs)/product" as never)}
+              onAddItem={addItem}
               // Stays in this closet's reels, like Instagram — and keeps
               // scrolling into the wider feed once they run out.
               onPressReel={(reel) => router.push(`/reel/${reel.id}?source=mine` as never)}
@@ -174,6 +177,23 @@ export function ClosetProfile() {
           bottom={tabBarClearance + 12}
         />
       ) : null}
+
+      <CreateSheet
+        visible={createOpen}
+        onClose={() => setCreateOpen(false)}
+        noun="item"
+        canPostReel={hasTaggable}
+        onListProduct={() => {
+          setCreateOpen(false);
+          addItem();
+        }}
+        onPostReel={() => {
+          setCreateOpen(false);
+          // Nothing to tag yet: the listing form comes first.
+          if (hasTaggable) void reelPicker.pick();
+          else addItem();
+        }}
+      />
 
       <ReelPickerSheets
         permissionDenied={reelPicker.permissionDenied}
