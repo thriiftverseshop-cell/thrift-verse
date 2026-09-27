@@ -10,20 +10,20 @@ const HEIGHT = 36;
  * Compact Follow (ink) / Following (outlined) toggle for store rows.
  * Styling lives on the inner View: NativeWind drops a Pressable style function.
  */
-export function FollowButton({ following, onPress, name }: FollowButtonProps) {
+export function FollowButton({ following, followsYou = false, onPress, name }: FollowButtonProps) {
   return (
     <Pressable
       onPress={onPress}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityState={{ selected: following }}
-      accessibilityLabel={following ? `Unfollow ${name}` : `Follow ${name}`}
+      accessibilityLabel={following ? `Unfollow ${name}` : followsYou ? `Follow ${name} back` : `Follow ${name}`}
     >
       {({ pressed }) => (
         <View style={[styles.button, following ? styles.following : styles.follow, pressed && styles.pressed]}>
           {/* label = 13/18 */}
           <Typography variation="label" style={[styles.text, following && styles.textFollowing]}>
-            {following ? "Following" : "Follow"}
+            {following ? "Following" : followsYou ? "Follow back" : "Follow"}
           </Typography>
         </View>
       )}

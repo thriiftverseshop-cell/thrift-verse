@@ -17,7 +17,7 @@ import type { SellingTabProps } from "./SellingTab.types";
 
 /**
  * My Orders → Selling (Flow 01 G2): your earnings up top, then each sold item
- * with its ship-by badge, the Sold → Pack → Pickup → Delivered strip and the
+ * with its ship-by badge, the Sold → Pack → Drop off → Delivered strip and the
  * next action, then completed sales with what you earned, and the "Open a
  * Store" nudge.
  */

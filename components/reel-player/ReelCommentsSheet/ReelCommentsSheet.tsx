@@ -1,5 +1,6 @@
 import { LineIcon } from "@/components/_atomic/atoms";
 import { EmptyState } from "@/components/_atomic/molecules";
+import { ActionModal } from "@/components/ui/ActionModal";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { askHint } from "@/lib/reel-copy";
 import { Typography } from "@/components/ui/Typography";
@@ -31,6 +32,10 @@ const CLOSE = { duration: 220, easing: Easing.in(Easing.quad) };
  * into the space above it off the same `progress`. The sheet brings the rest:
  * header drag, tap-outside and back to close, growing to full height with the
  * composer riding on the keyboard.
+ *
+ * Deleting asks first, in the app's ActionModal like "Delete this reel?" — a
+ * thread can't be undeleted, and the Delete link sits a thumb's width from
+ * Reply. The modal is rendered inside the sheet so it presents above it.
  */
 export function ReelCommentsSheet({
   visible,
@@ -47,10 +52,26 @@ export function ReelCommentsSheet({
   const thread = useReelComments(reelId, visible);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   const close = () => {
     setReplyTo(null);
+    setDeleting(null);
     onClose();
+  };
+
+  // The keyboard would otherwise sit over the modal's buttons.
+  const askDelete = (commentId: string) => {
+    Keyboard.dismiss();
+    setDeleting(commentId);
+  };
+
+  // The removal is optimistic, so the modal leaves before the write lands —
+  // waiting would only hold a card over a thread the question has already left.
+  const confirmDelete = () => {
+    const commentId = deleting;
+    setDeleting(null);
+    if (commentId) void thread.remove(commentId);
   };
 
   // A guest tapped send: let the panel leave (and the reel grow back) before
@@ -85,6 +106,10 @@ export function ReelCommentsSheet({
       ? `@${replyTarget.author.username}`
       : replyTarget.author.name
     : null;
+  // Read back out of the thread, so a question that goes on its own — a failed
+  // post rolled back, a reload — takes its confirm card with it.
+  const deleteTarget = deleting ? thread.comments.find((comment) => comment.id === deleting) : undefined;
+  const answered = (deleteTarget?.replies.length ?? 0) > 0;
 
   return (
     <BottomSheet
@@ -210,12 +235,27 @@ export function ReelCommentsSheet({
             // Only the closet answers, and only where it hasn't yet.
             canAnswer={viewerIsOwner && comment.replies.length === 0 && replyTo !== comment.id}
             onReply={() => setReplyTo(comment.id)}
-            onDelete={
-              comment.isMine || viewerIsOwner ? () => void thread.remove(comment.id) : undefined
-            }
+            onDelete={comment.isMine || viewerIsOwner ? () => askDelete(comment.id) : undefined}
             reelOwnerId={reelOwnerId}
           />
         )}
+      />
+
+      <ActionModal
+        visible={Boolean(deleteTarget)}
+        tone="error"
+        icon={<LineIcon name="trash" size={24} color={colors.error} />}
+        title="Delete this question?"
+        description={
+          deleteTarget?.isMine
+            ? `Your question leaves this reel${answered ? ", and the answer with it" : ""}. This can't be undone.`
+            : `It leaves your reel for everyone${answered ? ", and your answer with it" : ""}. This can't be undone.`
+        }
+        primaryLabel="Delete"
+        secondaryLabel="Keep it"
+        onPrimary={confirmDelete}
+        onSecondary={() => setDeleting(null)}
+        showCloseButton={false}
       />
     </BottomSheet>
   );

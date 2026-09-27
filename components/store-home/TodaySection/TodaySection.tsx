@@ -8,7 +8,7 @@ import type { TodaySectionProps } from "./TodaySection.types";
 
 const ACTION = {
   pack: { label: "Pack", tone: "warning" as const },
-  pickup: { label: "Pickup", tone: "info" as const },
+  pickup: { label: "Drop off", tone: "info" as const },
 };
 
 /**

@@ -1,5 +1,5 @@
 import { Typography } from "@/components/ui/Typography";
-import { alpha, colors, controlHeights, fonts, radius } from "@/constants/tokens";
+import { alpha, colors, controlHeights, fonts, radius, typeScale } from "@/constants/tokens";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -58,6 +58,9 @@ export function PromoTicket({
 }
 
 // Sizes come from the type ramp: overline 11/14 · h2 20/26 · label 13/18 · caption 12/16.
+/** One line box for the whole headline, eyebrow and highlight included. */
+const HEADLINE_LINE = typeScale.h2.lineHeight;
+
 const styles = StyleSheet.create({
   ticket: {
     height: PROMO_TICKET_HEIGHT,
@@ -89,9 +92,18 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   labelText: { fontFamily: fonts.extrabold, letterSpacing: 1, color: colors.ink },
-  headline: { marginVertical: 6, fontFamily: fonts.extrabold, letterSpacing: -0.3, color: colors.white },
-  eyebrow: { letterSpacing: 1.2, color: alpha(colors.white, 0.55) },
-  highlight: { fontFamily: fonts.extrabold, color: colors.amber },
+  headline: {
+    marginVertical: 6,
+    fontFamily: fonts.extrabold,
+    letterSpacing: -0.3,
+    color: colors.white,
+    lineHeight: HEADLINE_LINE,
+    includeFontPadding: false,
+  },
+  // Nested spans keep the headline's line box. A smaller lineHeight inside a
+  // Text collapses the whole line in RN, which clipped the 20pt glyphs.
+  eyebrow: { lineHeight: HEADLINE_LINE, letterSpacing: 1.2, color: alpha(colors.white, 0.55) },
+  highlight: { lineHeight: HEADLINE_LINE, fontFamily: fonts.extrabold, color: colors.amber },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   cta: {
     height: controlHeights.chip,

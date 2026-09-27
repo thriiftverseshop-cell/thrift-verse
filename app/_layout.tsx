@@ -25,6 +25,7 @@ import { PostHogSync } from "@/components/analytics/PostHogSync";
 import { ForceUpdateModal } from "@/components/modals/ForceUpdateModal";
 import { PhoneRequiredGate } from "@/components/modals/PhoneRequiredGate";
 import { SellerReviewGate } from "@/components/modals/SellerReviewGate";
+import { OfflineBanner } from "@/components/network";
 import { NotificationSync } from "@/components/notifications/NotificationSync";
 import { HomeModeSync } from "@/components/profile/HomeModeSync";
 import { ProfileSync } from "@/components/profile/ProfileSync";
@@ -372,6 +373,7 @@ function RootLayout() {
                   />
                 </ThemeProvider>
                 <TourOverlay />
+                <OfflineBanner />
               </TourProvider>
               </ToastProvider>
             </AuthProvider>

@@ -24,10 +24,13 @@ export function PublicClosetHeader({
   onPressFollowers,
   onPressFollowing,
   following,
+  followsYou = false,
   showFollow,
   onToggleFollow,
 }: PublicClosetHeaderProps) {
-  const subtitle = handle ? `@${handle} · ${roleLabel}` : roleLabel;
+  const subtitle = [handle ? `@${handle}` : null, roleLabel, followsYou ? "Follows you" : null]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <View>
@@ -76,7 +79,7 @@ export function PublicClosetHeader({
       {showFollow ? (
         <View style={styles.actions}>
           <OutlinePillButton
-            label={following ? "Following" : "Follow"}
+            label={following ? "Following" : followsYou ? "Follow back" : "Follow"}
             variant={following ? "outline" : "solid"}
             onPress={onToggleFollow}
             style={styles.action}

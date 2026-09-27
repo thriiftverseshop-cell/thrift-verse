@@ -3,7 +3,7 @@ import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { InfoBox } from "@/components/atoms/InfoBox";
 import { colors, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
-import { FOLLOW_AUTH_PROMPT, useFollows } from "@/hooks/useFollows";
+import { FOLLOW_AUTH_PROMPT, FOLLOW_LIST_AUTH_PROMPT, useFollows } from "@/hooks/useFollows";
 import { useFollowList } from "@/hooks/useFollowList";
 import { useFollowStats } from "@/hooks/useFollowStats";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
@@ -60,7 +60,7 @@ export function FollowListScreen({ userId, kind, handle }: FollowListScreenProps
 
       {!user ? (
         <View style={styles.centre}>
-          <EmptyState icon="user" title="Sign in to see who follows" description={FOLLOW_AUTH_PROMPT.description} />
+          <EmptyState icon="user" {...FOLLOW_LIST_AUTH_PROMPT} />
         </View>
       ) : (
         <FlatList

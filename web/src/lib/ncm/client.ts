@@ -26,7 +26,6 @@ function getNCMToken(): string | undefined {
 }
 
 export type NCMDeliveryType =
-  | 'Door2Door'
   | 'Branch2Door'
   | 'Branch2Branch'
   | 'Door2Branch'

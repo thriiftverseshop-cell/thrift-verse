@@ -28,6 +28,23 @@ export function NotificationSync() {
           dispatch(fetchNotifications(userId));
         },
       )
+      // Server-side withdrawals (an unfollow hides "started following you",
+      // 049) arrive as updates, so the list and badge drop them live too.
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const row = payload.new as { is_deleted?: boolean } | undefined;
+          if (!row?.is_deleted) return;
+          dispatch(fetchUnreadCount(userId));
+          dispatch(fetchNotifications(userId));
+        },
+      )
       .subscribe();
 
     return () => {

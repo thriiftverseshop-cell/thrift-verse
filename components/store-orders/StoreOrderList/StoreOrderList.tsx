@@ -11,7 +11,7 @@ import type { StoreOrderListProps } from "./StoreOrderList.types";
 
 /**
  * The orders under the chosen filter: each one still in progress as a card
- * with its Sold → Pack → Pickup → Delivered strip and next step (as on My
+ * with its Sold → Pack → Drop off → Delivered strip and next step (as on My
  * Orders → Selling), then the finished ones as rows.
  */
 export function StoreOrderList({ ongoing, finished, filter, hasNoOrders, loading, onOpenOrder, onCallBuyer }: StoreOrderListProps) {

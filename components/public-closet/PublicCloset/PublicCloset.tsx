@@ -13,7 +13,7 @@ import { ProfileProductGrid } from "@/components/closet-profile/ProfileProductGr
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { colors, spacing } from "@/constants/tokens";
 import { usePublicCloset } from "@/hooks/usePublicCloset";
-import { FOLLOW_AUTH_PROMPT } from "@/hooks/useFollows";
+import { FOLLOW_AUTH_PROMPT, FOLLOW_LIST_AUTH_PROMPT } from "@/hooks/useFollows";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
 import { productImageUri } from "@/lib/home-feed";
 import { listingStatus } from "@/lib/listing-status";
@@ -43,6 +43,15 @@ export function PublicCloset({ closetId }: PublicClosetProps) {
   const closet = usePublicCloset(closetId);
   const hearts = useSavedProducts();
   const [tab, setTab] = useState<ClosetTab>("listings");
+  // Guests can see the counts but not the lists behind them.
+  const [listPromptOpen, setListPromptOpen] = useState(false);
+  const openList = (kind: "followers" | "following") => {
+    if (!closet.isSignedIn) {
+      setListPromptOpen(true);
+      return;
+    }
+    router.push(`/follows/${closetId}?kind=${kind}` as never);
+  };
 
   const title = closet.handle ? `@${closet.handle}` : "Closet";
 
@@ -111,10 +120,11 @@ export function PublicCloset({ closetId }: PublicClosetProps) {
           district={closet.district}
           stats={closet.stats}
           following={closet.following}
+          followsYou={closet.followsYou}
           showFollow={!closet.isSelf}
           onToggleFollow={closet.toggleFollow}
-          onPressFollowers={() => router.push(`/follows/${closetId}?kind=followers` as never)}
-          onPressFollowing={() => router.push(`/follows/${closetId}?kind=following` as never)}
+          onPressFollowers={() => openList("followers")}
+          onPressFollowing={() => openList("following")}
         />
 
         {showTabs ? (
@@ -189,6 +199,13 @@ export function PublicCloset({ closetId }: PublicClosetProps) {
         {...FOLLOW_AUTH_PROMPT}
         returnTo={`/store/${closetId}`}
         onClose={closet.closeFollowPrompt}
+      />
+
+      <AuthPromptModal
+        visible={listPromptOpen}
+        {...FOLLOW_LIST_AUTH_PROMPT}
+        returnTo={`/store/${closetId}`}
+        onClose={() => setListPromptOpen(false)}
       />
     </SafeAreaView>
   );

@@ -45,8 +45,8 @@ export function orderHeadline(order: Headlined, role: OrderRole, now: Date = new
     }
     case "handed_over":
       return seller
-        ? { badge: { label: "Awaiting pickup", tone: "info" }, title: "Waiting for NCM to pick it up", note: "Keep the parcel ready — the courier collects from you.", step: 2 }
-        : { badge: { label: "Packed", tone: "info" }, title: "Packed and waiting for pickup", note: "The courier collects it from the seller next.", step: 2 };
+        ? { badge: { label: "Drop at NCM", tone: "info" }, title: "Drop it at your NCM branch", note: "Take the parcel to the pickup branch you chose — NCM delivers it from there.", step: 2 }
+        : { badge: { label: "Packed", tone: "info" }, title: "Packed and heading to NCM", note: "The seller drops it at an NCM branch next.", step: 2 };
     case "in_transit":
       return seller
         ? { badge: { label: "In transit", tone: "info" }, title: `On its way to ${firstName}`, note: `NCM: ${courierNote(order.ncm?.deliveryStatus ?? null)}.`, step: 3 }

@@ -8,8 +8,8 @@ import type { OrderStatus } from "@/lib/types/database";
 
 export type OrderStage =
   | "placed" // pending — seller still has to hand it to the courier
-  | "handed_over" // sent to NCM, waiting for pickup
-  | "in_transit" // picked up, on its way
+  | "handed_over" // sent to NCM, seller still has to drop it at the branch
+  | "in_transit" // with NCM, on its way
   | "delivered"
   | "refund_requested"
   | "refunded"
@@ -21,7 +21,7 @@ export interface OrderProgressInput {
 }
 
 export const BUYING_STEPS = ["Placed", "Packed", "Shipped", "Delivered"];
-export const SELLING_STEPS = ["Sold", "Pack", "Pickup", "Delivered"];
+export const SELLING_STEPS = ["Sold", "Pack", "Drop off", "Delivered"];
 
 const BEFORE_PICKUP = new Set(["Pickup Order Created", "Drop off Order Created", "Sent for Pickup"]);
 const ONGOING = new Set<OrderStage>(["placed", "handed_over", "in_transit", "refund_requested"]);

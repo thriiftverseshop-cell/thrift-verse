@@ -13,6 +13,8 @@ export interface PublicClosetHeaderProps {
   onPressFollowers?: () => void;
   onPressFollowing?: () => void;
   following: boolean;
+  /** They follow the viewer — the button reads "Follow back". */
+  followsYou?: boolean;
   /** Hidden on your own closet — you can't follow yourself. */
   showFollow: boolean;
   onToggleFollow: () => void;

@@ -1,5 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { useFollows } from "@/hooks/useFollows";
+import { FOLLOW_AUTH_PROMPT, useFollows } from "@/hooks/useFollows";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useSavedProducts } from "@/hooks/useSavedProducts";
 import type { Reel, ReelProduct } from "@/lib/types/reels";
@@ -7,7 +7,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Share } from "react-native";
 
-/** Copy for the sign-in prompt a guest sees after tapping like, save or follow. */
+/** Copy for the sign-in prompt a guest sees after tapping like or save. */
 export const REEL_AUTH_PROMPT = {
   title: "Sign in to like reels",
   description:
@@ -24,12 +24,15 @@ export function useReelActions() {
   const openExplore = useOpenExplore();
   const hearts = useSavedProducts();
   const follows = useFollows();
+  // Which sign-in prompt is up — Follow gets its own copy, not "like reels".
   const [authPromptOpen, setAuthPromptOpen] = useState(false);
+  const [authPrompt, setAuthPrompt] = useState(REEL_AUTH_PROMPT);
   const [infoReel, setInfoReel] = useState<Reel | null>(null);
 
   const requireAccount = useCallback(
-    (action: () => void) => {
+    (action: () => void, prompt: typeof REEL_AUTH_PROMPT = REEL_AUTH_PROMPT) => {
       if (!user?.id) {
+        setAuthPrompt(prompt);
         setAuthPromptOpen(true);
         return;
       }
@@ -85,7 +88,7 @@ export function useReelActions() {
 
   const toggleFollow = useCallback(
     (reel: Reel) => {
-      requireAccount(() => follows.toggleFollow(reel.userId));
+      requireAccount(() => follows.toggleFollow(reel.userId), FOLLOW_AUTH_PROMPT);
     },
     [follows, requireAccount]
   );
@@ -100,6 +103,8 @@ export function useReelActions() {
     openInfo: setInfoReel,
     closeInfo: () => setInfoReel(null),
     authPromptOpen,
+    /** The prompt's title and description (kept while it animates out). */
+    authPrompt,
     closeAuthPrompt: () => setAuthPromptOpen(false),
     requireAccount,
     saveFirstProduct: (reel: Reel) => requireAccount(() => saveFirstProduct(reel)),

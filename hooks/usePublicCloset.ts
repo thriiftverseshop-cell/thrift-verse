@@ -117,6 +117,7 @@ export function usePublicCloset(closetId: string | undefined) {
     refresh,
     retry: load,
 
+    isSignedIn: Boolean(user?.id),
     /** Your own closet, reached from a reel or a product — no Follow button. */
     isSelf: Boolean(user?.id && user.id === closetId),
     following: closetId ? follows.isFollowing(closetId) : false,

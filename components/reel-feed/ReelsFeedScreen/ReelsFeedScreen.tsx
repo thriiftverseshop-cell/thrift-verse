@@ -10,7 +10,7 @@ import {
 import { ReelPickerSheets } from "@/components/reel-create";
 import { alpha, colors, spacing } from "@/constants/tokens";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
-import { REEL_AUTH_PROMPT, useReelActions } from "@/hooks/useReelActions";
+import { useReelActions } from "@/hooks/useReelActions";
 import { useReelCommentsPanel } from "@/hooks/useReelCommentsPanel";
 import { useReelFeed } from "@/hooks/useReelFeed";
 import { useReelPicker } from "@/hooks/useReelPicker";
@@ -60,10 +60,10 @@ export function ReelsFeedScreen({ startId, copy = CLOSET_FEED_COPY, headerRight 
   const [reportReelTarget, setReportReelTarget] = useState<Reel | null>(null);
   const [optionsReel, setOptionsReel] = useState<Reel | null>(null);
 
-  const feed = useReelFeed({
-    scope: tab === "for_you" ? "for_you" : "following",
-    userIds: tab === "following" ? actions.followedIds : undefined,
-  });
+  // The server works out whom you follow (048), so the Following feed isn't
+  // keyed on the follow list — a follow tapped mid-reel no longer reloads the
+  // feed out from under you. Switching back to the tab picks up new follows.
+  const feed = useReelFeed({ scope: tab === "for_you" ? "for_you" : "following" });
 
   useEffect(() => {
     if (!startId) return;
@@ -104,7 +104,9 @@ export function ReelsFeedScreen({ startId, copy = CLOSET_FEED_COPY, headerRight 
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {isFocused ? <StatusBar barStyle="light-content" backgroundColor={colors.ink} /> : null}
 
-      <Animated.View style={[styles.tabs, tabsStyle]}>
+      {/* Absolute children ignore the screen's paddingTop, so the row is placed
+          under the status bar / notch explicitly. */}
+      <Animated.View style={[styles.tabs, { top: insets.top }, tabsStyle]}>
         <ReelFeedTabs tabs={TABS} value={tab} onChange={setTab} />
         {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
       </Animated.View>
@@ -263,7 +265,7 @@ export function ReelsFeedScreen({ startId, copy = CLOSET_FEED_COPY, headerRight 
 
       <AuthPromptModal
         visible={actions.authPromptOpen}
-        {...REEL_AUTH_PROMPT}
+        {...actions.authPrompt}
         returnTo="/(tabs)/reels"
         onClose={actions.closeAuthPrompt}
       />
@@ -276,7 +278,6 @@ const styles = StyleSheet.create({
   // Sits over the first reel; the video runs full-bleed behind it.
   tabs: {
     position: "absolute",
-    top: 0,
     left: 0,
     right: 0,
     zIndex: 5,

@@ -13,6 +13,7 @@ export function FollowPersonRow({ person, following, isSelf, onToggleFollow, onP
       verified={person.verified}
       meta={personMeta(person)}
       following={following}
+      followsYou={person.followsYou}
       onToggleFollow={isSelf ? undefined : onToggleFollow}
       onPress={onPress}
     />

@@ -8,7 +8,7 @@ import {
   ReelReportSheet,
 } from "@/components/reel-player";
 import { alpha, colors } from "@/constants/tokens";
-import { REEL_AUTH_PROMPT, useReelActions } from "@/hooks/useReelActions";
+import { useReelActions } from "@/hooks/useReelActions";
 import { useReelCommentsPanel } from "@/hooks/useReelCommentsPanel";
 import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 import { useOpenTab } from "@/hooks/useOpenTab";
@@ -236,7 +236,7 @@ export function ScopedReelPlayer({ reelId, scope, userIds, query }: ScopedReelPl
 
       <AuthPromptModal
         visible={actions.authPromptOpen}
-        {...REEL_AUTH_PROMPT}
+        {...actions.authPrompt}
         returnTo={`/reel/${reelId}`}
         onClose={actions.closeAuthPrompt}
       />

@@ -20,6 +20,7 @@ export function StoreResultRow({
   verified,
   meta,
   following,
+  followsYou,
   onToggleFollow,
   onPress,
 }: StoreResultRowProps) {
@@ -52,7 +53,7 @@ export function StoreResultRow({
             ) : null}
           </View>
 
-          {onToggleFollow ? <FollowButton following={following} onPress={onToggleFollow} name={name} /> : null}
+          {onToggleFollow ? <FollowButton following={following} followsYou={followsYou} onPress={onToggleFollow} name={name} /> : null}
         </View>
       )}
     </Pressable>

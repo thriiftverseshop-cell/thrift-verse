@@ -24,7 +24,7 @@ export function buyingCard(order: MyOrder) {
   const seller = order.seller?.store_username ? `@${order.seller.store_username}` : order.seller?.name;
   const notes: Record<string, { badge: Badge; note: string }> = {
     placed: { badge: { label: "Placed", tone: "neutral" }, note: `ordered ${daysAgoLabel(order.created_at)}` },
-    handed_over: { badge: { label: "Packed", tone: "info" }, note: "waiting for courier pickup" },
+    handed_over: { badge: { label: "Packed", tone: "info" }, note: "heading to NCM" },
     in_transit: { badge: { label: "Shipped", tone: "info" }, note: courierNote(order.ncm_delivery_status) },
     refund_requested: { badge: { label: "Refund requested", tone: "warning" }, note: "we're reviewing your refund" },
   };
@@ -43,7 +43,7 @@ export function sellingCard(order: MyOrder, now: Date = new Date()) {
   const shipBy = shipByLabel(order.created_at, now);
   const badges: Record<string, Badge> = {
     placed: { label: shipBy.label, tone: shipBy.overdue ? "error" : "warning" },
-    handed_over: { label: "Awaiting pickup", tone: "info" },
+    handed_over: { label: "Drop at NCM", tone: "info" },
     in_transit: { label: "In transit", tone: "info" },
     refund_requested: { label: "Refund requested", tone: "warning" },
   };
@@ -53,7 +53,7 @@ export function sellingCard(order: MyOrder, now: Date = new Date()) {
     badge: badges[stage] ?? badges.placed,
     meta: [`Sold to ${order.buyer_name}`, place, formatRupees(order.amount), paymentNote(order)].filter(Boolean).join(" · "),
     current: stepIndex(stage),
-    primaryLabel: stage === "placed" ? "Arrange pickup" : stage === "refund_requested" ? "Review refund" : "View order",
+    primaryLabel: stage === "placed" ? "Send to NCM" : stage === "refund_requested" ? "Review refund" : "View order",
     buyerPhone: order.shipping_address?.phone,
   };
 }

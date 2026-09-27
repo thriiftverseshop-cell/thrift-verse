@@ -7,6 +7,7 @@ import {
   fetchNCMBranches,
   NCMBranch,
   NCMCreateOrderParams,
+  NCMDeliveryType,
 } from "@/lib/ncm-helpers";
 import { supabase } from "@/lib/supabase";
 import {
@@ -58,7 +59,6 @@ interface NCMOrderModalProps {
 }
 
 const deliveryTypeOptions: PickerOption[] = [
-  // { label: "Door to Door (NCM Pickup & Delivery)", value: "Door2Door" },
   {
     label: "Branch to Door (Drop at Branch, NCM Delivers)",
     value: "Branch2Door",
@@ -97,7 +97,7 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
   const [fromBranch, setFromBranch] = useState("");
   const [destinationBranch, setDestinationBranch] = useState("");
   const [packageName, setPackageName] = useState(orderData.productTitle);
-  const [deliveryType, setDeliveryType] = useState<string>("Door2Door");
+  const [deliveryType, setDeliveryType] = useState<NCMDeliveryType>("Branch2Door");
   const [weight, setWeight] = useState("1");
   const [instruction, setInstruction] = useState(orderData.notes || "");
   // Coin-paid orders are prepaid — nothing to collect on delivery.
@@ -203,7 +203,7 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
         package: packageName.trim() || undefined,
         vref_id: orderData.vref_id || undefined,
         instruction: instruction.trim() || undefined,
-        delivery_type: deliveryType as any,
+        delivery_type: deliveryType,
         weight: weight || undefined,
       };
 
@@ -404,7 +404,7 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
                   <FormPicker
                     label="Delivery Type"
                     value={deliveryType}
-                    onChange={setDeliveryType}
+                    onChange={(value) => setDeliveryType(value as NCMDeliveryType)}
                     options={deliveryTypeOptions}
                     placeholder="Select delivery type"
                     required

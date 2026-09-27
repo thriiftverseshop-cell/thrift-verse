@@ -68,6 +68,9 @@ export interface NCMBranch {
   surcharge?: string;
 }
 
+// Door2Door is intentionally not offered — sellers drop parcels at an NCM branch.
+export type NCMDeliveryType = "Branch2Door" | "Branch2Branch" | "Door2Branch";
+
 export interface NCMCreateOrderParams {
   name: string; // customer name
   phone: string; // customer phone number
@@ -79,7 +82,7 @@ export interface NCMCreateOrderParams {
   package?: string; // Package name or type
   vref_id?: string; // Vendor reference id
   instruction?: string; // Delivery Instruction
-  delivery_type?: "Door2Door" | "Branch2Door" | "Branch2Branch" | "Door2Branch";
+  delivery_type?: NCMDeliveryType;
   weight?: string; // Weight in kg
 }
 
@@ -217,7 +220,7 @@ export const createNCMOrder = async (params: NCMCreateOrderParams) => {
 export const getNCMDeliveryCharges = async (
   creation: string,
   destination: string,
-  type: "Door2Door" | "Branch2Door" | "Branch2Branch" | "Door2Branch" = "Door2Door"
+  type: NCMDeliveryType = "Branch2Door"
 ) => {
   try {
     const { data } = await ncmApiWithToken.get("/v1/shipping-rate", {
