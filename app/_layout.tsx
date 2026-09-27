@@ -218,6 +218,10 @@ function RootLayout() {
                         options={{ headerShown: false }}
                       />
                       <Stack.Screen
+                        name="preferences"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
                         name="profile"
                         options={{ headerShown: false }}
                       />

@@ -1,5 +1,6 @@
 // Closet Explore (Flow 01 B1–B3). ExploreScreen composes:
-//   discovery → CategoryChipRow + ProductMasonry with reel tiles (DiscoveryView)
+//   discovery → CategoryChipRow (or PicksChipRow, from "Picked for you › See all")
+//               + ProductMasonry with reel tiles (DiscoveryView)
 //   results   → AllResults (top of each tab) · ProductResults (FilterChipRow, grid) · StoreResults · ReelResults
 //   + FiltersSheet
 export * from "./AllResults";
@@ -8,6 +9,7 @@ export * from "./DiscoveryView";
 export * from "./ExploreScreen";
 export * from "./FilterChipRow";
 export * from "./FiltersSheet";
+export * from "./PicksChipRow";
 export * from "./ProductMasonry";
 export * from "./ProductResults";
 export * from "./ReelResults";

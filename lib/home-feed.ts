@@ -1,6 +1,8 @@
 import { getAllAvailableProducts } from "@/lib/api-helpers";
 import { getOrdersByBuyer } from "@/lib/database-helpers";
-import { type ClothingSize, rankBySize } from "@/lib/size-preference";
+import { DEFAULT_FILTERS } from "@/lib/explore-filters";
+import { searchProducts } from "@/lib/explore-search";
+import { hasPicks, rankForPicks, type ShoppingPicks } from "@/lib/shopping-preferences";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import type { ProductWithStore } from "@/lib/types/database";
 import type { Reel } from "@/lib/types/reels";
@@ -13,6 +15,8 @@ import type { Reel } from "@/lib/types/reels";
 // One newest-first page feeds every section; a little extra covers the
 // viewer's own listings, which are filtered out.
 const FETCH_COUNT = 30;
+/** Picked for you's own request: a few more than the grid shows, to cover the viewer's listings. */
+const FETCH_PICKED = 12;
 
 export const HOME_SECTION_SIZES = {
   freshDrops: 8,
@@ -23,7 +27,7 @@ export const HOME_SECTION_SIZES = {
 
 export interface HomeSections {
   freshDrops: ProductWithStore[];
-  /** Buyer's size first (when they picked one). */
+  /** Their categories in their size first, then the rest of their categories, then anything (when they have picks). */
   pickedForYou: ProductWithStore[];
   /** No location/popularity data yet: listings further down the newest list. */
   trendingNearYou: ProductWithStore[];
@@ -50,6 +54,22 @@ export async function fetchHomeProducts(viewerId?: string): Promise<ProductWithS
   }
 }
 
+/**
+ * Listings matching the buyer's picks, newest first, minus their own — the
+ * same filter as "See all" in Explore, so Home's four are a preview of it.
+ * null when the request fails.
+ */
+export async function fetchPickedProducts(picks: ShoppingPicks, viewerId?: string): Promise<ProductWithStore[] | null> {
+  const page = await searchProducts({ query: "", category: null, filters: DEFAULT_FILTERS, picks }, 0, FETCH_PICKED);
+  if (!page) return null;
+  return viewerId ? page.data.filter((p) => p.store_id !== viewerId) : page.data;
+}
+
+function uniqueById(list: ProductWithStore[]): ProductWithStore[] {
+  const seen = new Set<string>();
+  return list.filter((product) => !seen.has(product.id) && seen.add(product.id));
+}
+
 /** The list starting at `start`, wrapping around — so a short list still fills every section. */
 function rotateFrom<T>(list: T[], start: number): T[] {
   if (start <= 0 || start >= list.length) return list;
@@ -62,11 +82,18 @@ function rotateFrom<T>(list: T[], start: number): T[] {
  * is anything listed; with a bigger catalogue they start at different points
  * and show different items.
  */
-export function buildHomeSections(products: ProductWithStore[], size: ClothingSize | null): HomeSections {
+export function buildHomeSections(
+  products: ProductWithStore[],
+  picks: ShoppingPicks,
+  pickedMatches: ProductWithStore[] = [],
+): HomeSections {
   const { freshDrops, pickedForYou, trendingNearYou } = HOME_SECTION_SIZES;
+  const rotated = rotateFrom(products, freshDrops);
+  // Matches lead; the newest list tops the grid up when there are too few.
+  const picked = hasPicks(picks) ? rankForPicks(uniqueById([...pickedMatches, ...rotated]), picks) : rotated;
   return {
     freshDrops: products.slice(0, freshDrops),
-    pickedForYou: rankBySize(rotateFrom(products, freshDrops), size).slice(0, pickedForYou),
+    pickedForYou: picked.slice(0, pickedForYou),
     trendingNearYou: rotateFrom(products, freshDrops + pickedForYou).slice(0, trendingNearYou),
   };
 }

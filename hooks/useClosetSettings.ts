@@ -1,7 +1,9 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
+import { useShoppingPreferences } from "@/hooks/useShoppingPreferences";
 import { formatRupees } from "@/lib/format-currency";
 import { isSellerOnboardingComplete } from "@/lib/onboarding";
+import { picksLabels } from "@/lib/shopping-preferences";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -28,6 +30,7 @@ export function useClosetSettings() {
   const showReferral = useFeatureFlag(FeatureFlags.REFERRAL_CODE);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const picks = picksLabels(useShoppingPreferences().preferences);
   const userId = user?.id;
 
   useFocusEffect(
@@ -42,6 +45,8 @@ export function useClosetSettings() {
   return {
     coins: profile?.thriftcoin ?? 0,
     addressNote: profile?.seller_data?.district ?? (profile?.address ? "Saved" : "Add"),
+    /** "Clothing, Size M" — or the first two and a count when there are more. */
+    picksNote: picks.length === 0 ? "Add" : picks.length <= 2 ? picks.join(", ") : `${picks.slice(0, 2).join(", ")} +${picks.length - 2}`,
     /** Seller setup done — can list, has payouts. */
     sellerReady: isSellerOnboardingComplete(profile),
     /** What can be withdrawn right now. */

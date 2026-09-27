@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { EXPLORE_TABS, useExploreState } from "@/hooks/useExploreState";
 import { FOLLOW_AUTH_PROMPT } from "@/hooks/useFollows";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
-import { useSizePreference } from "@/hooks/useSizePreference";
+import { useShoppingPreferences } from "@/hooks/useShoppingPreferences";
 import type { ExploreStore, ProductSearch } from "@/lib/explore-search";
 import { useRouter } from "expo-router";
 import React, { useMemo } from "react";
@@ -29,12 +29,12 @@ import type { ExploreScreenProps } from "./ExploreScreen.types";
  * lives in useExploreState. Store accounts in Seller view get the same screen
  * pushed at /browse, with `onBack`.
  */
-export function ExploreScreen({ initialCategory, onBack, initialTab, autoFocus }: ExploreScreenProps) {
+export function ExploreScreen({ initialCategory, initialPicks, onBack, initialTab, autoFocus }: ExploreScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { size } = useSizePreference();
-  const explore = useExploreState(initialCategory, initialTab);
+  const size = useShoppingPreferences().preferences.clothingSize;
+  const explore = useExploreState(initialCategory, initialTab, initialPicks);
   const hearts = useSavedProducts();
   // Pushed (onBack) there's no floating tab bar to clear.
   const bottomPadding = (onBack ? 0 : CLOSET_TAB_BAR_HEIGHT) + insets.bottom + 24;
@@ -100,6 +100,8 @@ export function ExploreScreen({ initialCategory, onBack, initialTab, autoFocus }
         <DiscoveryView
           category={explore.category}
           onSelectCategory={explore.setCategory}
+          picks={explore.picks}
+          onChangePicks={explore.setPicks}
           isSaved={hearts.isSaved}
           onToggleSave={hearts.toggleSave}
           bottomPadding={bottomPadding}

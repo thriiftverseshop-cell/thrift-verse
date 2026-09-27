@@ -5,20 +5,28 @@ import { useReelFeed } from "@/hooks/useReelFeed";
 import { DEFAULT_FILTERS } from "@/lib/explore-filters";
 import { searchProducts } from "@/lib/explore-search";
 import { isNearEnd } from "@/lib/scroll-helpers";
+import { productInPickedCategories } from "@/lib/shopping-preferences";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { CategoryChipRow } from "../CategoryChipRow";
+import { PicksChipRow } from "../PicksChipRow";
 import { ProductMasonry } from "../ProductMasonry";
 import type { DiscoveryViewProps } from "./DiscoveryView.types";
 
 const PAGE_SIZE = 20;
 
-/** Explore before a search: category chips over an endless staggered mosaic of listings, with reels mixed in. */
+/**
+ * Explore before a search: category chips over an endless staggered mosaic of
+ * listings, with reels mixed in. Opened with the buyer's picks, their chips
+ * replace the category row and narrow the mosaic until removed.
+ */
 export function DiscoveryView({
   category,
   onSelectCategory,
+  picks,
+  onChangePicks,
   isSaved,
   onToggleSave,
   bottomPadding,
@@ -26,17 +34,25 @@ export function DiscoveryView({
 }: DiscoveryViewProps) {
   const router = useRouter();
 
+  // Picks win over a category: the category row isn't showing while they are.
   const fetchPage = useCallback(
     (offset: number, limit: number) =>
-      searchProducts({ query: "", category, filters: DEFAULT_FILTERS }, offset, limit),
-    [category],
+      searchProducts(
+        { query: "", category: picks ? null : category, filters: DEFAULT_FILTERS, picks },
+        offset,
+        limit,
+      ),
+    [category, picks],
   );
-  const list = usePagedList<ProductWithStore>(`discovery:${category}`, fetchPage, PAGE_SIZE);
+  const listKey = picks ? `discovery:picks:${JSON.stringify(picks)}` : `discovery:${category}`;
+  const list = usePagedList<ProductWithStore>(listKey, fetchPage, PAGE_SIZE);
   const reelFeed = useReelFeed({ scope: "for_you" });
   // A reel has no category of its own; it belongs to its tagged items' categories.
-  const reels = category
-    ? reelFeed.reels.filter((reel) => reel.products.some((product) => product.category === category))
-    : reelFeed.reels;
+  const reels = picks
+    ? reelFeed.reels.filter((reel) => reel.products.some((product) => productInPickedCategories(product, picks)))
+    : category
+      ? reelFeed.reels.filter((reel) => reel.products.some((product) => product.category === category))
+      : reelFeed.reels;
 
   const loadMore = () => {
     list.loadMore();
@@ -51,7 +67,11 @@ export function DiscoveryView({
 
   return (
     <>
-      <CategoryChipRow selected={category} onSelect={onSelectCategory} />
+      {picks ? (
+        <PicksChipRow picks={picks} onChange={onChangePicks} />
+      ) : (
+        <CategoryChipRow selected={category} onSelect={onSelectCategory} />
+      )}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
@@ -65,7 +85,13 @@ export function DiscoveryView({
           <View style={styles.emptyWrap}>
             <EmptyState
               title="Nothing here yet"
-              description={category ? `No ${category.toLowerCase()} listed right now.` : "New finds show up here as closets list them."}
+              description={
+                picks
+                  ? "Nothing matches your picks right now. Remove a chip to see more."
+                  : category
+                    ? `No ${category.toLowerCase()} listed right now.`
+                    : "New finds show up here as closets list them."
+              }
             />
           </View>
         ) : (

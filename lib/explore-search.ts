@@ -1,5 +1,6 @@
 import { CONDITION_FILTERS, type ExploreFilters } from "@/lib/explore-filters";
 import { attachStores, onlyVisibleSellers, VISIBLE_SELLER_EMBED } from "@/lib/product-stores";
+import { picksFilter, type ShoppingPicks } from "@/lib/shopping-preferences";
 import { supabase } from "@/lib/supabase";
 import type { Profile, ProductWithStore } from "@/lib/types/database";
 
@@ -13,6 +14,8 @@ export interface ProductSearch {
   query: string;
   category: string | null;
   filters: ExploreFilters;
+  /** The buyer's picks, from Home's "Picked for you › See all". */
+  picks?: ShoppingPicks | null;
 }
 
 export type ExploreStore = Pick<
@@ -46,7 +49,7 @@ async function storeIdsInDistrict(district: string | null): Promise<string[] | n
  * it on the spot and hands back { data, error } instead of the builder.
  */
 function buildProductQuery(search: ProductSearch, storeIds: string[] | null, select: string, head: boolean) {
-  const { query, category, filters } = search;
+  const { query, category, filters, picks } = search;
 
   let q: any = supabase
     .from("products")
@@ -57,7 +60,11 @@ function buildProductQuery(search: ProductSearch, storeIds: string[] | null, sel
   q = onlyVisibleSellers(q);
 
   const term = likeTerm(query);
-  if (term) q = q.or(`title.ilike.%${term}%,description.ilike.%${term}%,category.ilike.%${term}%`);
+  const text = term ? `title.ilike.%${term}%,description.ilike.%${term}%,category.ilike.%${term}%` : null;
+  const picked = picks ? picksFilter(picks) : null;
+  // One `or` param holding both — text AND picks — rather than two `or` params.
+  if (text && picked) q = q.or(`and(or(${text}),or(${picked}))`);
+  else if (text || picked) q = q.or((text ?? picked) as string);
   if (category) q = q.eq("category", category);
   if (storeIds) q = q.in("store_id", storeIds.length ? storeIds : ["00000000-0000-0000-0000-000000000000"]);
   if (filters.minPrice !== null) q = q.gte("price", filters.minPrice);

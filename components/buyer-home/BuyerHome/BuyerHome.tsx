@@ -2,9 +2,11 @@ import { EarningsCard, SearchPill } from "@/components/_atomic/molecules";
 import { RefreshScrollView } from "@/components/atoms/RefreshScrollView";
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
+import { ShoppingPicksSheet } from "@/components/shopping-picks";
 import { Typography } from "@/components/ui/Typography";
 import { colors, spacing } from "@/constants/tokens";
 import { useBuyerHomeActions } from "@/hooks/useBuyerHomeActions";
+import { useAskShoppingPicks } from "@/hooks/useAskShoppingPicks";
 import { useBuyerHomeData } from "@/hooks/useBuyerHomeData";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
 import { formatRupees } from "@/lib/format-currency";
@@ -17,7 +19,6 @@ import { HomePromoBanner } from "../HomePromoBanner";
 import { ProductGridSection } from "../ProductGridSection";
 import { ProductRailSection } from "../ProductRailSection";
 import { ReelsRailSection } from "../ReelsRailSection";
-import { SizePreferenceSheet } from "../SizePreferenceSheet";
 import { ViewModeSheet } from "../ViewModeSheet";
 import type { BuyerHomeProps } from "./BuyerHome.types";
 
@@ -34,6 +35,7 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
   const hearts = useSavedProducts();
   const { freshDrops, pickedForYou, trendingNearYou } = home.sections;
   const seeAll = () => actions.openExplore();
+  useAskShoppingPicks(home.userId, home.picks.shouldAsk, actions.askPicks);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -96,10 +98,10 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
         <View ref={browseRef} collapsable={false}>
           <ProductGridSection
             title="Picked for you"
-            detail={home.size ? `Size ${home.size}` : "Pick your size"}
-            onPressDetail={actions.openSizeSheet}
+            detail={home.picks.label ?? "Choose"}
+            onPressDetail={actions.openPicks}
             actionLabel="See all"
-            onAction={seeAll}
+            onAction={() => actions.seeAllPicks(home.picks.active ? home.picks.value : null)}
             products={pickedForYou}
             loading={home.loading}
             onPressProduct={actions.openProduct}
@@ -136,12 +138,9 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
         ) : null}
       </RefreshScrollView>
 
-      <SizePreferenceSheet
-        visible={actions.sizeSheetOpen}
-        selected={home.size}
-        onSelect={home.setSize}
-        onClose={actions.closeSizeSheet}
-      />
+      {actions.picksSheet ? (
+        <ShoppingPicksSheet first={actions.picksSheet === "first"} onClose={actions.closePicks} />
+      ) : null}
 
       {actions.canSwitchView ? (
         <ViewModeSheet

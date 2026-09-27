@@ -1,6 +1,7 @@
 import { ExploreScreen } from "@/components/closet-explore";
 import { asProductCategory } from "@/constants/categories";
 import { EXPLORE_TABS } from "@/hooks/useExploreState";
+import { picksFromParams, type PicksParams } from "@/lib/shopping-preferences";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 
@@ -14,17 +15,20 @@ import React from "react";
  */
 export default function BrowseScreen() {
   const router = useRouter();
-  const { openedAt, category, tab, focus } = useLocalSearchParams<{
-    openedAt?: string;
-    category?: string;
-    tab?: string;
-    focus?: string;
-  }>();
+  const { openedAt, category, tab, focus, ...picks } = useLocalSearchParams<
+    {
+      openedAt?: string;
+      category?: string;
+      tab?: string;
+      focus?: string;
+    } & PicksParams
+  >();
   const initialTab = EXPLORE_TABS.find((option) => option.value === tab)?.value;
   return (
     <ExploreScreen
       key={openedAt ?? "browse"}
       initialCategory={asProductCategory(category)}
+      initialPicks={picksFromParams(picks)}
       initialTab={initialTab}
       autoFocus={focus === "1"}
       onBack={() => router.back()}

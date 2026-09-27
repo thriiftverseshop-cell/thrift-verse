@@ -8,7 +8,8 @@ export interface HomeCategoryItem {
   icon: LineIconName;
 }
 
-const ICONS: Record<ProductCategory, LineIconName> = {
+/** One line icon per category — Home's circles and the shopping-picks tiles. */
+export const CATEGORY_ICONS: Record<ProductCategory, LineIconName> = {
   Clothing: "tee",
   Shoes: "shoe",
   Accessories: "sunglasses",
@@ -31,6 +32,6 @@ export const HOME_CATEGORIES: HomeCategoryItem[] = [
   ...PRODUCT_CATEGORIES.map((category) => ({
     category,
     label: SHORT_LABELS[category] ?? category,
-    icon: ICONS[category],
+    icon: CATEGORY_ICONS[category],
   })),
 ];

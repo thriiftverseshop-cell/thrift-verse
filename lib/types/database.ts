@@ -162,6 +162,9 @@ export interface Profile {
   // When the owner answered "Do you run a store?" (migration 050). NULL on a
   // store account = ask on next launch; see lib/open-store.ts.
   store_confirmed_at: string | null;
+  // Buyer picks for "Picked for you" (migration 051) — see lib/shopping-preferences.ts.
+  // NULL = never asked. Absent from the row until 051 is applied.
+  shopping_preferences?: Record<string, unknown> | null;
   // Generated (050): buyers may see this seller's listings — closets always,
   // stores only once is_verified. Read-only; never write it.
   listing_visible: boolean;

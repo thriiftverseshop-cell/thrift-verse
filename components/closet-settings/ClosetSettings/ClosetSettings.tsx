@@ -134,6 +134,12 @@ export function ClosetSettings() {
             onPress={go("/settings/edit-profile")}
           />
           <ListRow
+            icon="heart"
+            label="Shopping picks"
+            value={settings.picksNote}
+            onPress={go("/preferences")}
+          />
+          <ListRow
             icon="check"
             label="Get verified"
             value={settings.verificationNote}

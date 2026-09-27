@@ -1,9 +1,14 @@
 import type { ProductCategory } from "@/constants/categories";
+import type { ShoppingPicks } from "@/lib/shopping-preferences";
 import type React from "react";
 
 export interface DiscoveryViewProps {
   category: ProductCategory | null;
   onSelectCategory: (category: ProductCategory | null) => void;
+  /** The buyer's picks, shown as removable chips in place of the category row. */
+  picks: ShoppingPicks | null;
+  /** null once the last pick chip is removed — back to the category row. */
+  onChangePicks: (picks: ShoppingPicks | null) => void;
   /** Heart state per product. */
   isSaved: (productId: string) => boolean;
   onToggleSave: (productId: string) => void;

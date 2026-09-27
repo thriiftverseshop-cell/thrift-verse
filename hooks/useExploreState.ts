@@ -3,6 +3,7 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useFollows } from "@/hooks/useFollows";
 import { STORED_SETS, useStoredStringSet } from "@/hooks/useStoredStringSet";
 import { DEFAULT_FILTERS, type ExploreFilters } from "@/lib/explore-filters";
+import type { ShoppingPicks } from "@/lib/shopping-preferences";
 import { useState } from "react";
 
 export type ExploreTab = "all" | "products" | "stores" | "reels";
@@ -17,12 +18,18 @@ export const EXPLORE_TABS: { value: ExploreTab; label: string }[] = [
 /**
  * Explore screen state: what's typed, the category (discovery), result filters,
  * the active results tab, the Filters sheet, and device-saved searches/follows.
- * Typing switches discovery to results.
+ * Typing switches discovery to results. `picks` narrows discovery to the
+ * buyer's categories and sizes ("Picked for you › See all") until removed.
  */
-export function useExploreState(initialCategory: ProductCategory | null, initialTab: ExploreTab = "all") {
+export function useExploreState(
+  initialCategory: ProductCategory | null,
+  initialTab: ExploreTab = "all",
+  initialPicks: ShoppingPicks | null = null,
+) {
   const [text, setText] = useState("");
   const query = useDebouncedValue(text.trim(), 350);
   const [category, setCategory] = useState<ProductCategory | null>(initialCategory);
+  const [picks, setPicks] = useState<ShoppingPicks | null>(initialPicks);
   const [filters, setFilters] = useState<ExploreFilters>(DEFAULT_FILTERS);
   const [tab, setTab] = useState<ExploreTab>(initialTab);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -37,6 +44,8 @@ export function useExploreState(initialCategory: ProductCategory | null, initial
     isSearching: query.length > 0,
     category,
     setCategory,
+    picks,
+    setPicks,
     filters,
     setFilters,
     tab,

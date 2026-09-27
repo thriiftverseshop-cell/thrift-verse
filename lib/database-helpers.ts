@@ -1,4 +1,5 @@
 import { isNetworkError } from "./fetch-with-retry";
+import type { ShoppingPreferences } from "./shopping-preferences";
 import { supabase } from "./supabase";
 import {
   AppNotification,
@@ -400,6 +401,22 @@ export const updateUserProfile = async (data: UpdateProfileData) => {
     console.error("💥 Error in updateUserProfile:", error);
     return { success: false, error };
   }
+};
+
+/**
+ * The buyer's picks for "Picked for you" (profiles.shopping_preferences,
+ * migration 051). Owner-only write under the existing update-own-profile policy.
+ */
+export const updateShoppingPreferences = async (userId: string, preferences: ShoppingPreferences) => {
+  const { error } = await supabase
+    .from("profiles")
+    .update({ shopping_preferences: preferences })
+    .eq("id", userId);
+  if (error) {
+    console.error("Error saving shopping preferences:", error);
+    return { success: false as const, error };
+  }
+  return { success: true as const };
 };
 
 /**

@@ -54,7 +54,7 @@ export function FiltersSheet({ search, size, onApply, onClose }: FiltersSheetPro
     >
       <ToggleRow
         label="My size first"
-        description={size ? `Size ${size} — from your size on Home` : "Pick your size on Home to turn this on"}
+        description={size ? `Size ${size}, from your picks` : "Add your size in Settings › Shopping picks to turn this on"}
         value={draft.sizeFirst && size !== null}
         onValueChange={(sizeFirst) => update({ sizeFirst })}
         disabled={size === null}

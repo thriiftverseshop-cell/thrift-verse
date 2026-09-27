@@ -4,16 +4,18 @@ import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useLiveAds } from "@/hooks/useLiveAds";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useRefresh } from "@/hooks/useRefresh";
-import { useSizePreference } from "@/hooks/useSizePreference";
+import { useShoppingPreferences } from "@/hooks/useShoppingPreferences";
 import {
   buildHomeSections,
   fetchHasOrderInTransit,
   fetchHomeProducts,
+  fetchPickedProducts,
   productImageUri,
   toHomeReels,
 } from "@/lib/home-feed";
 import { fetchReels } from "@/lib/reels";
 import { revenueOf } from "@/lib/seller-earnings";
+import { effectivePicks, hasPicks, picksKey as keyOfPicks, picksShortLabel, type ShoppingPicks } from "@/lib/shopping-preferences";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import type { ProductWithStore } from "@/lib/types/database";
 import type { HomeReel } from "@/lib/home-feed";
@@ -33,7 +35,7 @@ export function useBuyerHomeData() {
   const unreadCount = useAppSelector((state) => state.notifications.unreadCount);
   const { campaign } = useFreeDeliveryCampaign();
   const { ads, refresh: refreshAds } = useLiveAds("home_hero");
-  const { size, setSize } = useSizePreference();
+  const shopping = useShoppingPreferences();
   const { completion } = useProfileCompletion();
   const isStoreAccount = useIsStoreAccount();
 
@@ -44,6 +46,22 @@ export function useBuyerHomeData() {
 
   const userId = user?.id;
   const userEmail = user?.email;
+
+  // Picked for you's own request. Keyed on the picks' content, not the
+  // object, so a profile refresh with the same picks doesn't refetch.
+  const picksKey = keyOfPicks(shopping.preferences);
+  const [pickedMatches, setPickedMatches] = useState<ProductWithStore[]>([]);
+
+  useEffect(() => {
+    if (!picksKey) return;
+    let active = true;
+    fetchPickedProducts(JSON.parse(picksKey) as ShoppingPicks, userId).then((list) => {
+      if (active && list) setPickedMatches(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [picksKey, userId]);
 
   // State is only set when a request resolves (and the effect is still live),
   // never synchronously inside the effect body.
@@ -81,20 +99,24 @@ export function useBuyerHomeData() {
 
   const { refreshing, onRefresh } = useRefresh(
     useCallback(async () => {
-      const [list, inTransit, reelList] = await Promise.all([
+      const [list, inTransit, reelList, matches] = await Promise.all([
         fetchHomeProducts(userId),
         fetchHasOrderInTransit(userEmail),
         fetchReels({ scope: "for_you", limit: 6 }),
+        picksKey ? fetchPickedProducts(JSON.parse(picksKey) as ShoppingPicks, userId) : null,
         userId ? dispatch(fetchUserProfile(userId)) : null,
         refreshAds(),
       ]);
       if (list) setProducts(list);
       setHasOrderInTransit(inTransit);
       if (reelList) setReels(toHomeReels(reelList));
-    }, [userId, userEmail, dispatch, refreshAds]),
+      if (matches) setPickedMatches(matches);
+    }, [userId, userEmail, picksKey, dispatch, refreshAds]),
   );
 
-  const sections = buildHomeSections(products, size);
+  const picks = effectivePicks(shopping.preferences);
+  const activePicks = hasPicks(picks);
+  const sections = buildHomeSections(products, picks, activePicks ? pickedMatches : []);
   const revenue = revenueOf(profile?.revenue);
   const everEarned = revenue.pendingAmount + revenue.confirmedAmount + revenue.withdrawnAmount > 0;
 
@@ -122,9 +144,17 @@ export function useBuyerHomeData() {
     /** Live admin ads for the promo carousel, before the built-in slides. */
     ads,
     sections,
-    /** Buyer's clothing size for "Picked for you" (null until they pick one). */
-    size,
-    setSize,
+    userId,
+    /** The buyer's picks for "Picked for you" — see lib/shopping-preferences.ts. */
+    picks: {
+      value: picks,
+      /** They've picked something: "See all" opens Explore filtered to it. */
+      active: activePicks,
+      /** "Clothing · M" after the title; null with nothing picked. */
+      label: picksShortLabel(picks),
+      /** Signed in and never asked: open the picker once. */
+      shouldAsk: shopping.needsAsking,
+    },
     reels,
     /** Photos for the promo banner's polaroid frames. */
     promoImageUris: sections.freshDrops

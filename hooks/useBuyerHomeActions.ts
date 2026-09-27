@@ -5,9 +5,10 @@ import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useSwitchHomeMode } from "@/hooks/useSwitchHomeMode";
 import type { HomeReel } from "@/lib/home-feed";
+import type { ShoppingPicks } from "@/lib/shopping-preferences";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 export interface HomeAuthPrompt {
   title: string;
@@ -42,7 +43,9 @@ export function useBuyerHomeActions() {
   const { user } = useAuth();
   const openExplore = useOpenExplore();
   const [authPrompt, setAuthPrompt] = useState<HomeAuthPrompt | null>(null);
-  const [sizeSheetOpen, setSizeSheetOpen] = useState(false);
+  const [picksSheet, setPicksSheet] = useState<"first" | "edit" | null>(null);
+  // Stable, so the ask-once timer in useAskShoppingPicks isn't reset by every render.
+  const askPicks = useCallback(() => setPicksSheet("first"), []);
   const isStoreAccount = useIsStoreAccount();
   const switchHomeMode = useSwitchHomeMode();
   const [viewSheetOpen, setViewSheetOpen] = useState(false);
@@ -74,9 +77,13 @@ export function useBuyerHomeActions() {
      * it works for store accounts too, whose tab bar has no Reels tab.
      */
     openReel: (reel: HomeReel) => router.push(`/reel/${reel.id}?source=for_you` as never),
-    sizeSheetOpen,
-    openSizeSheet: () => setSizeSheetOpen(true),
-    closeSizeSheet: () => setSizeSheetOpen(false),
+    /** The picks sheet — "edit" from the section label, "first" for the once-after-sign-in ask. */
+    picksSheet,
+    openPicks: () => setPicksSheet("edit"),
+    askPicks,
+    closePicks: () => setPicksSheet(null),
+    /** "Picked for you › See all": Explore filtered to their picks, or unfiltered without any. */
+    seeAllPicks: (picks: ShoppingPicks | null) => openExplore(undefined, picks ?? undefined),
     /** Buyer/Seller switch — only store accounts have a Seller view. */
     canSwitchView: isStoreAccount,
     viewSheetOpen,
