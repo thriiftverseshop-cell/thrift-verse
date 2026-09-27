@@ -56,7 +56,9 @@ function buildProductQuery(search: ProductSearch, storeIds: string[] | null, sel
     .select(`${select}, ${VISIBLE_SELLER_EMBED}`, { count: "exact", head })
     .eq("is_active", true)
     .eq("verification_status", "verified")
-    .eq("status", "available");
+    .eq("status", "available")
+    // status can lag behind stock — a sold-out listing may still say "available".
+    .gt("availability_count", 0);
   q = onlyVisibleSellers(q);
 
   const term = likeTerm(query);
