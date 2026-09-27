@@ -125,9 +125,20 @@ describe("resumeOpenStoreRoute — store users resume from the profile alone", (
   it("still asks for presence after payout — legacy stores skipped it", () => {
     // Migration 025 marked old stores sellable on payout alone; they never gave
     // a bio or district, and the new flow requires both.
+    // Already open, so it gets the short finish-setup version, not the wizard.
     expect(
       resumeOpenStoreRoute(store({ seller_onboarding_completed: true })),
-    ).toBe("/open-store/presence");
+    ).toBe("/open-store/presence?mode=complete");
+  });
+
+  it("asks an open store for a wiped address in finish-setup mode", () => {
+    // Before migration 052 every sign-in reset profiles.address to ''. The
+    // store must land on the short version, which ends on the dashboard.
+    expect(
+      resumeOpenStoreRoute(
+        storeWithPresence({ address: "", seller_onboarding_completed: true }),
+      ),
+    ).toBe("/open-store/presence?mode=complete");
   });
 });
 

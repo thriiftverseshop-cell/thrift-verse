@@ -1,13 +1,15 @@
 import { LineIcon, StatusBadge } from "@/components/_atomic/atoms";
 import { BackTopBar, CalloutCard, ListGroup, ListRow } from "@/components/_atomic/molecules";
 import { SettingsFooter } from "@/components/closet-settings/SettingsFooter";
+import { SwitchToClosetSheet } from "@/components/open-store";
 import { ActionModal } from "@/components/ui/ActionModal";
 import { colors, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useOpenTab } from "@/hooks/useOpenTab";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useSwitchToCloset } from "@/hooks/useSwitchToCloset";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useCallback } from "react";
 import { ScrollView, StatusBar, StyleSheet } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CodeChip } from "../CodeChip";
@@ -19,7 +21,8 @@ import { DetailRow } from "../DetailRow";
  * Account, the Founder dashboard (flagged), Privacy & security, Support with
  * Log out, and policies + version in the footer. Every screen the old store
  * Settings reached is still here. Row values and log-out live in
- * useStoreSettings.
+ * useStoreSettings. "Switch to a Closet" is the way back for someone who
+ * picked store by mistake and only noticed after finishing setup.
  */
 export function StoreSettings() {
   const router = useRouter();
@@ -28,6 +31,7 @@ export function StoreSettings() {
   const { user } = useAuth();
   // Settings is pushed over the tabs: go back down to them, don't stack more.
   const openTab = useOpenTab();
+  const closet = useSwitchToCloset(useCallback(() => openTab("/(tabs)/home"), [openTab]));
   const go = (href: string) => () => router.push(href as never);
   const policy = (href: string) => () => router.navigate(href as never);
 
@@ -76,6 +80,7 @@ export function StoreSettings() {
             valueLabel={settings.verification.label}
             onPress={go("/settings/verify-store")}
           />
+          <ListRow icon="refresh" label="Switch to a Closet" value="Not a store?" onPress={closet.openSheet} />
           {settings.referralCode ? (
             <DetailRow
               icon="refer"
@@ -121,6 +126,14 @@ export function StoreSettings() {
           ]}
         />
       </ScrollView>
+
+      <SwitchToClosetSheet
+        visible={closet.open}
+        switching={closet.switching}
+        error={closet.error}
+        onConfirm={closet.confirm}
+        onClose={closet.closeSheet}
+      />
 
       <ActionModal
         visible={settings.signOutOpen}

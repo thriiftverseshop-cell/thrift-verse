@@ -133,10 +133,12 @@ export default function OpenStorePayoutScreen() {
       eyebrow={completing ? "Finish setting up your store" : undefined}
       title="Where should we send your money?"
       subtitle="Earnings go to your eSewa after each completed order."
+      // With no history (a relaunch resumed here) fall back to the store /
+      // closet fork: the account exists, so the intro would just bounce here.
       onBack={() =>
         router.canGoBack()
           ? router.back()
-          : router.replace(completing ? "/open-store/confirm" : "/open-store")
+          : router.replace("/open-store/confirm")
       }
       onContinue={handleSubmit(onSubmit)}
       loading={loading}

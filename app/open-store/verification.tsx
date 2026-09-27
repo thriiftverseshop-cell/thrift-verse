@@ -168,10 +168,12 @@ export default function OpenStoreVerificationScreen() {
       eyebrow="Needed before buyers see your products"
       title="Get your store verified"
       subtitle="Buyers only see products from verified stores. Send your documents and our team reviews them, usually within a couple of days."
+      // With no history (a relaunch resumed here) fall back to the store /
+      // closet fork: the account exists, so the intro would just bounce here.
       onBack={() =>
         router.canGoBack()
           ? router.back()
-          : router.replace(completing ? "/open-store/confirm" : "/open-store")
+          : router.replace("/open-store/confirm")
       }
       onContinue={handleSubmit(onSubmit)}
       ctaLabel={completing ? "Submit for review" : "Submit & open my store"}

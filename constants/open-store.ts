@@ -33,7 +33,12 @@ export const OPEN_STORE_ESTIMATE = "about 2 minutes";
  */
 export const OPEN_STORE_COMPLETE_MODE = "complete" as const;
 
-/** Adds the complete-mode param to a store-setup route when it applies. */
+/**
+ * Adds the complete-mode param to a store-setup route when it applies. A route
+ * that already carries a query (resume can hand back a complete-mode route) is
+ * returned as-is, so wrapping twice never doubles the param.
+ */
 export function openStoreRoute(route: string, completing: boolean): string {
-  return completing ? `${route}?mode=${OPEN_STORE_COMPLETE_MODE}` : route;
+  if (!completing || route.includes("?")) return route;
+  return `${route}?mode=${OPEN_STORE_COMPLETE_MODE}`;
 }

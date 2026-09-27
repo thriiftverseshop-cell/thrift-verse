@@ -148,9 +148,11 @@ export default function OpenStorePresenceScreen() {
           ? "Stores need a location and details buyers can trust. Add your store's district, pickup address and a short bio."
           : "Tell buyers about your store, where it is, and where else to find you."
       }
-      onBack={() =>
-        completing ? router.replace("/open-store/confirm") : router.back()
-      }
+      // Back is always the "Do you run a store?" fork — the way out for anyone
+      // who picked store by mistake. The account already exists here, so the
+      // screens behind (create / OTP) would only bounce them forward again,
+      // and after a relaunch there is nothing behind at all.
+      onBack={() => router.replace("/open-store/confirm")}
       onContinue={handleSubmit(onSubmit)}
       loading={loading}
       error={error}

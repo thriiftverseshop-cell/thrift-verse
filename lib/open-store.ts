@@ -1,3 +1,4 @@
+import { openStoreRoute } from "@/constants/open-store";
 import { getStoreSignupDraft } from "./open-store-draft";
 import { supabase } from "./supabase";
 import type { Profile } from "./types/database";
@@ -91,7 +92,10 @@ export function hasStorePresence(
  *      before migration 050 lands here once: the legacy role picker let
  *      people choose "store" without being one.
  *   2. no bio / address / district → presence. Checked even after payout,
- *      because old accounts were marked sellable without them.
+ *      because old accounts were marked sellable without them. A store that
+ *      already has its payout is open, not signing up, so it gets the short
+ *      "finish setting up" version (complete mode, ends on the dashboard)
+ *      rather than the new-store wizard ending on "your store is live".
  *   3. no payout yet → payout.
  *
  * `null` means "nothing to do": no row, an account that belongs to the CLOSET
@@ -102,7 +106,9 @@ export function hasStorePresence(
 export function resumeOpenStoreRoute(profile: ResumeProfile): string | null {
   if (!profile || profile.seller_type !== "store") return null;
   if (!profile.store_confirmed_at) return "/open-store/confirm";
-  if (!hasStorePresence(profile)) return "/open-store/presence";
+  if (!hasStorePresence(profile)) {
+    return openStoreRoute("/open-store/presence", profile.seller_onboarding_completed);
+  }
   if (!profile.seller_onboarding_completed) return "/open-store/payout";
   return null;
 }
