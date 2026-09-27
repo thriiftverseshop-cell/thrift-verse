@@ -139,11 +139,19 @@ export function PublicCloset({ closetId }: PublicClosetProps) {
           <ProfileProductGrid
             items={closet.listings}
             loading={closet.loading}
-            empty={{
-              icon: "hanger",
-              title: "Nothing listed yet",
-              description: `${closet.name || "This closet"} hasn't put anything up for sale.`,
-            }}
+            empty={
+              closet.hiddenFromBuyers
+                ? {
+                    icon: "store",
+                    title: "Not verified yet",
+                    description: `${closet.name || "This store"}'s pieces show up here once the store is verified.`,
+                  }
+                : {
+                    icon: "hanger",
+                    title: "Nothing listed yet",
+                    description: `${closet.name || "This closet"} hasn't put anything up for sale.`,
+                  }
+            }
             renderCard={(product, width) => {
               const status = listingStatus(product);
               return (

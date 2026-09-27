@@ -1,15 +1,25 @@
 import { LineIcon } from "@/components/_atomic/atoms";
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, fonts, radius } from "@/constants/tokens";
+import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { Extrapolation, interpolate, useAnimatedStyle } from "react-native-reanimated";
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { ReelActionRail } from "../ReelActionRail";
 import { ReelMeta } from "../ReelMeta";
 import { ReelProductStrip } from "../ReelProductStrip";
+import { LIKE_HEART_MS, LikeHeart, SoundBadge } from "../ReelTapFeedback";
 import type { ReelItemProps } from "./ReelItem.types";
 import { authorNoun } from "@/lib/reel-copy";
 
@@ -23,8 +33,9 @@ function applyMute(player: VideoPlayer, muted: boolean) {
 }
 
 /**
- * One full-screen reel (Flow 04 V1): muted autoplay, tap for sound, and the
- * overlay that turns it into a shop.
+ * One full-screen reel (Flow 04 V1): muted autoplay and the overlay that turns
+ * it into a shop. The gestures are Instagram's and TikTok's together — tap for
+ * sound, double tap to like, hold for the options sheet.
  *
  * `mounted` is the important prop. Only the reel on screen and its two
  * neighbours get a player at all — a player per cell runs Android out of
@@ -33,6 +44,8 @@ function applyMute(player: VideoPlayer, muted: boolean) {
  */
 /** Long enough to catch a second tap, short enough not to feel laggy. */
 const DOUBLE_TAP_MS = 260;
+/** Hold this long for the options sheet. */
+const LONG_PRESS_MS = 350;
 /** Breathing room around the video once it has shrunk above the comments. */
 const SHRUNK_TOP_GAP = 8;
 const SHRUNK_BOTTOM_GAP = 12;
@@ -46,8 +59,6 @@ export function ReelItem({
   showCommentBar = true,
   mounted,
   playing,
-  paused,
-  onTogglePause,
   muted,
   following,
   saved,
@@ -67,10 +78,11 @@ export function ReelItem({
   onSeeSimilar,
 }: ReelItemProps) {
   const [failed, setFailed] = useState(false);
-  const [heartFlash, setHeartFlash] = useState(false);
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number; tilt: number }[]>([]);
   const lastTap = useRef(0);
   const singleTap = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heartTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const soundOpacity = useSharedValue(0);
 
   const player = useVideoPlayer(mounted ? { uri: reel.videoUrl } : null, (instance) => {
     instance.loop = true;
@@ -81,9 +93,9 @@ export function ReelItem({
   // decoder, so the pager unmounts the source when it goes far enough away.
   useEffect(() => {
     if (!mounted) return;
-    if (playing && !paused) player.play();
+    if (playing) player.play();
     else player.pause();
-  }, [mounted, paused, playing, player]);
+  }, [mounted, playing, player]);
 
   useEffect(() => {
     if (mounted) applyMute(player, muted);
@@ -92,7 +104,7 @@ export function ReelItem({
   useEffect(
     () => () => {
       if (singleTap.current) clearTimeout(singleTap.current);
-      if (flashTimer.current) clearTimeout(flashTimer.current);
+      heartTimers.current.forEach(clearTimeout);
     },
     []
   );
@@ -135,30 +147,54 @@ export function ReelItem({
     opacity: interpolate(commentsProgress ? commentsProgress.get() : 0, [0, 0.5], [1, 0], Extrapolation.CLAMP),
   }));
 
+  const cancelSingleTap = () => {
+    if (singleTap.current) {
+      clearTimeout(singleTap.current);
+      singleTap.current = null;
+    }
+  };
+
+  /** A heart where the finger landed; it removes itself once it has floated off. */
+  const spawnHeart = (x: number, y: number) => {
+    const id = Date.now() + Math.random();
+    setHearts((current) => [...current, { id, x, y, tilt: Math.random() * 40 - 20 }]);
+    heartTimers.current.push(
+      setTimeout(() => setHearts((current) => current.filter((heart) => heart.id !== id)), LIKE_HEART_MS)
+    );
+  };
+
   /**
-   * One tap pauses, two likes — the convention every video app shares. The
-   * first tap waits out the double-tap window before acting, otherwise a
-   * double tap would pause and like at the same time.
+   * One tap toggles sound (Instagram), two like (both apps). The first tap
+   * waits out the double-tap window before acting, otherwise a double tap
+   * would flip the sound and like at the same time. A double tap never
+   * unlikes — it only ever adds a heart.
    */
-  const handleTap = () => {
+  const handleTap = (event: GestureResponderEvent) => {
+    const { locationX, locationY } = event.nativeEvent;
     const now = Date.now();
     if (now - lastTap.current < DOUBLE_TAP_MS) {
       lastTap.current = 0;
-      if (singleTap.current) {
-        clearTimeout(singleTap.current);
-        singleTap.current = null;
-      }
+      cancelSingleTap();
       if (!reel.isLiked) onLike();
-      setHeartFlash(true);
-      if (flashTimer.current) clearTimeout(flashTimer.current);
-      flashTimer.current = setTimeout(() => setHeartFlash(false), 650);
+      spawnHeart(locationX, locationY);
       return;
     }
     lastTap.current = now;
     singleTap.current = setTimeout(() => {
       singleTap.current = null;
-      onTogglePause();
+      onToggleMute();
+      soundOpacity.set(
+        withSequence(withTiming(1, { duration: 120 }), withDelay(650, withTiming(0, { duration: 250 })))
+      );
     }, DOUBLE_TAP_MS);
+  };
+
+  /** Hold for the options sheet (TikTok), with a tick so it feels deliberate. */
+  const handleLongPress = () => {
+    cancelSingleTap();
+    lastTap.current = 0;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onMore();
   };
 
   return (
@@ -171,9 +207,12 @@ export function ReelItem({
         {mounted && !failed ? (
           <Pressable
             onPress={handleTap}
+            onLongPress={handleLongPress}
+            delayLongPress={LONG_PRESS_MS}
             style={styles.videoTap}
             accessibilityRole="button"
-            accessibilityLabel="Tap to pause, double tap to like"
+            accessibilityLabel={muted ? "Turn sound on" : "Mute"}
+            accessibilityHint="Double tap quickly to like, hold for more options"
           >
             <VideoView
               player={player}
@@ -214,40 +253,18 @@ export function ReelItem({
         </Animated.View>
       ) : null}
 
-      {paused && !failed ? (
-        <View style={styles.pausedBadge} pointerEvents="none">
-          <LineIcon name="play" size={26} color={colors.white} fill={colors.white} />
-        </View>
-      ) : null}
+      {failed ? null : <SoundBadge muted={muted} opacity={soundOpacity} />}
 
-      {heartFlash ? (
-        <View style={styles.heartFlash} pointerEvents="none">
-          <LineIcon name="heart" size={96} color={colors.white} fill={colors.white} />
-        </View>
-      ) : null}
+      {hearts.map((heart) => (
+        <LikeHeart key={heart.id} x={heart.x} y={heart.y} tilt={heart.tilt} />
+      ))}
 
-      {/* Gradients, not a flat wash: they darken exactly where the controls
-          sit and leave the middle of the video untouched. Without them white
-          icons disappear over a pale frame. */}
+      {/* Only the bottom is darkened, where the caption and product card sit.
+          The top stays clean like TikTok's; the tab row carries its own text
+          shadow instead. */}
       <Animated.View style={[StyleSheet.absoluteFill, chromeStyle]} pointerEvents="none">
-        <LinearGradient colors={[alpha(colors.ink, 0.55), "transparent"]} style={styles.scrimTop} />
         <LinearGradient colors={["transparent", alpha(colors.ink, 0.9)]} style={styles.scrimBottom} />
       </Animated.View>
-
-      {failed ? null : (
-        <Animated.View style={[styles.muteButton, { top: topInset + 8 }, chromeStyle]}>
-          <Pressable
-            onPress={onToggleMute}
-            accessibilityRole="button"
-            accessibilityLabel={muted ? "Turn sound on" : "Mute"}
-            hitSlop={8}
-          >
-            <View style={styles.muteDisc}>
-              <LineIcon name={muted ? "mute" : "sound"} size={19} color={colors.white} />
-            </View>
-          </Pressable>
-        </Animated.View>
-      )}
 
       <Animated.View style={[styles.overlay, { paddingBottom: bottomInset }, chromeStyle]}>
         <View style={styles.overlayRow}>
@@ -319,7 +336,6 @@ const styles = StyleSheet.create({
   cover: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0.9 },
   videoTap: { position: "absolute", inset: 0 },
   video: { width: "100%", height: "100%" },
-  scrimTop: { position: "absolute", top: 0, left: 0, right: 0, height: 140 },
   scrimBottom: { position: "absolute", bottom: 0, left: 0, right: 0, height: 320 },
   commentBar: {
     flexDirection: "row",
@@ -335,39 +351,6 @@ const styles = StyleSheet.create({
   },
   commentBarPressed: { opacity: 0.8 },
   commentBarText: { color: colors.white, fontFamily: fonts.semibold },
-  // Same 40pt disc as the rail buttons — one size for every control on the
-  // video. `top` comes from the prop: the status bar on a pushed player, the
-  // Following/For You row in the tab.
-  pausedBadge: {
-    position: "absolute",
-    top: "46%",
-    alignSelf: "center",
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: alpha(colors.ink, 0.45),
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 5,
-  },
-  heartFlash: {
-    position: "absolute",
-    top: "38%",
-    alignSelf: "center",
-    opacity: 0.92,
-    zIndex: 5,
-  },
-  muteButton: { position: "absolute", right: 14, zIndex: 6 },
-  muteDisc: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: alpha(colors.ink, 0.55),
-    borderWidth: 1,
-    borderColor: alpha(colors.white, 0.22),
-    alignItems: "center",
-    justifyContent: "center",
-  },
   failed: { position: "absolute", top: "30%", left: 0, right: 0, alignItems: "center", gap: 8, paddingHorizontal: 40 },
   failedDisc: {
     width: 58,

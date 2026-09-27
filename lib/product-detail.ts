@@ -1,5 +1,6 @@
 import { DEFAULT_FILTERS } from "@/lib/explore-filters";
 import { searchProducts } from "@/lib/explore-search";
+import { onlyVisibleSellers, VISIBLE_SELLER_EMBED } from "@/lib/product-stores";
 import { supabase } from "@/lib/supabase";
 import type { Category, ProductWithStore } from "@/lib/types/database";
 
@@ -15,13 +16,15 @@ export interface SellerSummary {
 export async function fetchSellerSummary(storeId: string): Promise<SellerSummary> {
   const [profile, listings] = await Promise.all([
     supabase.from("profiles").select("seller_data, is_verified").eq("id", storeId).maybeSingle(),
-    supabase
-      .from("products")
-      .select("id", { count: "exact", head: true })
-      .eq("store_id", storeId)
-      .eq("is_active", true)
-      .eq("verification_status", "verified")
-      .eq("status", "available"),
+    onlyVisibleSellers(
+      supabase
+        .from("products")
+        .select(`id, ${VISIBLE_SELLER_EMBED}`, { count: "exact", head: true })
+        .eq("store_id", storeId)
+        .eq("is_active", true)
+        .eq("verification_status", "verified")
+        .eq("status", "available"),
+    ),
   ]);
   const row = profile.data as { seller_data: { district?: string } | null; is_verified: boolean } | null;
   return {

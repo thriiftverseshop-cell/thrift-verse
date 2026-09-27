@@ -34,7 +34,7 @@ export default function ReelsScreen() {
       <ReelsFeedScreen
         startId={startId}
         copy={reelFeedCopy(isClosetLayout)}
-        headerRight={isClosetLayout ? undefined : <StudioPill onPress={() => router.push("/reel/studio" as never)} />}
+        headerLeft={isClosetLayout ? undefined : <StudioPill onPress={() => router.push("/reel/studio" as never)} />}
       />
     );
   }

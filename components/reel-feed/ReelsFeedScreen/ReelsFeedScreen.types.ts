@@ -10,6 +10,9 @@ export interface ReelsFeedScreenProps {
   startId?: string;
   /** Empty-state wording. Defaults to the closet's; Seller view passes its own. */
   copy?: ReelFeedCopy;
-  /** An action beside the Following / For You tabs — Seller view's Studio button. */
-  headerRight?: ReactNode;
+  /**
+   * An action on the left of the Following / For You row, where TikTok keeps
+   * LIVE — Seller view's Studio button. Search always sits on the right.
+   */
+  headerLeft?: ReactNode;
 }

@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { useAdPress } from "@/hooks/useAdPress";
 import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
@@ -46,6 +47,7 @@ export function useBuyerHomeActions() {
   const switchHomeMode = useSwitchHomeMode();
   const [viewSheetOpen, setViewSheetOpen] = useState(false);
   const { completion, openEditProfile } = useProfileCompletion();
+  const adPress = useAdPress("home_hero");
 
   const requireAccount = (prompt: HomeAuthPrompt, href: string) => {
     if (!user) {
@@ -56,6 +58,8 @@ export function useBuyerHomeActions() {
   };
 
   return {
+    /** Tap handler for a home carousel ad; null when it goes nowhere. */
+    adPress,
     authPrompt,
     closeAuthPrompt: () => setAuthPrompt(null),
     openExplore,

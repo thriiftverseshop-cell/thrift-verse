@@ -26,6 +26,7 @@ import { ForceUpdateModal } from "@/components/modals/ForceUpdateModal";
 import { PhoneRequiredGate } from "@/components/modals/PhoneRequiredGate";
 import { SellerReviewGate } from "@/components/modals/SellerReviewGate";
 import { OfflineBanner } from "@/components/network";
+import { StoreVerificationFrame } from "@/components/store-verification";
 import { NotificationSync } from "@/components/notifications/NotificationSync";
 import { HomeModeSync } from "@/components/profile/HomeModeSync";
 import { ProfileSync } from "@/components/profile/ProfileSync";
@@ -192,179 +193,183 @@ function RootLayout() {
                   value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
                 >
                   <StatusBar style="dark" />
-                  <Stack
-                    screenOptions={{
-                      contentStyle: { backgroundColor: colors.launch },
-                    }}
-                  >
-                    <Stack.Screen
-                      name="index"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="(auth)"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="(tabs)"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="browse"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="profile"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="settings"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="policies"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="modal"
-                      options={{ presentation: "modal", title: "Modal" }}
-                    />
-                    {/* Checkout steps draw their own header (CheckoutFrame). */}
-                    <Stack.Screen
-                      name="checkout/index"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="checkout/step2"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="checkout/step3"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="checkout/esewa-payment"
-                      options={{
-                        // Full-screen modal: the eSewa hand-off slides up over checkout.
-                        presentation: "fullScreenModal",
-                        headerShown: false,
-                        gestureEnabled: true,
+                  {/* Unverified stores get a bar on top of every screen:
+                      their products are hidden from buyers until verified. */}
+                  <StoreVerificationFrame>
+                    <Stack
+                      screenOptions={{
+                        contentStyle: { backgroundColor: colors.launch },
                       }}
-                    />
-                    <Stack.Screen
-                      name="payment/callback"
-                      options={{ headerShown: false }}
-                    />
-                    {/* Both draw their own header via ScreenLayout. */}
-                    <Stack.Screen
-                      name="store/[id]"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="order/custom-order"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="thriftcoin/buy"
-                      options={{
-                        presentation: "fullScreenModal",
-                        headerShown: false,
-                        gestureEnabled: true,
-                      }}
-                    />
-                    <Stack.Screen
-                      name="sold-item/[id]"
-                      options={{ headerShown: false }}
-                    />
-                    {/* Posting a reel: full-screen modal over the profile,
-                        with the swipe-down gesture off so an upload in
-                        progress can't be dismissed by accident. */}
-                    <Stack.Screen
-                      name="reel/new"
-                      options={{
-                        presentation: "fullScreenModal",
-                        headerShown: false,
-                        gestureEnabled: false,
-                      }}
-                    />
-                    {/* The player draws its own overlay on an ink ground. */}
-                    <Stack.Screen
-                      name="reel/[id]/index"
-                      options={{
-                        headerShown: false,
-                        contentStyle: { backgroundColor: colors.ink },
-                      }}
-                    />
-                    <Stack.Screen
-                      name="reel/[id]/details"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="reel/[id]/edit"
-                      options={{ headerShown: false }}
-                    />
-                    {/* Static, so it wins over reel/[id]. */}
-                    <Stack.Screen
-                      name="reel/studio"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="follows/[id]"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="product/[id]"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="edit-product/[id]"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="order/[id]"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="notifications"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="my-orders"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="offer-code"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="referral-code"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="founder-circle"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="earnings"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="performance"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="purchase/[id]"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="refund/[id]"
-                      options={{ headerShown: false }}
-                    />
-                    <Stack.Screen
-                      name="open-store"
-                      options={{ headerShown: false }}
-                    />
-                  </Stack>
+                    >
+                      <Stack.Screen
+                        name="index"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="(auth)"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="(tabs)"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="browse"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="profile"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="settings"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="policies"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="modal"
+                        options={{ presentation: "modal", title: "Modal" }}
+                      />
+                      {/* Checkout steps draw their own header (CheckoutFrame). */}
+                      <Stack.Screen
+                        name="checkout/index"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="checkout/step2"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="checkout/step3"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="checkout/esewa-payment"
+                        options={{
+                          // Full-screen modal: the eSewa hand-off slides up over checkout.
+                          presentation: "fullScreenModal",
+                          headerShown: false,
+                          gestureEnabled: true,
+                        }}
+                      />
+                      <Stack.Screen
+                        name="payment/callback"
+                        options={{ headerShown: false }}
+                      />
+                      {/* Both draw their own header via ScreenLayout. */}
+                      <Stack.Screen
+                        name="store/[id]"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="order/custom-order"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="thriftcoin/buy"
+                        options={{
+                          presentation: "fullScreenModal",
+                          headerShown: false,
+                          gestureEnabled: true,
+                        }}
+                      />
+                      <Stack.Screen
+                        name="sold-item/[id]"
+                        options={{ headerShown: false }}
+                      />
+                      {/* Posting a reel: full-screen modal over the profile,
+                          with the swipe-down gesture off so an upload in
+                          progress can't be dismissed by accident. */}
+                      <Stack.Screen
+                        name="reel/new"
+                        options={{
+                          presentation: "fullScreenModal",
+                          headerShown: false,
+                          gestureEnabled: false,
+                        }}
+                      />
+                      {/* The player draws its own overlay on an ink ground. */}
+                      <Stack.Screen
+                        name="reel/[id]/index"
+                        options={{
+                          headerShown: false,
+                          contentStyle: { backgroundColor: colors.ink },
+                        }}
+                      />
+                      <Stack.Screen
+                        name="reel/[id]/details"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="reel/[id]/edit"
+                        options={{ headerShown: false }}
+                      />
+                      {/* Static, so it wins over reel/[id]. */}
+                      <Stack.Screen
+                        name="reel/studio"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="follows/[id]"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="product/[id]"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="edit-product/[id]"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="order/[id]"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="notifications"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="my-orders"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="offer-code"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="referral-code"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="founder-circle"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="earnings"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="performance"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="purchase/[id]"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="refund/[id]"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
+                        name="open-store"
+                        options={{ headerShown: false }}
+                      />
+                    </Stack>
+                  </StoreVerificationFrame>
                   <ForceUpdateModal
                     visible={appUpdate.isVisible}
                     currentVersion={appUpdate.currentVersion}

@@ -19,12 +19,12 @@ export const EXPLORE_TABS: { value: ExploreTab; label: string }[] = [
  * the active results tab, the Filters sheet, and device-saved searches/follows.
  * Typing switches discovery to results.
  */
-export function useExploreState(initialCategory: ProductCategory | null) {
+export function useExploreState(initialCategory: ProductCategory | null, initialTab: ExploreTab = "all") {
   const [text, setText] = useState("");
   const query = useDebouncedValue(text.trim(), 350);
   const [category, setCategory] = useState<ProductCategory | null>(initialCategory);
   const [filters, setFilters] = useState<ExploreFilters>(DEFAULT_FILTERS);
-  const [tab, setTab] = useState<ExploreTab>("all");
+  const [tab, setTab] = useState<ExploreTab>(initialTab);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const savedSearches = useStoredStringSet(STORED_SETS.savedSearches);
   const follows = useFollows();

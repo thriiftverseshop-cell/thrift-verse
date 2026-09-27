@@ -8,9 +8,11 @@ import { AtSignIcon, LocationIcon } from "@/components/icons";
 import { OpenStoreStepLayout } from "@/components/open-store";
 import { SelectOption } from "@/components/ui/Select/Select";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { openStoreRoute, OPEN_STORE_COMPLETE_MODE } from "@/constants/open-store";
 import { INPUT_COLORS } from "@/constants/theme";
 import { districtsOfNepal } from "@/lib/constants/districts";
 import { mergeSellerData, saveOpenStoreStep } from "@/lib/open-store";
+import type { Profile } from "@/lib/types/database";
 import {
   OpenStorePresenceForm,
   openStorePresenceSchema,
@@ -18,12 +20,26 @@ import {
 import { fetchUserProfile } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { View } from "react-native";
 
 const BIO_MAX_LENGTH = 500;
+
+function presenceDefaults(profile: Profile | null): OpenStorePresenceForm {
+  return {
+    storeName: profile?.seller_data?.store_name || profile?.name || "",
+    bio: profile?.bio || "",
+    district: profile?.seller_data?.district || "",
+    address: profile?.address || "",
+    googleMapsLink: profile?.seller_data?.google_maps_link || "",
+    secondaryPhone: profile?.seller_data?.secondary_phone || "",
+    instagramHandle: profile?.seller_data?.instagram_handle || "",
+    tiktokHandle: profile?.seller_data?.tiktok_handle || "",
+    whatsappNumber: profile?.seller_data?.whatsapp_number || "",
+  };
+}
 
 /**
  * Open Store — step 3/5: everything a buyer uses to find and trust the store.
@@ -34,29 +50,38 @@ const BIO_MAX_LENGTH = 500;
  *
  * Phone and email are NOT repeated here; step 1 already has them on the
  * account. The optional numbers below are additions, not corrections.
+ *
+ * Also the first screen for an EXISTING store finishing setup (`?mode=complete`,
+ * from the confirm screen): legacy signups never asked for most of this, and
+ * many never saved a store name, so that field appears only when it's missing.
  */
 export default function OpenStorePresenceScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const profile = useAppSelector((state) => state.profile.profile);
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const completing = mode === OPEN_STORE_COMPLETE_MODE;
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Decided once, so the field doesn't vanish mid-typing as the name is saved.
+  const [askStoreName] = useState(() => !profile?.seller_data?.store_name);
 
-  const { control, handleSubmit } = useForm<OpenStorePresenceForm>({
-    resolver: yupResolver(openStorePresenceSchema as any),
-    mode: "onBlur",
-    defaultValues: {
-      bio: profile?.bio || "",
-      district: profile?.seller_data?.district || "",
-      address: profile?.address || "",
-      googleMapsLink: profile?.seller_data?.google_maps_link || "",
-      secondaryPhone: profile?.seller_data?.secondary_phone || "",
-      instagramHandle: profile?.seller_data?.instagram_handle || "",
-      tiktokHandle: profile?.seller_data?.tiktok_handle || "",
-      whatsappNumber: profile?.seller_data?.whatsapp_number || "",
-    },
-  });
+  const { control, handleSubmit, reset, formState } =
+    useForm<OpenStorePresenceForm>({
+      resolver: yupResolver(openStorePresenceSchema as any),
+      mode: "onBlur",
+      defaultValues: presenceDefaults(profile),
+    });
+
+  // A launch-time resume can mount this before the profile reaches Redux;
+  // defaultValues are read once, so fill the form when it arrives — unless
+  // the user has already started typing.
+  const profileId = profile?.id;
+  useEffect(() => {
+    if (profileId && !formState.isDirty) reset(presenceDefaults(profile));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId]);
 
   const districtOptions: SelectOption[] = useMemo(
     () => districtsOfNepal.map((d) => ({ label: d, value: d })),
@@ -77,6 +102,7 @@ export default function OpenStorePresenceScreen() {
         bio: data.bio.trim(),
         address: data.address.trim(),
         seller_data: mergeSellerData(profile.seller_data, {
+          store_name: data.storeName.trim(),
           district: data.district,
           google_maps_link: data.googleMapsLink?.trim() || "",
           secondary_phone: data.secondaryPhone?.trim() || "",
@@ -93,7 +119,16 @@ export default function OpenStorePresenceScreen() {
       }
 
       await dispatch(fetchUserProfile(profile.id));
-      router.push("/open-store/payout");
+      // Old stores were often marked sellable before this step existed; they
+      // already have a payout, so skip straight past it.
+      router.push(
+        openStoreRoute(
+          profile.seller_onboarding_completed
+            ? "/open-store/verification"
+            : "/open-store/payout",
+          completing,
+        ) as any,
+      );
     } catch (err) {
       console.error("Error in open-store presence step:", err);
       setError("Something went wrong. Please try again.");
@@ -105,14 +140,36 @@ export default function OpenStorePresenceScreen() {
   return (
     <OpenStoreStepLayout
       step={3}
+      showCounter={!completing}
+      eyebrow={completing ? "Finish setting up your store" : undefined}
       title="Where buyers find you"
-      subtitle="Tell buyers about your store, where it is, and where else to find you."
-      onBack={() => router.back()}
+      subtitle={
+        completing
+          ? "Stores need a location and details buyers can trust. Add your store's district, pickup address and a short bio."
+          : "Tell buyers about your store, where it is, and where else to find you."
+      }
+      onBack={() =>
+        completing ? router.replace("/open-store/confirm") : router.back()
+      }
       onContinue={handleSubmit(onSubmit)}
       loading={loading}
       error={error}
-      footnote="Phone & email come from step 1 — never asked again."
+      footnote={
+        completing
+          ? "Your listings, orders and followers are untouched."
+          : "Phone & email come from step 1 — never asked again."
+      }
     >
+      {askStoreName ? (
+        <RHFInput
+          control={control}
+          name="storeName"
+          label="Store name"
+          placeholder="Rima Thrift"
+          autoCapitalize="words"
+        />
+      ) : null}
+
       <RHFTextarea
         control={control}
         name="bio"

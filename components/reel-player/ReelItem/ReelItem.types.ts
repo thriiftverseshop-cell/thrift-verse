@@ -5,7 +5,7 @@ export interface ReelItemProps {
   reel: Reel;
   /** Full cell height — one reel fills the viewport exactly. */
   height: number;
-  /** Space taken above the video — the status bar, or the feed's tab row. */
+  /** The status bar's height — where the video parks when comments open. */
   topInset: number;
   /** Space the floating tab bar and home indicator need at the bottom. */
   bottomInset: number;
@@ -18,9 +18,6 @@ export interface ReelItemProps {
   /** False for cells far from the active one: no player, cover only. */
   mounted: boolean;
   playing: boolean;
-  /** The viewer tapped to pause this reel. Cleared by the pager on scroll. */
-  paused: boolean;
-  onTogglePause: () => void;
   muted: boolean;
   /**
    * 0 → 1 as the comments panel opens over this reel. Only the reel whose

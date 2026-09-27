@@ -83,7 +83,17 @@ export function groupNotifications(items: AppNotification[]): NotificationSectio
   for (const item of items) {
     const at = dayjs(item.created_at);
     const days = now.startOf("day").diff(at.startOf("day"), "day");
-    const title = days <= 0 ? "Today" : days === 1 ? "Yesterday" : days <= 7 ? "This week" : "Earlier";
+    // Instagram's buckets: Today · Yesterday · This week · This month · Earlier.
+    const title =
+      days <= 0
+        ? "Today"
+        : days === 1
+          ? "Yesterday"
+          : days <= 7
+            ? "This week"
+            : days <= 30
+              ? "This month"
+              : "Earlier";
     const last = sections[sections.length - 1];
     if (last && last.title === title) last.data.push(item);
     else sections.push({ title, data: [item] });

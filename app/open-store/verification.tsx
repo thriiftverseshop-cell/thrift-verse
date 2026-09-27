@@ -6,6 +6,7 @@ import {
 } from "@/components/icons";
 import { OpenStoreStepLayout, OpenStoreUploadRow } from "@/components/open-store";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { OPEN_STORE_COMPLETE_MODE } from "@/constants/open-store";
 import { alpha, colors } from "@/constants/tokens";
 import { submitStoreVerification } from "@/lib/database-helpers";
 import { pickImage, takePhoto } from "@/lib/image-picker-helpers";
@@ -17,7 +18,7 @@ import {
 import { fetchUserProfile } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Pressable, View } from "react-native";
@@ -25,17 +26,21 @@ import { Pressable, View } from "react-native";
 const BADGE = 22;
 
 /**
- * Open Store — step 5/5: the verified badge, optional by design.
+ * Open Store — step 5/5: verification, skippable by design.
  *
- * The store is already sellable — step 4 flipped
- * `seller_onboarding_completed` — so nothing here may block the finish line.
- * Both paths land on the same success screen; the only difference is whether a
- * review request goes with them.
+ * The store can already list — step 4 flipped `seller_onboarding_completed` —
+ * so nothing here may block the finish line. But buyers only see a store's
+ * listings once it is verified (profiles.listing_visible, migration 050), and
+ * the copy says so plainly. Both paths land on the same screen; the only
+ * difference is whether a review request goes with them: success for a new
+ * store, the dashboard for an existing one finishing setup (`?mode=complete`).
  */
 export default function OpenStoreVerificationScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const profile = useAppSelector((state) => state.profile.profile);
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const completing = mode === OPEN_STORE_COMPLETE_MODE;
 
   const [certificate, setCertificate] = useState<string | null>(
     profile?.pan_doc_image || null,
@@ -83,7 +88,8 @@ export default function OpenStoreVerificationScreen() {
     }
   };
 
-  const finish = () => router.replace("/open-store/success");
+  const finish = () =>
+    router.replace(completing ? "/(tabs)/home" : "/open-store/success");
 
   const onSubmit = async (data: OpenStoreVerificationForm) => {
     if (!profile) {
@@ -158,12 +164,17 @@ export default function OpenStoreVerificationScreen() {
   return (
     <OpenStoreStepLayout
       step={5}
-      eyebrow="Optional · skip any time"
-      title="Get the verified badge"
-      subtitle="Verified stores show the badge everywhere and rank higher in Explore."
-      onBack={() => router.back()}
+      showCounter={!completing}
+      eyebrow="Needed before buyers see your products"
+      title="Get your store verified"
+      subtitle="Buyers only see products from verified stores. Send your documents and our team reviews them, usually within a couple of days."
+      onBack={() =>
+        router.canGoBack()
+          ? router.back()
+          : router.replace(completing ? "/open-store/confirm" : "/open-store")
+      }
       onContinue={handleSubmit(onSubmit)}
-      ctaLabel="Submit & open my store"
+      ctaLabel={completing ? "Submit for review" : "Submit & open my store"}
       loading={loading}
       error={error}
       below={
@@ -181,7 +192,7 @@ export default function OpenStoreVerificationScreen() {
               Skip for now
             </Typography>
             <Typography variation="body" className="text-ink-faint">
-              — you can sell while unverified
+              — products stay hidden until verified
             </Typography>
           </View>
         </Pressable>

@@ -5,9 +5,9 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { ReelFeedTabsProps } from "./ReelFeedTabs.types";
 
 /**
- * Following / For You over the video (Flow 04 V1). Centred and underlined
- * rather than the app's left-aligned UnderlineTabs: there is no header here to
- * align to, and the row has to read as white-on-video.
+ * Following / For You over the video, styled after TikTok's top row: 17pt
+ * bold labels, the inactive one dimmed, and a short centred bar under the
+ * active one. No backdrop — a text shadow keeps it legible on bright video.
  */
 export function ReelFeedTabs<T extends string>({ tabs, value, onChange }: ReelFeedTabsProps<T>) {
   return (
@@ -20,13 +20,13 @@ export function ReelFeedTabs<T extends string>({ tabs, value, onChange }: ReelFe
             onPress={() => onChange(tab.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            hitSlop={8}
+            hitSlop={10}
+            style={styles.tab}
           >
-            <View style={[styles.tab, active && styles.tabActive]}>
-              <Typography variation="body-xs" style={[styles.label, active && styles.labelActive]}>
-                {tab.label}
-              </Typography>
-            </View>
+            <Typography variation="h3" style={[styles.label, active && styles.labelActive]}>
+              {tab.label}
+            </Typography>
+            <View style={[styles.indicator, active && styles.indicatorActive]} />
           </Pressable>
         );
       })}
@@ -35,9 +35,16 @@ export function ReelFeedTabs<T extends string>({ tabs, value, onChange }: ReelFe
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", justifyContent: "center", gap: 18, paddingTop: 4 },
-  tab: { paddingBottom: 3, borderBottomWidth: 2, borderBottomColor: "transparent" },
-  tabActive: { borderBottomColor: colors.white },
-  label: { color: alpha(colors.white, 0.55), fontFamily: fonts.bold },
+  row: { flexDirection: "row", justifyContent: "center", gap: 24, paddingTop: 6, paddingBottom: 4 },
+  tab: { alignItems: "center" },
+  label: {
+    color: alpha(colors.white, 0.6),
+    fontFamily: fonts.bold,
+    textShadowColor: alpha(colors.ink, 0.35),
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
   labelActive: { color: colors.white },
+  indicator: { width: 24, height: 3, borderRadius: 1.5, marginTop: 5, backgroundColor: "transparent" },
+  indicatorActive: { backgroundColor: colors.white },
 });

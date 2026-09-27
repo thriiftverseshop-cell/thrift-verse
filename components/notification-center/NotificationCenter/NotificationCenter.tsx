@@ -14,9 +14,9 @@ import { NotificationActionsSheet } from "../NotificationActionsSheet";
 import { NotificationRow } from "../NotificationRow";
 
 /**
- * Notifications (Flow 01) — one day at a time, unread first by nature since
- * the list is newest first. Swipe a row to delete it, long-press for the rest,
- * and "Mark all read" clears the bell in one tap.
+ * Notifications (Flow 01) — grouped like Instagram's activity feed (Today,
+ * Yesterday, This week…), newest first. Swipe a row to delete it, long-press
+ * for the rest, and "Mark all read" on the first heading clears the bell.
  */
 export function NotificationCenter() {
   const router = useRouter();
@@ -42,25 +42,10 @@ export function NotificationCenter() {
     openRow.current = null;
   };
 
-  const markAllRead = (
-    <Pressable onPress={feed.markAllRead} hitSlop={8} accessibilityRole="button">
-      {({ pressed }) => (
-        // label = 13/18
-        <Typography variation="label" style={[styles.markAll, pressed && styles.markAllPressed]}>
-          Mark all read
-        </Typography>
-      )}
-    </Pressable>
-  );
-
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar barStyle="dark-content" />
-      <BackTopBar
-        title="Notifications"
-        onBack={() => router.back()}
-        right={feed.unreadCount > 0 ? markAllRead : undefined}
-      />
+      <BackTopBar title="Notifications" onBack={() => router.back()} />
 
       {feed.loading ? (
         <FullScreenLoader />
@@ -80,15 +65,27 @@ export function NotificationCenter() {
               }}
             />
           )}
-          renderSectionHeader={({ section }) => (
-            <View style={styles.sectionHeader}>
-              {/* overline = 11/14 caps */}
-              <Typography variation="overline" style={styles.sectionTitle} accessibilityRole="header">
-                {section.title}
-              </Typography>
-            </View>
-          )}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          renderSectionHeader={({ section }) => {
+            const first = section === feed.sections[0];
+            return (
+              <View style={[styles.sectionHeader, !first && styles.sectionDivider]}>
+                {/* h4 = 16/22 */}
+                <Typography variation="h4" style={styles.sectionTitle} accessibilityRole="header">
+                  {section.title}
+                </Typography>
+                {first && feed.unreadCount > 0 ? (
+                  <Pressable onPress={feed.markAllRead} hitSlop={8} accessibilityRole="button">
+                    {({ pressed }) => (
+                      // label = 13/18
+                      <Typography variation="label" style={[styles.markAll, pressed && styles.markAllPressed]}>
+                        Mark all read
+                      </Typography>
+                    )}
+                  </Pressable>
+                ) : null}
+              </View>
+            );
+          }}
           ListEmptyComponent={
             <EmptyState
               icon="bell"
@@ -101,6 +98,8 @@ export function NotificationCenter() {
             { paddingBottom: insets.bottom + spacing.lg },
             feed.sections.length === 0 && styles.emptyContent,
           ]}
+          // Instagram's headings scroll away with their rows.
+          stickySectionHeadersEnabled={false}
           onScrollBeginDrag={closeOpenRow}
           refreshControl={
             <RefreshControl
@@ -126,17 +125,21 @@ export function NotificationCenter() {
 const styles = StyleSheet.create({
   // Flow 01 sits on white; the rest of the app uses canvas.
   screen: { flex: 1, backgroundColor: colors.white },
-  content: { paddingTop: spacing.sm },
+  content: { paddingTop: spacing.xs },
   emptyContent: { flexGrow: 1, justifyContent: "center" },
   markAll: { fontFamily: fonts.bold, color: colors.caramel },
   markAllPressed: { opacity: 0.6 },
+  // Instagram-style heading: bold sentence case, rows run on without rules,
+  // and a hairline marks where one day ends and the next begins.
   sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: spacing.gutter,
     paddingTop: spacing.md,
-    paddingBottom: 6,
+    paddingBottom: spacing.sm,
     backgroundColor: colors.white,
   },
-  sectionTitle: { color: colors.inkFaint },
-  // Starts under the text, clear of the disc (gutter + disc + gap).
-  separator: { height: 1, marginLeft: spacing.gutter + 56, backgroundColor: colors.line },
+  sectionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: spacing.sm },
+  sectionTitle: { fontFamily: fonts.bold, color: colors.ink },
 });

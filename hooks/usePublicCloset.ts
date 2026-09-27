@@ -65,21 +65,28 @@ export function usePublicCloset(closetId: string | undefined) {
       });
       return;
     }
-    merge(closetId, { profile: result.data as Profile, error: null });
+    const profile = result.data as Profile;
+    merge(closetId, { profile, error: null });
 
-    const products = await getProductsByStoreId({ storeId: closetId, limit: 100 });
-    merge(closetId, {
-      listings: (products.data ?? []).filter((product) => {
-        const status = listingStatus(product);
-        return status === "active" || status === "sold";
-      }),
-    });
+    // An unverified store's pieces are hidden from buyers (listing_visible,
+    // migration 050) — its page shows why instead of a grid.
+    if (profile.listing_visible === false && user?.id !== closetId) {
+      merge(closetId, { listings: [] });
+    } else {
+      const products = await getProductsByStoreId({ storeId: closetId, limit: 100 });
+      merge(closetId, {
+        listings: (products.data ?? []).filter((product) => {
+          const status = listingStatus(product);
+          return status === "active" || status === "sold";
+        }),
+      });
+    }
 
     if (reelsEnabled) {
       const found = await fetchReels({ scope: "user", userIds: [closetId], limit: 30 });
       if (found) merge(closetId, { reels: found });
     }
-  }, [closetId, reelsEnabled, merge]);
+  }, [closetId, reelsEnabled, merge, user?.id]);
 
   // Reloads on focus too, so coming back from a listing shows it as sold.
   useFocusEffect(
@@ -117,6 +124,8 @@ export function usePublicCloset(closetId: string | undefined) {
     refresh,
     retry: load,
 
+    /** An unverified store seen by anyone but its owner — nothing to show yet. */
+    hiddenFromBuyers: profile?.listing_visible === false && user?.id !== closetId,
     isSignedIn: Boolean(user?.id),
     /** Your own closet, reached from a reel or a product — no Follow button. */
     isSelf: Boolean(user?.id && user.id === closetId),

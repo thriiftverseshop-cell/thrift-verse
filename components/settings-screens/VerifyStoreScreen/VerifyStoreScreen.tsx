@@ -51,7 +51,11 @@ export function VerifyStoreScreen() {
         <NoticeCard
           tone="warning"
           title="We're reviewing your request"
-          lines={["This usually takes a couple of days. We'll let you know as soon as it's done."]}
+          lines={[
+            isStore
+              ? "This usually takes a couple of days. Your products go live for buyers as soon as it's approved."
+              : "This usually takes a couple of days. We'll let you know as soon as it's done.",
+          ]}
         />
       </SettingsPage>
     );
@@ -73,7 +77,7 @@ export function VerifyStoreScreen() {
       {/* body-sm = 15/21 */}
       <Typography variation="body-sm" style={styles.intro}>
         {isStore
-          ? "A verified store gets the tick beside its name — buyers trust it faster and it stands out in Explore."
+          ? "Buyers only see products from verified stores. Verify to put your listings in front of buyers, with the tick beside your name."
           : "Verified closets get the tick beside their name, so buyers know who they're buying from."}
       </Typography>
 

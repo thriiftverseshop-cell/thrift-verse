@@ -77,9 +77,11 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
         <HomePromoBanner
           campaign={home.campaign}
           coins={home.coins}
+          ads={home.ads}
           imageUris={home.promoImageUris}
           onShop={seeAll}
           onCoins={actions.openCoins}
+          adPress={actions.adPress}
         />
 
         <ProductRailSection

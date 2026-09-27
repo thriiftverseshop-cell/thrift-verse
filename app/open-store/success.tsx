@@ -86,8 +86,9 @@ export default function OpenStoreSuccessScreen() {
           variation="body"
           className="text-ink-soft text-center mt-4"
         >
-          Your storefront is public. An empty store doesn&apos;t sell — add your
-          first piece now.
+          {profile?.is_verified
+            ? "Your storefront is public. An empty store doesn't sell — add your first piece now."
+            : "Buyers see your products once your store is verified. Add your first pieces now so they go live the moment it is."}
         </Typography>
       </View>
 

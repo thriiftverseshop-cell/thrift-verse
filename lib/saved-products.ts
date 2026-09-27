@@ -1,4 +1,4 @@
-import { attachStores } from "@/lib/product-stores";
+import { attachStores, VISIBLE_SELLER_EMBED } from "@/lib/product-stores";
 import { supabase } from "@/lib/supabase";
 import type { Product, ProductWithStore } from "@/lib/types/database";
 
@@ -48,12 +48,14 @@ export async function setProductSaved(userId: string, productId: string, saved: 
 
 /**
  * The user's saved listings with their stores, newest save first. Sold items
- * stay in (the Saved tab flips them to SOLD); deleted listings drop out.
+ * stay in (the Saved tab flips them to SOLD); deleted listings drop out, and
+ * so do pieces from a store awaiting verification (listing_visible, migration
+ * 050) — they come back once it's verified.
  */
 export async function fetchSavedProducts(userId: string): Promise<ProductWithStore[] | null> {
   const { data, error } = await supabase
     .from("saved_products")
-    .select("created_at, products!inner(*)")
+    .select(`created_at, products!inner(*, ${VISIBLE_SELLER_EMBED})`)
     .eq("user_id", userId)
     .eq("products.is_active", true)
     .order("created_at", { ascending: false })
@@ -63,8 +65,13 @@ export async function fetchSavedProducts(userId: string): Promise<ProductWithSto
     return null;
   }
   // A many-to-one embed returns one object per row (typed loosely as an array).
-  const rows = (data ?? []) as unknown as { products: Product | null }[];
-  return attachStores(rows.flatMap((row) => (row.products ? [row.products] : [])));
+  type Row = { products: (Product & { seller_gate?: { listing_visible?: boolean } | null }) | null };
+  const rows = (data ?? []) as unknown as Row[];
+  return attachStores(
+    rows.flatMap((row) =>
+      row.products && row.products.seller_gate?.listing_visible !== false ? [row.products] : [],
+    ),
+  );
 }
 
 /** How many people saved each of the caller's own listings, by product id. */

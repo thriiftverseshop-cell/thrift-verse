@@ -1,4 +1,5 @@
 import { CircleIconButton, UnderlineTabs } from "@/components/_atomic/molecules";
+import { ExploreAdBanner } from "@/components/ads";
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -28,12 +29,12 @@ import type { ExploreScreenProps } from "./ExploreScreen.types";
  * lives in useExploreState. Store accounts in Seller view get the same screen
  * pushed at /browse, with `onBack`.
  */
-export function ExploreScreen({ initialCategory, onBack }: ExploreScreenProps) {
+export function ExploreScreen({ initialCategory, onBack, initialTab, autoFocus }: ExploreScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { size } = useSizePreference();
-  const explore = useExploreState(initialCategory);
+  const explore = useExploreState(initialCategory, initialTab);
   const hearts = useSavedProducts();
   // Pushed (onBack) there's no floating tab bar to clear.
   const bottomPadding = (onBack ? 0 : CLOSET_TAB_BAR_HEIGHT) + insets.bottom + 24;
@@ -60,6 +61,7 @@ export function ExploreScreen({ initialCategory, onBack }: ExploreScreenProps) {
           onClear={explore.clearText}
           placeholder="Search thrift…"
           returnKeyType="search"
+          autoFocus={autoFocus}
           containerStyle={[styles.search, onBack && styles.searchFlex, explore.text.length > 0 && styles.searchActive]}
         />
       </View>
@@ -101,6 +103,7 @@ export function ExploreScreen({ initialCategory, onBack }: ExploreScreenProps) {
           isSaved={hearts.isSaved}
           onToggleSave={hearts.toggleSave}
           bottomPadding={bottomPadding}
+          header={<ExploreAdBanner />}
         />
       )}
 

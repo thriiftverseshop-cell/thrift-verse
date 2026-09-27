@@ -3,7 +3,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { fetchSellerSummary, fetchSimilarProducts, type SellerSummary } from "@/lib/product-detail";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { deleteProduct, fetchProductById } from "@/store/productsSlice";
+import { deleteProduct, fetchProductById, PRODUCT_UNAVAILABLE } from "@/store/productsSlice";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Linking, Share } from "react-native";
@@ -66,7 +66,9 @@ export function useProductDetail(id: string | undefined) {
     product,
     // Waiting on this listing — unless its fetch already failed.
     loading: !product && (selectedProductLoading || (!selectedProductError && selectedProduct?.id !== id)),
-    error: !product ? selectedProductError : null,
+    error: !product && selectedProductError !== PRODUCT_UNAVAILABLE ? selectedProductError : null,
+    /** The store isn't verified yet, so buyers can't see or buy this piece. */
+    unavailable: !product && selectedProductError === PRODUCT_UNAVAILABLE,
     isOwner: !!product && user?.id === product.store_id,
     category: categories.find((c) => c.name === product?.category),
     seller: seller && seller.storeId === storeId ? seller.summary : null,

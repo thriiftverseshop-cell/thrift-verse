@@ -8,12 +8,14 @@ jest.mock("@/lib/supabase", () => {
 import type { SupabaseMock } from "@/test-utils/supabase-mock";
 import { supabase } from "@/lib/supabase";
 import {
+  confirmStoreAccount,
   mergeSellerData,
   resolveOpenStoreResume,
   resumeOpenStoreRoute,
   saveOpenStoreStep,
   storeHostFor,
   storeUrlFor,
+  switchStoreToCloset,
   STORE_DOMAIN,
 } from "../open-store";
 
@@ -36,6 +38,8 @@ const closet = (over: Record<string, any> = {}): any => ({
 
 const store = (over: Record<string, any> = {}): any => ({
   seller_type: "store",
+  // Answered "Do you run a store?" — every new open-store signup has this.
+  store_confirmed_at: "2026-09-27T00:00:00.000Z",
   seller_onboarding_completed: false,
   bio: null,
   address: null,
@@ -110,16 +114,53 @@ describe("resumeOpenStoreRoute — store users resume from the profile alone", (
     );
   });
 
-  it("returns null once the payout landed — the store is open", () => {
-    // Step 5 (verification badge) is optional by design: a user who skipped it
-    // is finished, not stuck. Routing them back would trap them in the flow.
+  it("returns null once presence and payout landed — the store is open", () => {
+    // Step 5 (verification) is skippable by design: a user who skipped it is
+    // finished, not stuck. Routing them back would trap them in the flow.
     expect(
       resumeOpenStoreRoute(storeWithPresence({ seller_onboarding_completed: true })),
     ).toBeNull();
-    // …even with nothing else filled in.
+  });
+
+  it("still asks for presence after payout — legacy stores skipped it", () => {
+    // Migration 025 marked old stores sellable on payout alone; they never gave
+    // a bio or district, and the new flow requires both.
     expect(
       resumeOpenStoreRoute(store({ seller_onboarding_completed: true })),
-    ).toBeNull();
+    ).toBe("/open-store/presence");
+  });
+});
+
+describe("resumeOpenStoreRoute — stores that never confirmed they are stores", () => {
+  it("sends an unconfirmed store to confirm before anything else", () => {
+    // Every store created before migration 050, however complete.
+    expect(resumeOpenStoreRoute(store({ store_confirmed_at: null }))).toBe(
+      "/open-store/confirm",
+    );
+    expect(
+      resumeOpenStoreRoute(
+        storeWithPresence({ store_confirmed_at: null, seller_onboarding_completed: true }),
+      ),
+    ).toBe("/open-store/confirm");
+  });
+
+  it("never asks a closet, confirmed or not", () => {
+    expect(resumeOpenStoreRoute(closet({ store_confirmed_at: null }))).toBeNull();
+  });
+});
+
+describe("confirmStoreAccount / switchStoreToCloset", () => {
+  it("records the answer and nothing else for a store", async () => {
+    await expect(confirmStoreAccount("user-1")).resolves.toEqual({ success: true });
+    const patch = sb.__lastBuilder("profiles")!.update.mock.calls[0][0];
+    expect(Object.keys(patch)).toEqual(["store_confirmed_at"]);
+  });
+
+  it("only flips the type when switching to a closet — no data is cleared", async () => {
+    await expect(switchStoreToCloset("user-1")).resolves.toEqual({ success: true });
+    const patch = sb.__lastBuilder("profiles")!.update.mock.calls[0][0];
+    expect(patch.seller_type).toBe("closet");
+    expect(Object.keys(patch).sort()).toEqual(["seller_type", "store_confirmed_at"]);
   });
 });
 

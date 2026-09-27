@@ -56,11 +56,19 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
   if (!product) {
     return (
       <SafeAreaView style={[styles.screen, styles.missing]}>
-        <EmptyState
-          icon="tag"
-          title={detail.error ? "Couldn't load this listing" : "This listing is gone"}
-          description={detail.error ? "Check your connection and try again." : "It may have sold or been removed."}
-        />
+        {detail.unavailable ? (
+          <EmptyState
+            icon="store"
+            title="Not available yet"
+            description="This store is waiting on verification. Its pieces show up once it's verified."
+          />
+        ) : (
+          <EmptyState
+            icon="tag"
+            title={detail.error ? "Couldn't load this listing" : "This listing is gone"}
+            description={detail.error ? "Check your connection and try again." : "It may have sold or been removed."}
+          />
+        )}
         <View style={styles.missingActions}>
           <OutlinePillButton label="Go back" onPress={() => router.back()} />
           {detail.error ? <OutlinePillButton label="Try again" onPress={detail.refresh} /> : null}

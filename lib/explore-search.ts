@@ -1,5 +1,5 @@
 import { CONDITION_FILTERS, type ExploreFilters } from "@/lib/explore-filters";
-import { attachStores } from "@/lib/product-stores";
+import { attachStores, onlyVisibleSellers, VISIBLE_SELLER_EMBED } from "@/lib/product-stores";
 import { supabase } from "@/lib/supabase";
 import type { Profile, ProductWithStore } from "@/lib/types/database";
 
@@ -50,10 +50,11 @@ function buildProductQuery(search: ProductSearch, storeIds: string[] | null, sel
 
   let q: any = supabase
     .from("products")
-    .select(select, { count: "exact", head })
+    .select(`${select}, ${VISIBLE_SELLER_EMBED}`, { count: "exact", head })
     .eq("is_active", true)
     .eq("verification_status", "verified")
     .eq("status", "available");
+  q = onlyVisibleSellers(q);
 
   const term = likeTerm(query);
   if (term) q = q.or(`title.ilike.%${term}%,description.ilike.%${term}%,category.ilike.%${term}%`);

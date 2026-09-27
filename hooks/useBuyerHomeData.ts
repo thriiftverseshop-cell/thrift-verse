@@ -1,6 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
 import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
+import { useLiveAds } from "@/hooks/useLiveAds";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useRefresh } from "@/hooks/useRefresh";
 import { useSizePreference } from "@/hooks/useSizePreference";
@@ -31,6 +32,7 @@ export function useBuyerHomeData() {
   const profile = useAppSelector((state) => state.profile.profile);
   const unreadCount = useAppSelector((state) => state.notifications.unreadCount);
   const { campaign } = useFreeDeliveryCampaign();
+  const { ads, refresh: refreshAds } = useLiveAds("home_hero");
   const { size, setSize } = useSizePreference();
   const { completion } = useProfileCompletion();
   const isStoreAccount = useIsStoreAccount();
@@ -84,11 +86,12 @@ export function useBuyerHomeData() {
         fetchHasOrderInTransit(userEmail),
         fetchReels({ scope: "for_you", limit: 6 }),
         userId ? dispatch(fetchUserProfile(userId)) : null,
+        refreshAds(),
       ]);
       if (list) setProducts(list);
       setHasOrderInTransit(inTransit);
       if (reelList) setReels(toHomeReels(reelList));
-    }, [userId, userEmail, dispatch]),
+    }, [userId, userEmail, dispatch, refreshAds]),
   );
 
   const sections = buildHomeSections(products, size);
@@ -116,6 +119,8 @@ export function useBuyerHomeData() {
     hasOrderInTransit,
     hasUnreadNotifications: unreadCount > 0,
     campaign,
+    /** Live admin ads for the promo carousel, before the built-in slides. */
+    ads,
     sections,
     /** Buyer's clothing size for "Picked for you" (null until they pick one). */
     size,

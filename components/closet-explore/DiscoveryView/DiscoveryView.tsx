@@ -16,7 +16,14 @@ import type { DiscoveryViewProps } from "./DiscoveryView.types";
 const PAGE_SIZE = 20;
 
 /** Explore before a search: category chips over an endless staggered mosaic of listings, with reels mixed in. */
-export function DiscoveryView({ category, onSelectCategory, isSaved, onToggleSave, bottomPadding }: DiscoveryViewProps) {
+export function DiscoveryView({
+  category,
+  onSelectCategory,
+  isSaved,
+  onToggleSave,
+  bottomPadding,
+  header,
+}: DiscoveryViewProps) {
   const router = useRouter();
 
   const fetchPage = useCallback(
@@ -53,6 +60,7 @@ export function DiscoveryView({ category, onSelectCategory, isSaved, onToggleSav
         onScroll={(event) => isNearEnd(event) && loadMore()}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.ink} />}
       >
+        {header}
         {!list.loading && list.items.length === 0 ? (
           <View style={styles.emptyWrap}>
             <EmptyState

@@ -46,6 +46,9 @@ const ALLOWED_FOLDERS: Record<string, string[] | null> = {
   // Listed explicitly: this is the only folder that accepts a video, and it
   // accepts nothing else.
   reels: ["mp4", "jpg"],
+  // "ads" holds ad creatives cropped by the admin panel (migration 050). The
+  // cropper exports at the placement's exact size as JPEG or WebP only.
+  ads: ["jpg", "webp"],
 };
 
 const corsHeaders = {

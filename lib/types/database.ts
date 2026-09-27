@@ -159,6 +159,12 @@ export interface Profile {
   social_media_link: string | null;
   verification_submitted_at: string | null;
   verification_rejection_reason: string | null;
+  // When the owner answered "Do you run a store?" (migration 050). NULL on a
+  // store account = ask on next launch; see lib/open-store.ts.
+  store_confirmed_at: string | null;
+  // Generated (050): buyers may see this seller's listings — closets always,
+  // stores only once is_verified. Read-only; never write it.
+  listing_visible: boolean;
   // Founder Circle
   is_founder: boolean;
   is_founder_creator: boolean;

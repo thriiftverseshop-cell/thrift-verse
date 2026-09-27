@@ -43,16 +43,11 @@ export function ReelPager({
   const playback = useReelPlayback(sheetOpen);
   // One mute choice for the session, not per reel: nobody wants to tap it twice.
   const [muted, setMuted] = useState(true);
-  // Which reel the viewer paused by tapping. Held here so scrolling to the next
-  // one clears it from the scroll handler — a paused reel left behind would
-  // still be frozen when they swiped back to it.
-  const [pausedId, setPausedId] = useState<string | null>(null);
 
   const active = playback.activeIndex;
   const handleViewable = useCallback(
     (info: { viewableItems: { index: number | null }[] }) => {
       playback.onViewableItemsChanged(info as never);
-      setPausedId(null);
       const index = info.viewableItems[0]?.index;
       if (index != null) onIndexChange?.(index);
     },
@@ -69,10 +64,6 @@ export function ReelPager({
         showCommentBar={showCommentBar}
         mounted={playback.shouldMount(index)}
         playing={playback.canPlay && index === active}
-        paused={pausedId === item.id}
-        onTogglePause={() =>
-          setPausedId((current) => (current === item.id ? null : item.id))
-        }
         muted={muted}
         commentsProgress={item.id === commentsReelId ? commentsProgress : undefined}
         commentsSheetHeight={commentsSheetHeight}
@@ -102,7 +93,6 @@ export function ReelPager({
       followedIds,
       height,
       muted,
-      pausedId,
       onComments,
       onFollow,
       onLike,

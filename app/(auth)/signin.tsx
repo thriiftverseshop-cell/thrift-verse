@@ -77,7 +77,7 @@ export default function SignInScreen() {
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
           .select(
-            "signup_step, auth_completed, name, store_username, seller_type, seller_onboarding_completed, bio, address, seller_data",
+            "signup_step, auth_completed, name, store_username, seller_type, seller_onboarding_completed, store_confirmed_at, bio, address, seller_data",
           )
           .eq("id", user.id)
           .single();

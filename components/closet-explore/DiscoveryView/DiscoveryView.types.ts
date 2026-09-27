@@ -1,4 +1,5 @@
 import type { ProductCategory } from "@/constants/categories";
+import type React from "react";
 
 export interface DiscoveryViewProps {
   category: ProductCategory | null;
@@ -8,4 +9,6 @@ export interface DiscoveryViewProps {
   onToggleSave: (productId: string) => void;
   /** Space kept clear for the floating tab bar. */
   bottomPadding: number;
+  /** Scrolls with the mosaic, above it (the Explore ad banner). */
+  header?: React.ReactNode;
 }

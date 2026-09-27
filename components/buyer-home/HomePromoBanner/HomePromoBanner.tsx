@@ -1,40 +1,72 @@
 import { PROMO_TICKET_HEIGHT, PromoArt, PromoTicket } from "@/components/_atomic/molecules";
+import { AdCard } from "@/components/ads";
 import { Carousel } from "@/components/ui/Carousel";
 import { alpha, colors, spacing } from "@/constants/tokens";
-import React from "react";
+import React, { useState } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
 import { buildPromoSlides } from "./buildPromoSlides";
 import type { HomePromoBannerProps } from "./HomePromoBanner.types";
 
 /**
- * Home section 4 — promo banner. Pages between the free-delivery campaign
- * (when running) and the Thrift Coin card, with dots laid over the ticket.
+ * Home section 4 — promo banner. Pages through live admin ads, then the
+ * free-delivery campaign (when running) and the Thrift Coin card, with dots
+ * laid over the ticket.
  */
-export function HomePromoBanner({ campaign, coins, imageUris, onShop, onCoins }: HomePromoBannerProps) {
+export function HomePromoBanner({
+  campaign,
+  coins,
+  ads,
+  imageUris,
+  onShop,
+  onCoins,
+  adPress,
+}: HomePromoBannerProps) {
   const { width } = useWindowDimensions();
-  const slides = buildPromoSlides(campaign, coins);
+  const slides = buildPromoSlides(campaign, coins, ads);
+  const itemWidth = width - spacing.gutter * 2;
+  // The page on screen, so an ad only counts a view while it's actually shown.
+  const [current, setCurrent] = useState(0);
 
   return (
     <Carousel
       data={slides}
-      itemWidth={width - spacing.gutter * 2}
+      itemWidth={itemWidth}
       itemHeight={PROMO_TICKET_HEIGHT}
       contentInset={spacing.gutter}
       snapMode="item"
       autoPlayInterval={0}
+      onItemChange={setCurrent}
       containerStyle={styles.container}
       dotsContainerClassName="flex-row justify-center items-center"
       dotsContainerStyle={styles.dots}
       activeDotStyle={styles.dotActive}
       inactiveDotStyle={styles.dot}
-      renderItem={({ id, art, action, ...ticket }) => (
-        <PromoTicket
-          key={id}
-          {...ticket}
-          art={<PromoArt variant={art} imageUris={imageUris} />}
-          onPress={action === "shop" ? onShop : onCoins}
-        />
-      )}
+      renderItem={(slide, index) =>
+        slide.type === "ad" ? (
+          <AdCard
+            key={slide.id}
+            ad={slide.ad}
+            placement="home_hero"
+            width={itemWidth}
+            height={PROMO_TICKET_HEIGHT}
+            imageUris={imageUris}
+            onPress={adPress(slide.ad)}
+            visible={index === current}
+          />
+        ) : (
+          <PromoTicket
+            key={slide.id}
+            label={slide.label}
+            eyebrow={slide.eyebrow}
+            headline={slide.headline}
+            highlight={slide.highlight}
+            ctaLabel={slide.ctaLabel}
+            caption={slide.caption}
+            art={<PromoArt variant={slide.art} imageUris={imageUris} />}
+            onPress={slide.action === "shop" ? onShop : onCoins}
+          />
+        )
+      }
     />
   );
 }

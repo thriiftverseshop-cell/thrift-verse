@@ -35,9 +35,9 @@ describe("groupNotifications — the day headings on the screen", () => {
     expect(groupNotifications([])).toEqual([]);
   });
 
-  it("puts this morning under Today and last week under Earlier", () => {
-    const sections = groupNotifications([at(hoursAgo(1)), at(hoursAgo(24 * 9))]);
-    expect(sections.map((s) => s.title)).toEqual(["Today", "Earlier"]);
+  it("puts this morning under Today, last week under This month and older under Earlier", () => {
+    const sections = groupNotifications([at(hoursAgo(1)), at(hoursAgo(24 * 9)), at(hoursAgo(24 * 40))]);
+    expect(sections.map((s) => s.title)).toEqual(["Today", "This month", "Earlier"]);
     expect(sections[0].data).toHaveLength(1);
   });
 
