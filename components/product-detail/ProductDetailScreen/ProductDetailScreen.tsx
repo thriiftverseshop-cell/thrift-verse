@@ -1,11 +1,10 @@
 import { LineIcon } from "@/components/_atomic/atoms";
-import { EmptyState, FactsTable, IconNote, OutlinePillButton, QuantityRow, SellerSummaryCard } from "@/components/_atomic/molecules";
+import { EmptyState, IconNote, OutlinePillButton, QuantityRow, SellerSummaryCard } from "@/components/_atomic/molecules";
 import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
 import { ProductRailSection } from "@/components/buyer-home/ProductRailSection";
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
-import { ProductComments } from "@/components/product";
+import { ProductComments, ProductDescription, ProductDetails, ProductStats } from "@/components/product";
 import { ActionModal } from "@/components/ui/ActionModal";
-import { Typography } from "@/components/ui/Typography";
 import { colors, spacing } from "@/constants/tokens";
 import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
 import { useListingSaveCount } from "@/hooks/useListingSaveCount";
@@ -13,7 +12,6 @@ import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useProductDetail } from "@/hooks/useProductDetail";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
 import { freeDeliveryAvailable } from "@/lib/free-delivery";
-import { productFacts } from "@/lib/product-detail";
 import { getProductImageUrl, getProfileImageUrl } from "@/lib/storage-helpers";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -29,10 +27,11 @@ import type { ProductDetailScreenProps } from "./ProductDetailScreen.types";
 const DOCK_SPACE = 120;
 
 /**
- * Product detail (Flow 03 A): gallery, status and price, the facts table,
- * where it ships from, the seller, quantity, comments and similar finds, with
- * a docked buy bar. Sellers get no bar: their listing tools sit in the
- * gallery's three-dot menu, and the listing status sits under the facts.
+ * Product detail (Flow 03 A): gallery, status and price, stock and category,
+ * description, product details, where it ships from, the seller, quantity,
+ * comments and similar finds, with a docked buy bar. Sellers get no bar: their
+ * listing tools sit in the gallery's three-dot menu, and the listing status
+ * sits under the details.
  */
 export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
   const router = useRouter();
@@ -116,13 +115,9 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
               stock={product.availability_count}
               category={product.category}
             />
-            <FactsTable facts={productFacts(product, detail.category)} />
-            {product.description ? (
-              // body-sm = 15/21
-              <Typography variation="body-sm" style={styles.description}>
-                {product.description}
-              </Typography>
-            ) : null}
+            <ProductStats availabilityCount={product.availability_count} category={product.category} />
+            {product.description ? <ProductDescription description={product.description} /> : null}
+            <ProductDetails condition={product.condition} details={product.details} category={detail.category} />
             <IconNote
               icon="truck"
               parts={seller?.district ? ["Ships from ", { bold: seller.district }, " · NCM delivery, ", { bold: "2–3 days" }] : ["NCM delivery, ", { bold: "2–3 days" }]}
@@ -203,5 +198,4 @@ const styles = StyleSheet.create({
   missing: { justifyContent: "center" },
   missingActions: { flexDirection: "row", justifyContent: "center", gap: 10 },
   body: { gap: spacing.md, paddingTop: spacing.md, paddingHorizontal: spacing.gutter },
-  description: { color: colors.inkSoft },
 });
