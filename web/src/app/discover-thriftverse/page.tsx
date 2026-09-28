@@ -5,13 +5,23 @@ import {
   DtAura,
   DtHero,
   DtNavbar,
+  EntriesClosed,
   EntryForm,
   SuccessStep,
 } from '@/_components/discover-thriftverse';
-import { useEffect, useState } from 'react';
+import { areEntriesClosed } from '@/lib/campaigns/discover-thriftverse';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+
+const noopSubscribe = () => () => {};
+const areEntriesClosedNow = () => areEntriesClosed();
+const entriesOpenOnServer = () => false;
 
 export default function DiscoverThriftversePage() {
   const [code, setCode] = useState<string | null>(null);
+  // Read on the client only: the page is prerendered, so a build-time check
+  // would go stale. The server snapshot says "open" so hydration matches, then
+  // the client re-reads the clock. The server action enforces the cutoff anyway.
+  const closed = useSyncExternalStore(noopSubscribe, areEntriesClosedNow, entriesOpenOnServer);
 
   // Submitting swaps the whole page for the confirmation, so the old scroll
   // offset would otherwise drop people into the middle of it.
@@ -35,7 +45,7 @@ export default function DiscoverThriftversePage() {
         <>
           <DtNavbar />
           <DtHero />
-          <EntryForm onSuccess={setCode} />
+          {closed ? <EntriesClosed /> : <EntryForm onSuccess={setCode} />}
           <CampaignDetails />
         </>
       )}

@@ -1,6 +1,7 @@
 'use server';
 
 import {
+  areEntriesClosed,
   DT_CAMPAIGN,
   DT_PLATFORMS,
   isPlatformUrl,
@@ -180,6 +181,15 @@ export async function checkWhatsappAvailable(
 export async function submitDiscoverEntry(
   params: SubmitDiscoverEntryParams
 ): Promise<SubmitDiscoverEntryResult> {
+  // The page hides the form after the cutoff, but a tab left open (or a direct
+  // POST) can still reach this, so the deadline is enforced here too.
+  if (areEntriesClosed()) {
+    return {
+      success: false,
+      error: `Entries for ${DT_CAMPAIGN.name} closed on Oct 21. Follow our WhatsApp channel for the winner announcement.`,
+    };
+  }
+
   // ── Soft abuse signals ──────────────────────
   // Recorded, never enforced. A password manager can fill a hidden field for a
   // real person, and a slow phone can misreport elapsed time - silently

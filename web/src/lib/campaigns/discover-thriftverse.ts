@@ -8,6 +8,9 @@
  */
 
 export const DT_CAMPAIGN = {
+  /** The campaign's public name. Discover Thriftverse is the umbrella. */
+  name: 'Lucky Lakh',
+
   /** Shown on the success screen. The campaign's entire retention mechanism. */
   whatsappChannelUrl: 'https://whatsapp.com/channel/0029Vb8rjyDAojZ24HY99G0W',
 
@@ -23,10 +26,15 @@ export const DT_CAMPAIGN = {
     'https://play.google.com/store/apps/details?id=com.thriftverse.app',
 
   /** Hero copy. */
-  // TODO(campaign): replace with the real prize and dates.
-  prizeHeadline: 'Prizes worth Rs. XX,XXX',
+  prizeHeadline: 'Prizes worth Rs. 1 Lakh',
   prizeSubline: 'Plus surprise drops for the reels we love most.',
-  entryDeadlineLabel: 'Entries close __ ____',
+  entryDeadlineLabel: 'Entries close Oct 21',
+
+  /**
+   * The real cutoff: end of Oct 21 in Nepal (UTC+5:45). The server refuses
+   * entries after it and the page swaps the form for a closed notice.
+   */
+  entriesCloseAt: '2026-10-21T23:59:59+05:45',
 
   /**
    * Earliest date a ThriftCoin load can be claimed for, as YYYY-MM-DD.
@@ -37,6 +45,11 @@ export const DT_CAMPAIGN = {
   loadWindowStart: '' as string,
   revealLabel: 'Winners revealed over 5 days on WhatsApp',
 } as const;
+
+/** True once the entry window has passed. Takes `now` so callers stay pure. */
+export function areEntriesClosed(now: number = Date.now()): boolean {
+  return now > Date.parse(DT_CAMPAIGN.entriesCloseAt);
+}
 
 /** Form field names for the four follow profile links. */
 export type DtPlatformField =

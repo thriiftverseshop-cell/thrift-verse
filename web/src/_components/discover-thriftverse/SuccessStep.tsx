@@ -98,7 +98,7 @@ export default function SuccessStep({ code }: SuccessStepProps) {
             border: '1px dashed var(--dt-line-strong)',
           }}
         >
-          <p className="dt-eyebrow mb-3">Discover Thriftverse Code</p>
+          <p className="dt-eyebrow mb-3">{DT_CAMPAIGN.name} Code</p>
           <p
             className="font-mono text-3xl font-bold tracking-[0.16em] text-white sm:text-4xl"
             style={{ wordBreak: 'break-all' }}
