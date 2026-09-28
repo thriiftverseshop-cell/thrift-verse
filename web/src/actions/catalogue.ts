@@ -1,6 +1,10 @@
 'use server'
 
 import { unstable_cache } from 'next/cache'
+import {
+  PRODUCT_CARD_COLUMNS,
+  STORE_PROFILE_COLUMNS,
+} from '@/lib/db/columns'
 import { createServiceRoleClient } from '@/lib/supabase/server'
 import { resolveProfileCitySlug } from '@/lib/seo/locations'
 import { SEO_CATALOGUE_TAG } from '@/lib/revalidate'
@@ -22,35 +26,6 @@ import type {
  * Columns used only in the WHERE clause (`is_active`, `verification_status`,
  * `role`) are filtered on but not selected.
  */
-const PRODUCT_COLUMNS = [
-  'id',
-  'store_id',
-  'title',
-  'description',
-  'category',
-  'price',
-  'cover_image',
-  'availability_count',
-  'status',
-  'condition',
-  'details',
-  'created_at',
-  'updated_at',
-].join(',')
-
-const STORE_COLUMNS = [
-  'id',
-  'name',
-  'bio',
-  'address',
-  'seller_data',
-  'profile_image',
-  'currency',
-  'store_username',
-  'is_verified',
-  'created_at',
-  'updated_at',
-].join(',')
 
 /**
  * Single catalogue fetch shared by every generated SEO landing page.
@@ -79,14 +54,14 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
     const [productsResult, profilesResult] = await Promise.all([
       supabase
         .from('products')
-        .select(PRODUCT_COLUMNS)
+        .select(PRODUCT_CARD_COLUMNS)
         .eq('is_active', true)
         .eq('verification_status', 'verified')
         .eq('status', 'available')
         .order('created_at', { ascending: false }),
       supabase
         .from('profiles')
-        .select(STORE_COLUMNS)
+        .select(STORE_PROFILE_COLUMNS)
         .eq('role', 'USER')
         .order('created_at', { ascending: false }),
     ])

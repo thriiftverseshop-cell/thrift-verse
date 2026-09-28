@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createServiceRoleClient } from '@/lib/supabase/server';
 import {
   revalidateCatalogue,
   revalidateProduct,
   revalidateStore,
+  revalidateStorefront,
 } from '@/lib/revalidate';
 
 export const dynamic = 'force-dynamic';
@@ -68,6 +70,47 @@ function isAuthorized(request: NextRequest): boolean {
   return request.nextUrl.searchParams.get('secret') === expected;
 }
 
+/**
+ * The Supabase webhook sends only the changed row's id, so the storefront path
+ * has to be resolved before it can be pushed. Both helpers fail soft: a missed
+ * revalidation is a stale page for up to an hour, never a failed write.
+ */
+async function storeUsernameForProduct(
+  productId: string
+): Promise<string | undefined> {
+  try {
+    const supabase = createServiceRoleClient();
+    const { data } = await supabase
+      .from('products')
+      .select('profiles!inner(store_username)')
+      .eq('id', productId)
+      .maybeSingle();
+    const joined = data as { profiles?: { store_username?: string } } | null;
+    return joined?.profiles?.store_username ?? undefined;
+  } catch (error) {
+    console.error('Could not resolve store for product', productId, error);
+    return undefined;
+  }
+}
+
+async function storeUsernameForProfile(
+  profileId?: string
+): Promise<string | undefined> {
+  if (!profileId) return undefined;
+  try {
+    const supabase = createServiceRoleClient();
+    const { data } = await supabase
+      .from('profiles')
+      .select('store_username')
+      .eq('id', profileId)
+      .maybeSingle();
+    return data?.store_username ?? undefined;
+  } catch (error) {
+    console.error('Could not resolve store for profile', profileId, error);
+    return undefined;
+  }
+}
+
 export async function POST(request: NextRequest) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -89,9 +132,20 @@ export async function POST(request: NextRequest) {
   if (table === 'products' && productId) {
     revalidateProduct(productId);
     revalidated.push(`/product/${productId}`, '/', '/discover');
+
+    // Push the seller's storefront too. It is cached now, so a stock change
+    // that is not pushed here would show stale availability on the store grid
+    // until its window lapsed. One lookup, only on an actual product change.
+    const storeUsername = await storeUsernameForProduct(productId);
+    if (storeUsername) {
+      revalidateStorefront(storeUsername);
+      revalidated.push(`/store/${storeUsername}`);
+    }
   } else if (table === 'profiles') {
-    revalidateStore();
+    const storeUsername = await storeUsernameForProfile(productId);
+    revalidateStore(storeUsername);
     revalidated.push('/', '/discover');
+    if (storeUsername) revalidated.push(`/store/${storeUsername}`);
   } else {
     revalidateCatalogue();
     revalidated.push('/', '/discover');

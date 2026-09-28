@@ -1,4 +1,4 @@
-import { Profile } from '@/types/database';
+import type { CatalogueStore } from '@/lib/seo/catalogue-types';
 import {
   formatMemberSince,
   formatStoreUrl,
@@ -10,7 +10,7 @@ import Image from 'next/image';
 import StoreShareActions from './StoreShareActions';
 
 interface StoreHeroProps {
-  profile: Profile;
+  profile: CatalogueStore;
   productCount: number;
 }
 
