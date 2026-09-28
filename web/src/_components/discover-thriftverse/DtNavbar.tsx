@@ -1,3 +1,4 @@
+import { DT_CAMPAIGN } from '@/lib/campaigns/discover-thriftverse';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -31,7 +32,7 @@ export default function DtNavbar() {
           background: 'rgba(212,163,115,0.08)',
         }}
       >
-        Discover &rsquo;26
+        {DT_CAMPAIGN.name} &rsquo;26
       </span>
     </header>
   );

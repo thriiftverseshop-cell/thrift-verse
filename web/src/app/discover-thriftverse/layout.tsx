@@ -5,9 +5,9 @@ import './theme.css';
 // campaign by name, and passing `path` is what makes segmentMetadata emit the
 // canonical and the OpenGraph block the social bio links need.
 export const metadata = segmentMetadata({
-  title: 'Discover Thriftverse',
+  title: 'Lucky Lakh - Discover Thriftverse',
   description:
-    'Join the Discover Thriftverse campaign. Download the app, explore Nepal’s thrift marketplace, follow us, complete one activity and get your participation code.',
+    'Join Lucky Lakh, the Discover Thriftverse campaign. Entries close Oct 21. Download the app, explore Nepal’s thrift marketplace, follow us, complete one activity and get your participation code.',
   path: '/discover-thriftverse',
 });
 

@@ -13,16 +13,24 @@ export default function DtHero() {
   return (
     <section className="relative z-10 px-5 pt-8 pb-6 text-center sm:pt-12">
       <div className="mx-auto w-full max-w-2xl">
-        <p className="dt-eyebrow dt-rise mb-4">The Discover Thriftverse Campaign</p>
+        <p className="dt-eyebrow dt-rise mb-3">Discover Thriftverse presents</p>
 
         <h1
-          className="dt-rise font-heading text-3xl leading-[1.1] font-bold sm:text-5xl"
+          // Gradient text only paints inside the line box, so `leading-none`
+          // left the descender of the "y" transparent. The extra leading and
+          // bottom padding give the gradient room to reach it.
+          className="dt-rise dt-gold-text font-heading pb-2 text-5xl leading-[1.15] font-bold sm:text-7xl"
+          style={{ '--dt-delay': '0.03s' } as React.CSSProperties}
+        >
+          {DT_CAMPAIGN.name}
+        </h1>
+
+        <p
+          className="dt-rise font-heading mt-2 text-xl leading-[1.2] font-bold text-white sm:text-3xl"
           style={{ '--dt-delay': '0.05s' } as React.CSSProperties}
         >
-          <span className="dt-gold-text">Explore the marketplace.</span>
-          <br />
-          <span className="text-white">Win while you do it.</span>
-        </h1>
+          Explore the marketplace. Win while you do it.
+        </p>
 
         <p
           className="dt-rise mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/55 sm:text-base"

@@ -1,6 +1,7 @@
 export { default as ActivityChoice } from './ActivityChoice';
 export { default as CampaignDetails } from './CampaignDetails';
 export { default as DtAura } from './DtAura';
+export { default as EntriesClosed } from './EntriesClosed';
 export { default as DtField } from './DtField';
 export { default as DtHero } from './DtHero';
 export { default as DtNavbar } from './DtNavbar';
