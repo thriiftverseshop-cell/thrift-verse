@@ -1,14 +1,14 @@
 'use client';
 
 import ProductCard from '@/_components/ProductCard';
-import type { Product } from '@/types/database';
+import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { getUniqueCategories } from '@/utils/storeHelpers';
 import { pluralize } from '@/utils/textHelpers';
 import { PackageOpen } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface StoreProductsBrowserProps {
-  products: Product[];
+  products: CatalogueProduct[];
   currency?: string;
 }
 

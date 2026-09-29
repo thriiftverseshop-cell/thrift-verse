@@ -4,7 +4,9 @@ import {
   areEntriesClosed,
   DT_CAMPAIGN,
   DT_PLATFORMS,
+  DT_TXN_CODE_PATTERN,
   isPlatformUrl,
+  normalizeTxnCode,
   normalizeProfileUrl,
 } from '@/lib/campaigns/discover-thriftverse';
 import { createServiceRoleClient } from '@/lib/supabase/server';
@@ -23,8 +25,8 @@ export interface SubmitDiscoverEntryParams {
   tiktok_url: string;
   activity: 'thriftcoins' | 'reel';
   reel_url?: string | null;
-  /** YYYY-MM-DD. Required on the thriftcoins track. */
-  thriftcoins_loaded_on?: string | null;
+  /** eSewa transaction code. Required on the thriftcoins track. */
+  thriftcoins_txn_code?: string | null;
   source?: string | null;
   /** Honeypot. Any non-empty value means a field humans can't see got filled. */
   website?: string;
@@ -35,6 +37,8 @@ export interface SubmitDiscoverEntryParams {
 export interface SubmitDiscoverEntryResult {
   success: boolean;
   code?: string;
+  /** The number as stored (+977XXXXXXXXXX), echoed back for the entry card. */
+  whatsappPhone?: string;
   error?: string;
 }
 
@@ -121,14 +125,17 @@ function mapDbError(code: string, message: string): string {
     if (message.includes('dt_entries_whatsapp_phone_key')) {
       return DUPLICATE_PHONE_ERROR;
     }
+    if (message.includes('dt_entries_thriftcoins_txn_key')) {
+      return 'This transaction code has already been used for an entry.';
+    }
     return 'A duplicate entry was detected. Please check your details.';
   }
   if (code === '23514') {
     if (message.includes('dt_entries_reel_url_required')) {
       return 'Paste the link to your posted video to enter on the reel track.';
     }
-    if (message.includes('dt_entries_thriftcoins_date_required')) {
-      return 'Tell us the date you loaded your ThriftCoin.';
+    if (message.includes('dt_entries_thriftcoins_txn_required')) {
+      return 'Enter the transaction code from your ThriftCoin top-up.';
     }
     return 'Some of your details did not pass validation. Please review the form.';
   }
@@ -252,38 +259,18 @@ export async function submitDiscoverEntry(
     }
   }
 
-  // Loading coins IS the activity on this track, so the entry must record when.
-  let thriftcoinsLoadedOn: string | null = null;
+  // Loading coins IS the activity on this track, so the entry must carry the
+  // eSewa code that proves it.
+  let thriftcoinsTxnCode: string | null = null;
   if (activity === 'thriftcoins') {
-    const raw = params.thriftcoins_loaded_on?.trim() || '';
-    if (!raw) {
-      return { success: false, error: 'Tell us the date you loaded your ThriftCoin.' };
+    const code = normalizeTxnCode(params.thriftcoins_txn_code ?? '');
+    if (!code) {
+      return { success: false, error: 'Enter the transaction code from your ThriftCoin top-up.' };
     }
-    // Round-trip rather than trusting Date.parse: it silently rolls 2026-02-31
-    // over to 2026-03-03 instead of reporting NaN, so a shape check alone would
-    // let impossible dates through.
-    const parsed = new Date(`${raw}T00:00:00Z`);
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(raw) ||
-      Number.isNaN(parsed.getTime()) ||
-      parsed.toISOString().slice(0, 10) !== raw
-    ) {
-      return { success: false, error: 'Pick a valid date for your ThriftCoin load.' };
+    if (!DT_TXN_CODE_PATTERN.test(code)) {
+      return { success: false, error: 'Use the transaction code exactly as eSewa shows it.' };
     }
-    // The runtime is UTC while entrants are on UTC+5:45, so UTC "today" can lag
-    // Nepal by a day. One day of slack keeps a legitimate same-day load from
-    // being rejected as a future date.
-    const utcNow = new Date();
-    const cutoff = new Date(Date.UTC(utcNow.getUTCFullYear(), utcNow.getUTCMonth(), utcNow.getUTCDate() + 1))
-      .toISOString()
-      .slice(0, 10);
-    if (raw > cutoff) {
-      return { success: false, error: 'That date is in the future.' };
-    }
-    if (DT_CAMPAIGN.loadWindowStart && raw < DT_CAMPAIGN.loadWindowStart) {
-      return { success: false, error: 'That date is before the campaign started.' };
-    }
-    thriftcoinsLoadedOn = raw;
+    thriftcoinsTxnCode = code;
   }
   const source = params.source?.trim().slice(0, 200) || null;
 
@@ -302,13 +289,13 @@ export async function submitDiscoverEntry(
         ...socials,
         activity,
         reel_url: activity === 'reel' ? reelUrl : null,
-        thriftcoins_loaded_on: thriftcoinsLoadedOn,
+        thriftcoins_txn_code: thriftcoinsTxnCode,
         source,
         spam_flags: spamFlags,
       });
 
       if (!error) {
-        return { success: true, code: participationCode };
+        return { success: true, code: participationCode, whatsappPhone };
       }
 
       // Only a code clash is worth retrying - a duplicate phone is a real answer.

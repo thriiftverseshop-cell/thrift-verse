@@ -1,5 +1,6 @@
-import { Product, ProductWithStore, Profile } from '@/types/database'
+import { Product, ProductWithStore } from '@/types/database'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
+import type { CatalogueStore } from './catalogue-types'
 import type { NepalCity } from './locations'
 import {
   absoluteUrl,
@@ -215,7 +216,7 @@ export function buildProductSchema(
 /**
  * Store schema - each subdomain becomes its own rankable brand entity.
  */
-export function buildStoreSchema(profile: Profile): JsonLdObject {
+export function buildStoreSchema(profile: CatalogueStore): JsonLdObject {
   return {
     '@context': 'https://schema.org',
     '@type': 'Store',

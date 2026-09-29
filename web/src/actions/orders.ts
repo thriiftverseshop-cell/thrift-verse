@@ -12,8 +12,39 @@ import {
   ShippingAddress,
 } from '@/types/database';
 import { getSellerOrderUrl } from '@/utils/orderHelpers';
-import { revalidateProduct } from '@/lib/revalidate';
+import {
+  revalidateProduct,
+  revalidateProducts,
+  revalidateStorefront,
+} from '@/lib/revalidate';
 import { decrementProductAvailability } from './products';
+
+/**
+ * Resolve a seller's storefront username so its (now cached) page can be
+ * pushed after a stock change.
+ *
+ * The Supabase webhook on `products` does the same thing independently. Both
+ * paths are kept: the webhook covers edits made from the mobile app, this one
+ * covers the case where the webhook is not configured. A double push is
+ * harmless; a missed one shows stale stock for an hour.
+ */
+async function storeUsernameForSeller(
+  sellerId: string
+): Promise<string | undefined> {
+  try {
+    const supabase = createServiceRoleClient();
+    const { data } = await supabase
+      .from('profiles')
+      .select('store_username')
+      .eq('id', sellerId)
+      .maybeSingle();
+    return data?.store_username ?? undefined;
+  } catch (error) {
+    console.error('Could not resolve storefront for seller', sellerId, error);
+    return undefined;
+  }
+}
+
 
 interface CreateOrderParams {
   seller_id: string;
@@ -202,6 +233,9 @@ export async function createOrder(
       // product page and listings immediately, rather than leaving it to the
       // page's TTL.
       revalidateProduct(params.product_id);
+      revalidateStorefront(
+        (await storeUsernameForSeller(params.seller_id)) ?? ''
+      );
     }
 
     // Send push notification to seller (non-blocking)
@@ -398,7 +432,13 @@ export async function createMultiProductOrder(
       };
     }
 
-    // Decrement product availability for each item
+    // Decrement product availability for each item.
+    //
+    // Revalidation is collected and flushed once after the loop rather than
+    // called per item: revalidateProduct() busts the whole catalogue, so doing
+    // it inside the loop rebuilt every generated landing page and the sitemap
+    // once per item in the order. See lib/revalidate.
+    const decrementedProductIds: string[] = [];
     for (const item of params.items) {
       const inventoryResult = await decrementProductAvailability(
         item.product_id,
@@ -411,8 +451,14 @@ export async function createMultiProductOrder(
           item.product_id
         );
       } else {
-        revalidateProduct(item.product_id);
+        decrementedProductIds.push(item.product_id);
       }
+    }
+    revalidateProducts(decrementedProductIds);
+    if (decrementedProductIds.length > 0) {
+      revalidateStorefront(
+        (await storeUsernameForSeller(params.seller_id)) ?? ''
+      );
     }
 
     // Send push notification to seller (non-blocking)
