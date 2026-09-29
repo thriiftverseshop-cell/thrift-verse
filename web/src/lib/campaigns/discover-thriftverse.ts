@@ -14,12 +14,11 @@ export const DT_CAMPAIGN = {
   /** Shown on the success screen. The campaign's entire retention mechanism. */
   whatsappChannelUrl: 'https://whatsapp.com/channel/0029Vb8rjyDAojZ24HY99G0W',
 
-  // TODO(campaign): replace before launch - no YouTube link exists in the repo yet.
-  youtubeUrl: 'https://www.youtube.com/@REPLACE_ME',
+  youtubeUrl: 'https://www.youtube.com/@thriftverse_shop',
 
   instagramUrl: 'https://www.instagram.com/thriftverse.shop',
   tiktokUrl: 'https://www.tiktok.com/@thriftverse.shop',
-  facebookUrl: 'https://www.facebook.com/thriftverse.shop',
+  facebookUrl: 'https://www.facebook.com/profile.php?id=61576514767983',
 
   appStoreUrl: 'https://apps.apple.com/np/app/thriftverse/id6758267809',
   playStoreUrl:
@@ -37,12 +36,10 @@ export const DT_CAMPAIGN = {
   entriesCloseAt: '2026-10-21T23:59:59+05:45',
 
   /**
-   * Earliest date a ThriftCoin load can be claimed for, as YYYY-MM-DD.
-   * Leave empty to accept any past date; set it and both the form and the
-   * server refuse anything earlier.
+   * Opens the app straight on the ThriftCoin top-up screen (expo-router path
+   * /thriftcoin/buy under the app's `thriftverse` scheme).
    */
-  // TODO(campaign): set to the campaign start date.
-  loadWindowStart: '' as string,
+  coinLoadDeepLink: 'thriftverse://thriftcoin/buy',
   revealLabel: 'Winners revealed over 5 days on WhatsApp',
 } as const;
 
@@ -158,5 +155,33 @@ export function isPlatformUrl(raw: string, hosts: readonly string[]): boolean {
   }
 }
 
+/**
+ * eSewa transaction/reference codes: letters, digits and the odd hyphen. Loose
+ * on purpose - the real check is matching coin_purchases.reference_code at
+ * judging, and a strict guess at eSewa's format would reject genuine codes.
+ */
+export const DT_TXN_CODE_PATTERN = /^[A-Z0-9-]{4,40}$/;
+
+/** Uppercased and de-spaced, so a code typed any way matches the stored one. */
+export function normalizeTxnCode(raw: string): string {
+  return raw.replace(/\s+/g, '').toUpperCase();
+}
+
 /** The two activity tracks. Exactly one is chosen. */
 export type DtActivity = 'thriftcoins' | 'reel';
+
+/** Human labels for the activity tracks, for anything shown back to entrants. */
+export const DT_ACTIVITY_LABELS: Record<DtActivity, string> = {
+  thriftcoins: 'ThriftCoin loading',
+  reel: 'Reel',
+};
+
+/** What the success screen and the downloadable entry card show back. */
+export interface DtEntrySummary {
+  code: string;
+  fullName: string;
+  whatsappPhone: string;
+  activity: DtActivity;
+  /** Epoch ms, captured when the entry was accepted. */
+  submittedAt: number;
+}

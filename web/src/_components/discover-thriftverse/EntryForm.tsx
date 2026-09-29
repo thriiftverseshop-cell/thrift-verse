@@ -1,24 +1,29 @@
 'use client';
 
 import { checkWhatsappAvailable, submitDiscoverEntry } from '@/actions/discover-thriftverse';
-import { DT_CAMPAIGN, DT_PLATFORMS, type DtActivity } from '@/lib/campaigns/discover-thriftverse';
+import {
+  DT_PLATFORMS,
+  type DtActivity,
+  type DtEntrySummary,
+} from '@/lib/campaigns/discover-thriftverse';
 import {
   discoverThriftverseSchema,
-  todayISO,
   type DiscoverThriftverseFormData,
 } from '@/lib/validations/discover-thriftverse';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { AtSign, Coins, ExternalLink, HelpCircle, Phone, Send, User, Video } from 'lucide-react';
+import { AtSign, Coins, HelpCircle, Pencil, Phone, Plus, Send, User, Video } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type FieldErrors } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import ActivityChoice from './ActivityChoice';
+import ActivityDetailsModal from './ActivityDetailsModal';
 import DtField from './DtField';
+import FollowLink from './FollowLink';
 import PlatformIcon from './PlatformIcon';
 import { DT_DETAILS_ID, DT_FORM_ID, scrollToSection } from './scroll';
 
 interface EntryFormProps {
-  onSuccess: (code: string) => void;
+  onSuccess: (entry: DtEntrySummary) => void;
 }
 
 export default function EntryForm({ onSuccess }: EntryFormProps) {
@@ -35,7 +40,6 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
     getValues,
     setError,
     setFocus,
-    setValue,
     trigger,
     watch,
     formState: { errors, isSubmitting },
@@ -53,7 +57,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
       // defaulting someone into a track they never picked.
       activity: undefined as unknown as DtActivity,
       reel_url: null,
-      thriftcoins_loaded_on: null,
+      thriftcoins_txn_code: null,
       confirmed_downloaded: false,
       confirmed_explored: false,
       confirmed_followed: false,
@@ -63,16 +67,21 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
 
   const activity = watch('activity') as DtActivity | undefined;
 
-  // Caps the picker at today. Resolved in an effect rather than at render,
-  // because `new Date()` during render is impure and would also mismatch
-  // between the prerendered HTML and the viewer's own timezone.
-  const [maxLoadDate, setMaxLoadDate] = useState<string | undefined>(undefined);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  /** The one extra detail the chosen activity needs, collected in the modal. */
+  const detailField = activity === 'reel' ? 'reel_url' : 'thriftcoins_txn_code';
+  const detailValue = watch(detailField);
+  const detailError = activity ? errors[detailField]?.message : undefined;
+
+  // Picking an option is what opens the modal - handled on the radio's change
+  // rather than by reacting to `activity` in an effect.
+  const activityField = register('activity', { onChange: () => setDetailsOpen(true) });
 
   // Timing is captured in an effect, not at render: render can run more than
   // once, and Date.now() during render is impure.
   useEffect(() => {
     mountedAtRef.current = Date.now();
-    setMaxLoadDate(todayISO());
   }, []);
 
   // Which bio link sent them here. Read once on the client - ?src= wins, the
@@ -96,18 +105,13 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
   // typed-then-abandoned reel link rides along with a ThriftCoin entry.
   useEffect(() => {
     if (activity === 'reel') {
-      resetField('thriftcoins_loaded_on', { defaultValue: null });
-      clearErrors('thriftcoins_loaded_on');
+      resetField('thriftcoins_txn_code', { defaultValue: null });
+      clearErrors('thriftcoins_txn_code');
     } else if (activity === 'thriftcoins') {
       resetField('reel_url', { defaultValue: null });
       clearErrors('reel_url');
-      // Most people fill this in right after loading, so start from today.
-      // Only fill a blank field - never overwrite a date they picked.
-      if (!getValues('thriftcoins_loaded_on')) {
-        setValue('thriftcoins_loaded_on', todayISO());
-      }
     }
-  }, [activity, resetField, clearErrors, getValues, setValue]);
+  }, [activity, resetField, clearErrors]);
 
   /**
    * Looks the number up once it passes the format check. The response is
@@ -151,7 +155,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
       tiktok_url: data.tiktok_url,
       activity: data.activity as DtActivity,
       reel_url: data.reel_url ?? null,
-      thriftcoins_loaded_on: data.thriftcoins_loaded_on ?? null,
+      thriftcoins_txn_code: data.thriftcoins_txn_code ?? null,
       source: sourceRef.current,
       // Abuse signals. Both are advisory - the server records them alongside
       // the entry rather than rejecting, so a false positive never costs a
@@ -162,7 +166,13 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
 
     if (result.success && result.code) {
       reset();
-      onSuccess(result.code);
+      onSuccess({
+        code: result.code,
+        fullName: data.full_name.trim(),
+        whatsappPhone: result.whatsappPhone || data.whatsapp_phone,
+        activity: data.activity as DtActivity,
+        submittedAt: Date.now(),
+      });
     } else {
       toast.error(result.error || 'Something went wrong. Please try again.');
     }
@@ -176,7 +186,12 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     const mountedAt = mountedAtRef.current;
     elapsedRef.current = mountedAt === null ? undefined : Date.now() - mountedAt;
-    return handleSubmit(onSubmit)(event);
+    return handleSubmit(onSubmit, onInvalid)(event);
+  };
+
+  /** A missing activity detail lives in the modal, so reopen it to show why. */
+  const onInvalid = (formErrors: FieldErrors<DiscoverThriftverseFormData>) => {
+    if (formErrors.reel_url || formErrors.thriftcoins_txn_code) setDetailsOpen(true);
   };
 
   return (
@@ -275,62 +290,87 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
                 autoComplete="off"
                 spellCheck={false}
                 error={errors[platform.field]?.message}
+                footer={<FollowLink label={platform.label} url={platform.url} />}
                 {...register(platform.field)}
               />
             ))}
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-white/30">
-              <span>Not following yet?</span>
-              {DT_PLATFORMS.map((platform) => (
-                <a
-                  key={platform.value}
-                  href={platform.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-[var(--dt-gold)]/70 underline-offset-2 transition-colors hover:text-[var(--dt-gold)] hover:underline"
-                >
-                  {platform.label}
-                  <ExternalLink className="h-3 w-3 opacity-60" />
-                </a>
-              ))}
-            </div>
-
             <Divider label="Your activity" />
 
             <ActivityChoice
-              registration={register('activity')}
+              registration={activityField}
               selected={activity ?? null}
               error={errors.activity?.message}
             />
 
-            {activity === 'reel' && (
-              <DtField
-                label="Link to your posted video"
-                required
-                type="url"
-                icon={<Video className="h-4 w-4" />}
-                placeholder="https://www.instagram.com/reel/..."
-                autoComplete="off"
-                hint="Make sure the post is public and tags Thriftverse."
-                error={errors.reel_url?.message}
-                {...register('reel_url')}
-              />
+            {/* What was entered in the modal, with a way back into it */}
+            {activity && (
+              <div
+                className="flex items-center gap-3 rounded-xl px-4 py-3"
+                style={{
+                  background: 'rgba(212,163,115,0.06)',
+                  border: `1px solid ${detailError ? 'rgba(248,113,113,0.5)' : 'var(--dt-line)'}`,
+                }}
+              >
+                {activity === 'reel' ? (
+                  <Video className="h-4 w-4 shrink-0 text-[var(--dt-gold)]" />
+                ) : (
+                  <Coins className="h-4 w-4 shrink-0 text-[var(--dt-gold)]" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-white/40">
+                    {activity === 'reel' ? 'Reel link' : 'eSewa transaction code'}
+                  </p>
+                  <p className="truncate text-sm font-medium text-white/80">
+                    {detailValue || <span className="text-white/35">Not added yet</span>}
+                  </p>
+                  {detailError && <p className="mt-0.5 text-xs text-red-400">{detailError}</p>}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDetailsOpen(true)}
+                  className="dt-btn-quiet inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
+                >
+                  {detailValue ? <Pencil className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                  {detailValue ? 'Edit' : 'Add'}
+                </button>
+              </div>
             )}
 
-            {activity === 'thriftcoins' && (
-              <DtField
-                label="When did you load your ThriftCoin?"
-                required
-                type="date"
-                icon={<Coins className="h-4 w-4" />}
-                autoComplete="off"
-                max={maxLoadDate}
-                min={DT_CAMPAIGN.loadWindowStart || undefined}
-                hint="Any amount counts - there is no minimum, and you do not have to spend it."
-                error={errors.thriftcoins_loaded_on?.message}
-                {...register('thriftcoins_loaded_on')}
-              />
-            )}
+            <ActivityDetailsModal
+              activity={activity ?? null}
+              open={detailsOpen}
+              onClose={() => setDetailsOpen(false)}
+              onSave={() => trigger(detailField)}
+            >
+              {activity === 'reel' && (
+                <DtField
+                  label="Link to your posted video"
+                  required
+                  type="url"
+                  icon={<Video className="h-4 w-4" />}
+                  placeholder="https://www.instagram.com/reel/..."
+                  autoComplete="off"
+                  hint="Make sure the post is public and tags Thriftverse."
+                  error={errors.reel_url?.message}
+                  {...register('reel_url')}
+                />
+              )}
+              {activity === 'thriftcoins' && (
+                <DtField
+                  label="eSewa transaction code"
+                  required
+                  icon={<Coins className="h-4 w-4" />}
+                  placeholder="e.g. 0008ABC"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  hint="Any amount counts - there is no minimum, and you do not have to spend it."
+                  error={errors.thriftcoins_txn_code?.message}
+                  {...register('thriftcoins_txn_code')}
+                />
+              )}
+            </ActivityDetailsModal>
 
             <Divider label="Confirm" />
 

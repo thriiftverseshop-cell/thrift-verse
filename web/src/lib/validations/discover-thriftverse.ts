@@ -1,5 +1,10 @@
 import * as yup from 'yup';
-import { DT_CAMPAIGN, DT_PLATFORMS, isPlatformUrl } from '@/lib/campaigns/discover-thriftverse';
+import {
+  DT_PLATFORMS,
+  DT_TXN_CODE_PATTERN,
+  isPlatformUrl,
+  normalizeTxnCode,
+} from '@/lib/campaigns/discover-thriftverse';
 
 /**
  * Accepts every way a Nepali mobile gets typed:
@@ -8,19 +13,6 @@ import { DT_CAMPAIGN, DT_PLATFORMS, isPlatformUrl } from '@/lib/campaigns/discov
  * makes the UNIQUE constraint on whatsapp_phone actually catch duplicates.
  */
 const NP_MOBILE = /^(?:\+?977[-\s]?)?0?9[678][-\s]?\d{4}[-\s]?\d{4}$/;
-
-/**
- * Today in the viewer's own timezone as YYYY-MM-DD. Deliberately not
- * `toISOString()`: that yields the UTC date, and Nepal is UTC+5:45, so for the
- * first ~6 hours of every local day it would report yesterday and reject a
- * same-day load.
- */
-export function todayISO(): string {
-  const now = new Date();
-  const month = `${now.getMonth() + 1}`.padStart(2, '0');
-  const day = `${now.getDate()}`.padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
 
 /**
  * One required profile link. Deliberately not `.url()`: yup's url test rejects
@@ -101,34 +93,20 @@ export const discoverThriftverseSchema = yup.object({
     .default(null),
 
   /**
-   * Required on the ThriftCoin track: loading coins is the activity, so the
-   * entry has to record when it happened. Plain YYYY-MM-DD from a native date
-   * input, compared as a string - ISO dates sort lexicographically, which
-   * sidesteps the timezone drift a Date round-trip would introduce.
+   * Required on the ThriftCoin track: the eSewa transaction code from the
+   * top-up, which is what ties the entry to a real coin_purchases row.
    */
-  thriftcoins_loaded_on: yup
+  thriftcoins_txn_code: yup
     .string()
-    .trim()
+    .transform((val) => (typeof val === 'string' ? normalizeTxnCode(val) : val))
     .transform((val) => (val === '' ? null : val))
     .nullable()
     .when('activity', {
       is: 'thriftcoins',
       then: (schema) =>
         schema
-          .required('Tell us the date you loaded your ThriftCoin')
-          .matches(/^\d{4}-\d{2}-\d{2}$/, 'Pick a valid date')
-          .test('real-date', 'Pick a valid date', (value) => {
-            if (!value) return true;
-            // Date.parse rolls 2026-02-31 forward instead of failing.
-            const parsed = new Date(`${value}T00:00:00Z`);
-            return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-          })
-          .test('not-future', 'That date is in the future', (value) => !value || value <= todayISO())
-          .test(
-            'in-window',
-            'That date is before the campaign started',
-            (value) => !value || !DT_CAMPAIGN.loadWindowStart || value >= DT_CAMPAIGN.loadWindowStart
-          ),
+          .required('Enter the transaction code from your ThriftCoin top-up')
+          .matches(DT_TXN_CODE_PATTERN, 'Use the code exactly as eSewa shows it (letters and numbers)'),
       otherwise: (schema) => schema.nullable(),
     })
     .default(null),

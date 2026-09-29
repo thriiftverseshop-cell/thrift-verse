@@ -29,7 +29,8 @@ export function absoluteUrl(path = '/'): string {
 export const SITE_SAME_AS = [
   'https://www.instagram.com/thriftverse.shop',
   'https://www.tiktok.com/@thriftverse.shop',
-  'https://www.facebook.com/thriftverse.shop',
+  'https://www.facebook.com/profile.php?id=61576514767983',
+  'https://www.youtube.com/@thriftverse_shop',
   'https://apps.apple.com/us/app/thriftverse/id6758267809',
 ]
 

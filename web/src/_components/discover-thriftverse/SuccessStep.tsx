@@ -1,21 +1,22 @@
 'use client';
 
-import { DT_CAMPAIGN } from '@/lib/campaigns/discover-thriftverse';
+import { DT_CAMPAIGN, type DtEntrySummary } from '@/lib/campaigns/discover-thriftverse';
+import { downloadEntryCard } from '@/lib/campaigns/entry-card';
 import { copyToClipboard } from '@/utils/clipboard';
-import { ArrowRight, Check, Copy, MessageCircle, PartyPopper } from 'lucide-react';
+import { ArrowRight, Check, Copy, Download, Loader2, MessageCircle, PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import WhatsappChannelModal from './WhatsappChannelModal';
 
 interface SuccessStepProps {
-  code: string;
+  entry: DtEntrySummary;
 }
 
 const NEXT_STEPS = [
   {
-    label: 'Screenshot your code',
-    sublabel: 'It is shown once, and it is how we identify you if you win.',
+    label: 'Save your entry card',
+    sublabel: 'Your code is shown once, and it is how we identify you if you win.',
   },
   {
     label: 'Follow the WhatsApp channel',
@@ -31,9 +32,11 @@ const NEXT_STEPS = [
   },
 ];
 
-export default function SuccessStep({ code }: SuccessStepProps) {
+export default function SuccessStep({ entry }: SuccessStepProps) {
+  const { code } = entry;
   const [copied, setCopied] = useState(false);
   const [channelOpen, setChannelOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Move focus to the confirmation rather than leaving it on a button that no
@@ -45,6 +48,24 @@ export default function SuccessStep({ code }: SuccessStepProps) {
     const timer = setTimeout(() => setChannelOpen(true), 900);
     return () => clearTimeout(timer);
   }, []);
+
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      // Canvas cannot read CSS variables, so hand it the resolved font stacks.
+      await downloadEntryCard(entry, {
+        heading: headingRef.current
+          ? getComputedStyle(headingRef.current).fontFamily
+          : 'sans-serif',
+        body: getComputedStyle(document.body).fontFamily,
+      });
+    } catch (err) {
+      console.error('Entry card download failed:', err);
+      toast.error('Could not download. Please screenshot your code instead.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const handleCopy = async () => {
     const ok = await copyToClipboard(code);
@@ -114,6 +135,20 @@ export default function SuccessStep({ code }: SuccessStepProps) {
             {copied ? 'Copied' : 'Copy code'}
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={downloading}
+          className="dt-btn-quiet mt-4 flex w-full cursor-pointer items-center justify-center gap-2 px-6 py-3 text-sm font-semibold disabled:cursor-wait disabled:opacity-60"
+        >
+          {downloading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="h-4 w-4" />
+          )}
+          {downloading ? 'Preparing your card…' : 'Download entry card'}
+        </button>
 
         {/* Reopens the channel modal for anyone who dismissed it */}
         <button
