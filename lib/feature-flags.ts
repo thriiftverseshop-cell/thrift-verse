@@ -5,9 +5,20 @@ import { usePostHog } from 'posthog-react-native';
 export const FeatureFlags = {
   FOUNDER_CIRCLE: 'founder-circle',
   REFERRAL_CODE: 'referral-code',
+  // Reels (Flow 04). OFF keeps the "coming soon" placeholders, so the feature
+  // can ship dark and be switched on once 044_reels.sql is applied.
+  REELS: 'reels',
 } as const;
 
 export type FeatureFlagKey = (typeof FeatureFlags)[keyof typeof FeatureFlags];
+
+/**
+ * Kill switch — flags listed here are OFF in this build no matter what PostHog
+ * or .env say. Referral codes are shelved for now: every referral surface
+ * (signup step 6, settings rows, the open-store link, the screen itself) reads
+ * REFERRAL_CODE, so this one line hides the feature. Remove it to bring it back.
+ */
+const FORCED_OFF: ReadonlySet<FeatureFlagKey> = new Set([FeatureFlags.REFERRAL_CODE]);
 
 /**
  * Local env override — forces a flag on/off without touching PostHog (and bypasses
@@ -17,9 +28,11 @@ export type FeatureFlagKey = (typeof FeatureFlags)[keyof typeof FeatureFlags];
  * Leave unset to use the PostHog dashboard value.
  */
 function envOverride(flag: FeatureFlagKey): boolean | undefined {
+  if (FORCED_OFF.has(flag)) return false;
   const raw: Record<FeatureFlagKey, string | undefined> = {
     "founder-circle": process.env.EXPO_PUBLIC_FF_FOUNDER_CIRCLE,
     "referral-code": process.env.EXPO_PUBLIC_FF_REFERRAL_CODE,
+    "reels": process.env.EXPO_PUBLIC_FF_REELS,
   };
   const v = raw[flag]?.toLowerCase();
   if (v === "true") return true;

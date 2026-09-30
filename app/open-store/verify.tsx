@@ -164,6 +164,9 @@ export default function OpenStoreVerifyScreen() {
           name: draft.storeName,
           store_username: draft.username,
           seller_type: "store",
+          // They chose "Open a store" themselves — never ask "Do you run a
+          // store?" (app/open-store/confirm.tsx). Needs migration 050.
+          store_confirmed_at: new Date().toISOString(),
           signup_step: 6,
           auth_completed: true,
           // Steps 3 and 4 still to go; a store cannot list until payout lands.

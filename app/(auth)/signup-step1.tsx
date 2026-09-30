@@ -1,14 +1,13 @@
 import { PhoneCountryPrefix } from "@/components/atoms/PhoneCountryPrefix";
 import { ProfileImagePicker } from "@/components/atoms/ProfileImagePicker";
 import { RHFCheckbox, RHFInput } from "@/components/forms/ReactHookForm";
-import EyeCloseIcon from "@/components/icons/EyeCloseIcon";
-import EyeIcon from "@/components/icons/EyeIcon";
 import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button";
+import { PasswordField } from "@/components/ui/PasswordField";
 import { Typography } from "@/components/ui/Typography/Typography";
-import { INPUT_COLORS } from "@/constants/theme";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
+import { isEmailTaken } from "@/lib/auth/emailAvailability";
 import { getSignupDraft, saveSignupDraft } from "@/lib/auth/signupDraft";
 import { checkUsernameExists } from "@/lib/database-helpers";
 import {
@@ -99,8 +98,6 @@ export default function SignupStep1Screen() {
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Verify-then-create: no account exists until the emailed code is verified, so
   // step 1 is always "fresh" — the email and password are fully editable. Going
@@ -175,6 +172,21 @@ export default function SignupStep1Screen() {
         return;
       }
 
+      // Ask outright whether the address is taken. signUp() below cannot be
+      // trusted to tell us: with email-enumeration protection on it returns a
+      // fake user for an existing account, mails nothing, and the wizard walks
+      // on to an OTP screen where no code ever arrives. Answering here puts the
+      // message on the field they typed it into.
+      if (await isEmailTaken(email)) {
+        setError("email", {
+          message: "That email already has an account.",
+        });
+        setErrorMessage(
+          "This email is already registered. Sign in instead, or use “Forgot password” if you can't get in.",
+        );
+        return;
+      }
+
       // Verify-then-create: signUp emails Supabase's own 6-digit code and creates
       // an UNCONFIRMED auth user (no session yet). We do NOT create the profile
       // here — that happens in step 2 after the code is verified, so the real
@@ -227,17 +239,6 @@ export default function SignupStep1Screen() {
       setLoading(false);
     }
   };
-
-  /** The eye toggle, shared by both password fields. */
-  const passwordToggle = (shown: boolean, onToggle: () => void) => (
-    <Pressable onPress={onToggle} className="p-1">
-      {shown ? (
-        <EyeIcon width={20} height={20} color={INPUT_COLORS.border} />
-      ) : (
-        <EyeCloseIcon width={20} height={20} color={INPUT_COLORS.border} />
-      )}
-    </Pressable>
-  );
 
   return (
     <BrandHeaderLayout logoSize="sm" onBack={handleBack}>
@@ -315,31 +316,19 @@ export default function SignupStep1Screen() {
             editable={!loading}
           />
 
-          <RHFInput
+          <PasswordField
             control={control}
             name="password"
             label="Password"
             placeholder="At least 8 characters"
-            secureTextEntry={!showPassword}
-            rightIcon={passwordToggle(showPassword, () =>
-              setShowPassword(!showPassword),
-            )}
-            autoCapitalize="none"
-            autoCorrect={false}
             editable={!loading}
           />
 
-          <RHFInput
+          <PasswordField
             control={control}
             name="confirmPassword"
             label="Confirm password"
             placeholder="Re-enter your password"
-            secureTextEntry={!showConfirmPassword}
-            rightIcon={passwordToggle(showConfirmPassword, () =>
-              setShowConfirmPassword(!showConfirmPassword),
-            )}
-            autoCapitalize="none"
-            autoCorrect={false}
             editable={!loading}
           />
 

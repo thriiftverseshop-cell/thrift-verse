@@ -1,3 +1,5 @@
+import { isNetworkError } from "./fetch-with-retry";
+import type { ShoppingPreferences } from "./shopping-preferences";
 import { supabase } from "./supabase";
 import {
   AppNotification,
@@ -6,7 +8,6 @@ import {
   Product,
   ProductCommentWithAuthor,
   ProductStatus,
-  ProfileRevenue,
 } from "./types/database";
 
 const OFFER_CODE_REGEX = /^[A-Z0-9_-]{4,24}$/;
@@ -400,6 +401,22 @@ export const updateUserProfile = async (data: UpdateProfileData) => {
     console.error("💥 Error in updateUserProfile:", error);
     return { success: false, error };
   }
+};
+
+/**
+ * The buyer's picks for "Picked for you" (profiles.shopping_preferences,
+ * migration 051). Owner-only write under the existing update-own-profile policy.
+ */
+export const updateShoppingPreferences = async (userId: string, preferences: ShoppingPreferences) => {
+  const { error } = await supabase
+    .from("profiles")
+    .update({ shopping_preferences: preferences })
+    .eq("id", userId);
+  if (error) {
+    console.error("Error saving shopping preferences:", error);
+    return { success: false as const, error };
+  }
+  return { success: true as const };
 };
 
 /**
@@ -937,7 +954,8 @@ export const getActiveFreeDeliveryCampaign =
         // Campaigns not migrated yet — behave exactly as "no campaign running"
         // so every checkout screen keeps working on an older database.
         if (error.code === "PGRST202" || error.code === "PGRST205") return null;
-        console.error("getActiveFreeDeliveryCampaign RPC failed:", error);
+        if (isNetworkError(error)) console.warn("⚠️  Free-delivery campaign not loaded — network unavailable.");
+        else console.error("getActiveFreeDeliveryCampaign RPC failed:", error);
         return null;
       }
 
@@ -995,6 +1013,12 @@ export const getUserProfile = async (userId: string) => {
       if (error.code === "PGRST116") {
         console.warn("⚠️  No profile found for user:", userId);
         return { success: false, error, notFound: true };
+      }
+
+      // Offline / dropped connection (reads already retried in lib/supabase.ts).
+      if (isNetworkError(error)) {
+        console.warn("⚠️  Profile not loaded — network unavailable.");
+        return { success: false, error, network: true };
       }
 
       console.error("❌ Error fetching profile:", error);
@@ -1084,7 +1108,8 @@ export const getOrdersByBuyer = async (buyerEmail: string) => {
         console.warn("⚠️  orders table not found. Please run SQL migration.");
         return { success: false, data: [], tableNotFound: true };
       }
-      console.error("❌ Error fetching buyer orders:", error);
+      if (isNetworkError(error)) console.warn("⚠️  Buyer orders not loaded — network unavailable.");
+      else console.error("❌ Error fetching buyer orders:", error);
       return { success: false, data: [], error };
     }
 
@@ -1974,40 +1999,11 @@ export const updateOrderWithNCM = async (
       return { success: false, error: "ORDER_NOT_PENDING" };
     }
 
-    // Update seller's pendingAmount in revenue
-    const { data: orderData } = await supabase
-      .from("orders")
-      .select("seller_id, sellers_earning")
-      .eq("id", orderId)
-      .single();
-
-    if (orderData) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("revenue")
-        .eq("id", orderData.seller_id)
-        .single();
-
-      const currentRevenue = (profile?.revenue as ProfileRevenue) || {
-        pendingAmount: 0,
-        confirmedAmount: 0,
-        withdrawnAmount: 0,
-        withdrawalHistory: [],
-      };
-
-      await supabase
-        .from("profiles")
-        .update({
-          revenue: {
-            ...currentRevenue,
-            pendingAmount:
-              (currentRevenue.pendingAmount || 0) +
-              (orderData.sellers_earning || 0),
-          },
-          updated_at: now,
-        })
-        .eq("id", orderData.seller_id);
-    }
+    // The net moves into the seller's pending balance in the database, once
+    // per order (seller_revenue_add_pending, migration 046). A failed credit
+    // must not fail the NCM hand-off, which has already happened.
+    const { error: revenueError } = await supabase.rpc("seller_revenue_add_pending", { p_order_id: orderId });
+    if (revenueError) console.error("❌ Pending revenue credit failed:", revenueError);
 
     // Delay background sync to avoid 429 rate limit — NCM API throttles
     // when requests arrive immediately after order creation.
@@ -2172,7 +2168,8 @@ export const getNotifications = async (
       .range(offset, offset + limit - 1);
 
     if (error) {
-      console.error("Error fetching notifications:", JSON.stringify(error));
+      if (isNetworkError(error)) console.warn("⚠️  Notifications not loaded — network unavailable.");
+      else console.error("Error fetching notifications:", JSON.stringify(error));
       return { success: false, data: [], count: 0 };
     }
 

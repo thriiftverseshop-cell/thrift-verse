@@ -1,13 +1,11 @@
+import { formatRupees } from "@/lib/format-currency";
 import * as yup from "yup";
 
 const MIN_WITHDRAWAL = 100;
 const MAX_WITHDRAWAL = 50000;
 
-const formatAmount = (amount: number) =>
-  `रु ${amount.toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+/** "Rs 1,500" — the same money format as every other screen. */
+const formatAmount = formatRupees;
 
 export const createWithdrawSchema = (availableBalance: number) =>
   yup.object({

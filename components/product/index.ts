@@ -7,6 +7,8 @@ export { ProductDetails } from "./ProductDetails";
 export { ProductImageGallery } from "./ProductImageGallery";
 export { ProductInfo } from "./ProductInfo";
 export { ProductPhotoPicker } from "./ProductPhotoPicker";
+export { ProductSaveButton } from "./ProductSaveButton";
+export { ProductSavedBy } from "./ProductSavedBy";
 export { ProductStats } from "./ProductStats";
 export { ProductStatusRow } from "./ProductStatusRow";
 export { QuantityStepper } from "./QuantityStepper";

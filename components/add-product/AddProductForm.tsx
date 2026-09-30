@@ -13,6 +13,7 @@ import { Link } from "@/components/ui/Link/Link";
 import { Textarea } from "@/components/ui/TextareaInput/TextareaInput";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { uploadImageToStorage } from "@/lib/upload-helpers";
 import {
@@ -37,7 +38,11 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { MorePhotosModal } from "./MorePhotosModal";
 import { PhotoCarousel } from "./PhotoCarousel";
 import { PriceStockRow } from "./PriceStockRow";
 import { colors } from "@/constants/tokens";
@@ -50,6 +55,10 @@ export function AddProductForm() {
   const { user } = useAuth();
   const profile = useAppSelector((state) => state.profile.profile);
   const categories = useAppSelector((state) => state.categories.categories);
+  // The closet layout opens this full-screen (no tab bar), so it needs a back
+  // button and only the home-indicator inset at the bottom.
+  const isClosetLayout = useIsClosetLayout();
+  const insets = useSafeAreaInsets();
 
   const scrollViewRef = useRef<ScrollView>(null);
   const formViewY = useRef(0);
@@ -125,6 +134,7 @@ export function AddProductForm() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showCompleteProfileModal, setShowCompleteProfileModal] =
     useState(false);
+  const [showMorePhotosModal, setShowMorePhotosModal] = useState(false);
   const [createdProduct, setCreatedProduct] = useState<{
     id: string;
     title: string;
@@ -284,13 +294,8 @@ export function AddProductForm() {
       const totalPhotos =
         (data.cover_image ? 1 : 0) + (data.other_images?.length ?? 0);
       if (totalPhotos < selectedCategory.min_photos) {
-        Alert.alert(
-          "More Photos Needed",
-          `${selectedCategory.name} listings need at least ${selectedCategory.min_photos} photos.` +
-            (selectedCategory.photo_guidance
-              ? `\n\n${selectedCategory.photo_guidance}`
-              : ""),
-        );
+        Keyboard.dismiss();
+        setShowMorePhotosModal(true);
         return;
       }
       if (!validateCategoryFields()) {
@@ -382,6 +387,7 @@ export function AddProductForm() {
           variant="light"
           title="Add Product"
           showDefaultIcons={false}
+          showBackButton={isClosetLayout}
         />
 
         <KeyboardAvoidingView
@@ -392,7 +398,9 @@ export function AddProductForm() {
           <ScrollView
             ref={scrollViewRef}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 140 }}
+            contentContainerStyle={{
+              paddingBottom: isClosetLayout ? insets.bottom + 32 : 140,
+            }}
             keyboardShouldPersistTaps="handled"
           >
             {/* Photo upload carousel */}
@@ -583,6 +591,18 @@ export function AddProductForm() {
           router.push(`/product/${createdProduct?.id}` as any);
         }}
       />
+
+      {selectedCategory && (
+        <MorePhotosModal
+          visible={showMorePhotosModal}
+          categoryName={selectedCategory.name}
+          minPhotos={selectedCategory.min_photos}
+          photoCount={(coverUri ? 1 : 0) + additionalUris.length}
+          guidance={selectedCategory.photo_guidance}
+          onAddPhotos={pickAdditionalImages}
+          onClose={() => setShowMorePhotosModal(false)}
+        />
+      )}
 
       <CompleteProfileModal
         visible={showCompleteProfileModal}

@@ -8,6 +8,8 @@ interface ActionModalProps {
   visible: boolean;
   /** Icon rendered inside the circular badge at the top */
   icon: React.ReactNode;
+  /** "error" tints the icon badge red for blocking problems. Defaults to "neutral". */
+  tone?: "neutral" | "error";
   title: string;
   description: string;
   primaryLabel: string;
@@ -46,6 +48,7 @@ interface ActionModalProps {
 export function ActionModal({
   visible,
   icon,
+  tone = "neutral",
   title,
   description,
   primaryLabel,
@@ -59,57 +62,58 @@ export function ActionModal({
   children,
 }: ActionModalProps) {
   return (
-    <BlurModal visible={visible} onDismiss={onSecondary}>
+    <BlurModal
+      visible={visible}
+      onDismiss={onSecondary}
+      showCloseButton={showCloseButton}
+      dismissOnBackdrop={dismissOnBackdrop}
+    >
       <Pressable
-        className="w-full bg-white rounded-3xl px-6 pt-8 pb-6 gap-4"
+        className="w-full max-w-sm bg-surface rounded-3xl px-6 pt-8 pb-6 gap-6"
         onPress={(e) => e.stopPropagation()}
       >
-        {/* Icon badge */}
-        <View className="w-16 h-16 rounded-full bg-gray-100 items-center justify-center mb-5 self-center">
-          {icon}
+        <View className="items-center gap-4">
+          {/* Icon badge */}
+          <View
+            className={`w-16 h-16 rounded-full items-center justify-center ${
+              tone === "error" ? "bg-status-error-bg" : "bg-canvas-sunk"
+            }`}
+          >
+            {icon}
+          </View>
+
+          <View className="gap-2">
+            <Typography variation="h2" className="text-ink text-center">
+              {title}
+            </Typography>
+            <Typography variation="body" className="text-ink-soft text-center">
+              {description}
+            </Typography>
+          </View>
         </View>
-
-        {/* Title */}
-        <Typography
-          variation="h2"
-          className="text-brand-espresso text-center mb-3"
-        >
-          {title}
-        </Typography>
-
-        {/* Description */}
-        <Typography
-          variation="body"
-          className="text-slate-500 text-center leading-relaxed"
-        >
-          {description}
-        </Typography>
 
         {/* Extra content slot */}
         {children}
 
-        {/* Primary action */}
-        <Button
-          label={primaryLabel}
-          variant="primary"
-          size="large"
-          onPress={onPrimary}
-          isLoading={primaryLoading}
-          disabled={primaryLoading || primaryDisabled}
-          fullWidth
-          noShadow
-        />
-
-        {/* Secondary action */}
-        <Button
-          label={secondaryLabel}
-          variant="tertiary"
-          size="large"
-          onPress={onSecondary}
-          disabled={primaryLoading}
-          fullWidth
-          noShadow
-        />
+        <View className="gap-3">
+          <Button
+            label={primaryLabel}
+            variant="primary"
+            size="large"
+            onPress={onPrimary}
+            isLoading={primaryLoading}
+            disabled={primaryLoading || primaryDisabled}
+            fullWidth
+          />
+          <Button
+            label={secondaryLabel}
+            variant="tertiary"
+            size="large"
+            onPress={onSecondary}
+            disabled={primaryLoading}
+            fullWidth
+          />
+        </View>
       </Pressable>
     </BlurModal>
   );

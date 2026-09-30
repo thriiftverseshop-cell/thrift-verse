@@ -1,3 +1,4 @@
+import { isNetworkError } from "@/lib/fetch-with-retry";
 import { supabase } from "@/lib/supabase";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
@@ -166,7 +167,9 @@ export async function savePushTokenToProfile(
     .maybeSingle();
 
   if (fetchError) {
-    console.error("Failed to fetch profile for push token:", fetchError);
+    // Offline or a dropped connection: skip quietly — it runs again next session.
+    if (isNetworkError(fetchError)) console.warn("Push token not saved (network unavailable); will retry next session.");
+    else console.error("Failed to fetch profile for push token:", fetchError);
     return;
   }
 
@@ -184,7 +187,8 @@ export async function savePushTokenToProfile(
     .eq("id", userId);
 
   if (error) {
-    console.error("Failed to save push token:", error);
+    if (isNetworkError(error)) console.warn("Push token not saved (network unavailable); will retry next session.");
+    else console.error("Failed to save push token:", error);
   } else {
     console.log("Push token added to profile");
   }
@@ -210,7 +214,8 @@ export async function unregisterPushToken(userId: string): Promise<void> {
     .maybeSingle();
 
   if (fetchError) {
-    console.error("Failed to fetch profile for token removal:", fetchError);
+    if (isNetworkError(fetchError)) console.warn("Push token not removed (network unavailable).");
+    else console.error("Failed to fetch profile for token removal:", fetchError);
     return;
   }
 
@@ -223,7 +228,8 @@ export async function unregisterPushToken(userId: string): Promise<void> {
     .eq("id", userId);
 
   if (error) {
-    console.error("Failed to remove push token:", error);
+    if (isNetworkError(error)) console.warn("Push token not removed (network unavailable).");
+    else console.error("Failed to remove push token:", error);
   } else {
     console.log("Push token removed from profile");
   }

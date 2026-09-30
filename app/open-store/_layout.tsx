@@ -23,6 +23,10 @@ export default function OpenStoreLayout() {
       {/* Swiping back off the OTP screen would land on a create form whose
           account already exists in Supabase; the Edit link handles that path. */}
       <Stack.Screen name="verify" options={{ gestureEnabled: false }} />
+      {/* "Do you run a store?" — asked once of every store account created
+          before migration 050. It's the resume target on launch, so there
+          is nothing behind it to swipe back to. */}
+      <Stack.Screen name="confirm" options={{ gestureEnabled: false }} />
       <Stack.Screen name="presence" />
       <Stack.Screen name="payout" />
       <Stack.Screen name="verification" />

@@ -4,6 +4,12 @@ import { PRODUCT_CARD_COLUMNS } from '@/lib/db/columns';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import {
+  isSellerVisible,
+  onlyVisibleSellers,
+  VISIBLE_SELLER_EMBED,
+  withoutSellerGate,
+} from '@/lib/seller-visibility';
+import {
   PaginatedResponse,
   ProductStatus,
   ProductWithStore,
@@ -36,12 +42,14 @@ export async function getProducts(
   try {
     const supabase = createServiceRoleClient();
 
-    let query = supabase
-      .from('products')
-      .select('*', { count: 'exact' })
-      .eq('is_active', true)
-      .eq('verification_status', 'verified')
-      .order('created_at', { ascending: false });
+    // Unverified stores' listings stay hidden from buyers, as in the app.
+    let query = onlyVisibleSellers(
+      supabase
+        .from('products')
+        .select(`*, ${VISIBLE_SELLER_EMBED}`, { count: 'exact' })
+        .eq('is_active', true)
+        .eq('verification_status', 'verified')
+    ).order('created_at', { ascending: false });
 
     // Filter by store ID
     if (params?.storeId) {
@@ -100,7 +108,7 @@ export async function getProducts(
 
     // Combine products with their stores
     const productsWithStores: ProductWithStore[] = products.map((product) => ({
-      ...product,
+      ...withoutSellerGate(product),
       store: storeMap.get(product.store_id) || null,
     }));
 
@@ -123,12 +131,17 @@ export async function getProductsByStoreUsername(
     // First, get the store by store_username
     const { data: store, error: storeError } = await supabase
       .from('profiles')
-      .select('id, name, store_username, currency')
+      .select('id, name, store_username, currency, listing_visible')
       .eq('store_username', params.storeUsername)
       .maybeSingle();
 
     if (storeError || !store) {
       console.error('Error fetching store by username:', storeError);
+      return { data: [], count: 0 };
+    }
+
+    // An unverified store's listings are hidden from buyers, as in the app.
+    if (!isSellerVisible(store)) {
       return { data: [], count: 0 };
     }
 
@@ -286,12 +299,17 @@ export async function getProductsByStoreId(
     // Fetch store profile first
     const { data: store, error: storeError } = await supabase
       .from('profiles')
-      .select('id, name, store_username, currency')
+      .select('id, name, store_username, currency, listing_visible')
       .eq('id', storeId)
       .maybeSingle();
 
     if (storeError || !store) {
       console.error('Error fetching store profile:', storeError);
+      return { data: [], count: 0 };
+    }
+
+    // An unverified store's listings are hidden from buyers, as in the app.
+    if (!isSellerVisible(store)) {
       return { data: [], count: 0 };
     }
 

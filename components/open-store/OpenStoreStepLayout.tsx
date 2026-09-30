@@ -21,6 +21,8 @@ const STEP_TITLE = {
 interface OpenStoreStepLayoutProps {
   /** 1-based position; drives the header counter. */
   step: number;
+  /** False when an existing store is finishing setup — there's no "3 / 5" to count. */
+  showCounter?: boolean;
   title: string;
   subtitle?: string;
   /** Small pill above the headline — used by the optional verification step. */
@@ -51,6 +53,7 @@ interface OpenStoreStepLayoutProps {
  */
 export function OpenStoreStepLayout({
   step,
+  showCounter = true,
   title,
   subtitle,
   eyebrow,
@@ -69,7 +72,9 @@ export function OpenStoreStepLayout({
       logoSize="sm"
       onBack={onBack}
       headerRight={
-        <OpenStoreStepCounter step={step} total={OPEN_STORE_TOTAL_STEPS} />
+        showCounter ? (
+          <OpenStoreStepCounter step={step} total={OPEN_STORE_TOTAL_STEPS} />
+        ) : undefined
       }
       contentStyle={{ paddingHorizontal: 0 }}
     >

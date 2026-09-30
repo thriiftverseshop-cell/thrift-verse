@@ -25,6 +25,10 @@ export type NotificationType =
   | "product_rejected"
   | "product_approved"
   | "product_comment_added"
+  | "reel_comment_added"
+  | "reel_live"
+  | "reel_removed"
+  | "new_follower"
   | "payment_approved"
   | "payment_rejected"
   | "payment_released"
@@ -73,6 +77,27 @@ export interface ProfileRevenue {
   confirmedAmount: number;
   withdrawnAmount: number;
   withdrawalHistory: WithdrawalRecord[];
+}
+
+export type PaymentRequestStatus = "pending" | "approved" | "rejected" | "released";
+
+/** A seller's withdrawal request (payment_requests, migration 046). The admin app approves, rejects or releases it. */
+export interface PaymentRequest {
+  id: string;
+  user_id: string;
+  amount: number;
+  status: PaymentRequestStatus;
+  payment_method: string | null;
+  account_details: Record<string, string | null> | null;
+  notes: string | null;
+  admin_notes: string | null;
+  attachments: string[];
+  transaction_id: string | null;
+  processed_by: string | null;
+  processed_at: string | null;
+  released_at: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface ProfileOfferCodeObject {
@@ -134,6 +159,15 @@ export interface Profile {
   social_media_link: string | null;
   verification_submitted_at: string | null;
   verification_rejection_reason: string | null;
+  // When the owner answered "Do you run a store?" (migration 050). NULL on a
+  // store account = ask on next launch; see lib/open-store.ts.
+  store_confirmed_at: string | null;
+  // Buyer picks for "Picked for you" (migration 051) — see lib/shopping-preferences.ts.
+  // NULL = never asked. Absent from the row until 051 is applied.
+  shopping_preferences?: Record<string, unknown> | null;
+  // Generated (050): buyers may see this seller's listings — closets always,
+  // stores only once is_verified. Read-only; never write it.
+  listing_visible: boolean;
   // Founder Circle
   is_founder: boolean;
   is_founder_creator: boolean;
@@ -375,6 +409,7 @@ export interface Order {
   created_at: string;
   updated_at: string;
   completed_at: string | null; // when the order was delivered/completed (migration 032; basis for 24h refund window)
+  revenue_pending_credited_at?: string | null; // set once the net was added to the seller's pending balance (migration 046)
   // Cancellation (migration 031)
   cancelled_at: string | null;
   cancelled_by: "buyer" | "seller" | "admin" | "ncm" | null;

@@ -1,0 +1,1 @@
+export { FaqCategoryScreen } from "./FaqCategoryScreen";

@@ -56,14 +56,21 @@ export const fetchUserProducts = createAsyncThunk(
   },
 );
 
+/**
+ * fetchProductById's rejection when the listing exists but its store isn't
+ * verified yet (profiles.listing_visible, migration 050) and the viewer isn't
+ * the owner — a deep link or an old share must not reach a hidden piece.
+ */
+export const PRODUCT_UNAVAILABLE = "product_unavailable";
+
 // Fetch single product by ID (includes store profile for buyer view)
 export const fetchProductById = createAsyncThunk(
   "products/fetchProductById",
-  async (productId: string, { rejectWithValue }) => {
+  async (productId: string, { rejectWithValue, getState }) => {
     try {
       const { data, error } = await supabase
         .from("products")
-        .select("*, store:profiles!store_id(id, name, store_username, currency, profile_image)")
+        .select("*, store:profiles!store_id(id, name, store_username, currency, profile_image, listing_visible)")
         .eq("id", productId)
         .single();
 
@@ -71,7 +78,13 @@ export const fetchProductById = createAsyncThunk(
         return rejectWithValue(error.message);
       }
 
-      return data as ProductWithStore;
+      const viewerId = (getState() as { auth: { user: { id: string } | null } }).auth.user?.id;
+      const { listing_visible: visible, ...store } = data.store ?? {};
+      if (visible === false && viewerId !== data.store_id) {
+        return rejectWithValue(PRODUCT_UNAVAILABLE);
+      }
+
+      return { ...data, store: data.store ? store : null } as ProductWithStore;
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to fetch product");
     }

@@ -1,19 +1,17 @@
 import { ChevronRightIcon, SearchIcon } from "@/components/icons";
 import CheckIcon from "@/components/icons/CheckIcon";
 import { Colors, INPUT_COLORS } from "@/constants/theme";
-import { BlurView } from "expo-blur";
 import React, { useRef, useState } from "react";
 import {
   Dimensions,
   FlatList,
   ListRenderItem,
-  Modal,
   Pressable,
-  StyleSheet,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { BottomSheet } from "../BottomSheet";
 import { SearchInput } from "../SearchInput";
 import Typography from "../Typography";
 import { alpha, colors, fonts } from "@/constants/tokens";
@@ -189,89 +187,63 @@ className="py-4 px-4 rounded-card my-1 flex-row items-center justify-between"
         </Typography>
       )}
 
-      {/* Modal */}
-      <Modal
+      {/* The app's BottomSheet: fixed height so the list doesn't jump as a
+          search narrows it, growing to full height while the keyboard is up. */}
+      <BottomSheet
         visible={isOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={handleClose}
+        onClose={handleClose}
+        title={modalTitle || label || "Select an option"}
+        height={MODAL_HEIGHT}
+        scrollable={false}
+        padded={false}
       >
-        <BlurView intensity={20} tint="dark" style={StyleSheet.absoluteFill}>
-          {/* Semi-transparent dark overlay */}
-          <Pressable
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: alpha(colors.ink, 0.6) },
-            ]}
-            onPress={handleClose}
-          />
-          <Pressable className="flex-1 justify-end" onPress={handleClose}>
-            <Pressable
-              className="bg-white rounded-t-sheet"
-              style={{ height: MODAL_HEIGHT }}
-              onPress={(e) => e.stopPropagation()}
-            >
-              {/* Modal Header */}
-              <View className="px-6">
-                <View className="py-4 border-b border-line">
-                  <Typography variation="h2" className="font-heading-bold">
-                    {modalTitle || label || "Select an option"}
-                  </Typography>
-                </View>
+        {showSearch && (
+          <View className="px-5 pb-3">
+            <SearchInput
+              ref={searchInputRef}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder={searchPlaceholder}
+              clearable
+              onClear={() => searchInputRef.current?.focus()}
+            />
+          </View>
+        )}
 
-                {/* Search */}
-                {showSearch && (
-                  <View className="py-4">
-                    <SearchInput
-                      ref={searchInputRef}
-                      value={searchQuery}
-                      onChangeText={setSearchQuery}
-                      placeholder={searchPlaceholder}
-                      clearable
-                      onClear={() => searchInputRef.current?.focus()}
-                    />
-                  </View>
-                )}
-              </View>
-
-              {/* Options List */}
-              <FlatList
-                data={filteredOptions}
-                renderItem={renderOption}
-                keyExtractor={(item) => item.value}
-                // className="bg-red-500"
-                contentContainerStyle={{
-                  paddingHorizontal: 16,
-                  flexGrow: 1,
-                }}
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                ItemSeparatorComponent={() => (
-                  <View className="h-px bg-line" />
-                )}
-                ListEmptyComponent={
-                  <View className="flex-1 justify-center items-center py-12">
-                    <SearchIcon width={40} height={40} color={colors.lineStrong} />
-                    <Typography variation="body" className="text-gray-500 mt-3">
-                      {searchQuery.trim()
-                        ? `No results for "${searchQuery.trim()}"`
-                        : "No options available"}
-                    </Typography>
-                    {searchQuery.trim() && (
-                      <Typography
-                        variation="body-sm"
-                        className="text-gray-400 mt-1"
-                      >
-                        Try a different search term
-                      </Typography>
-                    )}
-                  </View>
-                }
-              />
-            </Pressable>
-          </Pressable>
-        </BlurView>
-      </Modal>
+        {/* Options List */}
+        <FlatList
+          data={filteredOptions}
+          renderItem={renderOption}
+          keyExtractor={(item) => item.value}
+          contentContainerStyle={{
+            paddingHorizontal: 16,
+            flexGrow: 1,
+          }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          ItemSeparatorComponent={() => (
+            <View className="h-px bg-line" />
+          )}
+          ListEmptyComponent={
+            <View className="flex-1 justify-center items-center py-12">
+              <SearchIcon width={40} height={40} color={colors.lineStrong} />
+              <Typography variation="body" className="text-gray-500 mt-3">
+                {searchQuery.trim()
+                  ? `No results for "${searchQuery.trim()}"`
+                  : "No options available"}
+              </Typography>
+              {searchQuery.trim() && (
+                <Typography
+                  variation="body-sm"
+                  className="text-gray-400 mt-1"
+                >
+                  Try a different search term
+                </Typography>
+              )}
+            </View>
+          }
+        />
+      </BottomSheet>
     </View>
   );
 }

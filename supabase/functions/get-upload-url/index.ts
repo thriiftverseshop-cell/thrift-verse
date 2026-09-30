@@ -10,8 +10,14 @@
 //   App                  -> PUT bytes directly to the returned uploadUrl
 //   App                  -> saves the CloudFront URL (built client-side) to the DB
 //
-// Deploy:  supabase functions deploy get-upload-url
+// Deploy:  supabase functions deploy get-upload-url --no-verify-jwt
 // Secrets: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY (set via supabase secrets set)
+//
+// --no-verify-jwt (also set in supabase/config.toml) is required while the
+// project still issues legacy (eyJ…) tokens: the Edge Functions gateway now
+// rejects those with 401 UNAUTHORIZED_LEGACY_JWT before the function runs.
+// The caller is still authenticated — step 1 below does it — so turning the
+// gateway check off does not make this endpoint public.
 
 import { AwsClient } from "https://esm.sh/aws4fetch@1.0.20";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
@@ -22,19 +28,28 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 const AWS_REGION = Deno.env.get("AWS_REGION") ?? "ap-south-1";
 const S3_BUCKET = Deno.env.get("S3_BUCKET") ?? "thriftverse";
 
-// Only these top-level folders may be written to.
+// Only these top-level folders may be written to, mapped to the extensions
+// each one accepts. `null` means "any extension" — the original behaviour, kept
+// because the admin app uploads category images as png/webp/jpg interchangeably.
 // "categories" is used by the admin app for category cover images.
 // "seller-verification" holds store-verification document images (owner ID + PAN doc).
-const ALLOWED_FOLDERS = new Set([
-  "products",
-  "profiles",
-  "payments",
-  "qr-codes",
-  "categories",
-  "seller-verification",
+const ALLOWED_FOLDERS: Record<string, string[] | null> = {
+  products: null,
+  profiles: null,
+  payments: null,
+  "qr-codes": null,
+  categories: null,
+  "seller-verification": null,
   // "refund-requests" holds buyer refund evidence photos (migration 032).
-  "refund-requests",
-]);
+  "refund-requests": null,
+  // "reels" holds one H.264 video plus its cover frame per reel (migration 044).
+  // Listed explicitly: this is the only folder that accepts a video, and it
+  // accepts nothing else.
+  reels: ["mp4", "jpg"],
+  // "ads" holds ad creatives cropped by the admin panel (migration 050). The
+  // cropper exports at the placement's exact size as JPEG or WebP only.
+  ads: ["jpg", "webp"],
+};
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -78,10 +93,18 @@ Deno.serve(async (req) => {
     const ext = String(body.ext ?? "jpg").replace(/[^a-z0-9]/gi, "").toLowerCase();
 
     const topFolder = folder.split("/")[0];
-    if (!ALLOWED_FOLDERS.has(topFolder)) {
+    if (!(topFolder in ALLOWED_FOLDERS)) {
       return json({ error: `Invalid folder: ${topFolder}` }, 400);
     }
     if (!ext) return json({ error: "Invalid extension" }, 400);
+
+    const allowedExts = ALLOWED_FOLDERS[topFolder];
+    if (allowedExts && !allowedExts.includes(ext)) {
+      return json(
+        { error: `Folder "${topFolder}" accepts ${allowedExts.join(", ")} — not ${ext}` },
+        400
+      );
+    }
 
     // 3. Build a safe, unguessable object key (server-side, never client-chosen).
     const key = `${folder}/${crypto.randomUUID()}.${ext}`.replace(/^\/+/, "");

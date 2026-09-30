@@ -77,7 +77,7 @@ export default function SignInScreen() {
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
           .select(
-            "signup_step, auth_completed, name, store_username, seller_type, seller_onboarding_completed, bio, address, seller_data",
+            "signup_step, auth_completed, name, store_username, seller_type, seller_onboarding_completed, store_confirmed_at, bio, address, seller_data",
           )
           .eq("id", user.id)
           .single();
@@ -145,7 +145,7 @@ export default function SignInScreen() {
         </Typography>
         <Typography variation="body" className="text-ink-soft mt-2">
           {fromGuest
-            ? "Sign in to finish what you started — your cart is right where you left it."
+            ? "Sign in and we'll take you straight back to where you were."
             : "Sign in to your closet — your saves, orders, and coins are waiting."}
         </Typography>
 
@@ -241,9 +241,12 @@ export default function SignInScreen() {
         </View>
 
         <View className="mt-auto gap-4">
+          {/* The store pitch, not the closet wizard: a store owner signs up as
+              a store from the first screen rather than creating a closet and
+              upgrading later. Same destination as the Welcome screen's link. */}
           <Pressable
             className="flex-row items-center justify-center gap-1 "
-            onPress={() => router.push("/(auth)/signup")}
+            onPress={() => router.push("/open-store")}
             accessibilityRole="link"
             testID="signin-open-store"
           >

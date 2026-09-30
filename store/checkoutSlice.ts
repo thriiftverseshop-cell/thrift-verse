@@ -15,7 +15,7 @@ export interface CheckoutFormData {
   district: string;
   // "" = not yet chosen (kept as a plain string so the slice stays serializable)
   shipping: "" | "home" | "branch";
-  payment: "" | "cod" | "esewa" | "fonepay";
+  payment: "" | "cod" | "esewa" | "fonepay" | "thriftcoin";
   buyerNotes: string;
   // Buyer's acceptance of the Terms & Conditions / Privacy Policy, collected on
   // the Details step and persisted so the final Review-step submit still passes.

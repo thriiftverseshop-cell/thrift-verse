@@ -59,6 +59,8 @@ export interface Profile {
   config: ProfileConfig;
   offer_code_object: ProfileOfferCodeObject | null;
   is_verified: boolean;
+  /** Generated (migration 050): closets always, stores once verified. Buyers only see visible sellers' listings. */
+  listing_visible: boolean;
   verified_at: string | null;
   verified_by: string | null;
   is_founder: boolean;

@@ -1,3 +1,5 @@
+import { isNetworkError } from './fetch-with-retry';
+import { onlyVisibleSellers, VISIBLE_SELLER_EMBED, withoutSellerGate } from './product-stores';
 import { supabase } from './supabase';
 import { Category, PaginatedResponse, ProductWithStore, Profile } from './types/database';
 
@@ -19,7 +21,8 @@ export const getCategories = async (): Promise<Category[]> => {
         console.warn('⚠️  categories table not found. Please run SQL migration.');
         return [];
       }
-      console.error('Error fetching categories:', error);
+      if (isNetworkError(error)) console.warn('⚠️  Categories not loaded — network unavailable.');
+      else console.error('Error fetching categories:', error);
       return [];
     }
 
@@ -35,14 +38,19 @@ export const getCategories = async (): Promise<Category[]> => {
  */
 export const getAllAvailableProducts = async (limit = 20, offset = 0): Promise<PaginatedResponse<ProductWithStore>> => {
   try {
-    const { data: products, error, count } = await supabase
-      .from('products')
-      .select('*', { count: 'exact' })
-      .eq('is_active', true)
-      .eq('verification_status', 'verified')
-      .eq('status', 'available')
+    const { data: rows, error, count } = await onlyVisibleSellers(
+      supabase
+        .from('products')
+        .select(`*, ${VISIBLE_SELLER_EMBED}`, { count: 'exact' })
+        .eq('is_active', true)
+        .eq('verification_status', 'verified')
+        .eq('status', 'available')
+        // status can lag behind stock — a sold-out listing may still say "available".
+        .gt('availability_count', 0),
+    )
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
+    const products = rows?.map(withoutSellerGate);
 
     if (error) {
       if (error.code === 'PGRST205') {

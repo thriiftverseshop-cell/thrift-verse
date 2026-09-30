@@ -8,6 +8,7 @@ import {
   WarningFillIcon,
   XCircleFillIcon,
   TrashIcon,
+  UserIcon,
 } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import { AppNotification, NotificationType } from "@/lib/types/database";
@@ -58,6 +59,27 @@ const ICON_MAP: Record<
     color: colors.inkSoft,
     bg: colors.canvasSunk,
     icon: <BellFillIcon width={20} height={20} color={colors.inkSoft} />,
+  },
+  reel_live: {
+    color: colors.success,
+    bg: colors.successFill,
+    icon: <CheckmarkSealFillIcon width={20} height={20} color={colors.success} />,
+  },
+  reel_removed: {
+    color: colors.error,
+    bg: colors.errorFill,
+    icon: <XCircleFillIcon width={20} height={20} color={colors.error} />,
+  },
+  // A question on your reel reads like a product comment — same voice, same weight.
+  reel_comment_added: {
+    color: colors.inkSoft,
+    bg: colors.canvasSunk,
+    icon: <BellFillIcon width={20} height={20} color={colors.inkSoft} />,
+  },
+  new_follower: {
+    color: colors.success,
+    bg: colors.successFill,
+    icon: <UserIcon width={20} height={20} color={colors.success} />,
   },
   payment_approved: {
     color: colors.info,
