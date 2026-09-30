@@ -5,6 +5,7 @@ import {
 } from "@/components/_atomic/molecules";
 import { spacing } from "@/constants/tokens";
 import { productImageUri } from "@/lib/home-feed";
+import { productDiscount } from "@/lib/product-discount";
 import React from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import type { ProductGridSectionProps } from "./ProductGridSection.types";
@@ -49,6 +50,7 @@ export function ProductGridSection({
                 key={product.id}
                 title={product.title}
                 price={product.price}
+                discount={productDiscount(product.details, product.price)}
                 imageUri={productImageUri(product)}
                 condition={product.condition}
                 sellerHandle={product.store?.store_username}

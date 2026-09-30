@@ -21,24 +21,29 @@ export function PriceRangeFields({ min, max, onChange }: PriceRangeFieldsProps) 
 
   return (
     <View style={styles.row}>
-      <Input
-        containerStyle={styles.field}
-        leftIcon={prefix("Min Rs")}
-        placeholder="0"
-        keyboardType="number-pad"
-        value={min === null ? "" : String(min)}
-        onChangeText={(text) => onChange({ min: parseAmount(text), max })}
-        accessibilityLabel="Minimum price in rupees"
-      />
-      <Input
-        containerStyle={styles.field}
-        leftIcon={prefix("Max Rs")}
-        placeholder="Any"
-        keyboardType="number-pad"
-        value={max === null ? "" : String(max)}
-        onChangeText={(text) => onChange({ min, max: parseAmount(text) })}
-        accessibilityLabel="Maximum price in rupees"
-      />
+      {/* The flex sits on a wrapper: Input's containerStyle styles the inner
+          pill, so flex there left each field content-width and the typed
+          value squeezed out of sight. */}
+      <View style={styles.field}>
+        <Input
+          leftIcon={prefix("Min Rs")}
+          placeholder="0"
+          keyboardType="number-pad"
+          value={min === null ? "" : String(min)}
+          onChangeText={(text) => onChange({ min: parseAmount(text), max })}
+          accessibilityLabel="Minimum price in rupees"
+        />
+      </View>
+      <View style={styles.field}>
+        <Input
+          leftIcon={prefix("Max Rs")}
+          placeholder="Any"
+          keyboardType="number-pad"
+          value={max === null ? "" : String(max)}
+          onChangeText={(text) => onChange({ min, max: parseAmount(text) })}
+          accessibilityLabel="Maximum price in rupees"
+        />
+      </View>
     </View>
   );
 }

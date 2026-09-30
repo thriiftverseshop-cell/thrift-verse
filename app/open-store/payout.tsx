@@ -4,6 +4,7 @@ import { OpenStoreStepLayout, OpenStoreUploadRow } from "@/components/open-store
 import { Typography } from "@/components/ui/Typography/Typography";
 import { openStoreRoute, OPEN_STORE_COMPLETE_MODE } from "@/constants/open-store";
 import { colors } from "@/constants/tokens";
+import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { pickImage } from "@/lib/image-picker-helpers";
 import { saveOpenStoreStep } from "@/lib/open-store";
 import { uploadPaymentQRImage } from "@/lib/storage-helpers";
@@ -32,6 +33,7 @@ export default function OpenStorePayoutScreen() {
   const profile = useAppSelector((state) => state.profile.profile);
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const completing = mode === OPEN_STORE_COMPLETE_MODE;
+  const showReferral = useFeatureFlag(FeatureFlags.REFERRAL_CODE);
 
   // A fresh pick wins; until then show the saved QR, which may arrive after
   // mount when this screen is a launch-time resume.
@@ -144,15 +146,17 @@ export default function OpenStorePayoutScreen() {
       loading={loading}
       error={error}
       below={
-        <Pressable
-          onPress={() => router.push("/settings/referral-code")}
-          accessibilityRole="link"
-          testID="open-store-referral-code"
-        >
-          <Typography variation="body" className="text-caramel font-sans-bold">
-            Have a referral code?
-          </Typography>
-        </Pressable>
+        showReferral ? (
+          <Pressable
+            onPress={() => router.push("/settings/referral-code")}
+            accessibilityRole="link"
+            testID="open-store-referral-code"
+          >
+            <Typography variation="body" className="text-caramel font-sans-bold">
+              Have a referral code?
+            </Typography>
+          </Pressable>
+        ) : undefined
       }
       footnote="You can change payout details any time in Store settings."
     >

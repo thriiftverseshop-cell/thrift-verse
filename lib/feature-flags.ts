@@ -13,6 +13,14 @@ export const FeatureFlags = {
 export type FeatureFlagKey = (typeof FeatureFlags)[keyof typeof FeatureFlags];
 
 /**
+ * Kill switch — flags listed here are OFF in this build no matter what PostHog
+ * or .env say. Referral codes are shelved for now: every referral surface
+ * (signup step 6, settings rows, the open-store link, the screen itself) reads
+ * REFERRAL_CODE, so this one line hides the feature. Remove it to bring it back.
+ */
+const FORCED_OFF: ReadonlySet<FeatureFlagKey> = new Set([FeatureFlags.REFERRAL_CODE]);
+
+/**
  * Local env override — forces a flag on/off without touching PostHog (and bypasses
  * PostHog's on-device flag cache). Set in .env, e.g.:
  *   EXPO_PUBLIC_FF_REFERRAL_CODE=false   # hide referral step everywhere
@@ -20,6 +28,7 @@ export type FeatureFlagKey = (typeof FeatureFlags)[keyof typeof FeatureFlags];
  * Leave unset to use the PostHog dashboard value.
  */
 function envOverride(flag: FeatureFlagKey): boolean | undefined {
+  if (FORCED_OFF.has(flag)) return false;
   const raw: Record<FeatureFlagKey, string | undefined> = {
     "founder-circle": process.env.EXPO_PUBLIC_FF_FOUNDER_CIRCLE,
     "referral-code": process.env.EXPO_PUBLIC_FF_REFERRAL_CODE,

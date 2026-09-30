@@ -46,6 +46,8 @@ interface PostedListing {
   title: string;
   price: number;
   cover_image: string;
+  /** Approved on insert — a verified store's listings skip review (migration 053). */
+  live: boolean;
 }
 
 /**
@@ -282,7 +284,13 @@ export function useAddListing(scrollRef: RefObject<ScrollView | null>) {
         }),
       ).unwrap();
 
-      setPosted({ id: result.id, title: data.title, price: data.price, cover_image: cover.url });
+      setPosted({
+        id: result.id,
+        title: data.title,
+        price: data.price,
+        cover_image: cover.url,
+        live: result.verification_status === "verified",
+      });
     } catch (error: any) {
       Alert.alert("Couldn't post", error?.message || "Something went wrong. Please try again.");
     } finally {

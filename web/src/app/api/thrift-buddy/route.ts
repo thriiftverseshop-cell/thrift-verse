@@ -7,6 +7,7 @@ import {
   generateFallbackResponse,
   EmotionType,
 } from '@/lib/vertex';
+import { isSellerVisible } from '@/lib/seller-visibility';
 
 export const maxDuration = 30;
 export const dynamic = 'force-dynamic';
@@ -124,16 +125,19 @@ export async function POST(request: NextRequest) {
           const storeIds = [...new Set(products.map((p: any) => p.store_id))];
           const { data: stores } = await supabase
             .from('profiles')
-            .select('id, name, store_username, currency')
+            .select('id, name, store_username, currency, listing_visible')
             .in('id', storeIds);
 
           const storeMap = new Map(stores?.map((s) => [s.id, s]) || []);
 
-          productsWithStores = products.map((product: any) => ({
-            ...product,
-            storeName: storeMap.get(product.store_id)?.name || 'Unknown Store',
-            store: storeMap.get(product.store_id) || null,
-          }));
+          // Unverified stores' listings stay hidden from buyers, as in the app.
+          productsWithStores = products
+            .filter((product: { store_id: string }) => isSellerVisible(storeMap.get(product.store_id)))
+            .map((product: any) => ({
+              ...product,
+              storeName: storeMap.get(product.store_id)?.name || 'Unknown Store',
+              store: storeMap.get(product.store_id) || null,
+            }));
         }
       } catch (error) {
         console.error('Error in product search:', error);

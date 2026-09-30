@@ -15,11 +15,12 @@
     --color-canvas: #FAF9F7;
     --color-canvas-sunk: #F2EFEB;
     --color-tan-wash: #F8EEDD;
-    --color-ink: #231C1C;
-    --color-ink-soft: #6E6462;
-    --color-ink-faint: #9A908D;
-    --color-ink-lift: #4A3B36;
-    --color-ink-deep: #2C2220;
+    --color-tan-line: #EBD9BC;
+    --color-ink: #332522;
+    --color-ink-soft: #756663;
+    --color-ink-faint: #9C8F8A;
+    --color-ink-lift: #51413B;
+    --color-ink-deep: #3A2B27;
     --color-line: #ECE7E2;
     --color-line-strong: #DCD5CE;
     --color-amber: #C98F4E;
@@ -27,6 +28,8 @@
     --color-gold: #FCD34D;
     --color-gold-deep: #B8860B;
     --color-esewa: #4CA32E;
+    --color-deal: #047857;
+    --color-deal-was: #C73E1D;
     --color-launch: #C08B7B;
     --color-success: #059669;
     --color-success-surface: #ECFDF5;
@@ -60,8 +63,8 @@
     --color-refund-deep: #6D28D9;
 
     /* Elevation */
-    --shadow-l1: 0 4px 20px rgba(35, 28, 28, 0.06);
-    --shadow-l2: 0 8px 30px rgba(35, 28, 28, 0.1);
+    --shadow-l1: 0 4px 20px rgba(51, 37, 34, 0.06);
+    --shadow-l2: 0 8px 30px rgba(51, 37, 34, 0.1);
   }
 
   /* Plus Jakarta Sans is the only family. */

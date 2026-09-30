@@ -3,6 +3,7 @@ import { createServiceRoleClient } from '@/lib/supabase/server';
 import { generateEmbedding } from '@/lib/ai/embeddings';
 import { ProductWithStore } from '@/types/database';
 import { SemanticSearchResponse } from '@/types/search';
+import { isSellerVisible } from '@/lib/seller-visibility';
 
 // Vercel serverless function configuration
 // Increase timeout for AI model loading (first request can take 5-10s)
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
     const storeIds = [...new Set(products.map((p: any) => p.store_id))];
     const { data: stores, error: storesError } = await supabase
       .from('profiles')
-      .select('id, name, store_username, currency')
+      .select('id, name, store_username, currency, listing_visible')
       .in('id', storeIds);
 
     if (storesError) {
@@ -70,14 +71,17 @@ export async function POST(request: NextRequest) {
     // Create store map for quick lookup
     const storeMap = new Map(stores?.map(s => [s.id, s]) || []);
 
-    // Combine products with store data and similarity scores
-    const results = products.map((product: any) => ({
-      product: {
-        ...product,
-        store: storeMap.get(product.store_id) || null
-      } as ProductWithStore,
-      similarity: product.similarity
-    }));
+    // Combine products with store data and similarity scores. Unverified
+    // stores' listings stay hidden from buyers, as in the app.
+    const results = products
+      .filter((product: { store_id: string }) => isSellerVisible(storeMap.get(product.store_id)))
+      .map((product: any) => ({
+        product: {
+          ...product,
+          store: storeMap.get(product.store_id) || null
+        } as ProductWithStore,
+        similarity: product.similarity
+      }));
 
     const processingTimeMs = Date.now() - startTime;
 

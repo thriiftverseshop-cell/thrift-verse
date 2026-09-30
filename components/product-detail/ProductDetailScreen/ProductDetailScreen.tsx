@@ -12,6 +12,7 @@ import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useProductDetail } from "@/hooks/useProductDetail";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
 import { freeDeliveryAvailable } from "@/lib/free-delivery";
+import { productDiscount } from "@/lib/product-discount";
 import { getProductImageUrl, getProfileImageUrl } from "@/lib/storage-helpers";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -111,6 +112,7 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
             <ProductHeadline
               title={product.title}
               price={product.price}
+              discount={productDiscount(product.details, product.price)}
               available={available}
               stock={product.availability_count}
               category={product.category}

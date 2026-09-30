@@ -99,19 +99,24 @@ const ProductCard = ({ product, currency = 'USD' }: ProductCardProps) => {
 
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-              {/* Original price, struck through, before the live price */}
+              {/* A deal price goes green, then the red struck original, then
+                  the % off - the same order and colors as the app's cards. */}
+              <p
+                className={`text-sm font-bold sm:text-lg ${
+                  originalPrice ? 'text-deal' : 'text-[#D4A373]'
+                }`}
+              >
+                {formatProductPrice(product.price, currency)}
+              </p>
+
               {originalPrice && (
-                <span className="text-[11px] font-medium text-neutral-400 line-through decoration-neutral-400/70 sm:text-sm">
+                <span className="text-[11px] font-medium text-deal-was line-through sm:text-sm">
                   {formatProductPrice(originalPrice, currency)}
                 </span>
               )}
 
-              <p className="text-sm font-bold text-[#D4A373] sm:text-lg">
-                {formatProductPrice(product.price, currency)}
-              </p>
-
               {originalPrice && discountPercent > 0 && (
-                <span className="rounded-full bg-red-50 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-red-600 sm:text-[10px]">
+                <span className="self-center rounded-full bg-deal px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white sm:text-[10px]">
                   -{discountPercent}%
                 </span>
               )}

@@ -6,6 +6,7 @@ import { usePagedList } from "@/hooks/usePagedList";
 import { useReelFeed } from "@/hooks/useReelFeed";
 import { searchProducts, searchStores, type ExploreStore } from "@/lib/explore-search";
 import { productImageUri, toHomeReels } from "@/lib/home-feed";
+import { productDiscount } from "@/lib/product-discount";
 import { rankBySize } from "@/lib/size-preference";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
@@ -83,6 +84,7 @@ export function AllResults(props: AllResultsProps) {
                         width={cardWidth}
                         title={product.title}
                         price={product.price}
+                        discount={productDiscount(product.details, product.price)}
                         imageUri={productImageUri(product)}
                         condition={product.condition}
                         sellerHandle={product.store?.store_username}

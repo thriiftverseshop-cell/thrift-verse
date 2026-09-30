@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { colors, iconSizes, spacing } from "@/constants/tokens";
 import { productImageUri } from "@/lib/home-feed";
 import { listingMeta, listingStatus } from "@/lib/listing-status";
+import { productDiscount } from "@/lib/product-discount";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { ProfileProductGrid } from "../ProfileProductGrid";
@@ -45,6 +46,7 @@ export function ListingsTab({ listings, saveCounts, loading, onAddItem, onPressL
           width={width}
           title={product.title}
           price={product.price}
+          discount={productDiscount(product.details, product.price)}
           imageUri={productImageUri(product)}
           status={listingStatus(product)}
           meta={listingMeta(product, saveCounts[product.id])}

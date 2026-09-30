@@ -5,6 +5,7 @@ import {
 } from "@/components/_atomic/molecules";
 import { spacing } from "@/constants/tokens";
 import { productImageUri } from "@/lib/home-feed";
+import { productDiscount } from "@/lib/product-discount";
 import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import type { ProductRailSectionProps } from "./ProductRailSection.types";
@@ -36,6 +37,7 @@ export function ProductRailSection({
                 key={product.id}
                 title={product.title}
                 price={product.price}
+                discount={productDiscount(product.details, product.price)}
                 imageUri={productImageUri(product)}
                 condition={product.condition}
                 onPress={() => onPressProduct(product)}

@@ -1,5 +1,6 @@
 import { ProductGridCard } from "@/components/_atomic/molecules";
 import { productImageUri } from "@/lib/home-feed";
+import { productDiscount } from "@/lib/product-discount";
 import { countSaved, filterAndSortSaved, isSoldListing, type SavedFilter } from "@/lib/saved-filters";
 import React from "react";
 import { View } from "react-native";
@@ -57,6 +58,7 @@ export function SavedTab({
               width={width}
               title={product.title}
               price={product.price}
+              discount={productDiscount(product.details, product.price)}
               imageUri={productImageUri(product)}
               condition={product.condition}
               status={sold ? "sold" : undefined}

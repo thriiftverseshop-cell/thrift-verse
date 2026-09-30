@@ -1,7 +1,7 @@
 import EyeCloseIcon from "@/components/icons/EyeCloseIcon";
 import EyeIcon from "@/components/icons/EyeIcon";
 import { INPUT_COLORS } from "@/constants/theme";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Pressable,
   StyleProp,
@@ -51,6 +51,7 @@ export function Input({
   onBlur,
   ...props
 }: InputProps) {
+  const inputRef = useRef<TextInput>(null);
   const [isFocused, setIsFocused] = useState(false);
   const isDisabled = variant === "disabled" || !editable;
   const [showPassword, setShowPassword] = useState(secureTextEntry);
@@ -104,7 +105,13 @@ export function Input({
         </Typography>
       )}
 
-      <View
+      {/* The whole pill focuses the field, not just the text run — a prefix
+          like "Min Rs" or the side padding used to swallow the tap. Not an
+          accessibility element itself, so screen readers still reach the input. */}
+      <Pressable
+        onPress={() => inputRef.current?.focus()}
+        disabled={isDisabled}
+        accessible={false}
         className={containerClassName || getContainerStyle()}
         style={[
           {
@@ -122,6 +129,7 @@ export function Input({
 
         {/* Text Input */}
         <TextInput
+          ref={inputRef}
           style={{
             flex: 1,
             textAlignVertical: "center",
@@ -158,7 +166,7 @@ export function Input({
                 {rightIcon}
               </View>
             )}
-      </View>
+      </Pressable>
 
       {/* Error Message */}
       {errorMessage && (

@@ -17,6 +17,7 @@ import { FOLLOW_AUTH_PROMPT, FOLLOW_LIST_AUTH_PROMPT } from "@/hooks/useFollows"
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
 import { productImageUri } from "@/lib/home-feed";
 import { listingStatus } from "@/lib/listing-status";
+import { productDiscount } from "@/lib/product-discount";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -159,6 +160,7 @@ export function PublicCloset({ closetId }: PublicClosetProps) {
                   width={width}
                   title={product.title}
                   price={product.price}
+                  discount={productDiscount(product.details, product.price)}
                   imageUri={productImageUri(product)}
                   condition={product.condition}
                   status={status === "sold" ? "sold" : undefined}

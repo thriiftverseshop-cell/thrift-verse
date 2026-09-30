@@ -9,8 +9,8 @@ import type { ProductHeadlineProps } from "./ProductHeadline.types";
 // Scarcity shows once stock is this low — a thrifter's nudge, not noise.
 const LOW_STOCK = 3;
 
-/** Status row (AVAILABLE · ONLY 2 LEFT · category), then title and price. */
-export function ProductHeadline({ title, price, available, stock, category }: ProductHeadlineProps) {
+/** Status row (AVAILABLE · ONLY 2 LEFT · category), then title and price (with the "was" price and % off when discounted). */
+export function ProductHeadline({ title, price, discount, available, stock, category }: ProductHeadlineProps) {
   return (
     <View>
       <View style={styles.statusRow}>
@@ -31,9 +31,19 @@ export function ProductHeadline({ title, price, available, stock, category }: Pr
       <Typography variation="h2" style={styles.title} accessibilityRole="header">
         {title}
       </Typography>
-      <Typography variation="h1" style={styles.price}>
-        {formatRupees(price)}
-      </Typography>
+      <View style={styles.priceRow}>
+        <Typography variation="h1" style={[styles.price, discount && styles.dealPrice]}>
+          {formatRupees(price)}
+        </Typography>
+        {discount ? (
+          <>
+            <Typography variation="body-sm" style={styles.was}>
+              {formatRupees(discount.originalPrice)}
+            </Typography>
+            <StatusBadge label={`-${discount.percent}%`} tone="deal" style={styles.discount} />
+          </>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -44,5 +54,9 @@ const styles = StyleSheet.create({
   scarcityText: { color: colors.caramel },
   category: { flex: 1, textAlign: "right", fontFamily: fonts.semibold, color: colors.inkFaint },
   title: { marginTop: 12, fontFamily: fonts.extrabold, color: colors.ink },
-  price: { marginTop: 2, fontFamily: fonts.extrabold, color: colors.ink, fontVariant: ["tabular-nums"] },
+  priceRow: { marginTop: 2, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 4 },
+  price: { fontFamily: fonts.extrabold, color: colors.ink, fontVariant: ["tabular-nums"] },
+  dealPrice: { color: colors.deal },
+  was: { color: colors.dealWas, textDecorationLine: "line-through", fontVariant: ["tabular-nums"] },
+  discount: { alignSelf: "center" },
 });

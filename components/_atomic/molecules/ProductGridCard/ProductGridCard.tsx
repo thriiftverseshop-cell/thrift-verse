@@ -1,4 +1,4 @@
-import { ConditionChip, ListingStatusChip, SaveHeart } from "@/components/_atomic/atoms";
+import { ConditionChip, ListingStatusChip, SaveHeart, StatusBadge } from "@/components/_atomic/atoms";
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, fonts, radius } from "@/constants/tokens";
 import { formatRupees } from "@/lib/format-currency";
@@ -9,13 +9,17 @@ import type { ProductGridCardProps } from "./ProductGridCard.types";
 
 /**
  * Two-column product card: 4:5 photo with a heart and a condition (or listing
- * status) chip, then name, price and a seller / meta line. Sold items get a
+ * status) chip, then name, price and a seller / meta line. A discounted item
+ * adds a solid green "-55%" pill in the photo's free corner, turns the price
+ * green, and sets its red struck "was" price beside it — the pill would crowd a
+ * 2-up price row. Sold items get a
  * pale wash over the photo. Styling lives on the inner View: NativeWind drops
  * a Pressable style function.
  */
 export function ProductGridCard({
   title,
   price,
+  discount,
   imageUri,
   condition,
   status,
@@ -27,8 +31,18 @@ export function ProductGridCard({
   onPress,
 }: ProductGridCardProps) {
   const priceLabel = formatRupees(price);
+  // A sold piece has nothing left to sell, so it drops the deal framing.
+  const deal = status === "sold" ? null : discount;
   const footnote = meta ?? (sellerHandle ? `@${sellerHandle}` : null);
-  const spoken = [title, priceLabel, status === "sold" ? "sold" : null, footnote].filter(Boolean).join(", ");
+  const spoken = [
+    title,
+    priceLabel,
+    deal ? `${deal.percent}% off ${formatRupees(deal.originalPrice)}` : null,
+    status === "sold" ? "sold" : null,
+    footnote,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken}>
@@ -39,6 +53,7 @@ export function ProductGridCard({
               <Image source={{ uri: imageUri }} style={styles.image} contentFit="cover" transition={150} />
             ) : null}
             {status === "sold" ? <View style={styles.soldWash} /> : null}
+            {deal ? <StatusBadge label={`-${deal.percent}%`} tone="deal" style={styles.discount} /> : null}
             {onToggleSave ? <SaveHeart saved={saved} onPress={onToggleSave} style={styles.heart} /> : null}
             {status ? (
               <ListingStatusChip status={status} style={styles.chip} />
@@ -50,9 +65,16 @@ export function ProductGridCard({
           <Typography variation="body-sm" style={styles.name} numberOfLines={1}>
             {title}
           </Typography>
-          <Typography variation="h4" style={styles.price}>
-            {priceLabel}
-          </Typography>
+          <View style={styles.priceRow}>
+            <Typography variation="h4" style={[styles.price, deal && styles.dealPrice]}>
+              {priceLabel}
+            </Typography>
+            {deal ? (
+              <Typography variation="caption" style={styles.was} numberOfLines={1}>
+                {formatRupees(deal.originalPrice)}
+              </Typography>
+            ) : null}
+          </View>
           {footnote ? (
             <Typography variation="caption" style={styles.footnote} numberOfLines={1}>
               {footnote}
@@ -76,8 +98,12 @@ const styles = StyleSheet.create({
   image: { width: "100%", height: "100%" },
   soldWash: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: alpha(colors.white, 0.45) },
   heart: { position: "absolute", top: 10, right: 10 },
+  discount: { position: "absolute", top: 10, left: 10 },
   chip: { position: "absolute", left: 10, bottom: 10, maxWidth: "80%" },
   name: { marginTop: 10, fontFamily: fonts.semibold, color: colors.ink },
+  priceRow: { flexDirection: "row", alignItems: "baseline", gap: 6 },
   price: { fontFamily: fonts.extrabold, color: colors.ink },
+  dealPrice: { color: colors.deal },
+  was: { flexShrink: 1, fontFamily: fonts.medium, color: colors.dealWas, textDecorationLine: "line-through" },
   footnote: { marginTop: 2, fontFamily: fonts.regular, color: colors.inkFaint },
 });

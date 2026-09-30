@@ -4,6 +4,7 @@ import { unstable_cache } from 'next/cache'
 import { createServiceRoleClient } from '@/lib/supabase/server'
 import { resolveProfileCitySlug } from '@/lib/seo/locations'
 import { SEO_CATALOGUE_TAG } from '@/lib/revalidate'
+import { isSellerVisible } from '@/lib/seller-visibility'
 import type { SeoCatalogue } from '@/lib/seo/catalogue-types'
 import type { ProductWithStore, Profile } from '@/types/database'
 
@@ -18,10 +19,10 @@ import type { ProductWithStore, Profile } from '@/types/database'
  * 2. The catalogue is small (hundreds of rows). One fetch per ISR revalidation
  *    beats one query per city x category page.
  *
- * Note the asymmetry between the two lists, which is deliberate:
- * - `products` covers every individually verified product, whatever its store's
- *   verification state, so city pages are backed by as much real inventory as
- *   possible.
+ * The two lists:
+ * - `products` covers every verified, in-stock product whose seller buyers may
+ *   see (`listing_visible`: closets always, stores once verified) - the same
+ *   set the app lists, so web and app never disagree on what is for sale.
  * - `stores` covers only verified stores, matching what /explore and the
  *   sitemap already promote.
  */
@@ -38,6 +39,8 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
         .eq('is_active', true)
         .eq('verification_status', 'verified')
         .eq('status', 'available')
+        // status can lag behind stock - a sold-out listing may still say "available".
+        .gt('availability_count', 0)
         .order('created_at', { ascending: false }),
       supabase
         .from('profiles')
@@ -76,7 +79,12 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
 
     const storeMap = new Map(rawProfiles.map((p) => [p.id, p]))
 
-    const products: ProductWithStore[] = rawProducts.map((product) => {
+    // Unverified stores' listings stay hidden from buyers, as in the app.
+    const visibleProducts = rawProducts.filter((product) =>
+      isSellerVisible(storeMap.get(product.store_id))
+    )
+
+    const products: ProductWithStore[] = visibleProducts.map((product) => {
       const store = storeMap.get(product.store_id)
       return {
         ...product,

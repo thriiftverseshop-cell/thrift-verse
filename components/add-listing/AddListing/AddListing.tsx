@@ -2,7 +2,7 @@ import { ActionDock, BackTopBar, FormSection } from "@/components/_atomic/molecu
 import { MorePhotosModal } from "@/components/add-product/MorePhotosModal";
 import { RHFInput, RHFSelect, RHFTextarea } from "@/components/forms/ReactHookForm";
 import { LineIcon } from "@/components/_atomic/atoms";
-import { STORE_TAB_BAR_HEIGHT } from "@/components/navigation/StoreTabBar";
+import { useStoreTabBarClearance } from "@/components/navigation/StoreTabBar";
 import { ActionModal } from "@/components/ui/ActionModal";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox/Checkbox";
@@ -34,6 +34,7 @@ const RUPEES = (
 export function AddListing() {
   const scrollRef = useRef<ScrollView>(null);
   const listing = useAddListing(scrollRef);
+  const tabClearance = useStoreTabBarClearance();
   const fields = listing.category?.fields ?? [];
 
   const content = (
@@ -45,7 +46,7 @@ export function AddListing() {
         <ScrollView
           ref={scrollRef}
           style={styles.fill}
-          contentContainerStyle={[styles.content, !listing.isClosetLayout && styles.contentOverTabs]}
+          contentContainerStyle={[styles.content, !listing.isClosetLayout && { paddingBottom: tabClearance }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -285,6 +286,4 @@ const styles = StyleSheet.create({
   terms: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginTop: spacing.xs },
   termsLabel: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
   termsText: { color: colors.inkSoft },
-  // Seller view keeps the floating tab bar, which sits 16pt above the bottom edge.
-  contentOverTabs: { paddingBottom: STORE_TAB_BAR_HEIGHT + spacing.lg },
 });

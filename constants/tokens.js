@@ -70,6 +70,13 @@ const colors = {
   goldDeep: "#B8860B",
   /** eSewa. Third-party moment only — never as a general success color. */
   esewa: "#4CA32E",
+  /**
+   * Deals. `deal` is the price a discounted item sells at, and its "-55%" pill
+   * (5.5:1 on white, so it works as text and under white text). `dealWas` is
+   * the struck-through original price beside it (5.1:1).
+   */
+  deal: "#047857",
+  dealWas: "#C73E1D",
 
   // --- Launch ---------------------------------------------------------------
   /**

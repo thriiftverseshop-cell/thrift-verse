@@ -10,6 +10,8 @@ const TONES: Record<StatusTone, { background: string; color: string }> = {
   warning: { background: colors.warningFill, color: colors.warningText },
   error: { background: colors.errorFill, color: colors.errorText },
   neutral: { background: colors.canvasSunk, color: colors.inkSoft },
+  // Solid, so a "-55%" holds up over any product photo.
+  deal: { background: colors.deal, color: colors.white },
 };
 
 /** Small caps status pill — SHIPPED, DELIVERED, SHIP BY SUN, PAID OUT. */

@@ -31,6 +31,8 @@ export declare const colors: {
   gold: string;
   goldDeep: string;
   esewa: string;
+  deal: string;
+  dealWas: string;
   launch: string;
   // Status
   success: string;

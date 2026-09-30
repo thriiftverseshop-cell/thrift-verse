@@ -3,6 +3,7 @@ import { colors, spacing } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
 import { searchProducts } from "@/lib/explore-search";
 import { productImageUri } from "@/lib/home-feed";
+import { productDiscount } from "@/lib/product-discount";
 import { isNearEnd } from "@/lib/scroll-helpers";
 import { rankBySize } from "@/lib/size-preference";
 import type { ProductWithStore } from "@/lib/types/database";
@@ -59,6 +60,7 @@ export function ProductResults(props: ProductResultsProps) {
                     width={cardWidth}
                     title={product.title}
                     price={product.price}
+                    discount={productDiscount(product.details, product.price)}
                     imageUri={productImageUri(product)}
                     condition={product.condition}
                     sellerHandle={product.store?.store_username}

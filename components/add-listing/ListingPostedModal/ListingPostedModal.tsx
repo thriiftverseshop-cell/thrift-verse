@@ -10,8 +10,9 @@ import { StyleSheet, View } from "react-native";
 import type { ListingPostedModalProps } from "./ListingPostedModal.types";
 
 /**
- * Posted. Listings go out for review before they reach Explore, so this says
- * so — sellers otherwise go looking for an item that isn't there yet.
+ * Posted. Most listings go out for review before they reach Explore, so this
+ * says so — sellers otherwise go looking for an item that isn't there yet. A
+ * verified store's listing skips review (migration 053) and says it's live.
  */
 export function ListingPostedModal({ listing, onView, onListAnother }: ListingPostedModalProps) {
   return (
@@ -19,7 +20,11 @@ export function ListingPostedModal({ listing, onView, onListAnother }: ListingPo
       visible={listing !== null}
       icon={<LineIcon name="check" size={26} color={colors.ink} strokeWidth={2.4} />}
       title="Listing posted"
-      description="It's in your closet now and goes live in Explore once it clears review — usually within a day."
+      description={
+        listing?.live
+          ? "It's live — buyers can find it in Explore now."
+          : "It's in your closet now and goes live in Explore once it clears review — usually within a day."
+      }
       primaryLabel="View listing"
       secondaryLabel="List another"
       onPrimary={onView}
@@ -38,7 +43,7 @@ export function ListingPostedModal({ listing, onView, onListAnother }: ListingPo
               {listing.title}
             </Typography>
             <Typography variation="caption" style={styles.meta}>
-              {formatRupees(listing.price)} · In review
+              {formatRupees(listing.price)} · {listing.live ? "Live" : "In review"}
             </Typography>
           </View>
         </View>

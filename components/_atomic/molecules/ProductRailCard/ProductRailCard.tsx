@@ -1,6 +1,6 @@
-import { ConditionChip } from "@/components/_atomic/atoms";
+import { ConditionChip, StatusBadge } from "@/components/_atomic/atoms";
 import { Typography } from "@/components/ui/Typography";
-import { colors, radius } from "@/constants/tokens";
+import { colors, fonts, radius } from "@/constants/tokens";
 import { formatRupees } from "@/lib/format-currency";
 import { Image } from "expo-image";
 import React from "react";
@@ -11,29 +11,42 @@ import type { ProductRailCardProps } from "./ProductRailCard.types";
 export const RAIL_CARD_SIZE = 140;
 
 /**
- * Compact square product card for sideways rails: photo, condition chip, name, price.
+ * Compact square product card for sideways rails: photo, condition chip, name,
+ * price. A discounted item adds a green "-55%" pill, a green price and its red
+ * struck "was" price.
  * Styling lives on the inner View: NativeWind drops a Pressable style function.
  */
-export function ProductRailCard({ title, price, imageUri, condition, onPress }: ProductRailCardProps) {
+export function ProductRailCard({ title, price, discount, imageUri, condition, onPress }: ProductRailCardProps) {
   const priceLabel = formatRupees(price);
+  const spoken = [title, priceLabel, discount ? `${discount.percent}% off ${formatRupees(discount.originalPrice)}` : null]
+    .filter(Boolean)
+    .join(", ");
 
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${priceLabel}`}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken}>
       {({ pressed }) => (
         <View style={[styles.card, pressed && styles.pressed]}>
           <View style={styles.photo}>
             {imageUri ? (
               <Image source={{ uri: imageUri }} style={styles.image} contentFit="cover" transition={150} />
             ) : null}
+            {discount ? <StatusBadge label={`-${discount.percent}%`} tone="deal" style={styles.discount} /> : null}
             <ConditionChip condition={condition} style={styles.chip} />
           </View>
           {/* label = 13/18 semibold · price = 15/20 extrabold */}
           <Typography variation="label" style={styles.name} numberOfLines={1}>
             {title}
           </Typography>
-          <Typography variation="price" style={styles.price}>
-            {priceLabel}
-          </Typography>
+          <View style={styles.priceRow}>
+            <Typography variation="price" style={[styles.price, discount && styles.dealPrice]}>
+              {priceLabel}
+            </Typography>
+            {discount ? (
+              <Typography variation="caption" style={styles.was} numberOfLines={1}>
+                {formatRupees(discount.originalPrice)}
+              </Typography>
+            ) : null}
+          </View>
         </View>
       )}
     </Pressable>
@@ -58,6 +71,11 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
+  discount: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+  },
   chip: {
     position: "absolute",
     left: 10,
@@ -68,7 +86,21 @@ const styles = StyleSheet.create({
     marginTop: 8,
     color: colors.ink,
   },
+  priceRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+  },
   price: {
     color: colors.ink,
+  },
+  dealPrice: {
+    color: colors.deal,
+  },
+  was: {
+    flexShrink: 1,
+    fontFamily: fonts.medium,
+    color: colors.dealWas,
+    textDecorationLine: "line-through",
   },
 });
