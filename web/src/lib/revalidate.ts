@@ -50,19 +50,54 @@ export function revalidateCatalogue() {
 }
 
 /**
+ * Several products changed in one operation - typically the items of a single
+ * multi-item order, each decremented in turn.
+ *
+ * The catalogue is busted ONCE, not once per product. It used to be called
+ * inside the caller's per-item loop, so a three-item order ran
+ * revalidateCatalogue() three times: nine revalidatePath calls and three tag
+ * purges for one purchase. Every purge forces the shared catalogue snapshot -
+ * and with it all ~150 generated landing pages plus the 356-URL sitemap - to
+ * be rebuilt on the next request to each. Doing that repeatedly for one order
+ * is how a 1-hour ISR window ends up never being reached.
+ *
+ * The per-product path stays per product: those are genuinely different pages.
+ */
+export function revalidateProducts(productIds: string[]) {
+  const unique = Array.from(new Set(productIds));
+  for (const productId of unique) {
+    safeRevalidate(`/product/${productId}`);
+  }
+  if (unique.length > 0) revalidateCatalogue();
+}
+
+/**
  * A single product changed (stock, price, details, verification).
  * Also refreshes the listings, since the product appears in those grids.
  */
 export function revalidateProduct(productId: string) {
-  safeRevalidate(`/product/${productId}`);
-  revalidateCatalogue();
+  revalidateProducts([productId]);
 }
 
 /**
- * A store's own pages. Storefronts are served from the subdomain root, which
- * is dynamically rendered, so only the shared listings need pushing today -
- * kept as its own helper so the call sites read correctly if that changes.
+ * One seller's storefront.
+ *
+ * Storefronts used to be served from the dynamically rendered root route, so
+ * they were always fresh and there was nothing to push. They are now cached
+ * (see app/store/[username]), which is what removed them from the per-request
+ * render path - and that makes this call load-bearing: without it a sold item
+ * would keep showing as available on the store's grid until the hour-long
+ * window lapsed, even though its product page had already corrected itself.
  */
-export function revalidateStore() {
+export function revalidateStorefront(storeUsername: string) {
+  if (!storeUsername) return;
+  safeRevalidate(`/store/${storeUsername}`);
+}
+
+/**
+ * A store's own pages, plus the shared listings it appears in.
+ */
+export function revalidateStore(storeUsername?: string) {
+  if (storeUsername) revalidateStorefront(storeUsername);
   revalidateCatalogue();
 }

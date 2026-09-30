@@ -1,11 +1,15 @@
-import { Product, ProductWithStore, Profile } from '@/types/database'
+import { Product, ProductWithStore } from '@/types/database'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
+import type { CatalogueStore } from './catalogue-types'
 import type { NepalCity } from './locations'
 import {
   absoluteUrl,
+  SITE_ADDRESS,
   SITE_DESCRIPTION,
+  SITE_EMAIL,
   SITE_LOGO,
   SITE_NAME,
+  SITE_PHONES,
   SITE_SAME_AS,
   SITE_URL,
 } from './site'
@@ -38,6 +42,25 @@ export function buildOrganizationSchema(opts?: {
     logo: SITE_LOGO,
     description: SITE_DESCRIPTION,
     sameAs: opts?.sameAs ?? SITE_SAME_AS,
+    // The registered address and a reachable contact point. Both were already
+    // published on /business-info and /contact; emitting them here is what
+    // makes them verifiable to a machine rather than only to a reader.
+    address: {
+      '@type': 'PostalAddress',
+      ...SITE_ADDRESS,
+    },
+    // One entry per line. schema.org accepts an array here, and listing both
+    // means a knowledge panel or an assistant reading this can offer either.
+    contactPoint: SITE_PHONES.map((telephone, index) => ({
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      telephone,
+      // The email belongs to the primary line only; repeating it would imply
+      // two separate inboxes.
+      ...(index === 0 ? { email: SITE_EMAIL } : {}),
+      areaServed: 'NP',
+      availableLanguage: ['en', 'ne'],
+    })),
     areaServed: {
       '@type': 'Country',
       name: 'Nepal',
@@ -193,7 +216,7 @@ export function buildProductSchema(
 /**
  * Store schema - each subdomain becomes its own rankable brand entity.
  */
-export function buildStoreSchema(profile: Profile): JsonLdObject {
+export function buildStoreSchema(profile: CatalogueStore): JsonLdObject {
   return {
     '@context': 'https://schema.org',
     '@type': 'Store',
@@ -383,5 +406,41 @@ export function buildBlogPostingSchema(opts: {
       url: SITE_URL,
     },
     publisher: { '@id': `${SITE_URL}/#organization` },
+  }
+}
+
+/**
+ * HowTo schema for sequential instructional pages.
+ *
+ * Google renders HowTo as a step-by-step rich result and AI assistants lift it
+ * directly when asked "how do I ...". /seller-guide was 698 words of numbered
+ * instructions carrying no markup at all, so none of that was reachable.
+ *
+ * Each step needs a `url` with a fragment so a result can deep-link into the
+ * individual step; the caller is responsible for rendering matching ids.
+ */
+export function buildHowToSchema(opts: {
+  name: string
+  description: string
+  path: string
+  steps: { name: string; text: string; anchor: string }[]
+  totalTime?: string
+}): JsonLdObject {
+  const url = absoluteUrl(opts.path)
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: opts.name,
+    description: opts.description,
+    url,
+    inLanguage: 'en-NP',
+    ...(opts.totalTime ? { totalTime: opts.totalTime } : {}),
+    step: opts.steps.map((step, index) => ({
+      '@type': 'HowToStep',
+      position: index + 1,
+      name: step.name,
+      text: step.text,
+      url: `${url}#${step.anchor}`,
+    })),
   }
 }

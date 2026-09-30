@@ -1,6 +1,9 @@
 import ProductCard from '@/_components/ProductCard'
 import StoreCard from '@/_components/StoreCard'
-import type { ProductWithStore, Profile } from '@/types/database'
+import type {
+  CatalogueProduct,
+  CatalogueStore,
+} from '@/lib/seo/catalogue-types'
 import Link from 'next/link'
 
 /** Shared with the marketplace grid in explore/ExploreContent. */
@@ -46,7 +49,7 @@ function LandingSection({
 
 interface LandingProductGridProps {
   heading: string
-  products: ProductWithStore[]
+  products: CatalogueProduct[]
   emptyMessage: string
   moreHref?: string
   moreLabel?: string
@@ -100,7 +103,7 @@ export function LandingProductGrid({
 
 interface LandingStoreGridProps {
   heading: string
-  stores: Profile[]
+  stores: CatalogueStore[]
   emptyMessage: string
 }
 

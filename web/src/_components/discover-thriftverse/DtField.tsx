@@ -8,6 +8,8 @@ interface DtFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
   icon?: React.ReactNode;
   /** Persistent helper text under the control. Hidden while an error shows. */
   hint?: string;
+  /** Extra content under the hint/error, e.g. a related link. Always shown. */
+  footer?: React.ReactNode;
 }
 
 /**
@@ -20,7 +22,7 @@ interface DtFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
  * style objects and no imperative focus/blur DOM mutation.
  */
 const DtField = forwardRef<HTMLInputElement, DtFieldProps>(
-  ({ label, error, required, icon, hint, className = '', ...props }, ref) => {
+  ({ label, error, required, icon, hint, footer, className = '', ...props }, ref) => {
     const id = props.id || props.name;
     const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
@@ -57,6 +59,8 @@ const DtField = forwardRef<HTMLInputElement, DtFieldProps>(
             {hint}
           </p>
         ) : null}
+
+        {footer}
       </div>
     );
   }

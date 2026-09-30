@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/server';
+import { clientKey, rateLimit } from '@/lib/rateLimit';
 import { generateEmbedding } from '@/lib/ai/embeddings';
 import {
   generateEmotionalResponse,
@@ -11,6 +12,14 @@ import { isSellerVisible } from '@/lib/seller-visibility';
 
 export const maxDuration = 30;
 export const dynamic = 'force-dynamic';
+
+// Each call runs ONNX inference in-process AND a Gemini round-trip, so an
+// unwanted request costs both CPU-seconds and API quota. See lib/rateLimit for
+// what this does and does not guarantee.
+const RATE_LIMIT = { limit: 15, windowMs: 60_000 };
+
+/** Long inputs cost proportionally more to embed and to send upstream. */
+const MAX_MESSAGE_LENGTH = 500;
 
 interface ThriftBuddyRequest {
   message: string;
@@ -60,6 +69,14 @@ interface ThriftBuddyResponse {
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
 
+  const limit_ = rateLimit(clientKey(request), RATE_LIMIT);
+  if (!limit_.ok) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(limit_.retryAfter) } }
+    );
+  }
+
   try {
     const body: ThriftBuddyRequest = await request.json();
     const { message } = body;
@@ -67,6 +84,13 @@ export async function POST(request: NextRequest) {
     if (!message || typeof message !== 'string' || message.trim().length === 0) {
       return NextResponse.json(
         { error: 'Message is required' },
+        { status: 400 }
+      );
+    }
+
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      return NextResponse.json(
+        { error: `Message must be ${MAX_MESSAGE_LENGTH} characters or fewer` },
         { status: 400 }
       );
     }

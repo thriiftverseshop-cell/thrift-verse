@@ -3,7 +3,10 @@
 import { getCategories } from '@/actions';
 import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
-import { ProductWithStore, Profile } from '@/types/database';
+import type {
+  CatalogueProduct,
+  CatalogueStore,
+} from '@/lib/seo/catalogue-types';
 import {
   filterProductsByCategory,
   filterProductsBySearch,
@@ -12,7 +15,6 @@ import {
   sortStores,
 } from '@/utils/exploreHelpers';
 import { Package, SlidersHorizontal, Sparkles, Store } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ProductCard from '../ProductCard';
 import StoreMinimalFooter, {
@@ -36,8 +38,8 @@ import {
 const PAGE_SIZE = 12;
 
 interface ExploreContentProps {
-  initialProducts: ProductWithStore[];
-  initialStores: Profile[];
+  initialProducts: CatalogueProduct[];
+  initialStores: CatalogueStore[];
   /**
    * Server-rendered SEO slots. The marketplace is an image grid built entirely
    * in client state, so the crawlable prose - heading, intro copy, city and
@@ -47,7 +49,6 @@ interface ExploreContentProps {
   seoHeader?: React.ReactNode;
   seoFooter?: React.ReactNode;
   /** Seeds search from ?q= so the WebSite SearchAction target actually works. */
-  initialSearch?: string;
 }
 
 export default function ExploreContent({
@@ -55,9 +56,7 @@ export default function ExploreContent({
   initialStores,
   seoHeader,
   seoFooter,
-  initialSearch = '',
 }: ExploreContentProps) {
-  const searchParams = useSearchParams();
 
   /**
    * Tab, search and category selection all live in the URL.
@@ -73,15 +72,19 @@ export default function ExploreContent({
    * navigation would refetch the whole catalogue just to re-render a grid we
    * already filter on the client.
    */
-  const [activeTab, setActiveTab] = useState<ExploreTab>(
-    () => (searchParams.get('tab') as ExploreTab) || 'products'
-  );
-  const [searchQuery, setSearchQuery] = useState(
-    () => searchParams.get('q') ?? initialSearch
-  );
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(() =>
-    searchParams.getAll('category')
-  );
+  // These initialise to the UNFILTERED view and are reconciled with the URL
+  // after hydration, in the effect below.
+  //
+  // They used to initialise from useSearchParams(). That reads the request, so
+  // on a statically rendered route React bails this whole subtree out to
+  // client-side rendering - the marketplace disappeared from the server HTML
+  // entirely, which is the empty-document-in-Google's-index failure the root
+  // route already had once before. Initialising to a request-independent value
+  // keeps the full catalogue in the HTML and keeps the server and client
+  // renders identical, so there is no hydration mismatch either.
+  const [activeTab, setActiveTab] = useState<ExploreTab>('products');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   // Bumped on popstate to remount SearchBar, which keeps the typed value in
   // its own state and would otherwise stay out of sync with the restored URL.
   const [urlRevision, setUrlRevision] = useState(0);
@@ -128,16 +131,38 @@ export default function ExploreContent({
     syncUrl({ categories });
   };
 
-  // Back/forward *within* the marketplace (i.e. undoing a tab switch) changes
-  // the URL without remounting, so the state has to be pulled back out of it.
+  // Pull tab/query/category state back out of the URL.
+  //
+  // Runs on mount - which is what applies a shared ?q= link now that the
+  // initial state no longer reads the request - and on back/forward within the
+  // marketplace, which changes the URL without remounting.
   useEffect(() => {
-    const onPopState = () => {
+    const syncFromUrl = ({ onMount = false } = {}) => {
       const params = new URLSearchParams(window.location.search);
-      setActiveTab((params.get('tab') as ExploreTab) || 'products');
-      setSearchQuery(params.get('q') ?? '');
-      setSelectedCategories(params.getAll('category'));
+      const tab = (params.get('tab') as ExploreTab) || 'products';
+      const query = params.get('q') ?? '';
+      const categories = params.getAll('category');
+
+      // On mount, skip the update when the URL carries nothing: it would only
+      // re-render into the state we already hold and remount the search box.
+      if (
+        onMount &&
+        tab === 'products' &&
+        query === '' &&
+        categories.length === 0
+      ) {
+        return;
+      }
+
+      setActiveTab(tab);
+      setSearchQuery(query);
+      setSelectedCategories(categories);
       setUrlRevision((revision) => revision + 1);
     };
+
+    syncFromUrl({ onMount: true });
+
+    const onPopState = () => syncFromUrl();
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);

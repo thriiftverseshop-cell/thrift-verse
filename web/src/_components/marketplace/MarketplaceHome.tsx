@@ -47,7 +47,6 @@ const HOME_FAQS = [
 
 interface MarketplaceHomeProps {
   catalogue: SeoCatalogue
-  initialSearch?: string
 }
 
 /**
@@ -61,7 +60,6 @@ interface MarketplaceHomeProps {
  */
 export default function MarketplaceHome({
   catalogue,
-  initialSearch,
 }: MarketplaceHomeProps) {
   const stats = cityStats(catalogue)
   const counts = categoryCounts(catalogue, SEO_CATEGORIES)
@@ -153,7 +151,6 @@ export default function MarketplaceHome({
       <ExploreContent
         initialProducts={catalogue.products}
         initialStores={catalogue.stores}
-        initialSearch={initialSearch}
         seoHeader={seoHeader}
         seoFooter={seoFooter}
       />

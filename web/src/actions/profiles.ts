@@ -1,5 +1,7 @@
 'use server';
 
+import { STORE_PROFILE_COLUMNS } from '@/lib/db/columns';
+import type { CatalogueStore } from '@/lib/seo/catalogue-types';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { PaginatedResponse, Profile } from '@/types/database';
 
@@ -96,13 +98,15 @@ export async function getProfileById({
  */
 export async function getProfileByStoreUsername({
   storeUsername,
-}: GetProfileByStoreUsernameParams): Promise<Profile | null> {
+}: GetProfileByStoreUsernameParams): Promise<CatalogueStore | null> {
   try {
     const supabase = createServiceRoleClient();
 
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      // Explicit columns, never '*': `profiles` carries seller PII and this
+      // result reaches a client component. See lib/db/columns.
+      .select(STORE_PROFILE_COLUMNS)
       .eq('store_username', storeUsername)
       .maybeSingle();
 
@@ -121,7 +125,8 @@ export async function getProfileByStoreUsername({
       return null;
     }
 
-    return data;
+    // Runtime column string defeats the client's row inference; see above.
+    return data as unknown as CatalogueStore;
   } catch (error) {
     console.error('Failed to fetch profile by store_username:', error);
     return null;

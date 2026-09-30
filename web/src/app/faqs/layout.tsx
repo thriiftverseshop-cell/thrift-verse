@@ -4,7 +4,8 @@ import { buildFaqSchema } from '@/lib/seo/schemas'
 import { segmentMetadata } from '@/lib/seo/segment-layout'
 
 export const metadata = segmentMetadata({
-  title: 'Thrift Shopping FAQs - Buying & Selling in Nepal',
+  // Kept under the ~60-char display budget once the layout appends the brand.
+  title: 'Thrift Shopping in Nepal: FAQs',
   description:
     'Answers to common questions about buying and selling preloved clothes on Thriftverse in Nepal: eSewa and cash on delivery payment, NCM delivery times, category return windows, and opening a free store.',
   path: '/faqs',

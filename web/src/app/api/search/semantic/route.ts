@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/server';
+import { clientKey, rateLimit } from '@/lib/rateLimit';
 import { generateEmbedding } from '@/lib/ai/embeddings';
 import { ProductWithStore } from '@/types/database';
 import { SemanticSearchResponse } from '@/types/search';
@@ -10,8 +11,24 @@ import { isSellerVisible } from '@/lib/seller-visibility';
 export const maxDuration = 30; // 30 seconds (requires Vercel Pro for >10s)
 export const dynamic = 'force-dynamic'; // Don't cache API responses
 
+// This route runs ONNX inference in-process, so a request costs CPU-seconds
+// rather than milliseconds. See lib/rateLimit for what this does and does not
+// guarantee.
+const RATE_LIMIT = { limit: 10, windowMs: 60_000 };
+
+/** Long inputs cost proportionally more to embed; nothing legitimate is longer. */
+const MAX_QUERY_LENGTH = 200;
+
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
+
+  const limit_ = rateLimit(clientKey(request), RATE_LIMIT);
+  if (!limit_.ok) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': String(limit_.retryAfter) } }
+    );
+  }
 
   try {
     // Parse request body
@@ -22,6 +39,13 @@ export async function POST(request: NextRequest) {
     if (!query || typeof query !== 'string' || query.trim().length === 0) {
       return NextResponse.json(
         { error: 'Query is required' },
+        { status: 400 }
+      );
+    }
+
+    if (query.length > MAX_QUERY_LENGTH) {
+      return NextResponse.json(
+        { error: `Query must be ${MAX_QUERY_LENGTH} characters or fewer` },
         { status: 400 }
       );
     }

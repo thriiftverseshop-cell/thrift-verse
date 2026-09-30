@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { getSubDomain } from '@/utils/domainHelpers'
+import { getStorefrontUrl, getSubDomain } from '@/utils/domainHelpers'
 import { SITE_URL } from '@/lib/seo/site'
 
 /**
@@ -43,12 +43,37 @@ export function proxy(request: NextRequest) {
   const host = request.headers.get('host') || ''
   const subdomain = getSubDomain(host)
 
-  // Main domain: nothing to rewrite. The root route dispatches on the Host
-  // header itself, so the marketplace is already served here.
+  // `/store/<username>` is an internal path, not an address. It exists because
+  // the storefront needs a cacheable route with its username in the path, and
+  // the rewrite below is what puts it there. Anyone arriving at it directly -
+  // a crawler that guessed it, a pasted link - is sent to the real address.
+  //
+  // Checked before the host logic so it holds on every host. On a subdomain it
+  // resolves in one hop: /store/x 308s to x.thriftverse.shop/, which is a
+  // storefront root and gets rewritten, not redirected again.
+  const storeMatch = pathname.match(/^\/store\/([^/]+)\/?$/)
+  if (storeMatch) {
+    return NextResponse.redirect(getStorefrontUrl(storeMatch[1]), 308)
+  }
+
+  // Main domain: nothing to do. `/` is the marketplace and is statically
+  // rendered.
   if (subdomain === '') return NextResponse.next()
 
-  // Storefront root is the one page a subdomain legitimately serves.
-  if (pathname === '/') return NextResponse.next()
+  // The storefront root is the one page a subdomain legitimately serves, and
+  // this rewrite is what makes it cacheable.
+  //
+  // A rewrite, not a redirect: the reader stays on <store>.thriftverse.shop
+  // and that is what the page's canonical declares, so the subdomain remains
+  // the store's only indexable address. The rewrite is invisible to crawlers.
+  //
+  // It lives here rather than in the page because middleware runs ahead of the
+  // cache. The root route used to read the Host header itself, which made it
+  // dynamic and forced a fresh server render for www and all ~110 storefronts
+  // on every single request.
+  if (pathname === '/') {
+    return NextResponse.rewrite(new URL(`/store/${subdomain}`, request.url))
+  }
 
   if (HOST_AGNOSTIC.some((pattern) => pattern.test(pathname))) {
     return NextResponse.next()

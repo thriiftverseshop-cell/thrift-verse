@@ -1,12 +1,21 @@
 'use server'
 
 import { unstable_cache } from 'next/cache'
+import {
+  PRODUCT_CARD_COLUMNS,
+  STORE_PROFILE_COLUMNS,
+} from '@/lib/db/columns'
 import { createServiceRoleClient } from '@/lib/supabase/server'
 import { resolveProfileCitySlug } from '@/lib/seo/locations'
 import { SEO_CATALOGUE_TAG } from '@/lib/revalidate'
 import { isSellerVisible } from '@/lib/seller-visibility'
 import type { SeoCatalogue } from '@/lib/seo/catalogue-types'
 import type { ProductWithStore, Profile } from '@/types/database'
+import type {
+  CatalogueProduct,
+  CatalogueStore,
+  SeoCatalogue,
+} from '@/lib/seo/catalogue-types'
 
 /**
  * Single catalogue fetch shared by every generated SEO landing page.
@@ -35,7 +44,7 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
     const [productsResult, profilesResult] = await Promise.all([
       supabase
         .from('products')
-        .select('*')
+        .select(PRODUCT_CARD_COLUMNS)
         .eq('is_active', true)
         .eq('verification_status', 'verified')
         .eq('status', 'available')
@@ -44,7 +53,7 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
         .order('created_at', { ascending: false }),
       supabase
         .from('profiles')
-        .select('*')
+        .select(STORE_PROFILE_COLUMNS)
         .eq('role', 'USER')
         .order('created_at', { ascending: false }),
     ])
@@ -56,8 +65,14 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
       console.error('SEO catalogue: profiles fetch failed', profilesResult.error)
     }
 
-    const rawProducts = productsResult.data ?? []
-    const rawProfiles = (profilesResult.data ?? []) as Profile[]
+    // The typed client cannot infer a row shape from a runtime column string,
+    // so it falls back to GenericStringError; the cast restores the shape the
+    // column list above actually returns.
+    const rawProducts = (productsResult.data ?? []) as unknown as Omit<
+      CatalogueProduct,
+      'store'
+    >[]
+    const rawProfiles = (profilesResult.data ?? []) as unknown as CatalogueStore[]
 
     // store_id -> city slug, resolved once for every seller. Sellers we cannot
     // place are counted rather than silently dropped: an unresolved address
@@ -97,7 +112,7 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
             }
           : null,
       }
-    }) as ProductWithStore[]
+    })
 
     const stores = rawProfiles.filter((p) => p.is_verified)
 

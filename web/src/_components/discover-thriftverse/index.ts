@@ -1,9 +1,11 @@
 export { default as ActivityChoice } from './ActivityChoice';
 export { default as CampaignDetails } from './CampaignDetails';
 export { default as DtAura } from './DtAura';
+export { default as EntriesClosed } from './EntriesClosed';
 export { default as DtField } from './DtField';
 export { default as DtHero } from './DtHero';
 export { default as DtNavbar } from './DtNavbar';
 export { default as EntryForm } from './EntryForm';
 export { default as SuccessStep } from './SuccessStep';
+export { default as WhatsappChannelModal } from './WhatsappChannelModal';
 export { DT_DETAILS_ID, DT_FORM_ID, scrollToSection } from './scroll';

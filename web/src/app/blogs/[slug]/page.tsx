@@ -21,6 +21,7 @@ import { blogs, getBlogBySlug } from '@/data/blogs';
 import {
   buildBlogPostingSchema,
   buildBreadcrumbSchema,
+  buildFaqSchema,
 } from '@/lib/seo/schemas';
 import {
   SITE_LOCALE,
@@ -44,8 +45,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const url = `${SITE_URL}/blogs/${blog.slug}`;
 
+  const metaTitle = blog.metaTitle ?? blog.title;
+
   return {
-    title: blog.title,
+    title: metaTitle,
     description: blog.excerpt,
     alternates: { canonical: url },
     openGraph: {
@@ -83,6 +86,13 @@ export default async function BlogDetailPage({ params }: Props) {
   const datePublished = Number.isNaN(published.getTime())
     ? undefined
     : published.toISOString();
+  // Same treatment for the last substantive edit. Falling back to
+  // datePublished below means an unedited post is still honestly described.
+  const updated = blog.updatedAt ? new Date(blog.updatedAt) : null;
+  const dateModified =
+    updated && !Number.isNaN(updated.getTime())
+      ? updated.toISOString()
+      : undefined;
 
   return (
     <div className="min-h-screen bg-background">
@@ -95,6 +105,7 @@ export default async function BlogDetailPage({ params }: Props) {
                   description: blog.excerpt,
                   url,
                   datePublished,
+                  dateModified: dateModified || datePublished,
                   author: blog.author,
                 }),
               ]
@@ -104,6 +115,7 @@ export default async function BlogDetailPage({ params }: Props) {
             { name: 'Guides', path: '/blogs' },
             { name: blog.title, path: `/blogs/${blog.slug}` },
           ]),
+          ...(blog.faqs?.length ? [buildFaqSchema(blog.faqs)] : []),
         ]}
       />
       <Header />
@@ -205,6 +217,44 @@ export default async function BlogDetailPage({ params }: Props) {
                   );
                 })}
 
+                {/* Price/comparison table. A real <table> rather than a
+                    styled grid: table snippets and AI extraction both key off
+                    the actual element, not its appearance. */}
+                {step.table && (
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full border-collapse text-sm">
+                      <caption className="sr-only">{step.table.caption}</caption>
+                      <thead>
+                        <tr className="bg-secondary/10">
+                          {step.table.columns.map((col) => (
+                            <th
+                              key={col}
+                              scope="col"
+                              className="border border-border/60 px-3 py-2 text-left font-semibold text-primary"
+                            >
+                              {col}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {step.table.rows.map((row) => (
+                          <tr key={row[0]} className="even:bg-background/60">
+                            {row.map((cell, ci) => (
+                              <td
+                                key={ci}
+                                className="border border-border/60 px-3 py-2 text-primary/80"
+                              >
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
                 {/* Highlight callout */}
                 {step.highlight && (
                   <div className="mt-4 flex items-start gap-3 rounded-xl bg-secondary/10 border border-secondary/20 px-4 py-3">
@@ -296,6 +346,32 @@ export default async function BlogDetailPage({ params }: Props) {
           </h3>
           <p className="text-primary/75 leading-relaxed">{blog.conclusion}</p>
         </div>
+
+        {/* FAQs. Rendered visibly because FAQPage schema must reflect content
+            the reader can actually see - markup without a visible counterpart
+            is a structured-data violation, not a shortcut. */}
+        {blog.faqs && blog.faqs.length > 0 && (
+          <section className="mt-12">
+            <h2 className="font-heading text-2xl font-bold text-primary mb-6">
+              {blog.title.replace(/:.*$/, '')}: common questions
+            </h2>
+            <div className="space-y-4">
+              {blog.faqs.map((faq) => (
+                <div
+                  key={faq.question}
+                  className="rounded-xl border border-border/50 bg-surface p-5"
+                >
+                  <h3 className="font-heading text-base font-bold text-primary mb-2">
+                    {faq.question}
+                  </h3>
+                  <p className="text-primary/75 leading-relaxed text-sm">
+                    {faq.answer}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Back to blogs */}
         <div className="mt-12 pt-8 border-t border-border/50">

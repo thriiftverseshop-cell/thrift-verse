@@ -1,5 +1,7 @@
 'use server';
 
+import { PRODUCT_CARD_COLUMNS } from '@/lib/db/columns';
+import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import {
   isSellerVisible,
@@ -36,7 +38,7 @@ interface GetProductByIdParams {
  */
 export async function getProducts(
   params?: GetProductsParams
-): Promise<PaginatedResponse<ProductWithStore>> {
+): Promise<PaginatedResponse<CatalogueProduct>> {
   try {
     const supabase = createServiceRoleClient();
 
@@ -122,7 +124,7 @@ export async function getProducts(
  */
 export async function getProductsByStoreUsername(
   params: GetProductsByStoreUsernameParams
-): Promise<PaginatedResponse<ProductWithStore>> {
+): Promise<PaginatedResponse<CatalogueProduct>> {
   try {
     const supabase = createServiceRoleClient();
 
@@ -178,13 +180,16 @@ export async function getProductsByStoreUsername(
       throw new Error(error.message);
     }
 
+    // The typed client cannot infer a row shape from a runtime column string,
+    // so it falls back to GenericStringError; the cast restores the shape the
+    // column list actually returns.
+    const rows = (products || []) as unknown as Omit<CatalogueProduct, 'store'>[];
+
     // Combine products with store data
-    const productsWithStore: ProductWithStore[] = (products || []).map(
-      (product) => ({
-        ...product,
-        store,
-      })
-    );
+    const productsWithStore: CatalogueProduct[] = rows.map((product) => ({
+      ...product,
+      store,
+    }));
 
     return { data: productsWithStore, count };
   } catch (error) {
@@ -243,7 +248,7 @@ export async function getProductById({
  */
 export async function getAvailableProducts(
   params?: Omit<GetProductsParams, 'status'>
-): Promise<PaginatedResponse<ProductWithStore>> {
+): Promise<PaginatedResponse<CatalogueProduct>> {
   return getProducts({ ...params, status: 'available' });
 }
 
@@ -287,7 +292,7 @@ export async function getProductsByStoreId(
     offset?: number;
     status?: ProductStatus;
   }
-): Promise<PaginatedResponse<ProductWithStore>> {
+): Promise<PaginatedResponse<CatalogueProduct>> {
   try {
     const supabase = createServiceRoleClient();
 
@@ -309,9 +314,11 @@ export async function getProductsByStoreId(
     }
 
     // Fetch products
+    // Explicit columns, never '*': see lib/db/columns. This runs on every
+    // storefront render, which is currently uncached.
     let query = supabase
       .from('products')
-      .select('*', { count: 'exact' })
+      .select(PRODUCT_CARD_COLUMNS, { count: 'exact' })
       .eq('store_id', storeId)
       .eq('is_active', true)
       .order('created_at', { ascending: false });
@@ -343,13 +350,16 @@ export async function getProductsByStoreId(
       throw new Error(error.message);
     }
 
+    // The typed client cannot infer a row shape from a runtime column string,
+    // so it falls back to GenericStringError; the cast restores the shape the
+    // column list actually returns.
+    const rows = (products || []) as unknown as Omit<CatalogueProduct, 'store'>[];
+
     // Combine products with store data
-    const productsWithStore: ProductWithStore[] = (products || []).map(
-      (product) => ({
-        ...product,
-        store,
-      })
-    );
+    const productsWithStore: CatalogueProduct[] = rows.map((product) => ({
+      ...product,
+      store,
+    }));
 
     return { data: productsWithStore, count };
   } catch (error) {

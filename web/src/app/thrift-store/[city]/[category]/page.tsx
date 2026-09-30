@@ -14,8 +14,8 @@ import {
   getSeoCategoryBySlug,
 } from '@/lib/seo/categories-seo'
 import { productsInCategory, productsInCity } from '@/lib/seo/landing'
-import { CITY_SLUGS, getCityBySlug } from '@/lib/seo/locations'
-import { buildPageMetadata } from '@/lib/seo/metadata'
+import { CITY_SLUGS, getCityBySlug, NEPAL_CITIES } from '@/lib/seo/locations'
+import { buildPageMetadata, fitTitle } from '@/lib/seo/metadata'
 import {
   buildBreadcrumbSchema,
   buildCollectionPageSchema,
@@ -24,9 +24,9 @@ import {
   type Crumb,
 } from '@/lib/seo/schemas'
 import { SITE_KEYWORDS } from '@/lib/seo/site'
-import { isComboIndexable, shouldRedirectCombo } from '@/lib/seo/thresholds'
+import { isComboIndexable } from '@/lib/seo/thresholds'
 import type { Metadata } from 'next'
-import { permanentRedirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 
 export const revalidate = 3600
 
@@ -43,7 +43,11 @@ interface ComboPageProps {
 }
 
 const titleFor = (label: string, cityName: string) =>
-  `Thrift ${label} in ${cityName} | Buy Secondhand Online`
+  fitTitle([
+    `Thrift ${label} in ${cityName} | Buy Secondhand Online`,
+    `Thrift ${label} in ${cityName} | Secondhand`,
+    `Thrift ${label} in ${cityName}`,
+  ])
 
 const pathFor = (citySlug: string, categorySlug: string) =>
   `/thrift-store/${citySlug}/${categorySlug}`
@@ -88,29 +92,72 @@ export default async function CityCategoryPage({ params }: ComboPageProps) {
   const city = getCityBySlug(citySlug)
   const category = getSeoCategoryBySlug(categorySlug)
 
-  if (!city || !category) permanentRedirect('/')
+  // notFound(), not a redirect: an unknown slug is not a moved page, and a
+  // redirect from inside this ISR route would answer 200 with an empty body.
+  if (!city || !category) notFound()
 
   const catalogue = await getSeoCatalogue()
   const cityProducts = productsInCity(catalogue, city.slug)
   const products = productsInCategory(cityProducts, category)
 
-  if (shouldRedirectCombo(products.length)) {
-    permanentRedirect(`/thrift-store/${city.slug}`)
-  }
+  // A thin combo renders rather than redirecting. This used to call
+  // permanentRedirect() here, which cannot work: the route is ISR, so Next
+  // bakes the redirect into the cached payload and serves it as an HTTP 200
+  // with an empty body. Verified against a production build - 82 of the 96
+  // combos were answering 200 with zero words, visible only to clients that
+  // execute JavaScript. Crawlers saw 82 blank pages.
+  //
+  // There is nothing to consolidate by redirecting anyway: a combo below the
+  // index gate is noindex, absent from the sitemap, and never linked from
+  // another page, so it accumulates no equity. What it does get is the
+  // occasional direct or external hit, and those deserve a real page. The
+  // metadata above still marks it noindex until it clears isComboIndexable,
+  // so this cannot become a doorway page.
 
   const sellerCount = new Set(products.map((p) => p.store_id)).size
 
-  const siblingCategories = SEO_CATEGORIES.filter(
+  const siblingCounts = SEO_CATEGORIES.filter(
     (other) => other.slug !== category.slug
+  ).map((other) => ({
+    other,
+    count: productsInCategory(cityProducts, other).length,
+  }))
+
+  const toSiblingLink = ({
+    other,
+    count,
+  }: (typeof siblingCounts)[number]) => ({
+    href: pathFor(city.slug, other.slug),
+    label: `${other.label} in ${city.name}`,
+    meta: String(count),
+  })
+
+  // Prefer the categories that clear the index gate. When none do - which is
+  // exactly the case on a thin page - fall back to any category in this city
+  // with stock, so the reader is never handed a dead end.
+  const indexableSiblings = siblingCounts.filter(({ count }) =>
+    isComboIndexable(count)
   )
+  const siblingCategories = (
+    indexableSiblings.length > 0
+      ? indexableSiblings
+      : siblingCounts.filter(({ count }) => count > 0)
+  ).map(toSiblingLink)
+
+  // Same category, other cities that actually have it. On a zero-stock page
+  // this is the most useful onward link there is.
+  const otherCities = NEPAL_CITIES.filter((other) => other.slug !== city.slug)
     .map((other) => ({
       other,
-      count: productsInCategory(cityProducts, other).length,
+      count: productsInCategory(productsInCity(catalogue, other.slug), category)
+        .length,
     }))
-    .filter(({ count }) => isComboIndexable(count))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6)
     .map(({ other, count }) => ({
-      href: pathFor(city.slug, other.slug),
-      label: `${other.label} in ${city.name}`,
+      href: pathFor(other.slug, category.slug),
+      label: `${category.label} in ${other.name}`,
       meta: String(count),
     }))
 
@@ -187,6 +234,7 @@ export default async function CityCategoryPage({ params }: ComboPageProps) {
       <LandingLinks
         heading={`${category.label} elsewhere in Nepal`}
         links={[
+          ...otherCities,
           {
             href: `/thrift/${category.slug}`,
             label: `All ${category.label.toLowerCase()} in Nepal`,

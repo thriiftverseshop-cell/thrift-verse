@@ -1,5 +1,9 @@
-import type { ProductWithStore, Profile } from '@/types/database'
-import type { CityStats, SeoCatalogue } from './catalogue-types'
+import type {
+  CatalogueProduct,
+  CatalogueStore,
+  CityStats,
+  SeoCatalogue,
+} from './catalogue-types'
 import { productMatchesCategory, type SeoCategory } from './categories-seo'
 import { NEPAL_CITIES } from './locations'
 
@@ -13,7 +17,7 @@ import { NEPAL_CITIES } from './locations'
 export function productsInCity(
   catalogue: SeoCatalogue,
   citySlug: string
-): ProductWithStore[] {
+): CatalogueProduct[] {
   return catalogue.products.filter(
     (product) => catalogue.storeCity[product.store_id] === citySlug
   )
@@ -22,16 +26,16 @@ export function productsInCity(
 export function storesInCity(
   catalogue: SeoCatalogue,
   citySlug: string
-): Profile[] {
+): CatalogueStore[] {
   return catalogue.stores.filter(
     (store) => catalogue.storeCity[store.id] === citySlug
   )
 }
 
 export function productsInCategory(
-  products: ProductWithStore[],
+  products: CatalogueProduct[],
   category: SeoCategory
-): ProductWithStore[] {
+): CatalogueProduct[] {
   return products.filter((product) =>
     productMatchesCategory(product.category, category)
   )

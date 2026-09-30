@@ -1,4 +1,7 @@
-import { ProductWithStore, Profile } from '@/types/database'
+import type {
+  CatalogueProduct,
+  CatalogueStore,
+} from '@/lib/seo/catalogue-types'
 
 // Sort options for products
 export type ProductSortOption = 'newest' | 'price-low' | 'price-high' | 'name-az' | 'name-za'
@@ -16,9 +19,9 @@ export interface PriceRange {
  * Sort products based on selected option
  */
 export function sortProducts(
-  products: ProductWithStore[],
+  products: CatalogueProduct[],
   sortBy: ProductSortOption
-): ProductWithStore[] {
+): CatalogueProduct[] {
   const sorted = [...products]
 
   switch (sortBy) {
@@ -43,9 +46,9 @@ export function sortProducts(
  * Sort stores based on selected option
  */
 export function sortStores(
-  stores: Profile[],
+  stores: CatalogueStore[],
   sortBy: StoreSortOption
-): Profile[] {
+): CatalogueStore[] {
   const sorted = [...stores]
 
   switch (sortBy) {
@@ -70,9 +73,9 @@ export function sortStores(
  * Filter products by search query
  */
 export function filterProductsBySearch(
-  products: ProductWithStore[],
+  products: CatalogueProduct[],
   query: string
-): ProductWithStore[] {
+): CatalogueProduct[] {
   if (!query.trim()) return products
 
   const searchLower = query.toLowerCase().trim()
@@ -93,9 +96,9 @@ export function filterProductsBySearch(
  * Filter stores by search query
  */
 export function filterStoresBySearch(
-  stores: Profile[],
+  stores: CatalogueStore[],
   query: string
-): Profile[] {
+): CatalogueStore[] {
   if (!query.trim()) return stores
 
   const searchLower = query.toLowerCase().trim()
@@ -113,9 +116,9 @@ export function filterStoresBySearch(
  * Filter products by category
  */
 export function filterProductsByCategory(
-  products: ProductWithStore[],
+  products: CatalogueProduct[],
   categories: string[]
-): ProductWithStore[] {
+): CatalogueProduct[] {
   if (categories.length === 0) return products
 
   return products.filter((product) => categories.includes(product.category))
@@ -125,9 +128,9 @@ export function filterProductsByCategory(
  * Filter products by price range
  */
 export function filterProductsByPriceRange(
-  products: ProductWithStore[],
+  products: CatalogueProduct[],
   priceRange: PriceRange | null
-): ProductWithStore[] {
+): CatalogueProduct[] {
   if (!priceRange) return products
 
   return products.filter((product) => {
@@ -139,9 +142,9 @@ export function filterProductsByPriceRange(
  * Filter products by availability
  */
 export function filterProductsByAvailability(
-  products: ProductWithStore[],
+  products: CatalogueProduct[],
   inStock: boolean
-): ProductWithStore[] {
+): CatalogueProduct[] {
   if (!inStock) return products
 
   return products.filter((product) => product.availability_count > 0)
@@ -150,7 +153,7 @@ export function filterProductsByAvailability(
 /**
  * Get unique categories from products
  */
-export function getUniqueCategories(products: ProductWithStore[]): string[] {
+export function getUniqueCategories(products: CatalogueProduct[]): string[] {
   const categories = new Set(products.map((p) => p.category))
   return Array.from(categories).sort()
 }
@@ -158,7 +161,7 @@ export function getUniqueCategories(products: ProductWithStore[]): string[] {
 /**
  * Get price range from products
  */
-export function getPriceRange(products: ProductWithStore[]): PriceRange {
+export function getPriceRange(products: CatalogueProduct[]): PriceRange {
   if (products.length === 0) {
     return { min: 0, max: 0 }
   }

@@ -1,24 +1,26 @@
 'use client';
 
-import { DT_CAMPAIGN } from '@/lib/campaigns/discover-thriftverse';
+import { DT_CAMPAIGN, type DtEntrySummary } from '@/lib/campaigns/discover-thriftverse';
+import { downloadEntryCard } from '@/lib/campaigns/entry-card';
 import { copyToClipboard } from '@/utils/clipboard';
-import { ArrowRight, Check, Copy, MessageCircle, PartyPopper } from 'lucide-react';
+import { ArrowRight, Check, Copy, Download, Loader2, MessageCircle, PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import WhatsappChannelModal from './WhatsappChannelModal';
 
 interface SuccessStepProps {
-  code: string;
+  entry: DtEntrySummary;
 }
 
 const NEXT_STEPS = [
   {
-    label: 'Screenshot your code',
-    sublabel: 'It is shown once, and it is how we identify you if you win.',
+    label: 'Save your entry card',
+    sublabel: 'Your code is shown once, and it is how we identify you if you win.',
   },
   {
-    label: 'Join the WhatsApp community',
-    sublabel: 'Every campaign update and the winner reveal happens there.',
+    label: 'Follow the WhatsApp channel',
+    sublabel: 'Winner announcements and the next steps are posted there.',
   },
   {
     label: 'Keep your proof handy',
@@ -30,23 +32,40 @@ const NEXT_STEPS = [
   },
 ];
 
-/** Placeholder detection, so a forgotten link degrades instead of shipping dead. */
-const hasWhatsapp = !DT_CAMPAIGN.whatsappCommunityUrl.includes('REPLACE_ME');
-
-export default function SuccessStep({ code }: SuccessStepProps) {
+export default function SuccessStep({ entry }: SuccessStepProps) {
+  const { code } = entry;
   const [copied, setCopied] = useState(false);
+  const [channelOpen, setChannelOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Move focus to the confirmation rather than leaving it on a button that no
   // longer exists - otherwise screen readers announce nothing on submit.
   useEffect(() => {
     headingRef.current?.focus();
-    if (!hasWhatsapp && process.env.NODE_ENV === 'development') {
-      console.warn(
-        '[discover-thriftverse] whatsappCommunityUrl is still a placeholder - set it in lib/campaigns/discover-thriftverse.ts before launch.'
-      );
-    }
+    // Let the confirmation land first, then ask. The dialog takes focus when
+    // it opens and hands it back to the page when closed.
+    const timer = setTimeout(() => setChannelOpen(true), 900);
+    return () => clearTimeout(timer);
   }, []);
+
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      // Canvas cannot read CSS variables, so hand it the resolved font stacks.
+      await downloadEntryCard(entry, {
+        heading: headingRef.current
+          ? getComputedStyle(headingRef.current).fontFamily
+          : 'sans-serif',
+        body: getComputedStyle(document.body).fontFamily,
+      });
+    } catch (err) {
+      console.error('Entry card download failed:', err);
+      toast.error('Could not download. Please screenshot your code instead.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const handleCopy = async () => {
     const ok = await copyToClipboard(code);
@@ -100,7 +119,7 @@ export default function SuccessStep({ code }: SuccessStepProps) {
             border: '1px dashed var(--dt-line-strong)',
           }}
         >
-          <p className="dt-eyebrow mb-3">Discover Thriftverse Code</p>
+          <p className="dt-eyebrow mb-3">{DT_CAMPAIGN.name} Code</p>
           <p
             className="font-mono text-3xl font-bold tracking-[0.16em] text-white sm:text-4xl"
             style={{ wordBreak: 'break-all' }}
@@ -117,27 +136,30 @@ export default function SuccessStep({ code }: SuccessStepProps) {
           </button>
         </div>
 
-        {/* WhatsApp - the actual reward, above the fold of what follows */}
-        {hasWhatsapp ? (
-          <a
-            href={DT_CAMPAIGN.whatsappCommunityUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="dt-btn-gold mt-6 flex w-full cursor-pointer items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold"
-          >
-            <MessageCircle className="relative z-10 h-4 w-4" />
-            <span className="relative z-10">Join the WhatsApp community</span>
-            <span className="dt-sheen" />
-          </a>
-        ) : (
-          <div
-            className="mt-6 rounded-xl px-5 py-4 text-sm text-white/50"
-            style={{ border: '1px solid var(--dt-line)' }}
-          >
-            The WhatsApp community link is coming shortly - watch our
-            social accounts for it.
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={downloading}
+          className="dt-btn-quiet mt-4 flex w-full cursor-pointer items-center justify-center gap-2 px-6 py-3 text-sm font-semibold disabled:cursor-wait disabled:opacity-60"
+        >
+          {downloading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="h-4 w-4" />
+          )}
+          {downloading ? 'Preparing your card…' : 'Download entry card'}
+        </button>
+
+        {/* Reopens the channel modal for anyone who dismissed it */}
+        <button
+          type="button"
+          onClick={() => setChannelOpen(true)}
+          className="dt-btn-gold mt-6 flex w-full cursor-pointer items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold"
+        >
+          <MessageCircle className="relative z-10 h-4 w-4" />
+          <span className="relative z-10">Join our WhatsApp channel</span>
+          <span className="dt-sheen" />
+        </button>
 
         {/* What happens next */}
         <div className="dt-card mt-8 p-5 text-left">
@@ -171,6 +193,8 @@ export default function SuccessStep({ code }: SuccessStepProps) {
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
+
+      <WhatsappChannelModal open={channelOpen} onClose={() => setChannelOpen(false)} />
     </section>
   );
 }

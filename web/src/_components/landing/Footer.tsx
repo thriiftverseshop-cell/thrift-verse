@@ -99,6 +99,14 @@ export default function Footer() {
                   Success Stories
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/discover-thriftverse"
+                  className="text-primary/70 hover:text-secondary text-sm transition-colors duration-200"
+                >
+                  Discover Thriftverse
+                </Link>
+              </li>
             </ul>
           </div>
 
