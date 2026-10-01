@@ -12,7 +12,10 @@ export type AdPlacement = "home_hero" | "explore_top";
 export type AdKind = "offer" | "sponsored" | "announcement";
 
 export type AdDestination =
-  | { type: "product" | "store" | "category" | "reel" | "route" | "external_url"; value: string }
+  | {
+      type: "product" | "store" | "category" | "reel" | "route" | "external_url" | "campaign";
+      value: string;
+    }
   | { type: "none"; value: null };
 
 export interface AdCreative {
@@ -154,5 +157,8 @@ export function adTarget(destination: AdDestination): AdTarget {
       return value.startsWith("/") && !value.startsWith("//") ? { kind: "route", href: value } : null;
     case "external_url":
       return value.startsWith("https://") ? { kind: "web", url: value } : null;
+    case "campaign":
+      // The campaign's slug (migration 054); same shape the database enforces.
+      return /^[a-z0-9][a-z0-9-]{1,39}$/.test(value) ? { kind: "route", href: `/campaign/${value}` } : null;
   }
 }
