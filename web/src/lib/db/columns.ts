@@ -52,6 +52,7 @@ export const STORE_PROFILE_COLUMNS = [
   'store_username',
   'is_verified',
   'is_founder',
+  'listing_visible',
   'created_at',
   'updated_at',
 ].join(',')

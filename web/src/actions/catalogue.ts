@@ -9,8 +9,6 @@ import { createServiceRoleClient } from '@/lib/supabase/server'
 import { resolveProfileCitySlug } from '@/lib/seo/locations'
 import { SEO_CATALOGUE_TAG } from '@/lib/revalidate'
 import { isSellerVisible } from '@/lib/seller-visibility'
-import type { SeoCatalogue } from '@/lib/seo/catalogue-types'
-import type { ProductWithStore, Profile } from '@/types/database'
 import type {
   CatalogueProduct,
   CatalogueStore,
@@ -99,7 +97,7 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
       isSellerVisible(storeMap.get(product.store_id))
     )
 
-    const products: ProductWithStore[] = visibleProducts.map((product) => {
+    const products: CatalogueProduct[] = visibleProducts.map((product) => {
       const store = storeMap.get(product.store_id)
       return {
         ...product,
