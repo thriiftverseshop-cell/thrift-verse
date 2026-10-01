@@ -54,6 +54,7 @@ export type CatalogueStore = Pick<
   | 'store_username'
   | 'is_verified'
   | 'is_founder'
+  | 'listing_visible'
   | 'created_at'
   | 'updated_at'
 > & { seller_data?: unknown }
