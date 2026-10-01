@@ -1,3 +1,4 @@
+import { openStoreRoute } from "@/constants/open-store";
 import { getStoreSignupDraft } from "./open-store-draft";
 import { supabase } from "./supabase";
 import type { Profile } from "./types/database";
@@ -66,32 +67,73 @@ export async function saveOpenStoreStep(
 /** Subset of the profile the resume logic reads. */
 type ResumeProfile = Pick<
   Profile,
-  "seller_type" | "seller_onboarding_completed" | "bio" | "address" | "seller_data"
+  | "seller_type"
+  | "seller_onboarding_completed"
+  | "bio"
+  | "address"
+  | "seller_data"
+  | "store_confirmed_at"
 > | null;
 
+/** Bio, address and district — what step 3 collects. */
+export function hasStorePresence(
+  profile: Pick<Profile, "bio" | "address" | "seller_data">,
+): boolean {
+  return !!(profile.bio && profile.address && profile.seller_data?.district);
+}
+
 /**
- * Where an interrupted store signup picks up, from the profile alone.
+ * Where a store account that isn't finished belongs, from the profile alone.
  *
  * Every step writes on Continue, so progress is readable straight off the
  * profile — no cursor column, nothing to keep in sync.
  *
- * `null` means "nothing to resume from the profile": no row, an account that
- * belongs to the CLOSET flow (which must never be routed in here), or a store
- * whose payout already landed.
+ *   1. never answered "Do you run a store?" → confirm. Every store created
+ *      before migration 050 lands here once: the legacy role picker let
+ *      people choose "store" without being one.
+ *   2. no bio / address / district → presence. Checked even after payout,
+ *      because old accounts were marked sellable without them. A store that
+ *      already has its payout is open, not signing up, so it gets the short
+ *      "finish setting up" version (complete mode, ends on the dashboard)
+ *      rather than the new-store wizard ending on "your store is live".
+ *   3. no payout yet → payout.
+ *
+ * `null` means "nothing to do": no row, an account that belongs to the CLOSET
+ * flow (which must never be routed in here), or a finished store. Step 5 is
+ * optional by design, so a store that skipped it is finished, not stuck; the
+ * banner and Settings › Verify store keep asking.
  */
 export function resumeOpenStoreRoute(profile: ResumeProfile): string | null {
   if (!profile || profile.seller_type !== "store") return null;
-  // Payout done → the store is open and can sell. Step 5 is optional by design
-  // ("you can sell while unverified"), so a user who skipped it is finished,
-  // not stuck; the badge stays available under Settings › Verify store.
-  if (profile.seller_onboarding_completed) return null;
+  if (!profile.store_confirmed_at) return "/open-store/confirm";
+  if (!hasStorePresence(profile)) {
+    return openStoreRoute("/open-store/presence", profile.seller_onboarding_completed);
+  }
+  if (!profile.seller_onboarding_completed) return "/open-store/payout";
+  return null;
+}
 
-  const hasPresence = !!(
-    profile.bio &&
-    profile.address &&
-    profile.seller_data?.district
-  );
-  return hasPresence ? "/open-store/payout" : "/open-store/presence";
+/**
+ * "Yes, I run a store" on the confirm screen. Only the answer is written —
+ * whatever the store still owes is found by `resumeOpenStoreRoute`.
+ */
+export function confirmStoreAccount(userId: string): Promise<OpenStoreSaveResult> {
+  return saveOpenStoreStep(userId, {
+    store_confirmed_at: new Date().toISOString(),
+  });
+}
+
+/**
+ * "No, I sell my own clothes" — the account becomes a closet. Only the type
+ * changes: listings, orders, followers, payout details and seller_data all
+ * stay, and the closet layout takes over through useIsClosetLayout. Buyers can
+ * see the listings straight away (profiles.listing_visible, migration 050).
+ */
+export function switchStoreToCloset(userId: string): Promise<OpenStoreSaveResult> {
+  return saveOpenStoreStep(userId, {
+    seller_type: "closet",
+    store_confirmed_at: new Date().toISOString(),
+  });
 }
 
 /**

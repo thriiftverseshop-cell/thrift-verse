@@ -148,9 +148,45 @@ buttons/inputs/search/chips `rounded-full` · images `rounded-img` (16) ·
 cards + textareas `rounded-card` (18) · PDP gallery `rounded-gallery` (20) ·
 sheets `rounded-t-sheet` (28) · avatars 50%.
 
-Control heights (`controlHeights` in `constants/theme.ts`):
-hero/docked 52 · primary 50 · secondary 46 · inputs 46 (own `input` step — form fields do not ride button changes) · dense 42 (OTP) · small 36 ·
-add bar 38 · chips 28–36 · category circles 52 · qty stepper 30.
+Control heights (`controlHeights` in `constants/tokens.js`):
+hero/docked 60 · primary 58 · secondary 54 · inputs 50 (own `input` step — form fields do not ride button changes) · dense 42 (OTP) · small 44 ·
+add bar 38 · chips 32 · qty stepper 30 · category circles 60 · icon buttons 48 · tab items 54.
+
+## Sizing on device — use the auth flow's scale
+
+The flow mocks are drawn on a **320pt-wide phone**; a real iPhone is ~393pt. Copying
+mock pixels straight into the app makes everything ~20% too small (the first cut of the
+closet Home did exactly that: 10–12px labels, 42px tabs). The **auth flow** is the
+approved on-device reference, so every new screen follows its scale:
+
+1. **Never copy a mock font size.** Pick the `Typography` variation for the role below
+   and change only the weight (`fontFamily`) or colour — not `fontSize`/`lineHeight`.
+2. **Other mock dimensions × ~1.2, snapped to a token** (`controlHeights`, `iconSizes`,
+   `radius`, `spacing`).
+
+| Role | Variation (size/line) | Auth example |
+|---|---|---|
+| Screen title | `display` 32/38 (onboarding) · `h1` 24/30 | Sign in title |
+| Section / card title | `h3` 17/24 – `h2` 20/26 | Welcome subtitle 20 |
+| Body copy, subtitles | `body` 18/28 | Most common auth text |
+| Secondary text, links, prices-in-lists | `body-sm` 15/21 · `price` 15/20 | Footer print, `<Link>` |
+| Field label, input text | `h4` 16/22 | Input label, typed text 16 |
+| Button label | `button-lg` 16/24 · `button` 15/20 | Hero CTA |
+| Small label, chip text | `label` 13/18 | Seller-type card title |
+| Helper, meta, captions | `caption` 12/16 — **smallest body text** | Field errors |
+| Caps eyebrow / badge | `overline` 11/14 — decoration only | "OR" divider |
+
+| Thing | Size |
+|---|---|
+| Controls | hero button 60 · input / search 50 · tab item 54 (72pt bar) · icon button 48 · chip 32 |
+| Icons (`iconSizes`) | 20 default (inputs, buttons, headers) · 24 emphasis (tabs, card icons) · 16 inline |
+| Screen padding | `spacing.gutter` 18 app screens · `spacing.hero` 30 onboarding/auth |
+| Section rhythm | 24 above a section title · 12–16 title → content · 12 between cards |
+
+**Pressable + NativeWind:** NativeWind re-wraps `Pressable` and drops a
+`style={({ pressed }) => …}` function — the component renders with no styling. Put
+layout on a static `style`, or render an inner `View` from the children function:
+`<Pressable>{({ pressed }) => <View style={[s.box, pressed && s.pressed]} />}</Pressable>`.
 
 ## Iconography
 

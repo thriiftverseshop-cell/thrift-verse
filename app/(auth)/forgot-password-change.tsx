@@ -1,11 +1,8 @@
-import { RHFInput } from "@/components/forms/ReactHookForm";
 import CheckIcon from "@/components/icons/CheckIcon";
-import EyeCloseIcon from "@/components/icons/EyeCloseIcon";
-import EyeIcon from "@/components/icons/EyeIcon";
 import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button";
+import { PasswordField } from "@/components/ui/PasswordField";
 import { Typography } from "@/components/ui/Typography/Typography";
-import { INPUT_COLORS } from "@/constants/theme";
 import { colors } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -14,7 +11,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CommonActions, useNavigation } from "expo-router/react-navigation";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import * as yup from "yup";
 
 /** One-off headline scale, matching the rest of the auth flow. */
@@ -56,8 +53,6 @@ export default function ForgotPasswordChangeScreen() {
       CommonActions.reset({ index: 0, routes: [{ name: "signin" }] }),
     );
   };
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
 
   const { control, handleSubmit, watch } = useForm<PasswordChangeFormData>({
     resolver: yupResolver(passwordSchema),
@@ -101,17 +96,6 @@ export default function ForgotPasswordChangeScreen() {
     }
   };
 
-  /** The eye toggle, shared by both fields. */
-  const eye = (shown: boolean, onToggle: () => void) => (
-    <Pressable onPress={onToggle} className="p-1">
-      {shown ? (
-        <EyeIcon width={20} height={20} color={INPUT_COLORS.border} />
-      ) : (
-        <EyeCloseIcon width={20} height={20} color={INPUT_COLORS.border} />
-      )}
-    </Pressable>
-  );
-
   return (
     // Back leaves the reset flow entirely — every screen behind this one is
     // spent (the code is used, the account is mid-recovery), so returning to
@@ -129,15 +113,11 @@ export default function ForgotPasswordChangeScreen() {
         {/* ── Fields ─────────────────────────────────────────── */}
         <View className="mt-7 gap-4">
           <View>
-            <RHFInput
+            <PasswordField
               control={control}
               name="newPassword"
               label="New password"
               placeholder="Enter your new password"
-              secureTextEntry={!showPassword}
-              rightIcon={eye(showPassword, () => setShowPassword(!showPassword))}
-              autoCapitalize="none"
-              autoCorrect={false}
               editable={!loading}
             />
 
@@ -146,15 +126,11 @@ export default function ForgotPasswordChangeScreen() {
             </View>
           </View>
 
-          <RHFInput
+          <PasswordField
             control={control}
             name="confirmPassword"
             label="Confirm password"
             placeholder="Repeat your new password"
-            secureTextEntry={!showConfirm}
-            rightIcon={eye(showConfirm, () => setShowConfirm(!showConfirm))}
-            autoCapitalize="none"
-            autoCorrect={false}
             editable={!loading}
           />
 

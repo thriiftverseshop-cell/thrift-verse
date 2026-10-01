@@ -27,6 +27,11 @@ export function formatAmount(amount: number, symbol = "Rs. "): string {
   return `${sign}${symbol}${abs % 1 === 0 ? abs : abs.toFixed(2)}`;
 }
 
+/** Full product price with grouping, as shown on buyer cards: 1500 → "Rs 1,500". */
+export function formatRupees(amount: number): string {
+  return `Rs ${Number(amount || 0).toLocaleString()}`;
+}
+
 /** Drops the decimal when it is .0 (e.g. 2.0 → "2", 2.5 → "2.5") */
 function trimDecimal(val: number): string {
   const fixed = val.toFixed(1);

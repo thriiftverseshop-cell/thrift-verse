@@ -1,0 +1,381 @@
+import { useAuth } from "@/contexts/AuthContext";
+import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
+import { useTabBack } from "@/hooks/useTabBack";
+import { getProductImageUrl } from "@/lib/storage-helpers";
+import { uploadImageToStorage } from "@/lib/upload-helpers";
+import { PRODUCT_CONDITIONS, type ProductFormData, productSchema } from "@/lib/validations/product";
+import { fetchCategories, fetchUserProfile } from "@/store";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { createProduct as createProductAction } from "@/store/productsSlice";
+import { yupResolver } from "@hookform/resolvers/yup";
+import * as ImagePicker from "expo-image-picker";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useForm, type FieldErrors } from "react-hook-form";
+import { Alert, Keyboard, type LayoutChangeEvent, type ScrollView } from "react-native";
+
+/** Cover + this many extra photos. */
+const MAX_EXTRA_PHOTOS = 5;
+
+/** The blocks the form scrolls to when a field in them is missing. */
+type Anchor = "photos" | "basics" | "price" | "details" | "description";
+
+const FIELD_ANCHOR: Record<string, Anchor> = {
+  cover_image: "photos",
+  title: "basics",
+  category: "basics",
+  condition: "basics",
+  price: "price",
+  availability_count: "price",
+  description: "description",
+};
+
+/** Top to bottom — the first missing one is the one we scroll to. */
+const ERROR_ORDER: (keyof ProductFormData)[] = [
+  "cover_image",
+  "title",
+  "category",
+  "condition",
+  "price",
+  "availability_count",
+  "description",
+];
+
+interface PostedListing {
+  id: string;
+  title: string;
+  price: number;
+  cover_image: string;
+  /** Approved on insert — a verified store's listings skip review (migration 053). */
+  live: boolean;
+}
+
+/**
+ * Everything the "List an item" screen does: the photos, the form, the
+ * category's own fields, and posting. The screen itself only lays it out.
+ *
+ * Three things are validated outside Yup, so the seller sees every problem at
+ * once rather than one per tap: the category's required fields, its minimum
+ * photo count, and accepting the policies.
+ *
+ * The screen owns the ScrollView ref and hands it over, so nothing this hook
+ * returns is a ref — the screen reads these values while rendering.
+ */
+export function useAddListing(scrollRef: RefObject<ScrollView | null>) {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  const { user } = useAuth();
+  const goBack = useTabBack();
+  // The closet layout opens this full-screen (no tab bar), so it needs a back
+  // button and only the home-indicator inset at the bottom.
+  const isClosetLayout = useIsClosetLayout();
+  const profile = useAppSelector((state) => state.profile.profile);
+  const categories = useAppSelector((state) => state.categories.categories);
+
+  const anchors = useRef<Partial<Record<Anchor, number>>>({});
+
+  const [posting, setPosting] = useState(false);
+  const [coverUri, setCoverUri] = useState<string | null>(null);
+  const [extraUris, setExtraUris] = useState<string[]>([]);
+  const [posted, setPosted] = useState<PostedListing | null>(null);
+  const [needsPayout, setNeedsPayout] = useState(false);
+  const [needsPhotos, setNeedsPhotos] = useState(false);
+  // Category-driven field values and their inline errors, both keyed by field key.
+  const [details, setDetails] = useState<Record<string, string>>({});
+  const [detailErrors, setDetailErrors] = useState<Record<string, string>>({});
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsError, setTermsError] = useState<string | undefined>(undefined);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (user?.id) dispatch(fetchUserProfile(user.id));
+      // Always refetch so admin-side edits to category fields/conditions
+      // appear immediately the next time the seller opens this screen.
+      dispatch(fetchCategories());
+    }, [user?.id, dispatch]),
+  );
+
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+    reset,
+    setValue,
+    watch,
+  } = useForm<ProductFormData>({
+    resolver: yupResolver(productSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      price: undefined,
+      category: "",
+      condition: "",
+      availability_count: undefined,
+      cover_image: "",
+      other_images: [],
+    },
+  });
+
+  const categoryName = watch("category");
+  const category = categories.find((c) => c.name === categoryName);
+
+  // A new category brings its own fields — the old answers no longer apply.
+  useEffect(() => {
+    setDetails({});
+    setDetailErrors({});
+  }, [categoryName]);
+
+  const setAnchor = (key: Anchor) => (e: LayoutChangeEvent) => {
+    anchors.current[key] = e.nativeEvent.layout.y;
+  };
+
+  const scrollTo = useCallback(
+    (anchor: Anchor) => {
+      const y = Math.max(0, (anchors.current[anchor] ?? 0) - 16);
+      scrollRef.current?.scrollTo({ y, animated: true });
+    },
+    [scrollRef],
+  );
+
+  const photoCount = (coverUri ? 1 : 0) + extraUris.length;
+  const minPhotos = category?.min_photos ?? 1;
+
+  const pickPhotos = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Photo access needed", "Allow access to your photo library to add photos.");
+      return;
+    }
+    // The first photo is the cover, so it's picked one at a time and croppable.
+    if (!coverUri) {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        setCoverUri(result.assets[0].uri);
+        setValue("cover_image", result.assets[0].uri, { shouldValidate: true });
+      }
+      return;
+    }
+    const remaining = MAX_EXTRA_PHOTOS - extraUris.length;
+    if (remaining <= 0) {
+      Alert.alert("That's the limit", `A listing can have a cover and ${MAX_EXTRA_PHOTOS} more photos.`);
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsMultipleSelection: true,
+      selectionLimit: remaining,
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets.length > 0) {
+      const merged = [...extraUris, ...result.assets.map((a) => a.uri)];
+      setExtraUris(merged);
+      setValue("other_images", merged);
+    }
+  };
+
+  /**
+   * Photos read as one strip, cover first. Removing the cover promotes the
+   * next photo rather than leaving the listing coverless with photos in hand.
+   */
+  const removePhoto = (index: number) => {
+    if (index > 0) {
+      const updated = extraUris.filter((_, i) => i !== index - 1);
+      setExtraUris(updated);
+      setValue("other_images", updated);
+      return;
+    }
+    const [next, ...rest] = extraUris;
+    setCoverUri(next ?? null);
+    setValue("cover_image", next ?? "", { shouldValidate: true });
+    setExtraUris(rest);
+    setValue("other_images", rest);
+  };
+
+  const validateDetails = (): boolean => {
+    if (!category) return true;
+    const next: Record<string, string> = {};
+    for (const field of category.fields) {
+      if (field.required && !String(details[field.key] ?? "").trim()) {
+        next[field.key] = `${field.label} is required`;
+      }
+    }
+    setDetailErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const validateTerms = (): boolean => {
+    if (acceptedTerms) {
+      setTermsError(undefined);
+      return true;
+    }
+    setTermsError("Accept the policies above to post");
+    return false;
+  };
+
+  // Yup blocked the submit: scroll to the first gap, and flag the fields Yup
+  // doesn't know about so nothing is left to discover on the next tap.
+  const onInvalid = (errors: FieldErrors<ProductFormData>) => {
+    const first = ERROR_ORDER.find((field) => errors[field]);
+    if (first) scrollTo(FIELD_ANCHOR[first]);
+    validateDetails();
+    validateTerms();
+  };
+
+  const post = async (data: ProductFormData) => {
+    if (!user) {
+      Alert.alert("Sign in to post", "You need to be signed in to list an item.");
+      return;
+    }
+    if (!validateTerms()) return;
+    if (category) {
+      if (photoCount < category.min_photos) {
+        Keyboard.dismiss();
+        setNeedsPhotos(true);
+        return;
+      }
+      if (!validateDetails()) {
+        scrollTo("details");
+        return;
+      }
+    }
+    // Sellers are paid through eSewa — without those details there's no way to
+    // pay them for what they sell.
+    if (!(profile?.payment_username?.trim() && profile?.payment_qr_image?.trim())) {
+      setNeedsPayout(true);
+      return;
+    }
+
+    Keyboard.dismiss();
+    setPosting(true);
+    try {
+      // Cover and extras upload together — one at a time was the slow part.
+      // Promise.all keeps the order the seller picked.
+      const [cover, ...extras] = await Promise.all([
+        uploadImageToStorage(data.cover_image, "products", "products"),
+        ...(data.other_images ?? []).map((uri) => uploadImageToStorage(uri, "products", "products")),
+      ]);
+      if (!cover.success || !cover.url) {
+        Alert.alert("Upload failed", "The cover photo didn't upload. Please try again.");
+        return;
+      }
+      // Only keep values for fields this category actually defines.
+      const cleanDetails: Record<string, string> = {};
+      for (const field of category?.fields ?? []) {
+        const value = String(details[field.key] ?? "").trim();
+        if (value) cleanDetails[field.key] = value;
+      }
+
+      const result = await dispatch(
+        createProductAction({
+          title: data.title,
+          description: data.description,
+          price: data.price,
+          category: data.category,
+          condition: data.condition,
+          availability_count: data.availability_count,
+          store_id: user.id,
+          cover_image: cover.url,
+          other_images: extras.filter((r) => r.success && r.url).map((r) => r.url!),
+          details: cleanDetails,
+        }),
+      ).unwrap();
+
+      setPosted({
+        id: result.id,
+        title: data.title,
+        price: data.price,
+        cover_image: cover.url,
+        live: result.verification_status === "verified",
+      });
+    } catch (error: any) {
+      Alert.alert("Couldn't post", error?.message || "Something went wrong. Please try again.");
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  const clearForm = () => {
+    reset();
+    setCoverUri(null);
+    setExtraUris([]);
+    setPosted(null);
+    setDetails({});
+    setDetailErrors({});
+    setAcceptedTerms(false);
+    setTermsError(undefined);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  const displayUri = (uri: string) =>
+    uri.startsWith("file://") || uri.startsWith("content://") || uri.startsWith("ph://")
+      ? uri
+      : getProductImageUrl(uri);
+
+  return {
+    control,
+    isClosetLayout,
+    goBack,
+    setAnchor,
+
+    /** Cover first, then the extras — what the photo strip shows. */
+    photos: [...(coverUri ? [coverUri] : []), ...extraUris].map(displayUri),
+    maxPhotos: MAX_EXTRA_PHOTOS + 1,
+    minPhotos,
+    photoCount,
+    pickPhotos,
+    removePhoto,
+    /** Set once a submit has been blocked for want of a cover. */
+    photoError: errors.cover_image ? "Cover photo needed" : undefined,
+
+    categoryOptions: categories.map((c) => ({ label: c.name, value: c.name })),
+    conditionOptions: PRODUCT_CONDITIONS.map((c) => ({
+      label: c.label,
+      value: c.label,
+      description: c.description,
+    })),
+    category,
+    details,
+    detailErrors,
+    setDetail: (key: string, value: string) => {
+      setDetails((prev) => ({ ...prev, [key]: value }));
+      setDetailErrors((prev) => {
+        if (!prev[key]) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    },
+
+    acceptedTerms,
+    termsError,
+    acceptTerms: (checked: boolean) => {
+      setAcceptedTerms(checked);
+      if (checked) setTermsError(undefined);
+    },
+
+    posting,
+    submit: handleSubmit(post, onInvalid),
+
+    posted,
+    clearForm,
+    openListing: () => {
+      const id = posted?.id;
+      clearForm();
+      if (id) router.push(`/product/${id}` as never);
+    },
+
+    needsPhotos,
+    closeNeedsPhotos: () => setNeedsPhotos(false),
+    needsPayout,
+    closeNeedsPayout: () => setNeedsPayout(false),
+    /** Where payout details are set up — Settings in the closet layout, the Cash tab in the store one. */
+    openPayoutSetup: () => {
+      setNeedsPayout(false);
+      router.push((isClosetLayout ? "/settings/payment-method" : "/(tabs)/earnings") as never);
+    },
+  };
+}

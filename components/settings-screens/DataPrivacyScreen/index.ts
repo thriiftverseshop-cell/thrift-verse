@@ -1,0 +1,1 @@
+export { DataPrivacyScreen } from "./DataPrivacyScreen";

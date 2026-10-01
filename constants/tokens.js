@@ -41,6 +41,8 @@ const colors = {
   canvasSunk: "#F2EFEB",
   /** Warm promo wash. */
   tanWash: "#F8EEDD",
+  /** Hairline on a tanWash fill — `line` disappears against it. */
+  tanLine: "#EBD9BC",
 
   // --- Ink (text) ---------------------------------------------------------
   /** Primary text and primary buttons. 16.7:1 on white. */
@@ -68,6 +70,13 @@ const colors = {
   goldDeep: "#B8860B",
   /** eSewa. Third-party moment only — never as a general success color. */
   esewa: "#4CA32E",
+  /**
+   * Deals. `deal` is the price a discounted item sells at, and its "-55%" pill
+   * (5.5:1 on white, so it works as text and under white text). `dealWas` is
+   * the struck-through original price beside it (5.1:1).
+   */
+  deal: "#047857",
+  dealWas: "#C73E1D",
 
   // --- Launch ---------------------------------------------------------------
   /**
@@ -266,7 +275,22 @@ const controlHeights = {
   addBar: 38,
   chip: 32, // chips range 28–36
   stepper: 30, // qty stepper circle
-  categoryCircle: 52,
+  // v2.1.5 (2026-09-13): sized to the auth flow's on-device scale. Flow mocks
+  // are drawn on a 320pt phone; a real one is ~393pt, so mock px × ~1.2,
+  // snapped to a step (see docs/DESIGN_SYSTEM_V2.1.md → "Sizing on device").
+  categoryCircle: 60, // Home category buttons (mock 52)
+  iconButton: 48, // round header actions — bag, bell (mock 40)
+  tabItem: 54, // closet bottom-tab circle + active pill (mock 42) → 72pt bar
+};
+
+/**
+ * Icon sizes, as the auth flow uses them: 20 is the default (inputs, buttons,
+ * header chevron), 24 for emphasis (tabs, card icons), 16 inline with small text.
+ */
+const iconSizes = {
+  sm: 16,
+  md: 20,
+  lg: 24,
 };
 
 /**
@@ -299,6 +323,7 @@ module.exports = {
   typeScale,
   radius,
   controlHeights,
+  iconSizes,
   spacing,
   shadows,
 };

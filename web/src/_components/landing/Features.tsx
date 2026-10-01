@@ -100,7 +100,7 @@ export default function Features() {
           ring="ring-accent-2/25"
         >
           <FeatureCopy
-            tag="Door to door"
+            tag="Nationwide"
             title="NCM moves every order."
             body="When an order drops, we generate the label. You drop at the nearest Nepal Can Move branch - we track and notify the buyer until it lands."
           />

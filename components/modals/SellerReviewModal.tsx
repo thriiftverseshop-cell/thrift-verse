@@ -1,18 +1,10 @@
 import { StarIcon } from "@/components/icons";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/TextareaInput";
 import Typography from "@/components/ui/Typography";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActivityIndicator, Image, TouchableOpacity, View } from "react-native";
 import { alpha, colors } from "@/constants/tokens";
 
 /** Quick, tappable qualities the buyer can attach to their rating. */
@@ -75,7 +67,6 @@ export function SellerReviewModal({
   onSubmit,
   onClose,
 }: SellerReviewModalProps) {
-  const insets = useSafeAreaInsets();
   const [rating, setRating] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState("");
@@ -110,194 +101,165 @@ export function SellerReviewModal({
   const thumbs = items.filter((it) => !!it.image).slice(0, 4);
 
   return (
-    <Modal
+    <BottomSheet
       visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={handleClose}
+      // Refused while the review is being sent — the sheet slides back.
+      onClose={handleClose}
+      title="How was your experience?"
+      subtitle={`${
+        sellerName ? `Rate your order from ${sellerName}.` : "Rate your seller."
+      } Earn ${rewardCoins} points for your review.`}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1"
-      >
-        <View
-          className="flex-1 justify-end"
-          style={{ backgroundColor: alpha(colors.ink, 0.45) }}
-        >
-          <View
-            className="bg-canvas rounded-t-[28px] px-5 pt-5"
-            style={{ paddingBottom: insets.bottom + 20 }}
-          >
-            <View
-              className="w-10 h-1 rounded-full self-center mb-5"
-              style={{ backgroundColor: alpha(colors.ink, 0.2) }}
-            />
 
-            <Typography variation="h4" className="text-brand-espresso mb-1">
-              How was your experience?
-            </Typography>
+      {/* Order context — which order is being rated (may hold several
+          products, all from this one seller). */}
+      {items.length > 0 ? (
+        <View
+          className="flex-row items-center rounded-2xl p-3 mb-5"
+          style={{
+            backgroundColor: colors.white,
+            borderWidth: 1,
+            borderColor: alpha(colors.ink, 0.1),
+          }}
+        >
+          <View className="flex-row">
+            {thumbs.map((it, i) => (
+              <Image
+                key={`${it.title}-${i}`}
+                source={{ uri: it.image as string }}
+                className="w-11 h-11 rounded-lg"
+                style={{
+                  marginLeft: i === 0 ? 0 : -10,
+                  borderWidth: 2,
+                  borderColor: colors.white,
+                  backgroundColor: colors.line,
+                }}
+              />
+            ))}
+          </View>
+          <View className="flex-1 ml-3">
             <Typography
               variation="body-sm"
-              className="text-brand-espresso/50 mb-5"
+              className="text-brand-espresso font-sans-bold"
+              numberOfLines={1}
             >
-              {sellerName
-                ? `Rate your order from ${sellerName}.`
-                : "Rate your seller."}{" "}
-              Earn {rewardCoins} points for your review.
+              {itemCountLabel}
             </Typography>
-
-            {/* Order context — which order is being rated (may hold several
-                products, all from this one seller). */}
-            {items.length > 0 ? (
-              <View
-                className="flex-row items-center rounded-2xl p-3 mb-5"
-                style={{
-                  backgroundColor: colors.white,
-                  borderWidth: 1,
-                  borderColor: alpha(colors.ink, 0.1),
-                }}
-              >
-                <View className="flex-row">
-                  {thumbs.map((it, i) => (
-                    <Image
-                      key={`${it.title}-${i}`}
-                      source={{ uri: it.image as string }}
-                      className="w-11 h-11 rounded-lg"
-                      style={{
-                        marginLeft: i === 0 ? 0 : -10,
-                        borderWidth: 2,
-                        borderColor: colors.white,
-                        backgroundColor: colors.line,
-                      }}
-                    />
-                  ))}
-                </View>
-                <View className="flex-1 ml-3">
-                  <Typography
-                    variation="body-sm"
-                    className="text-brand-espresso font-sans-bold"
-                    numberOfLines={1}
-                  >
-                    {itemCountLabel}
-                  </Typography>
-                  {orderCode ? (
-                    <Typography
-                      variation="caption"
-                      className="text-brand-espresso/45"
-                    >
-                      Order {orderCode}
-                    </Typography>
-                  ) : null}
-                </View>
-              </View>
-            ) : null}
-
-            {/* Star rating */}
-            <View className="items-center mb-2">
-              <View className="flex-row gap-2">
-                {[1, 2, 3, 4, 5].map((value) => {
-                  const active = value <= rating;
-                  return (
-                    <TouchableOpacity
-                      key={value}
-                      activeOpacity={0.7}
-                      onPress={() => setRating(value)}
-                      hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-                    >
-                      <StarIcon
-                        width={40}
-                        height={40}
-                        color={active ? colors.gold : alpha(colors.ink, 0.18)}
-                      />
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+            {orderCode ? (
               <Typography
-                variation="body-sm"
-                className="text-brand-espresso/70 mt-2"
-                style={{ minHeight: 20 }}
+                variation="caption"
+                className="text-brand-espresso/45"
               >
-                {rating > 0 ? RATING_LABELS[rating] : "Tap to rate"}
+                Order {orderCode}
               </Typography>
-            </View>
-
-            {/* Quick tags */}
-            <View className="flex-row flex-wrap gap-2 mb-4 mt-3">
-              {REVIEW_TAGS.map((label) => {
-                const selected = tags.includes(label);
-                return (
-                  <TouchableOpacity
-                    key={label}
-                    activeOpacity={0.75}
-                    onPress={() => toggleTag(label)}
-                    className="rounded-full px-4 py-2"
-                    style={{
-                      backgroundColor: selected ? colors.ink : colors.white,
-                      borderWidth: 1,
-                      borderColor: selected ? colors.ink : alpha(colors.ink, 0.15),
-                    }}
-                  >
-                    <Typography
-                      variation="body-sm"
-                      style={{ color: selected ? colors.white : colors.ink }}
-                    >
-                      {label}
-                    </Typography>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Optional comment */}
-            <View className="mb-5">
-              <Textarea
-                label="Add a comment (optional)"
-                placeholder="Tell others about your experience with this seller"
-                value={comment}
-                onChangeText={setComment}
-                maxLength={1000}
-                numberOfLines={4}
-              />
-            </View>
-
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <Button
-                  label="Not now"
-                  variant="secondary"
-                  onPress={handleClose}
-                  disabled={submitting}
-                  noShadow
-                />
-              </View>
-              <View style={{ flex: 1.5 }}>
-                <TouchableOpacity
-                  onPress={handleSubmit}
-                  activeOpacity={0.8}
-                  disabled={submitting || rating < 1}
-                  className="rounded-full items-center justify-center h-16"
-                  style={{
-                    backgroundColor: colors.ink,
-                    opacity: submitting || rating < 1 ? 0.5 : 1,
-                  }}
-                >
-                  {submitting ? (
-                    <ActivityIndicator size="small" color={colors.white} />
-                  ) : (
-                    <Typography
-                      variation="label"
-                      style={{ fontSize: 14, color: colors.white }}
-                    >
-                      Submit &amp; earn {rewardCoins} points
-                    </Typography>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
+            ) : null}
           </View>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      ) : null}
+
+      {/* Star rating */}
+      <View className="items-center mb-2">
+        <View className="flex-row gap-2">
+          {[1, 2, 3, 4, 5].map((value) => {
+            const active = value <= rating;
+            return (
+              <TouchableOpacity
+                key={value}
+                activeOpacity={0.7}
+                onPress={() => setRating(value)}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+              >
+                <StarIcon
+                  width={40}
+                  height={40}
+                  color={active ? colors.gold : alpha(colors.ink, 0.18)}
+                />
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Typography
+          variation="body-sm"
+          className="text-brand-espresso/70 mt-2"
+          style={{ minHeight: 20 }}
+        >
+          {rating > 0 ? RATING_LABELS[rating] : "Tap to rate"}
+        </Typography>
+      </View>
+
+      {/* Quick tags */}
+      <View className="flex-row flex-wrap gap-2 mb-4 mt-3">
+        {REVIEW_TAGS.map((label) => {
+          const selected = tags.includes(label);
+          return (
+            <TouchableOpacity
+              key={label}
+              activeOpacity={0.75}
+              onPress={() => toggleTag(label)}
+              className="rounded-full px-4 py-2"
+              style={{
+                backgroundColor: selected ? colors.ink : colors.white,
+                borderWidth: 1,
+                borderColor: selected ? colors.ink : alpha(colors.ink, 0.15),
+              }}
+            >
+              <Typography
+                variation="body-sm"
+                style={{ color: selected ? colors.white : colors.ink }}
+              >
+                {label}
+              </Typography>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {/* Optional comment */}
+      <View className="mb-5">
+        <Textarea
+          label="Add a comment (optional)"
+          placeholder="Tell others about your experience with this seller"
+          value={comment}
+          onChangeText={setComment}
+          maxLength={1000}
+          numberOfLines={4}
+        />
+      </View>
+
+      <View className="flex-row gap-3">
+        <View className="flex-1">
+          <Button
+            label="Not now"
+            variant="secondary"
+            onPress={handleClose}
+            disabled={submitting}
+            noShadow
+          />
+        </View>
+        <View style={{ flex: 1.5 }}>
+          <TouchableOpacity
+            onPress={handleSubmit}
+            activeOpacity={0.8}
+            disabled={submitting || rating < 1}
+            className="rounded-full items-center justify-center h-16"
+            style={{
+              backgroundColor: colors.ink,
+              opacity: submitting || rating < 1 ? 0.5 : 1,
+            }}
+          >
+            {submitting ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <Typography
+                variation="label"
+                style={{ fontSize: 14, color: colors.white }}
+              >
+                Submit &amp; earn {rewardCoins} points
+              </Typography>
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+    </BottomSheet>
   );
 }

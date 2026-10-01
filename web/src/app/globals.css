@@ -20,6 +20,10 @@
   --color-muted: #C7BFB3;
   --color-accent-1: #6B705C;
   --color-accent-2: #CB997E;
+  /* Deals: the price a discounted item sells at (and its "-55%" pill), and the
+     struck original beside it. Same values as the app's `deal` / `dealWas`. */
+  --color-deal: #047857;
+  --color-deal-was: #C73E1D;
 
   /* Founder Circle */
   --color-fc-bg: #140E09;

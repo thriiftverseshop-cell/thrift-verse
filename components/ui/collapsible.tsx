@@ -22,7 +22,8 @@ export function Collapsible({
         activeOpacity={0.8}
       >
         <ChevronRightIcon
-          size={18}
+          width={18}
+          height={18}
           color={theme === "light" ? Colors.light.icon : Colors.dark.icon}
           style={{ transform: [{ rotate: isOpen ? "90deg" : "0deg" }] }}
         />

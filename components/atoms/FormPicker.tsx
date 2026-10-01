@@ -1,3 +1,4 @@
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Typography } from "@/components/ui/Typography";
 
 import React, { useRef, useState } from "react";
@@ -5,8 +6,6 @@ import { CheckmarkIcon, ChevronRightIcon, SearchIcon, XIcon } from "@/components
 import {
   View,
   TouchableOpacity,
-  Modal,
-  Pressable,
   TextInput,
   FlatList,
   Dimensions,
@@ -150,105 +149,84 @@ export const FormPicker: React.FC<FormPickerProps> = ({
         </Typography>
       )}
 
-      {/* Modal Picker */}
-      <Modal
+      {/* The app's BottomSheet, fixed height so the list doesn't jump as a
+          search narrows it. */}
+      <BottomSheet
         visible={isOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={handleClose}
+        onClose={handleClose}
+        title={label || "Select an option"}
+        height={MODAL_HEIGHT}
+        scrollable={false}
+        padded={false}
       >
-        <Pressable
-          className="flex-1 bg-ink/50 justify-end"
-          onPress={handleClose}
-        >
-            <Pressable
-              className="bg-white rounded-t-3xl"
-              style={{ height: MODAL_HEIGHT }}
-              onPress={(e) => e.stopPropagation()}
-            >
-              {/* Modal Header */}
-              <View className="border-b border-line px-6 py-4">
-                <View className="flex-row items-center justify-between mb-3">
-                  <Typography variation="h2" style={{ fontSize: 18 }}>
-                    {label || "Select an option"}
-                  </Typography>
-                  <TouchableOpacity
-                    onPress={handleClose}
-                    className="w-8 h-8 items-center justify-center"
-                  >
-                    <XIcon width={20} height={20} color={colors.inkSoft} />
-                  </TouchableOpacity>
-                </View>
-
-                {/* Search Input */}
-                {options.length > 5 && (
-                  <View className="flex-row items-center bg-canvas-sunk rounded-xl px-4 py-2">
-                    <SearchIcon width={18} height={18} color={colors.inkSoft} />
-                    <TextInput
-                      ref={searchInputRef}
-                      value={searchQuery}
-                      onChangeText={setSearchQuery}
-                      placeholder="Search by name or area..."
-                      placeholderTextColor={colors.inkFaint}
-                      className="flex-1 ml-2 text-ink"
-                      style={{
-                        fontSize: 15,
-                        fontFamily: fonts.regular,
-                      }}
-                      autoCorrect={false}
-                    />
-                    {searchQuery.length > 0 && (
-                      <TouchableOpacity
-                        onPress={() => {
-                          setSearchQuery("");
-                          searchInputRef.current?.focus();
-                        }}
-                      >
-                        <XIcon width={18} height={18} color={colors.inkFaint} />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                )}
-              </View>
-
-              {/* Options List */}
-              <FlatList
-                data={filteredOptions}
-                renderItem={renderOption}
-                keyExtractor={(item) => item.value}
-                contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, flexGrow: 1 }}
-                keyboardShouldPersistTaps="handled"
-                ListEmptyComponent={
-                  <View className="flex-1 justify-center items-center py-12">
-                    <SearchIcon width={40} height={40} color={colors.lineStrong} />
-                    <Typography variation="label"
-                      style={{
-                        color: colors.inkSoft,
-                        fontSize: 15,
-                        marginTop: 12,
-                      }}
-                    >
-                      {searchQuery.trim()
-                        ? `No results for "${searchQuery.trim()}"`
-                        : "No options available"}
-                    </Typography>
-                    {searchQuery.trim() && (
-                      <Typography variation="body"
-                        style={{
-                          color: colors.inkFaint,
-                          fontSize: 13,
-                          marginTop: 4,
-                        }}
-                      >
-                        Try a different search term
-                      </Typography>
-                    )}
-                  </View>
-                }
+        <View className="px-5 pb-3">
+          {/* Search Input */}
+          {options.length > 5 && (
+            <View className="flex-row items-center bg-canvas-sunk rounded-xl px-4 py-2">
+              <SearchIcon width={18} height={18} color={colors.inkSoft} />
+              <TextInput
+                ref={searchInputRef}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search by name or area..."
+                placeholderTextColor={colors.inkFaint}
+                className="flex-1 ml-2 text-ink"
+                style={{
+                  fontSize: 15,
+                  fontFamily: fonts.regular,
+                }}
+                autoCorrect={false}
               />
-            </Pressable>
-        </Pressable>
-      </Modal>
+              {searchQuery.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => {
+                    setSearchQuery("");
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  <XIcon width={18} height={18} color={colors.inkFaint} />
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+        </View>
+
+        {/* Options List */}
+        <FlatList
+          data={filteredOptions}
+          renderItem={renderOption}
+          keyExtractor={(item) => item.value}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, flexGrow: 1 }}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={
+            <View className="flex-1 justify-center items-center py-12">
+              <SearchIcon width={40} height={40} color={colors.lineStrong} />
+              <Typography variation="label"
+                style={{
+                  color: colors.inkSoft,
+                  fontSize: 15,
+                  marginTop: 12,
+                }}
+              >
+                {searchQuery.trim()
+                  ? `No results for "${searchQuery.trim()}"`
+                  : "No options available"}
+              </Typography>
+              {searchQuery.trim() && (
+                <Typography variation="body"
+                  style={{
+                    color: colors.inkFaint,
+                    fontSize: 13,
+                    marginTop: 4,
+                  }}
+                >
+                  Try a different search term
+                </Typography>
+              )}
+            </View>
+          }
+        />
+      </BottomSheet>
     </View>
   );
 };

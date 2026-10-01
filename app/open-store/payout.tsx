@@ -2,7 +2,9 @@ import { RHFInput } from "@/components/forms/ReactHookForm";
 import { QRCodeIcon } from "@/components/icons";
 import { OpenStoreStepLayout, OpenStoreUploadRow } from "@/components/open-store";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { openStoreRoute, OPEN_STORE_COMPLETE_MODE } from "@/constants/open-store";
 import { colors } from "@/constants/tokens";
+import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { pickImage } from "@/lib/image-picker-helpers";
 import { saveOpenStoreStep } from "@/lib/open-store";
 import { uploadPaymentQRImage } from "@/lib/storage-helpers";
@@ -13,8 +15,8 @@ import {
 import { fetchUserProfile } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Pressable } from "react-native";
 
@@ -29,19 +31,35 @@ export default function OpenStorePayoutScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const profile = useAppSelector((state) => state.profile.profile);
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const completing = mode === OPEN_STORE_COMPLETE_MODE;
+  const showReferral = useFeatureFlag(FeatureFlags.REFERRAL_CODE);
 
-  const [qrImage, setQrImage] = useState<string | null>(
-    profile?.payment_qr_image || null,
-  );
+  // A fresh pick wins; until then show the saved QR, which may arrive after
+  // mount when this screen is a launch-time resume.
+  const [pickedQr, setPickedQr] = useState<string | null>(null);
+  const qrImage = pickedQr ?? profile?.payment_qr_image ?? null;
   const [qrError, setQrError] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { control, handleSubmit } = useForm<OpenStorePayoutForm>({
-    resolver: yupResolver(openStorePayoutSchema),
-    mode: "onBlur",
-    defaultValues: { paymentUsername: profile?.payment_username || "" },
-  });
+  const { control, handleSubmit, reset, formState } =
+    useForm<OpenStorePayoutForm>({
+      resolver: yupResolver(openStorePayoutSchema),
+      mode: "onBlur",
+      defaultValues: { paymentUsername: profile?.payment_username || "" },
+    });
+
+  // A launch-time resume can mount this before the profile reaches Redux;
+  // fill in what's saved once it arrives, without overwriting fresh input.
+  const profileId = profile?.id;
+  useEffect(() => {
+    if (!profileId) return;
+    if (!formState.isDirty) {
+      reset({ paymentUsername: profile?.payment_username || "" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId]);
 
   const handlePickQR = async () => {
     const result = await pickImage({ aspectRatio: [1, 1] });
@@ -50,7 +68,7 @@ export default function OpenStorePayoutScreen() {
       return;
     }
     if (result.uri) {
-      setQrImage(result.uri);
+      setPickedQr(result.uri);
       setQrError(undefined);
     }
   };
@@ -101,7 +119,7 @@ export default function OpenStorePayoutScreen() {
       // Refresh before leaving — the listing gates read
       // seller_onboarding_completed straight off the profile in Redux.
       await dispatch(fetchUserProfile(profile.id));
-      router.push("/open-store/verification");
+      router.push(openStoreRoute("/open-store/verification", completing) as any);
     } catch (err) {
       console.error("Error in open-store payout step:", err);
       setError("Something went wrong. Please try again.");
@@ -113,22 +131,32 @@ export default function OpenStorePayoutScreen() {
   return (
     <OpenStoreStepLayout
       step={4}
+      showCounter={!completing}
+      eyebrow={completing ? "Finish setting up your store" : undefined}
       title="Where should we send your money?"
       subtitle="Earnings go to your eSewa after each completed order."
-      onBack={() => router.back()}
+      // With no history (a relaunch resumed here) fall back to the store /
+      // closet fork: the account exists, so the intro would just bounce here.
+      onBack={() =>
+        router.canGoBack()
+          ? router.back()
+          : router.replace("/open-store/confirm")
+      }
       onContinue={handleSubmit(onSubmit)}
       loading={loading}
       error={error}
       below={
-        <Pressable
-          onPress={() => router.push("/settings/referral-code")}
-          accessibilityRole="link"
-          testID="open-store-referral-code"
-        >
-          <Typography variation="body" className="text-caramel font-sans-bold">
-            Have a referral code?
-          </Typography>
-        </Pressable>
+        showReferral ? (
+          <Pressable
+            onPress={() => router.push("/settings/referral-code")}
+            accessibilityRole="link"
+            testID="open-store-referral-code"
+          >
+            <Typography variation="body" className="text-caramel font-sans-bold">
+              Have a referral code?
+            </Typography>
+          </Pressable>
+        ) : undefined
       }
       footnote="You can change payout details any time in Store settings."
     >

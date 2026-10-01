@@ -18,13 +18,19 @@ export function PostHogSync() {
       return;
     }
 
-    posthog.identify(user.id, {
+    // PostHog rejects undefined values, so send only the fields we have.
+    const traits: Record<string, string> = {};
+    for (const [key, value] of Object.entries({
       email: user.email,
       name: profile?.name,
       store_username: profile?.store_username,
       role: profile?.role,
       plan: profile?.plan,
-    });
+    })) {
+      if (value) traits[key] = String(value);
+    }
+
+    posthog.identify(user.id, traits);
   }, [user?.id, profile?.id]);
 
   return null;

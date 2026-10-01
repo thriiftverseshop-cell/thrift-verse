@@ -78,6 +78,15 @@ export type OpenStoreCreateForm = yup.InferType<typeof openStoreCreateSchema>;
 const SOCIAL_HANDLE_REGEX = /^[a-zA-Z0-9._-]*$/;
 
 export const openStorePresenceSchema = yup.object({
+  // Collected on step 1, so a new store arrives with it prefilled and the field
+  // hidden. Old stores from the legacy signup often have none.
+  storeName: yup
+    .string()
+    .trim()
+    .min(2, "Store name must be at least 2 characters")
+    .max(100, "Store name must be less than 100 characters")
+    .required("Give your store a name"),
+
   bio: yup
     .string()
     .trim()

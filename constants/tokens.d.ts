@@ -15,6 +15,7 @@ export declare const colors: {
   canvas: string;
   canvasSunk: string;
   tanWash: string;
+  tanLine: string;
   // Ink
   ink: string;
   inkSoft: string;
@@ -30,6 +31,8 @@ export declare const colors: {
   gold: string;
   goldDeep: string;
   esewa: string;
+  deal: string;
+  dealWas: string;
   launch: string;
   // Status
   success: string;
@@ -139,6 +142,14 @@ export declare const controlHeights: {
   chip: number;
   stepper: number;
   categoryCircle: number;
+  iconButton: number;
+  tabItem: number;
+};
+
+export declare const iconSizes: {
+  sm: number;
+  md: number;
+  lg: number;
 };
 
 export declare const spacing: {

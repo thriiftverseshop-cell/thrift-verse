@@ -24,3 +24,21 @@ export const OPEN_STORE_FIRST_STEP = "/open-store/create" as const;
 
 /** Rough completion time shown on the intro chip. */
 export const OPEN_STORE_ESTIMATE = "about 2 minutes";
+
+/**
+ * `?mode=complete` on presence / payout / verification: an EXISTING store
+ * finishing what the legacy signup never asked for, sent from the confirm
+ * screen. Same screens, but no step counter, back goes to confirm, and the end
+ * of the flow is the dashboard rather than "your store is live".
+ */
+export const OPEN_STORE_COMPLETE_MODE = "complete" as const;
+
+/**
+ * Adds the complete-mode param to a store-setup route when it applies. A route
+ * that already carries a query (resume can hand back a complete-mode route) is
+ * returned as-is, so wrapping twice never doubles the param.
+ */
+export function openStoreRoute(route: string, completing: boolean): string {
+  if (!completing || route.includes("?")) return route;
+  return `${route}?mode=${OPEN_STORE_COMPLETE_MODE}`;
+}

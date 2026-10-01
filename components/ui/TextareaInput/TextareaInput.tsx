@@ -85,8 +85,9 @@ export function Textarea({
     <View>
       {/* Label */}
       {label && (
+        // `h4` to match Input's label — the two sit in the same forms.
         <Typography
-          variation="h3"
+          variation="h4"
           className={`mb-2 ${labelClassName || "text-input-label font-sans-semibold"}`}
         >
           {label}

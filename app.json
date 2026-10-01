@@ -2,7 +2,7 @@
   "expo": {
     "name": "Thriftverse",
     "slug": "thrift-verse",
-    "version": "1.2.4",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/logo/fav-icon.png",
     "scheme": "thriftverse",
@@ -14,9 +14,9 @@
         "ITSAppUsesNonExemptEncryption": false,
         "UIFileSharingEnabled": true,
         "LSSupportsOpeningDocumentsInPlace": true,
-        "NSCameraUsageDescription": "We need access to your camera to capture photos of vehicles you want to sell on Thriftverse. For example, when you list a used car or motorcycle, you can take photos directly from your camera to upload to your product listing.",
-        "NSPhotoLibraryUsageDescription": "We need access to your photo library to select and upload photos of vehicles for sale. For example, you can choose existing photos from your gallery when creating or editing a vehicle listing, allowing you to show multiple angles of your car, bike, or e-bike.",
-        "NSPhotoLibraryAddOnlyUsageDescription": "We need permission to save photos to your photo library from vehicle listings. For example, you can download photos of vehicles you're interested in buying to your gallery for later reference."
+        "NSCameraUsageDescription": "Thriftverse uses your camera to photograph the clothes and accessories you list — take a shot of a jacket or a pair of shoes and add it straight to your listing.",
+        "NSPhotoLibraryUsageDescription": "Thriftverse uses your photo library so you can pick photos of the items you sell, and choose a video from your gallery when you post a reel of an item.",
+        "NSPhotoLibraryAddOnlyUsageDescription": "Thriftverse saves photos to your library when you download an order receipt or an image of an item you are interested in."
       }
     },
     "android": {
@@ -75,7 +75,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "The app accesses your photos to let you share them.",
+          "photosPermission": "Thriftverse uses your photos so you can pick images of the items you sell, and a video from your gallery when you post a reel.",
+          "microphonePermission": false,
           "colors": {
             "cropToolbarColor": "#3B2F2F",
             "cropToolbarIconColor": "#FFFFFF",
@@ -98,7 +99,14 @@
       "expo-font",
       "expo-image",
       "expo-sharing",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
