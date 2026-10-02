@@ -16,7 +16,6 @@ const navLinks: NavLink[] = [
   { label: 'Stories', href: '/success-stories' },
   { label: 'Journal', href: '/blogs' },
   { label: 'Track order', href: '/track-order' },
-  { label: 'Rasuwa relief', href: '/donate' },
 ];
 
 export default function Header() {
