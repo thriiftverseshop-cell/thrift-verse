@@ -22,7 +22,14 @@ export function useAdPress(placement: AdPlacement) {
 
       return () => {
         trackAdClick(ad.id, placement);
-        if (target.kind === "route") router.push(target.href as never);
+        if (target.kind === "route") {
+          // Campaign entries record which banner brought the entrant in.
+          const href =
+            ad.destination.type === "campaign"
+              ? `${target.href}?src=${encodeURIComponent(`${placement}:${ad.id}`)}`
+              : target.href;
+          router.push(href as never);
+        }
         else if (target.kind === "explore") openExplore(target.category);
         else WebBrowser.openBrowserAsync(target.url).catch(() => {});
       };

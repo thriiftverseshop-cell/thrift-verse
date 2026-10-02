@@ -7,10 +7,11 @@ import {
   clearPendingEsewaIntent,
   getPendingEsewaIntent,
   isEsewaConfirmActive,
+  safeCoinReturnTo,
   setPendingEsewaIntent,
 } from "@/lib/payments/esewaIntent";
 import * as ExpoLinking from "expo-linking";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -46,6 +47,9 @@ export default function BuyThriftCoinScreen() {
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  // Set when a campaign opens this screen, so a successful top-up goes back
+  // to the campaign instead of Earnings.
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
 
   const [phase, setPhase] = useState<Phase>("input");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -99,6 +103,7 @@ export default function BuyThriftCoinScreen() {
         bookingId: booking.bookingId,
         correlationId: booking.correlationId,
         coins: booking.coins,
+        returnTo: safeCoinReturnTo(returnTo),
       });
       setPhase("waiting");
       await Linking.openURL(booking.deeplink);
@@ -106,7 +111,7 @@ export default function BuyThriftCoinScreen() {
       setErrorMsg(e?.message ?? "Couldn’t start Thrift Coin purchase.");
       setPhase("error");
     }
-  }, [baseNpr, inRange, toast]);
+  }, [baseNpr, inRange, toast, returnTo]);
 
   // When the app returns to the foreground from eSewa, go to the confirm screen
   // (guarded so we don't push a second callback if the deeplink already did).

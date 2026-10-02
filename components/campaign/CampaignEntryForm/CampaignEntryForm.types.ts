@@ -1,0 +1,28 @@
+import type { Campaign, CampaignEntry, CampaignTopup } from "@/lib/campaigns";
+import type { ReactNode } from "react";
+
+/** What the form starts from — the entrant's own profile. */
+export interface CampaignEntryPrefill {
+  name: string;
+  /** profiles.phone_number: signup asks for it as the WhatsApp number. */
+  phone: string;
+  username: string;
+  avatarUri: string | null;
+  instagramHandle?: string | null;
+  tiktokHandle?: string | null;
+}
+
+export interface CampaignEntryFormProps {
+  campaign: Campaign;
+  prefill: CampaignEntryPrefill;
+  topup: CampaignTopup | null;
+  topupPending: boolean;
+  /** Which banner brought them here, recorded on the entry. */
+  source: string | null;
+  /** Drawn above the form inside the scroll — the hero. */
+  header: ReactNode;
+  refreshing: boolean;
+  onRefresh: () => void;
+  onLoadCoins: () => void;
+  onEntered: (entry: CampaignEntry) => void;
+}
