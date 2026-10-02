@@ -63,7 +63,8 @@ export default function PaymentCallbackScreen() {
             clearPendingEsewaIntent();
 
             // ThriftCoin top-up: no order/checkout — just confirm the credit and
-            // return to Earnings, which refetches the balance on focus.
+            // return to Earnings (or the campaign that sent them), both of which
+            // refetch on focus.
             if (booking.kind === "coin") {
               const credited = res.coins ?? booking.coins ?? 0;
               toast.success(
@@ -71,7 +72,7 @@ export default function PaymentCallbackScreen() {
                   ? `+${credited.toLocaleString()} Thrift Coin added!`
                   : "Thrift Coin added!",
               );
-              router.dismissTo("/(tabs)/earnings" as any);
+              router.dismissTo((booking.returnTo ?? "/(tabs)/earnings") as any);
               return;
             }
 

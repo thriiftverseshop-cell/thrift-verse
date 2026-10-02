@@ -153,6 +153,10 @@ interface PendingEsewaIntent {
   productId?: string;
   /** Coins being bought (coin kind) — for the success toast. */
   coins?: number;
+  /** Where a successful top-up returns to (coin kind). Defaults to Earnings;
+   * a campaign passes its own screen so the entrant lands back on the form
+   * with the top-up ticked. Only campaign paths are accepted. */
+  returnTo?: string;
 }
 let pendingIntent: PendingEsewaIntent | null = null;
 export function setPendingEsewaIntent(b: PendingEsewaIntent): void {
@@ -164,6 +168,13 @@ export function getPendingEsewaIntent() {
 }
 export function clearPendingEsewaIntent(): void {
   pendingIntent = null;
+}
+
+/** A `returnTo` route param, kept only when it is a campaign screen. */
+export function safeCoinReturnTo(value: unknown): string | undefined {
+  return typeof value === "string" && /^\/campaign\/[a-z0-9][a-z0-9-]{1,39}$/.test(value)
+    ? value
+    : undefined;
 }
 
 /**

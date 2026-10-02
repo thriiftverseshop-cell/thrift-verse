@@ -60,9 +60,6 @@ vintage typically run NPR 1,500-4,000 depending on label and condition.
 - [Start selling](${SITE_URL}/start-selling): how to open a free store.
 - [Pricing](${SITE_URL}/pricing): commission and fees.
 - [Guides and articles](${SITE_URL}/blogs): buyer and seller guides.
-- [Discover Thriftverse](${SITE_URL}/discover-thriftverse): a limited-time
-  campaign - download the app, follow Thriftverse on social, then either explore
-  ThriftCoin or post a video about Thriftverse to enter.
 - [FAQs](${SITE_URL}/faqs)
 - [Return & refund policy](${SITE_URL}/return-refund-policy)
 - [Business registration details](${SITE_URL}/business-info): registered under

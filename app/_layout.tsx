@@ -222,6 +222,10 @@ function RootLayout() {
                         options={{ headerShown: false }}
                       />
                       <Stack.Screen
+                        name="campaign/[slug]"
+                        options={{ headerShown: false }}
+                      />
+                      <Stack.Screen
                         name="profile"
                         options={{ headerShown: false }}
                       />

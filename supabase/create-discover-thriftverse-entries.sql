@@ -14,18 +14,28 @@
 --
 -- This table is CAMPAIGN-SCOPED and disposable. It can be
 -- archived or dropped once the campaign closes.
+--
+-- Columns re-checked against the live table on 2026-10-02: the
+-- ThriftCoin proof is an eSewa transaction code
+-- (thriftcoins_txn_code), not a loaded-on date. Constraint names
+-- for it are the ones actions/discover-thriftverse.ts matches on.
+--
+-- Migration 054_campaigns.sql extends this table for app entries
+-- (user_id, channel, coin_purchase_id, campaign_id, judging) and
+-- replaces dt_entries_thriftcoins_txn_required with a channel-aware
+-- version. Run this file only on a database that does not have the
+-- table yet, then apply 054.
 -- =====================================================
 
 -- =====================================================
 -- 1. CREATE TABLE
 -- =====================================================
--- Destructive: drops any existing entries and rebuilds from scratch, so the
--- table always matches this file. `CREATE TABLE IF NOT EXISTS` alone would
--- silently keep an older shape and leave the server action inserting into
--- columns that do not exist.
-DROP TABLE IF EXISTS public.discover_thriftverse_entries CASCADE;
+-- The DROP below is commented out: the table now holds real entries (web and
+-- app), and re-running this file must never wipe them. Uncomment only to
+-- rebuild an empty table on purpose.
+-- DROP TABLE IF EXISTS public.discover_thriftverse_entries CASCADE;
 
-CREATE TABLE public.discover_thriftverse_entries (
+CREATE TABLE IF NOT EXISTS public.discover_thriftverse_entries (
   id                    UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
 
   -- Issued on submit, shown once on the success screen. Display-only:
@@ -56,8 +66,8 @@ CREATE TABLE public.discover_thriftverse_entries (
   -- The one chosen activity
   activity              TEXT        NOT NULL CHECK (activity IN ('thriftcoins','reel')),
   reel_url              TEXT        CHECK (reel_url IS NULL OR char_length(reel_url) <= 500),
-  -- eSewa transaction code from the top-up, stored uppercased with no spaces
-  -- so it joins cleanly against coin_purchases.reference_code at judging.
+  -- The eSewa transaction code from the top-up (uppercased, no spaces), so it
+  -- can be matched against coin_purchases.reference_code at judging.
   thriftcoins_txn_code  TEXT        CHECK (thriftcoins_txn_code IS NULL OR thriftcoins_txn_code ~ '^[A-Z0-9-]{4,40}$'),
 
   -- Which bio link drove the entry (?src= param, else document.referrer)
@@ -81,12 +91,11 @@ CREATE TABLE public.discover_thriftverse_entries (
   -- names in the Postgres error message to produce friendly copy.
   CONSTRAINT dt_entries_code_key UNIQUE (participation_code),
   CONSTRAINT dt_entries_whatsapp_phone_key UNIQUE (whatsapp_phone),
-  -- One top-up, one entry: stops a single code being shared around. NULLs
-  -- (reel entries) do not collide with each other.
-  CONSTRAINT dt_entries_thriftcoins_txn_key UNIQUE (thriftcoins_txn_code),
   CONSTRAINT dt_entries_reel_url_required CHECK (
     activity <> 'reel' OR (reel_url IS NOT NULL AND char_length(reel_url) > 0)
   ),
+  -- One eSewa code backs one entry.
+  CONSTRAINT dt_entries_thriftcoins_txn_key UNIQUE (thriftcoins_txn_code),
   -- Loading coins IS the activity on the ThriftCoin track, not an optional
   -- extra, so an entry there has to carry the code that proves it.
   CONSTRAINT dt_entries_thriftcoins_txn_required CHECK (
@@ -169,7 +178,7 @@ COMMENT ON COLUMN public.discover_thriftverse_entries.activity IS
   'The single chosen activity: thriftcoins (loaded ThriftCoin via eSewa) or reel (posted a tagged video).';
 
 COMMENT ON COLUMN public.discover_thriftverse_entries.thriftcoins_txn_code IS
-  'Required on the thriftcoins track: the eSewa transaction code from the top-up. Match against coin_purchases.reference_code (status = success) at judging.';
+  'Web entries on the thriftcoins track: the self-declared eSewa transaction code. Cross-check against coin_purchases.reference_code at judging.';
 
 COMMENT ON COLUMN public.discover_thriftverse_entries.source IS
   'Traffic attribution: the ?src= query param if present, else the referrer host.';
@@ -192,13 +201,6 @@ COMMENT ON COLUMN public.discover_thriftverse_entries.spam_flags IS
 --   SELECT full_name, whatsapp_phone, reel_url, participation_code
 --   FROM public.discover_thriftverse_entries
 --   WHERE activity = 'reel' AND is_disqualified = FALSE ORDER BY created_at;
---
--- ThriftCoin entries with no matching successful top-up:
---   SELECT e.full_name, e.whatsapp_phone, e.thriftcoins_txn_code
---   FROM public.discover_thriftverse_entries e
---   LEFT JOIN public.coin_purchases p
---     ON upper(p.reference_code) = e.thriftcoins_txn_code AND p.status = 'success'
---   WHERE e.activity = 'thriftcoins' AND p.transaction_uuid IS NULL;
 --
 -- Flagged as suspicious:
 --   SELECT * FROM public.discover_thriftverse_entries WHERE spam_flags <> '{}';

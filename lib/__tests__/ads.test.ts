@@ -47,6 +47,15 @@ describe("adTarget", () => {
     expect(adTarget({ type: "external_url", value: "javascript:alert(1)" })).toBeNull();
   });
 
+  it("opens a campaign by its slug, and only a well-formed one", () => {
+    expect(adTarget({ type: "campaign", value: "lucky-lakh" })).toEqual({
+      kind: "route",
+      href: "/campaign/lucky-lakh",
+    });
+    expect(adTarget({ type: "campaign", value: "../settings" })).toBeNull();
+    expect(adTarget({ type: "campaign", value: "Lucky Lakh" })).toBeNull();
+  });
+
   it("is null for an ad that goes nowhere", () => {
     expect(adTarget({ type: "none", value: null })).toBeNull();
   });

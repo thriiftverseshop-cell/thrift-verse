@@ -1,0 +1,230 @@
+import { BackTopBar, EmptyState, NoticeCard } from "@/components/_atomic/molecules";
+import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
+import { Button } from "@/components/ui/Button";
+import { colors, spacing } from "@/constants/tokens";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCampaign } from "@/hooks/useCampaign";
+import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
+import { campaignPhase, type CampaignEntry, type CampaignState } from "@/lib/campaigns";
+import { useAppSelector } from "@/store/hooks";
+import { useRouter } from "expo-router";
+import React, { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Linking, RefreshControl, ScrollView, StatusBar, StyleSheet, View } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { CampaignEntered } from "../CampaignEntered";
+import { CampaignEntryForm } from "../CampaignEntryForm";
+import { CampaignHero } from "../CampaignHero";
+import { CampaignRules } from "../CampaignRules";
+import { WhatsappChannelSheet } from "../WhatsappChannelSheet";
+import type { CampaignScreenProps } from "./CampaignScreen.types";
+
+/** Let the "you're in" moment land before asking about the channel. */
+const CHANNEL_PROMPT_DELAY_MS = 900;
+
+/**
+ * A campaign, opened from its home banner. One screen, many states: the entry
+ * form while open, the entrant's code once entered (every visit, not just
+ * once), a sign-in invite for guests, and a notice when closed, not open yet,
+ * or opened by a store account.
+ */
+export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { isGuest } = useAuth();
+  const isStoreAccount = useIsStoreAccount();
+  const profile = useAppSelector((s) => s.profile.profile);
+  const { state, status, refreshing, refresh, markEntered } = useCampaign(slug);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [channelOpen, setChannelOpen] = useState(false);
+  const channelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (channelTimer.current) clearTimeout(channelTimer.current);
+    },
+    [],
+  );
+
+  const onEntered = (entry: CampaignEntry) => {
+    markEntered(entry);
+    if (state?.campaign.whatsappChannelUrl) {
+      channelTimer.current = setTimeout(() => setChannelOpen(true), CHANNEL_PROMPT_DELAY_MS);
+    }
+  };
+
+  const loadCoins = () =>
+    router.push({ pathname: "/thriftcoin/buy", params: { returnTo: `/campaign/${slug}` } } as never);
+
+  const refreshControl = (
+    <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.ink} />
+  );
+
+  /** Hero + notice + rules in a plain scroll, with an optional pinned action. */
+  const notice = (s: CampaignState, body: React.ReactNode, action?: React.ReactNode) => (
+    <>
+      <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
+        <CampaignHero campaign={s.campaign} />
+        {body}
+        <CampaignRules campaign={s.campaign} defaultOpen />
+      </ScrollView>
+      {action ? <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>{action}</View> : null}
+    </>
+  );
+
+  const body = () => {
+    if (!state) {
+      if (status === "loading") {
+        return (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.ink} />
+          </View>
+        );
+      }
+      return (
+        <View style={styles.center}>
+          <EmptyState
+            icon={status === "not_found" ? "flag" : "refresh"}
+            title={status === "not_found" ? "This campaign isn't available" : "Couldn't load the campaign"}
+            description={
+              status === "not_found"
+                ? "It may have ended or the link is wrong."
+                : status === "offline"
+                  ? "You're offline. Check your connection and try again."
+                  : "Something went wrong. Please try again."
+            }
+          />
+          {status !== "not_found" ? (
+            <Button label="Try again" variant="secondary" size="compact" onPress={refresh} />
+          ) : null}
+        </View>
+      );
+    }
+
+    const { campaign } = state;
+
+    // Entered: always show the code, even after the campaign closes.
+    if (state.entry) {
+      return (
+        <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
+          <CampaignEntered
+            campaign={campaign}
+            entry={state.entry}
+            username={profile?.store_username ?? null}
+            onJoinChannel={() => setChannelOpen(true)}
+          />
+        </ScrollView>
+      );
+    }
+
+    if (state.isStore || (!isGuest && isStoreAccount)) {
+      return notice(
+        state,
+        <NoticeCard
+          tone="neutral"
+          title="Campaigns are for shoppers"
+          lines={["Store accounts can't enter. Your customers can — they'll see it on their home screen."]}
+        />,
+      );
+    }
+
+    if (!campaign.isOpen) {
+      const ended = campaignPhase(campaign) === "ended";
+      return notice(
+        state,
+        <NoticeCard
+          tone={ended ? "neutral" : "info"}
+          title={ended ? "Entries are closed" : "Not open yet"}
+          lines={[
+            ended
+              ? "Thanks to everyone who took part. Winners are announced on our WhatsApp channel."
+              : "Check back when entries open.",
+          ]}
+        />,
+        ended && campaign.whatsappChannelUrl ? (
+          <Button
+            label="Follow on WhatsApp"
+            size="hero"
+            fullWidth
+            onPress={() => Linking.openURL(campaign.whatsappChannelUrl!).catch(() => {})}
+          />
+        ) : undefined,
+      );
+    }
+
+    if (isGuest || !profile) {
+      return notice(
+        state,
+        <NoticeCard
+          tone="info"
+          title="Sign in to enter"
+          lines={["Entries are tied to your Thriftverse account, so your details fill in for you."]}
+        />,
+        <Button label="Sign in to enter" size="hero" fullWidth onPress={() => setAuthOpen(true)} />,
+      );
+    }
+
+    return (
+      <CampaignEntryForm
+        campaign={campaign}
+        prefill={{
+          name: profile.name ?? "",
+          phone: profile.phone_number ?? "",
+          username: profile.store_username,
+          avatarUri: profile.profile_image,
+          instagramHandle: profile.seller_data?.instagram_handle,
+          tiktokHandle: profile.seller_data?.tiktok_handle,
+        }}
+        topup={state.topup}
+        topupPending={state.topupPending}
+        source={source}
+        header={<CampaignHero campaign={campaign} />}
+        refreshing={refreshing}
+        onRefresh={refresh}
+        onLoadCoins={loadCoins}
+        onEntered={onEntered}
+      />
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <StatusBar barStyle="dark-content" />
+      <BackTopBar title={state?.campaign.name ?? ""} onBack={onBack} />
+      {body()}
+
+      <AuthPromptModal
+        visible={authOpen}
+        title="Sign in to enter"
+        description="Your Thriftverse account fills in your entry and keeps your code safe."
+        returnTo={`/campaign/${slug}`}
+        onClose={() => setAuthOpen(false)}
+      />
+      {state?.campaign.whatsappChannelUrl ? (
+        <WhatsappChannelSheet
+          visible={channelOpen}
+          url={state.campaign.whatsappChannelUrl}
+          onClose={() => setChannelOpen(false)}
+        />
+      ) : null}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Flow 01 sits on white; the rest of the app uses canvas.
+  screen: { flex: 1, backgroundColor: colors.white },
+  content: {
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xxl,
+    gap: spacing.lg,
+  },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.lg },
+  footer: {
+    paddingTop: 12,
+    paddingHorizontal: spacing.gutter,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+    backgroundColor: colors.white,
+  },
+});
