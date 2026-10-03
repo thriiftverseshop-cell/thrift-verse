@@ -31,7 +31,7 @@ const ESPRESSO = colors.ink;
 const TAN = colors.amber;
 
 /** Coin-value bounds (NPR), must match the web coin/book route. */
-const MIN_BASE_NPR = 50;
+const MIN_BASE_NPR = 20;
 const MAX_BASE_NPR = 50_000;
 
 type Phase = "input" | "booking" | "waiting" | "error";

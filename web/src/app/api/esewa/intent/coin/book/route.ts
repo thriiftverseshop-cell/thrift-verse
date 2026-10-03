@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 // the deeplink. Coins are credited later by /intent/status on SUCCESS.
 
 // Top-up bounds on the coin VALUE (NPR), independent of the gateway fee.
-const MIN_BASE_NPR = 50;
+const MIN_BASE_NPR = 20;
 const MAX_BASE_NPR = 50_000;
 
 function makeTransactionUuid(): string {
