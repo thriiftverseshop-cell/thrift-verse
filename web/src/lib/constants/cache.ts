@@ -15,7 +15,7 @@
  * | Page Type      | Value | Files                                    |
  * |----------------|-------|------------------------------------------|
  * | Landing        | none  | /home/page.tsx (static, fetches nothing) |
- * | Listing pages  | 1h    | /explore/page.tsx, /discover/page.tsx    |
+ * | Listing pages  | 1h    | /page.tsx, /explore, /discover          |
  * | Product pages  | 24h   | /product/[id]/page.tsx                   |
  * | Sitemap        | 6h    | /sitemap.ts                              |
  * | Static pages   | none  | /faqs, /terms, /privacy, etc.            |
