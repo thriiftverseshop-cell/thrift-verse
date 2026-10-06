@@ -55,7 +55,7 @@ export function CampaignEntered({ campaign, entry, username, onJoinChannel }: Ca
 
   const nextSteps = [
     { label: "Keep your code — it's how we find you if you win." },
-    ...(campaign.whatsappChannelUrl ? [{ label: "Follow the WhatsApp channel for the winner announcement." }] : []),
+    ...(campaign.whatsappChannelUrl ? [{ label: "Stay in the WhatsApp channel — winners are announced there." }] : []),
     { label: "Keep proof of your activity in case we ask at judging." },
     ...(campaign.resultsLabel ? [{ label: campaign.resultsLabel }] : []),
   ];

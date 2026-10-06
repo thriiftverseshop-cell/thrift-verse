@@ -27,7 +27,8 @@ export interface Campaign {
   /** Our profile on each channel an entrant must follow. */
   requiredPlatforms: Partial<Record<CampaignPlatform, string>>;
   activities: CampaignActivity[];
-  status: "draft" | "live" | "ended";
+  /** coming_soon: announced, no entries yet; startsAt is the expected opening. */
+  status: "draft" | "coming_soon" | "live" | "ended";
   /** Live and inside its window: entries are being taken right now. */
   isOpen: boolean;
 }
@@ -415,12 +416,21 @@ export const formatCampaignDate = (iso: string) =>
 /**
  * Where the campaign is in its life, by the clock as well as its status — a
  * live campaign past its close date has ended even before the admin says so.
+ * Coming soon stays upcoming until the admin flips it live, whatever the date.
  * Takes `now` so it stays testable.
  */
 export function campaignPhase(campaign: Campaign, now: number = Date.now()): "upcoming" | "open" | "ended" {
   if (campaign.status === "ended" || now >= Date.parse(campaign.endsAt)) return "ended";
-  if (campaign.status === "draft" || now < Date.parse(campaign.startsAt)) return "upcoming";
+  if (campaign.status !== "live" || now < Date.parse(campaign.startsAt)) return "upcoming";
   return "open";
+}
+
+/**
+ * "Opens Oct 12", or "Opening soon" once a coming-soon campaign's planned
+ * date has passed without it going live.
+ */
+export function campaignOpensLabel(campaign: Campaign, now: number = Date.now()): string {
+  return now < Date.parse(campaign.startsAt) ? `Opens ${formatCampaignDate(campaign.startsAt)}` : "Opening soon";
 }
 
 /** The two chips under the hero: how long is left, and the deadline. */
@@ -429,7 +439,7 @@ export function campaignTimeLabels(campaign: Campaign, now: number = Date.now())
   const phase = campaignPhase(campaign, now);
 
   if (phase === "ended") return { countdown: "Entries closed", deadline };
-  if (phase === "upcoming") return { countdown: `Opens ${formatCampaignDate(campaign.startsAt)}`, deadline };
+  if (phase === "upcoming") return { countdown: campaignOpensLabel(campaign, now), deadline };
   const daysLeft = Math.ceil((Date.parse(campaign.endsAt) - now) / DAY_MS);
   return { countdown: daysLeft <= 1 ? "Last day" : `${daysLeft} days left`, deadline };
 }

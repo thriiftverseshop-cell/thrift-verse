@@ -5,10 +5,10 @@ import { colors, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCampaign } from "@/hooks/useCampaign";
 import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
-import { campaignPhase, type CampaignEntry, type CampaignState } from "@/lib/campaigns";
+import { campaignOpensLabel, campaignPhase, type CampaignState } from "@/lib/campaigns";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CampaignEntered } from "../CampaignEntered";
@@ -18,13 +18,10 @@ import { CampaignRules } from "../CampaignRules";
 import { WhatsappChannelSheet } from "../WhatsappChannelSheet";
 import type { CampaignScreenProps } from "./CampaignScreen.types";
 
-/** Let the "you're in" moment land before asking about the channel. */
-const CHANNEL_PROMPT_DELAY_MS = 900;
-
 /**
  * A campaign, opened from its home banner. One screen, many states: the entry
  * form while open, the entrant's code once entered (every visit, not just
- * once), a sign-in invite for guests, and a notice when closed, not open yet,
+ * once), a sign-in invite for guests, and a notice when closed, coming soon,
  * or opened by a store account.
  */
 export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
@@ -36,21 +33,6 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
   const { state, status, refreshing, refresh, markEntered } = useCampaign(slug);
   const [authOpen, setAuthOpen] = useState(false);
   const [channelOpen, setChannelOpen] = useState(false);
-  const channelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (channelTimer.current) clearTimeout(channelTimer.current);
-    },
-    [],
-  );
-
-  const onEntered = (entry: CampaignEntry) => {
-    markEntered(entry);
-    if (state?.campaign.whatsappChannelUrl) {
-      channelTimer.current = setTimeout(() => setChannelOpen(true), CHANNEL_PROMPT_DELAY_MS);
-    }
-  };
 
   const loadCoins = () =>
     router.push({ pathname: "/thriftcoin/buy", params: { returnTo: `/campaign/${slug}` } } as never);
@@ -129,20 +111,26 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
 
     if (!campaign.isOpen) {
       const ended = campaignPhase(campaign) === "ended";
+      const opens = campaignOpensLabel(campaign);
       return notice(
         state,
         <NoticeCard
           tone={ended ? "neutral" : "info"}
-          title={ended ? "Entries are closed" : "Not open yet"}
-          lines={[
+          title={ended ? "Entries are closed" : "Coming soon"}
+          lines={
             ended
-              ? "Thanks to everyone who took part. Winners are announced on our WhatsApp channel."
-              : "Check back when entries open.",
-          ]}
+              ? ["Thanks to everyone who took part. Winners are announced on our WhatsApp channel."]
+              : [
+                  opens === "Opening soon" ? "Entries open soon." : `Entries ${opens.toLowerCase()}.`,
+                  campaign.whatsappChannelUrl
+                    ? "Join our WhatsApp channel to hear the moment it opens."
+                    : "Check back here when entries open.",
+                ]
+          }
         />,
-        ended && campaign.whatsappChannelUrl ? (
+        campaign.whatsappChannelUrl ? (
           <Button
-            label="Follow on WhatsApp"
+            label={ended ? "Follow on WhatsApp" : "Join our WhatsApp channel"}
             size="hero"
             fullWidth
             onPress={() => Linking.openURL(campaign.whatsappChannelUrl!).catch(() => {})}
@@ -181,7 +169,7 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
         refreshing={refreshing}
         onRefresh={refresh}
         onLoadCoins={loadCoins}
-        onEntered={onEntered}
+        onEntered={markEntered}
       />
     );
   };

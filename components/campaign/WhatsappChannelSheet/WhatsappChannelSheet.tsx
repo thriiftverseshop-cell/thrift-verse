@@ -5,8 +5,8 @@ import { Linking, StyleSheet, View } from "react-native";
 import type { WhatsappChannelSheetProps } from "./WhatsappChannelSheet.types";
 
 /**
- * Asked once, just after entering: winners and next steps are posted on the
- * WhatsApp channel, so following it is how an entrant hears they've won.
+ * Opened from the entered screen. Joining is part of the entry form, but this
+ * keeps the channel one tap away: winners and next steps are posted there.
  */
 export function WhatsappChannelSheet({ visible, url, onClose }: WhatsappChannelSheetProps) {
   const follow = () => {

@@ -36,6 +36,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActivityPicker } from "../ActivityPicker";
 import { CampaignRules } from "../CampaignRules";
 import { FollowField } from "../FollowField";
+import { JoinChannelField } from "../JoinChannelField";
 import type { CampaignEntryFormProps } from "./CampaignEntryForm.types";
 
 type Section = "details" | "follow" | "activity" | "confirm";
@@ -43,7 +44,7 @@ type Section = "details" | "follow" | "activity" | "confirm";
 /** Which section a field error lives in, for scrolling to the first one. */
 function firstErrorSection(errors: FieldErrors<FormValues>): Section | null {
   if (errors.fullName || errors.whatsapp) return "details";
-  if (errors.links) return "follow";
+  if (errors.links || errors.joinedChannel) return "follow";
   if (errors.activity || errors.reelUrl) return "activity";
   if (errors.confirmExplored || errors.confirmFollowed) return "confirm";
   return null;
@@ -74,6 +75,8 @@ export function CampaignEntryForm({
   const [submitting, setSubmitting] = useState(false);
 
   const platforms = Object.keys(campaign.requiredPlatforms) as CampaignPlatform[];
+  const channelUrl = campaign.whatsappChannelUrl;
+  const hasFollow = platforms.length > 0 || !!channelUrl;
   const schema = useMemo(() => campaignEntrySchema(campaign), [campaign]);
 
   const { control, handleSubmit, watch, setError, clearErrors, getValues, trigger } = useForm<FormValues>({
@@ -88,6 +91,7 @@ export function CampaignEntryForm({
           : {}),
         ...(campaign.requiredPlatforms.tiktok && prefill.tiktokHandle ? { tiktok: prefill.tiktokHandle } : {}),
       },
+      joinedChannel: false,
       // A single activity needs no choice.
       activity: campaign.activities.length === 1 ? campaign.activities[0] : "",
       reelUrl: "",
@@ -101,12 +105,14 @@ export function CampaignEntryForm({
   // Progress: "You" is done by being signed in; the rest tick as they're filled.
   const detailsDone =
     values.fullName.trim().length >= 2 && normalizeNepaliMobile(values.whatsapp) !== null;
-  const followDone = platforms.every((p) => toProfileUrl(p, values.links?.[p] ?? "") !== null);
+  const followDone =
+    platforms.every((p) => toProfileUrl(p, values.links?.[p] ?? "") !== null) &&
+    (!channelUrl || values.joinedChannel);
   const activityDone =
     (values.activity === "reel" && REEL_URL_PATTERN.test(values.reelUrl.trim())) ||
     (values.activity === "thriftcoins" && topup !== null);
-  const steps = platforms.length > 0 ? ["You", "Details", "Follow", "Activity"] : ["You", "Details", "Activity"];
-  const done = platforms.length > 0 ? [true, detailsDone, followDone, activityDone] : [true, detailsDone, activityDone];
+  const steps = hasFollow ? ["You", "Details", "Follow", "Activity"] : ["You", "Details", "Activity"];
+  const done = hasFollow ? [true, detailsDone, followDone, activityDone] : [true, detailsDone, activityDone];
   const current = done.indexOf(false) === -1 ? steps.length : done.indexOf(false);
 
   const scrollTo = (section: Section | null) => {
@@ -272,11 +278,15 @@ export function CampaignEntryForm({
           </FormSection>
         </View>
 
-        {platforms.length > 0 ? (
+        {hasFollow ? (
           <View onLayout={at("follow")}>
             <FormSection
               label="Follow Thriftverse"
-              hint="Tap Follow on each, then add your own handle or profile link so we can check it."
+              hint={
+                platforms.length > 0
+                  ? "Tap Follow on each, then add your own handle or profile link so we can check it."
+                  : undefined
+              }
             >
               {platforms.map((platform) => (
                 <Controller
@@ -295,6 +305,23 @@ export function CampaignEntryForm({
                   )}
                 />
               ))}
+              {channelUrl ? (
+                <Controller
+                  control={control}
+                  name="joinedChannel"
+                  render={({ field, fieldState }) => (
+                    <JoinChannelField
+                      url={channelUrl}
+                      joined={field.value}
+                      onJoin={() => {
+                        field.onChange(true);
+                        clearErrors("joinedChannel");
+                      }}
+                      error={fieldState.error?.message}
+                    />
+                  )}
+                />
+              ) : null}
             </FormSection>
           </View>
         ) : null}
@@ -344,7 +371,7 @@ export function CampaignEntryForm({
             control={control}
             name="confirmFollowed"
             label={
-              platforms.length > 0
+              hasFollow
                 ? "I've followed Thriftverse on every channel above"
                 : "My details above are correct"
             }

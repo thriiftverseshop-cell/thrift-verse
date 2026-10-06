@@ -177,4 +177,11 @@ describe("campaignTimeLabels", () => {
       "Entries closed",
     );
   });
+
+  it("stays coming soon until flipped live, even past its planned date", () => {
+    const comingSoon = { ...campaign, status: "coming_soon" as const, isOpen: false };
+    expect(campaignTimeLabels(comingSoon, Date.parse("2026-09-30T00:00:00Z")).countdown).toMatch(/^Opens /);
+    expect(campaignTimeLabels(comingSoon, Date.parse("2026-10-05T00:00:00Z")).countdown).toBe("Opening soon");
+    expect(campaignTimeLabels(comingSoon, Date.parse("2026-10-22T00:00:00Z")).countdown).toBe("Entries closed");
+  });
 });

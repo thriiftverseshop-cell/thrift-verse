@@ -29,6 +29,8 @@ interface LiveAdBase {
   kind: AdKind;
   /** Sponsored ads always carry the "Sponsored" tag. */
   sponsored: boolean;
+  /** A campaign banner shown before the campaign opens (migration 056). */
+  comingSoon: boolean;
   destination: AdDestination;
 }
 
@@ -66,6 +68,8 @@ interface LiveAdRow {
   alt_text: string | null;
   destination_type: AdDestination["type"];
   destination_value: string | null;
+  /** Absent before migration 056. */
+  coming_soon?: boolean | null;
 }
 
 /**
@@ -78,6 +82,7 @@ function toLiveAd(row: LiveAdRow): LiveAd | null {
     id: row.id,
     kind: row.kind,
     sponsored: row.kind === "sponsored",
+    comingSoon: !!row.coming_soon,
     destination:
       row.destination_type === "none" || !row.destination_value
         ? { type: "none", value: null }

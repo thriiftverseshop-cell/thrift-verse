@@ -15,7 +15,8 @@ const noop = () => {};
 /**
  * One admin ad. A text ad is drawn with PromoTicket, so it matches the
  * built-in slides; an image ad shows the admin's crop, which is already the
- * placement's exact ratio. Sponsored ads always carry the tag.
+ * placement's exact ratio. Sponsored ads always carry the tag; a campaign
+ * that hasn't opened yet reads "Coming soon".
  */
 export function AdCard({ ad, placement, width, height, imageUris, onPress, visible }: AdCardProps) {
   useEffect(() => {
@@ -24,10 +25,12 @@ export function AdCard({ ad, placement, width, height, imageUris, onPress, visib
     return () => clearTimeout(timer);
   }, [visible, ad.id, placement]);
 
-  const tag = ad.sponsored ? (
+  // A text ad says "Coming soon" on its CTA; artwork can't, so it gets the tag.
+  const tagText = ad.sponsored ? "Sponsored" : ad.comingSoon && ad.style === "image" ? "Coming soon" : null;
+  const tag = tagText ? (
     <View style={styles.tag} pointerEvents="none">
       <Typography variation="overline" style={styles.tagText}>
-        Sponsored
+        {tagText}
       </Typography>
     </View>
   ) : null;
@@ -40,7 +43,7 @@ export function AdCard({ ad, placement, width, height, imageUris, onPress, visib
           eyebrow={ad.eyebrow ?? undefined}
           headline={ad.headline}
           highlight={ad.highlight ?? undefined}
-          ctaLabel={ad.ctaLabel}
+          ctaLabel={ad.comingSoon ? "Coming soon" : ad.ctaLabel}
           caption={ad.caption ?? undefined}
           art={<PromoArt variant="polaroids" imageUris={imageUris} />}
           onPress={onPress ?? noop}
@@ -50,7 +53,7 @@ export function AdCard({ ad, placement, width, height, imageUris, onPress, visib
     );
   }
 
-  const spoken = ad.sponsored ? `Sponsored. ${ad.altText}` : ad.altText;
+  const spoken = tagText ? `${tagText}. ${ad.altText}` : ad.altText;
 
   return (
     <Pressable
