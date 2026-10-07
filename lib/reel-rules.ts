@@ -64,3 +64,20 @@ export function formatDuration(durationMs: number): string {
   const seconds = totalSeconds % 60;
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
+
+/**
+ * Tall videos fill the screen; anything wider shows whole (TikTok / Instagram).
+ * Filling a 9:16 video on a taller phone trims a little off the sides, which
+ * nobody notices. Filling a 4:3 or landscape video would crop away most of the
+ * picture, so those fit inside the screen over a blurred backdrop instead.
+ */
+export const REEL_FILL_MAX_ASPECT = 10 / 16;
+
+/**
+ * How a reel's video sits in the full-screen player. Reels saved without
+ * dimensions keep filling, as they always have.
+ */
+export function reelVideoFit(width: number | null, height: number | null): "cover" | "contain" {
+  if (!width || !height) return "cover";
+  return width / height <= REEL_FILL_MAX_ASPECT ? "cover" : "contain";
+}

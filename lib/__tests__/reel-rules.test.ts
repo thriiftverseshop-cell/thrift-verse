@@ -1,5 +1,5 @@
 import { REEL_LIMITS } from "../types/reels";
-import { formatDuration, formatMb, validatePickedVideo } from "../reel-rules";
+import { formatDuration, formatMb, reelVideoFit, validatePickedVideo } from "../reel-rules";
 
 // The gallery is the only way a reel gets in (Flow 04), and the picker can't be
 // trusted to enforce anything: `duration` arrives in MILLISECONDS, is often
@@ -70,5 +70,24 @@ describe("formatMb", () => {
   it("reports one decimal, as the upload line does", () => {
     expect(formatMb(31.2 * 1024 * 1024)).toBe("31.2 MB");
     expect(formatMb(0)).toBe("0.0 MB");
+  });
+});
+
+describe("reelVideoFit", () => {
+  it("fills the screen with tall videos", () => {
+    expect(reelVideoFit(1080, 1920)).toBe("cover"); // 9:16
+    expect(reelVideoFit(720, 1280)).toBe("cover");
+  });
+
+  it("fits wider videos whole", () => {
+    expect(reelVideoFit(1920, 1080)).toBe("contain"); // landscape
+    expect(reelVideoFit(1080, 1080)).toBe("contain"); // square
+    expect(reelVideoFit(1080, 1350)).toBe("contain"); // 4:5
+    expect(reelVideoFit(1080, 1440)).toBe("contain"); // 3:4
+  });
+
+  it("keeps filling when the size is unknown", () => {
+    expect(reelVideoFit(null, null)).toBe("cover");
+    expect(reelVideoFit(0, 1920)).toBe("cover");
   });
 });
