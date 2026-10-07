@@ -2,7 +2,6 @@ import { filterReels, studioChips, type StudioFilter } from "@/components/reel-s
 import { useAuth } from "@/contexts/AuthContext";
 import { useReelFeed } from "@/hooks/useReelFeed";
 import { useReelPicker } from "@/hooks/useReelPicker";
-import { countTaggableListings } from "@/lib/reel-tagging";
 import { fetchMyReelStats } from "@/lib/reels";
 import type { MyReelStats } from "@/lib/types/reels";
 import { useFocusEffect } from "expo-router";
@@ -14,7 +13,6 @@ const PAGE_SIZE = 18;
 interface Loaded {
   userId: string;
   stats: MyReelStats | null;
-  taggable: number | null;
 }
 
 /**
@@ -32,8 +30,8 @@ export function useReelStudio() {
 
   const loadStats = useCallback(async () => {
     if (!userId) return;
-    const [stats, taggable] = await Promise.all([fetchMyReelStats(), countTaggableListings(userId)]);
-    setLoaded({ userId, stats, taggable });
+    const stats = await fetchMyReelStats();
+    setLoaded({ userId, stats });
   }, [userId]);
 
   useFocusEffect(
@@ -60,8 +58,6 @@ export function useReelStudio() {
     chips: useMemo(() => studioChips(stats), [stats]),
     filter,
     setFilter,
-    /** Nothing is for sale, so a new reel would have nothing to tag. */
-    nothingToTag: current !== null && current.taggable === 0,
     loading: feed.loading || current === null,
     failed: feed.failed,
     refreshing,

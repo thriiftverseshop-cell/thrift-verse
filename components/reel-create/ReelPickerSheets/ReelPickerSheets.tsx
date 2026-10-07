@@ -33,7 +33,8 @@ export function rejectionCopy(rejection: VideoRejection, durationMs: number) {
 }
 
 /**
- * The two answers a pick can get instead of a posting screen (Flow 04 R3b/R4).
+ * The answers a pick can get instead of a posting screen (Flow 04 R3b/R4),
+ * plus "add an item first" when there's nothing to tag.
  *
  * Rendered by whichever screen owns the "New reel" entry, so the seller is
  * told why on the screen they tapped.
@@ -44,6 +45,8 @@ export function ReelPickerSheets({
   rejection,
   rejectedDurationMs,
   onDismissRejection,
+  noItems,
+  onDismissNoItems,
   onPickAgain,
 }: ReelPickerSheetsProps) {
   const copy = rejection ? rejectionCopy(rejection, rejectedDurationMs) : null;
@@ -83,6 +86,17 @@ export function ReelPickerSheets({
             }}
           />
           <Button label="Cancel" variant="tertiary" onPress={onDismissRejection} />
+        </View>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={noItems}
+        onClose={onDismissNoItems}
+        title="Add an item first"
+        subtitle="Every reel tags at least one of your items, so buyers can shop it straight from the video. You don't have an item you can tag yet. List one, then post your reel. Sold and rejected items can't be tagged."
+      >
+        <View style={styles.actions}>
+          <Button label="Okay" onPress={onDismissNoItems} />
         </View>
       </BottomSheet>
     </>

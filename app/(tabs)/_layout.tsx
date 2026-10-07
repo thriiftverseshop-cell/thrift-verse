@@ -130,6 +130,8 @@ function StoreBar({ createEnabled, ...props }: { createEnabled: boolean } & Reco
         rejection={picker.rejection}
         rejectedDurationMs={picker.rejectedDurationMs}
         onDismissRejection={picker.dismissRejection}
+        noItems={picker.noItems}
+        onDismissNoItems={picker.dismissNoItems}
         onPickAgain={picker.pick}
       />
     </>

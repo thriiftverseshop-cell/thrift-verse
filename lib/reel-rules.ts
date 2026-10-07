@@ -69,7 +69,7 @@ export function formatDuration(durationMs: number): string {
  * Tall videos fill the screen; anything wider shows whole (TikTok / Instagram).
  * Filling a 9:16 video on a taller phone trims a little off the sides, which
  * nobody notices. Filling a 4:3 or landscape video would crop away most of the
- * picture, so those fit inside the screen over a blurred backdrop instead.
+ * picture, so those fit inside the screen between dark bars instead.
  */
 export const REEL_FILL_MAX_ASPECT = 10 / 16;
 

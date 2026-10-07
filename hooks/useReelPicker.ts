@@ -1,4 +1,6 @@
+import { useAuth } from "@/contexts/AuthContext";
 import { pickReelVideo } from "@/lib/pick-reel-video";
+import { countTaggableListings } from "@/lib/reel-tagging";
 import type { VideoRejection } from "@/lib/types/reels";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -8,12 +10,19 @@ import { useCallback, useState } from "react";
  * once a video has passed (Flow 04 R3b/R4).
  *
  * The screen that calls this renders <ReelPickerSheets {...picker} /> so the
- * "photo access is off" and "that video is too long" answers appear where the
- * seller tapped, instead of on a screen that had to be pushed first.
+ * "photo access is off", "that video is too long" and "add an item first"
+ * answers appear where the seller tapped, instead of on a screen that had to
+ * be pushed first.
+ *
+ * Every reel tags at least one item, so a seller with nothing taggable is told
+ * so before the gallery opens rather than stranded at the tagging step.
  */
 export function useReelPicker() {
   const router = useRouter();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [busy, setBusy] = useState(false);
+  const [noItems, setNoItems] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [rejection, setRejection] = useState<VideoRejection | null>(null);
   const [rejectedDurationMs, setRejectedDurationMs] = useState(0);
@@ -23,6 +32,13 @@ export function useReelPicker() {
     setBusy(true);
     setRejection(null);
     try {
+      // A failed count (null) still opens the gallery — the posting screen
+      // has its own empty state.
+      if (userId && (await countTaggableListings(userId)) === 0) {
+        setNoItems(true);
+        return;
+      }
+
       const result = await pickReelVideo();
 
       if (result.status === "denied") {
@@ -48,7 +64,7 @@ export function useReelPicker() {
     } finally {
       setBusy(false);
     }
-  }, [busy, router]);
+  }, [busy, router, userId]);
 
   return {
     pick,
@@ -59,5 +75,8 @@ export function useReelPicker() {
     rejection,
     rejectedDurationMs,
     dismissRejection: () => setRejection(null),
+    /** Nothing to tag yet: the "add an item first" sheet is up. */
+    noItems,
+    dismissNoItems: () => setNoItems(false),
   };
 }

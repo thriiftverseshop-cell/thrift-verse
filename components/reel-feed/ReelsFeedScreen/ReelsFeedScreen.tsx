@@ -264,6 +264,8 @@ export function ReelsFeedScreen({ startId, copy = CLOSET_FEED_COPY, headerLeft }
         rejection={picker.rejection}
         rejectedDurationMs={picker.rejectedDurationMs}
         onDismissRejection={picker.dismissRejection}
+        noItems={picker.noItems}
+        onDismissNoItems={picker.dismissNoItems}
         onPickAgain={picker.pick}
       />
 
