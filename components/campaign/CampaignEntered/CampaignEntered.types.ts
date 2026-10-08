@@ -5,5 +5,4 @@ export interface CampaignEnteredProps {
   entry: CampaignEntry;
   /** The entrant's app username, printed on the shared card. */
   username: string | null;
-  onJoinChannel: () => void;
 }

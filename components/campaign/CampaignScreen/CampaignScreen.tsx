@@ -5,17 +5,18 @@ import { colors, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCampaign } from "@/hooks/useCampaign";
 import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
-import { campaignOpensLabel, campaignPhase, type CampaignState } from "@/lib/campaigns";
+import { campaignOpensLabel, campaignPhase, type CampaignEntry, type CampaignState } from "@/lib/campaigns";
+import { getPendingEsewaIntent, isCoinTopupUnpaid } from "@/lib/payments/esewaIntent";
 import { useAppSelector } from "@/store/hooks";
-import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CampaignEntered } from "../CampaignEntered";
 import { CampaignEntryForm } from "../CampaignEntryForm";
 import { CampaignHero } from "../CampaignHero";
 import { CampaignRules } from "../CampaignRules";
-import { WhatsappChannelSheet } from "../WhatsappChannelSheet";
+import { CampaignWelcomeSheet } from "../CampaignWelcomeSheet";
 import type { CampaignScreenProps } from "./CampaignScreen.types";
 
 /**
@@ -32,10 +33,28 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
   const profile = useAppSelector((s) => s.profile.profile);
   const { state, status, refreshing, refresh, markEntered } = useCampaign(slug);
   const [authOpen, setAuthOpen] = useState(false);
-  const [channelOpen, setChannelOpen] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
 
   const loadCoins = () =>
     router.push({ pathname: "/thriftcoin/buy", params: { returnTo: `/campaign/${slug}` } } as never);
+
+  // How the last top-up went, from the eSewa module state: a booking this app
+  // handed to eSewa and never confirmed (the confirm screen can re-ask), and
+  // whether the last attempt came back unpaid. Read on every focus — coming
+  // back from eSewa or the confirm screen is when they change.
+  const [payment, setPayment] = useState({ unconfirmed: false, unpaid: false });
+  useFocusEffect(
+    useCallback(() => {
+      setPayment({ unconfirmed: getPendingEsewaIntent()?.kind === "coin", unpaid: isCoinTopupUnpaid() });
+    }, []),
+  );
+  const unconfirmedTopup = payment.unconfirmed;
+  const checkPayment = () => router.push("/payment/callback" as never);
+
+  const onEntered = (entry: CampaignEntry) => {
+    markEntered(entry);
+    setWelcomeOpen(true);
+  };
 
   const refreshControl = (
     <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.ink} />
@@ -92,7 +111,6 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
             campaign={campaign}
             entry={state.entry}
             username={profile?.store_username ?? null}
-            onJoinChannel={() => setChannelOpen(true)}
           />
         </ScrollView>
       );
@@ -163,13 +181,14 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
           tiktokHandle: profile.seller_data?.tiktok_handle,
         }}
         topup={state.topup}
-        topupPending={state.topupPending}
+        topupUnpaid={state.topupPending || unconfirmedTopup || payment.unpaid}
         source={source}
         header={<CampaignHero campaign={campaign} />}
         refreshing={refreshing}
         onRefresh={refresh}
         onLoadCoins={loadCoins}
-        onEntered={markEntered}
+        onCheckPayment={unconfirmedTopup ? checkPayment : undefined}
+        onEntered={onEntered}
       />
     );
   };
@@ -187,11 +206,12 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
         returnTo={`/campaign/${slug}`}
         onClose={() => setAuthOpen(false)}
       />
-      {state?.campaign.whatsappChannelUrl ? (
-        <WhatsappChannelSheet
-          visible={channelOpen}
-          url={state.campaign.whatsappChannelUrl}
-          onClose={() => setChannelOpen(false)}
+      {state?.entry ? (
+        <CampaignWelcomeSheet
+          visible={welcomeOpen}
+          campaign={state.campaign}
+          entry={state.entry}
+          onClose={() => setWelcomeOpen(false)}
         />
       ) : null}
     </SafeAreaView>

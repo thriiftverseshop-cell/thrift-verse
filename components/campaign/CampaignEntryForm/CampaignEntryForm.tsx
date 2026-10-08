@@ -36,7 +36,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActivityPicker } from "../ActivityPicker";
 import { CampaignRules } from "../CampaignRules";
 import { FollowField } from "../FollowField";
-import { JoinChannelField } from "../JoinChannelField";
 import type { CampaignEntryFormProps } from "./CampaignEntryForm.types";
 
 type Section = "details" | "follow" | "activity" | "confirm";
@@ -44,7 +43,7 @@ type Section = "details" | "follow" | "activity" | "confirm";
 /** Which section a field error lives in, for scrolling to the first one. */
 function firstErrorSection(errors: FieldErrors<FormValues>): Section | null {
   if (errors.fullName || errors.whatsapp) return "details";
-  if (errors.links || errors.joinedChannel) return "follow";
+  if (errors.links) return "follow";
   if (errors.activity || errors.reelUrl) return "activity";
   if (errors.confirmExplored || errors.confirmFollowed) return "confirm";
   return null;
@@ -60,12 +59,13 @@ export function CampaignEntryForm({
   campaign,
   prefill,
   topup,
-  topupPending,
+  topupUnpaid,
   source,
   header,
   refreshing,
   onRefresh,
   onLoadCoins,
+  onCheckPayment,
   onEntered,
 }: CampaignEntryFormProps) {
   const toast = useToast();
@@ -75,8 +75,8 @@ export function CampaignEntryForm({
   const [submitting, setSubmitting] = useState(false);
 
   const platforms = Object.keys(campaign.requiredPlatforms) as CampaignPlatform[];
-  const channelUrl = campaign.whatsappChannelUrl;
-  const hasFollow = platforms.length > 0 || !!channelUrl;
+  // The WhatsApp channel isn't a form step: it's offered after entering.
+  const hasFollow = platforms.length > 0;
   const schema = useMemo(() => campaignEntrySchema(campaign), [campaign]);
 
   const { control, handleSubmit, watch, setError, clearErrors, getValues, trigger } = useForm<FormValues>({
@@ -91,9 +91,14 @@ export function CampaignEntryForm({
           : {}),
         ...(campaign.requiredPlatforms.tiktok && prefill.tiktokHandle ? { tiktok: prefill.tiktokHandle } : {}),
       },
-      joinedChannel: false,
-      // A single activity needs no choice.
-      activity: campaign.activities.length === 1 ? campaign.activities[0] : "",
+      // A single activity needs no choice; a top-up already made or tried
+      // opens on the ThriftCoin card, so its paid / not-complete state shows.
+      activity:
+        campaign.activities.length === 1
+          ? campaign.activities[0]
+          : (topup || topupUnpaid) && campaign.activities.includes("thriftcoins")
+            ? "thriftcoins"
+            : "",
       reelUrl: "",
       confirmExplored: false,
       confirmFollowed: false,
@@ -105,9 +110,7 @@ export function CampaignEntryForm({
   // Progress: "You" is done by being signed in; the rest tick as they're filled.
   const detailsDone =
     values.fullName.trim().length >= 2 && normalizeNepaliMobile(values.whatsapp) !== null;
-  const followDone =
-    platforms.every((p) => toProfileUrl(p, values.links?.[p] ?? "") !== null) &&
-    (!channelUrl || values.joinedChannel);
+  const followDone = platforms.every((p) => toProfileUrl(p, values.links?.[p] ?? "") !== null);
   const activityDone =
     (values.activity === "reel" && REEL_URL_PATTERN.test(values.reelUrl.trim())) ||
     (values.activity === "thriftcoins" && topup !== null);
@@ -136,7 +139,12 @@ export function CampaignEntryForm({
 
   const onValid = async (data: FormValues) => {
     if (data.activity === "thriftcoins" && !topup) {
-      setError("activity", { type: "topup", message: campaignErrorMessage("topup_required") });
+      setError("activity", {
+        type: "topup",
+        message: topupUnpaid
+          ? "Your payment isn't complete — load ThriftCoin to enter."
+          : campaignErrorMessage("topup_required"),
+      });
       scrollTo("activity");
       return;
     }
@@ -282,11 +290,7 @@ export function CampaignEntryForm({
           <View onLayout={at("follow")}>
             <FormSection
               label="Follow Thriftverse"
-              hint={
-                platforms.length > 0
-                  ? "Tap Follow on each, then add your own handle or profile link so we can check it."
-                  : undefined
-              }
+              hint="Tap Follow on each, then add your own handle or profile link so we can check it."
             >
               {platforms.map((platform) => (
                 <Controller
@@ -305,23 +309,6 @@ export function CampaignEntryForm({
                   )}
                 />
               ))}
-              {channelUrl ? (
-                <Controller
-                  control={control}
-                  name="joinedChannel"
-                  render={({ field, fieldState }) => (
-                    <JoinChannelField
-                      url={channelUrl}
-                      joined={field.value}
-                      onJoin={() => {
-                        field.onChange(true);
-                        clearErrors("joinedChannel");
-                      }}
-                      error={fieldState.error?.message}
-                    />
-                  )}
-                />
-              ) : null}
             </FormSection>
           </View>
         ) : null}
@@ -342,8 +329,9 @@ export function CampaignEntryForm({
                     clearErrors(["activity", "reelUrl"]);
                   }}
                   topup={topup}
-                  topupPending={topupPending}
+                  topupUnpaid={topupUnpaid}
                   onLoadCoins={onLoadCoins}
+                  onCheckPayment={onCheckPayment}
                   error={fieldState.error?.message}
                   reelField={
                     <RHFInput

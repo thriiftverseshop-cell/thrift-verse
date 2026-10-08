@@ -10,8 +10,8 @@ import {
 
 /**
  * Campaign entry form. Built per campaign, because the admin decides which
- * channels must be followed (and whether there's a WhatsApp channel to join)
- * and which activities are on offer. The server
+ * channels must be followed and which activities are on offer. (The WhatsApp
+ * channel isn't asked here — it's offered after entering.) The server
  * (submit_campaign_entry, migration 054) re-checks all of it; this is so the
  * entrant sees the problem on the field instead of after submitting.
  *
@@ -25,8 +25,6 @@ export interface CampaignEntryForm {
   whatsapp: string;
   /** What the entrant typed per platform: a handle or a link. */
   links: Partial<Record<CampaignPlatform, string>>;
-  /** Tapped Join on the WhatsApp channel (only asked when the campaign has one). */
-  joinedChannel: boolean;
   activity: CampaignActivity | "";
   reelUrl: string;
   confirmExplored: boolean;
@@ -73,9 +71,6 @@ export function campaignEntrySchema(campaign: Campaign) {
         !!value && normalizeNepaliMobile(value) !== null,
       ),
     links: yup.object(links),
-    joinedChannel: campaign.whatsappChannelUrl
-      ? yup.boolean().oneOf([true], "Join our WhatsApp channel to enter")
-      : yup.boolean(),
     activity: yup
       .string()
       .oneOf(campaign.activities, "Pick one activity")

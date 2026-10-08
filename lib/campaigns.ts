@@ -52,7 +52,10 @@ export interface CampaignState {
   campaign: Campaign;
   entry: CampaignEntry | null;
   topup: CampaignTopup | null;
-  /** A top-up started in the last 30 minutes hasn't settled yet. */
+  /**
+   * A top-up started in the last 30 minutes isn't paid. Usually it never will
+   * be (eSewa closed or abandoned), so it reads "Payment not complete", not "processing".
+   */
   topupPending: boolean;
   /** Store accounts can't enter campaigns. */
   isStore: boolean;
@@ -443,6 +446,12 @@ export function campaignTimeLabels(campaign: Campaign, now: number = Date.now())
   const daysLeft = Math.ceil((Date.parse(campaign.endsAt) - now) / DAY_MS);
   return { countdown: daysLeft <= 1 ? "Last day" : `${daysLeft} days left`, deadline };
 }
+
+/** +9779812345678 -> +977 981-234-5678 */
+export const formatCampaignPhone = (phone: string) => {
+  const m = phone.match(/^\+977(\d{3})(\d{3})(\d{4})$/);
+  return m ? `+977 ${m[1]}-${m[2]}-${m[3]}` : phone;
+};
 
 /** "Rs 1,000". */
 export const formatNpr = (amount: number) => `Rs ${Math.round(amount).toLocaleString("en-US")}`;

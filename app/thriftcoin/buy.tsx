@@ -8,6 +8,7 @@ import {
   getPendingEsewaIntent,
   isEsewaConfirmActive,
   safeCoinReturnTo,
+  setCoinTopupUnpaid,
   setPendingEsewaIntent,
 } from "@/lib/payments/esewaIntent";
 import * as ExpoLinking from "expo-linking";
@@ -129,6 +130,9 @@ export default function BuyThriftCoinScreen() {
   };
   const confirm = () => router.push("/payment/callback" as any);
   const cancel = () => {
+    // Closing while eSewa is open abandons that payment: the campaign card
+    // shows "Payment not complete" rather than a fresh Load button.
+    if (phase === "waiting") setCoinTopupUnpaid(true);
     clearPendingEsewaIntent();
     if (router.canGoBack()) router.back();
     else router.replace("/(tabs)/earnings" as any);

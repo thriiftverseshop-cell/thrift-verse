@@ -8,6 +8,7 @@ import {
   setUser,
 } from "@/store";
 import { consumeReturnTo } from "@/lib/auth-return";
+import { restorePendingEsewaIntent } from "@/lib/payments/esewaIntent";
 import { resolveOpenStoreResume } from "@/lib/open-store";
 import { enforceRememberMeOnLaunch } from "@/lib/auth/rememberMe";
 import { useAppDispatch } from "@/store/hooks";
@@ -147,6 +148,15 @@ export default function Index() {
       } else if (appStatus === "ready") {
         await SplashScreen.hideAsync();
         router.replace("/(tabs)/home");
+        // Android closed the app while the buyer was in eSewa: go back to
+        // where the top-up started (the campaign) and confirm it there,
+        // instead of leaving them on Home with the payment unresolved.
+        const topup = await restorePendingEsewaIntent();
+        if (topup?.kind === "coin") {
+          if (topup.returnTo) router.push(topup.returnTo as any);
+          router.push("/payment/callback" as any);
+          return;
+        }
         // If a guest hit a gated action and just signed in (e.g. via OAuth,
         // which routes back through here), continue to where they were headed.
         const returnTo = await consumeReturnTo();

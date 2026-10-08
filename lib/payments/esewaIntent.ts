@@ -1,4 +1,5 @@
 import { ShippingOption } from "@/lib/validations/checkout";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /**
  * Web base URL the app talks to. In dev this is the cloudflare tunnel
@@ -159,15 +160,64 @@ interface PendingEsewaIntent {
   returnTo?: string;
 }
 let pendingIntent: PendingEsewaIntent | null = null;
+
+/**
+ * Coin top-ups are also saved to storage: Android often closes the app while
+ * the buyer is in eSewa, and the in-memory booking dies with it. Without it
+ * the restart can't confirm the payment and lands on Home.
+ * restorePendingEsewaIntent reads it back on start-up.
+ */
+const PENDING_KEY = "@thriftverse:esewa_pending_topup";
+// eSewa bookings don't outlive this; older ones aren't worth confirming.
+const PENDING_TTL_MS = 2 * 60 * 60 * 1000;
+
 export function setPendingEsewaIntent(b: PendingEsewaIntent): void {
   pendingIntent = b;
   confirmActive = false;
+  coinTopupUnpaid = false;
+  if (b.kind === "coin") {
+    AsyncStorage.setItem(PENDING_KEY, JSON.stringify({ intent: b, ts: Date.now() })).catch(() => {});
+  }
 }
 export function getPendingEsewaIntent() {
   return pendingIntent;
 }
 export function clearPendingEsewaIntent(): void {
   pendingIntent = null;
+  AsyncStorage.removeItem(PENDING_KEY).catch(() => {});
+}
+
+/** The in-flight booking, falling back to a coin top-up saved before a restart. */
+export async function restorePendingEsewaIntent(): Promise<PendingEsewaIntent | null> {
+  if (pendingIntent) return pendingIntent;
+  try {
+    const raw = await AsyncStorage.getItem(PENDING_KEY);
+    if (!raw) return null;
+    // One resume per saved booking, so an unpaid one doesn't pull every
+    // later launch back to the confirm screen. Memory keeps it for this run.
+    await AsyncStorage.removeItem(PENDING_KEY);
+    const { intent, ts } = JSON.parse(raw) as { intent?: PendingEsewaIntent; ts?: number };
+    if (!intent?.bookingId || !intent.correlationId || !ts || Date.now() - ts > PENDING_TTL_MS) {
+      return null;
+    }
+    pendingIntent = intent;
+    return intent;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The last coin top-up came back unpaid (cancelled, failed, or still not
+ * confirmed). The campaign card reads it to say "Payment not complete" rather
+ * than offering a plain Load button. Reset by the next top-up or a success.
+ */
+let coinTopupUnpaid = false;
+export function setCoinTopupUnpaid(v: boolean): void {
+  coinTopupUnpaid = v;
+}
+export function isCoinTopupUnpaid(): boolean {
+  return coinTopupUnpaid;
 }
 
 /** A `returnTo` route param, kept only when it is a campaign screen. */
