@@ -9,6 +9,7 @@ export * from "./CampaignEntered";
 export * from "./CampaignEntryForm";
 export * from "./CampaignHero";
 export * from "./CampaignHowItWorks";
+export * from "./CampaignRejected";
 export * from "./CampaignRules";
 export * from "./CampaignScreen";
 export * from "./CampaignWelcomeSheet";

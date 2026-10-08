@@ -1,4 +1,5 @@
-import { CalloutCard, SearchPill } from "@/components/_atomic/molecules";
+import { CalloutCard, PROMO_TICKET_HEIGHT, SearchPill } from "@/components/_atomic/molecules";
+import { AdCard } from "@/components/ads";
 import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
 import { InfoBox } from "@/components/atoms/InfoBox";
 import { RefreshScrollView } from "@/components/atoms/RefreshScrollView";
@@ -8,7 +9,7 @@ import { useStorefrontLink } from "@/hooks/useStorefrontLink";
 import { useStoreHome } from "@/hooks/useStoreHome";
 import { useStoreHomeActions } from "@/hooks/useStoreHomeActions";
 import React, { useState } from "react";
-import { StatusBar, StyleSheet, View } from "react-native";
+import { StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MarketplaceSection } from "../MarketplaceSection";
 import { RecentOrdersSection } from "../RecentOrdersSection";
@@ -21,8 +22,9 @@ import type { StoreHomeProps } from "./StoreHome.types";
 
 /**
  * Store Home (store accounts in Seller view) — the store's desk, top to
- * bottom: greeting, search, setup or storefront, the money bento, today's
- * work, recent orders and a peek at the marketplace. Reels moved to My Shop.
+ * bottom: greeting, search, setup or storefront, a running campaign, the
+ * money bento, today's work, recent orders and a peek at the marketplace.
+ * Reels moved to My Shop.
  * Data lives in useStoreHome, navigation in useStoreHomeActions; this file
  * only lays the sections out.
  */
@@ -32,6 +34,7 @@ export function StoreHome({ scrollRef, searchRef, browseRef }: StoreHomeProps) {
   const link = useStorefrontLink(home.storefront?.username ?? "", home.storefront?.name ?? "");
   const bottomPadding = useStoreTabBarClearance(32);
   const [qrOpen, setQrOpen] = useState(false);
+  const { width } = useWindowDimensions();
 
   // Only the very first paint waits for the persisted view.
   if (!home.isViewReady) {
@@ -81,6 +84,21 @@ export function StoreHome({ scrollRef, searchRef, browseRef }: StoreHomeProps) {
         {home.storefront ? (
           <View style={[styles.block, styles.gutter]}>
             <StorefrontCard displayUrl={link.displayUrl} onVisit={link.visit} onCopy={link.copy} onShowQr={() => setQrOpen(true)} />
+          </View>
+        ) : null}
+
+        {/* A running campaign (Lucky Lakh) — stores can enter too. Hidden
+            when none is live or coming soon. */}
+        {home.campaignAd ? (
+          <View style={[styles.block, styles.gutter]}>
+            <AdCard
+              ad={home.campaignAd}
+              placement="home_hero"
+              width={width - spacing.gutter * 2}
+              height={PROMO_TICKET_HEIGHT}
+              onPress={actions.adPress(home.campaignAd)}
+              visible
+            />
           </View>
         ) : null}
 

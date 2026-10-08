@@ -8,6 +8,8 @@ export interface ActivityPickerProps {
   onSelect: (activity: CampaignActivity) => void;
   /** The entrant's qualifying top-up, if they have one. */
   topup: CampaignTopup | null;
+  /** The top-up is the one behind a rejected entry being fixed — already paid. */
+  topupKept?: boolean;
   /** A top-up was started but isn't paid (cancelled, closed, unconfirmed). */
   topupUnpaid: boolean;
   onLoadCoins: () => void;

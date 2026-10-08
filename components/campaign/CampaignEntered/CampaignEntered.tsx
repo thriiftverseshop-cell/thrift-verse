@@ -1,5 +1,5 @@
 import { SuccessMark } from "@/components/_atomic/atoms";
-import { CopyChip } from "@/components/_atomic/molecules";
+import { CopyChip, NoticeCard } from "@/components/_atomic/molecules";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, radius, spacing } from "@/constants/tokens";
@@ -63,6 +63,14 @@ export function CampaignEntered({ campaign, entry, username }: CampaignEnteredPr
           {`Your ${campaign.name} entry is recorded.`}
         </Typography>
       </View>
+
+      {entry.resubmitCount > 0 ? (
+        <NoticeCard
+          tone="info"
+          title="Resubmitted — we're checking it again"
+          lines={["Your code stays the same. If anything else needs fixing, we'll let you know."]}
+        />
+      ) : null}
 
       {/* collapsable={false} keeps the View on Android so captureRef finds it. */}
       <View ref={cardRef} collapsable={false} style={styles.cardShadow}>

@@ -29,6 +29,8 @@ export interface CampaignEntryForm {
   reelUrl: string;
   confirmExplored: boolean;
   confirmFollowed: boolean;
+  /** Tagged three friends on the campaign's social post. */
+  confirmMentioned: boolean;
 }
 
 export const REEL_URL_PATTERN = /^https?:\/\/\S+\.\S+$/i;
@@ -89,5 +91,6 @@ export function campaignEntrySchema(campaign: Campaign) {
       }),
     confirmExplored: yup.boolean().oneOf([true], "Confirm you've explored the app"),
     confirmFollowed: yup.boolean().oneOf([true], "Confirm you've followed every channel"),
+    confirmMentioned: yup.boolean().oneOf([true], "Mention 3 friends on the post to enter"),
   });
 }

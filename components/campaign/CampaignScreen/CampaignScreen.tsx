@@ -3,8 +3,9 @@ import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { Button } from "@/components/ui/Button";
 import { colors, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/contexts/ToastContext";
 import { useCampaign } from "@/hooks/useCampaign";
-import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
+import { campaignDraftKey } from "@/lib/campaign-draft";
 import { campaignOpensLabel, campaignPhase, type CampaignEntry, type CampaignState } from "@/lib/campaigns";
 import { getPendingEsewaIntent, isCoinTopupUnpaid } from "@/lib/payments/esewaIntent";
 import { useAppSelector } from "@/store/hooks";
@@ -15,6 +16,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { CampaignEntered } from "../CampaignEntered";
 import { CampaignEntryForm } from "../CampaignEntryForm";
 import { CampaignHero } from "../CampaignHero";
+import { CampaignRejected } from "../CampaignRejected";
 import { CampaignRules } from "../CampaignRules";
 import { CampaignWelcomeSheet } from "../CampaignWelcomeSheet";
 import type { CampaignScreenProps } from "./CampaignScreen.types";
@@ -22,14 +24,15 @@ import type { CampaignScreenProps } from "./CampaignScreen.types";
 /**
  * A campaign, opened from its home banner. One screen, many states: the entry
  * form while open, the entrant's code once entered (every visit, not just
- * once), a sign-in invite for guests, and a notice when closed, coming soon,
- * or opened by a store account.
+ * once), the reason and a fix-and-resubmit path when an admin rejected it
+ * (058), a sign-in invite for guests, and a notice when closed or coming
+ * soon. Shoppers and store accounts enter the same way (migration 057).
  */
 export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isGuest } = useAuth();
-  const isStoreAccount = useIsStoreAccount();
+  const { isGuest, user } = useAuth();
+  const toast = useToast();
   const profile = useAppSelector((s) => s.profile.profile);
   const { state, status, refreshing, refresh, markEntered } = useCampaign(slug);
   const [authOpen, setAuthOpen] = useState(false);
@@ -51,9 +54,17 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
   const unconfirmedTopup = payment.unconfirmed;
   const checkPayment = () => router.push("/payment/callback" as never);
 
+  // Fixing a rejected entry: the form, prefilled, in place of the rejection.
+  const [fixing, setFixing] = useState(false);
+
   const onEntered = (entry: CampaignEntry) => {
     markEntered(entry);
-    setWelcomeOpen(true);
+    if (fixing) {
+      setFixing(false);
+      toast.success("Resubmitted — we'll check your entry again");
+    } else {
+      setWelcomeOpen(true);
+    }
   };
 
   const refreshControl = (
@@ -103,6 +114,55 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
 
     const { campaign } = state;
 
+    /** The entry form — fresh, or fixing a rejected entry. */
+    const entryForm = (p: NonNullable<typeof profile>, rejected: CampaignEntry | null) => (
+      <CampaignEntryForm
+        campaign={campaign}
+        prefill={{
+          name: p.name ?? "",
+          phone: p.phone_number ?? "",
+          username: p.store_username,
+          avatarUri: p.profile_image,
+          instagramHandle: p.seller_data?.instagram_handle,
+          tiktokHandle: p.seller_data?.tiktok_handle,
+        }}
+        topup={state.topup}
+        topupUnpaid={state.topupPending || unconfirmedTopup || payment.unpaid}
+        source={source}
+        header={
+          <>
+            <CampaignHero campaign={campaign} />
+            {rejected ? (
+              <NoticeCard
+                tone="error"
+                title="What to fix"
+                lines={[rejected.rejectionReason || "Your entry didn't pass our checks."]}
+              />
+            ) : null}
+          </>
+        }
+        refreshing={refreshing}
+        onRefresh={refresh}
+        onLoadCoins={loadCoins}
+        onCheckPayment={unconfirmedTopup ? checkPayment : undefined}
+        onEntered={onEntered}
+        fixing={rejected}
+        draftKey={user ? campaignDraftKey(campaign.slug, user.id, !!rejected) : null}
+      />
+    );
+
+    // Rejected by an admin: the reason, then fix-and-resubmit or final.
+    if (state.entry?.status === "rejected") {
+      if (fixing && profile && state.entry.canResubmit && campaign.isOpen) {
+        return entryForm(profile, state.entry);
+      }
+      return (
+        <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
+          <CampaignRejected campaign={campaign} entry={state.entry} onResubmit={() => setFixing(true)} />
+        </ScrollView>
+      );
+    }
+
     // Entered: always show the code, even after the campaign closes.
     if (state.entry) {
       return (
@@ -113,17 +173,6 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
             username={profile?.store_username ?? null}
           />
         </ScrollView>
-      );
-    }
-
-    if (state.isStore || (!isGuest && isStoreAccount)) {
-      return notice(
-        state,
-        <NoticeCard
-          tone="neutral"
-          title="Campaigns are for shoppers"
-          lines={["Store accounts can't enter. Your customers can — they'll see it on their home screen."]}
-        />,
       );
     }
 
@@ -169,34 +218,14 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
       );
     }
 
-    return (
-      <CampaignEntryForm
-        campaign={campaign}
-        prefill={{
-          name: profile.name ?? "",
-          phone: profile.phone_number ?? "",
-          username: profile.store_username,
-          avatarUri: profile.profile_image,
-          instagramHandle: profile.seller_data?.instagram_handle,
-          tiktokHandle: profile.seller_data?.tiktok_handle,
-        }}
-        topup={state.topup}
-        topupUnpaid={state.topupPending || unconfirmedTopup || payment.unpaid}
-        source={source}
-        header={<CampaignHero campaign={campaign} />}
-        refreshing={refreshing}
-        onRefresh={refresh}
-        onLoadCoins={loadCoins}
-        onCheckPayment={unconfirmedTopup ? checkPayment : undefined}
-        onEntered={onEntered}
-      />
-    );
+    return entryForm(profile, null);
   };
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar barStyle="dark-content" />
-      <BackTopBar title={state?.campaign.name ?? ""} onBack={onBack} />
+      {/* Back from fixing a rejected entry returns to the rejection, not out. */}
+      <BackTopBar title={state?.campaign.name ?? ""} onBack={fixing ? () => setFixing(false) : onBack} />
       {body()}
 
       <AuthPromptModal

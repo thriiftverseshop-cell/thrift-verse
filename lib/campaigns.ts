@@ -33,12 +33,42 @@ export interface Campaign {
   isOpen: boolean;
 }
 
+/** An answer an admin can flag on a rejected entry (migration 059). */
+export type RejectionField = "full_name" | "whatsapp" | CampaignPlatform | "reel_url" | "topup" | "mention";
+
+/** Labels for flagged answers, in form order. Keys match the admin panel's REJECTION_FIELDS. */
+export const REJECTION_FIELD_LABELS: Record<RejectionField, string> = {
+  full_name: "Full name",
+  whatsapp: "WhatsApp number",
+  youtube: "YouTube",
+  instagram: "Instagram",
+  facebook: "Facebook",
+  tiktok: "TikTok",
+  reel_url: "Reel link",
+  topup: "ThriftCoin top-up",
+  mention: "Mention 3 friends",
+};
+
 export interface CampaignEntry {
   code: string;
   fullName: string;
   whatsappPhone: string;
   activity: CampaignActivity;
   createdAt: string;
+  /** rejected: an admin disqualified it (migration 058). */
+  status: "entered" | "rejected";
+  /** What the admin told them; only while rejected. */
+  rejectionReason: string | null;
+  /** Rejected but fixable — false is a final rejection. */
+  canResubmit: boolean;
+  /** The answers to fix, each with the admin's note; only while rejected. */
+  rejectionFields: Partial<Record<RejectionField, string>>;
+  resubmitCount: number;
+  /** Their own answers, to prefill a resubmit. */
+  reelUrl: string | null;
+  socialLinks: Partial<Record<CampaignPlatform, string>>;
+  /** The top-up behind the entry. It stays with it through a resubmit. */
+  topup: CampaignTopup | null;
 }
 
 /** A successful top-up made after the campaign opened and not yet used. */
@@ -57,9 +87,17 @@ export interface CampaignState {
    * be (eSewa closed or abandoned), so it reads "Payment not complete", not "processing".
    */
   topupPending: boolean;
-  /** Store accounts can't enter campaigns. */
+  /** The viewer is a store account. Informational: stores can enter since 057. */
   isStore: boolean;
 }
+
+/**
+ * The social post entrants mention 3 friends on, per campaign slug. The form
+ * links "<name> post" to it; a campaign without one shows plain text.
+ */
+export const CAMPAIGN_MENTION_POSTS: Partial<Record<string, string>> = {
+  "lucky-lakh": "https://www.instagram.com/p/DeJ527JT14f/?psln=b2FlZ3hwa3ZnbHE4",
+};
 
 // ─── Platforms ──────────────────────────────────────────────────────────────
 
@@ -216,10 +254,36 @@ interface CampaignStateRow {
     whatsapp_phone: string;
     activity: CampaignActivity;
     created_at: string;
+    // From 058; absent on older servers.
+    status?: CampaignEntry["status"];
+    rejection_reason?: string | null;
+    can_resubmit?: boolean;
+    // From 059.
+    rejection_fields?: Record<string, string> | null;
+    resubmit_count?: number;
+    reel_url?: string | null;
+    social_links?: Partial<Record<CampaignPlatform, string>> | null;
+    topup?: { base_npr: number; coins: number; created_at: string } | null;
   } | null;
   topup: { base_npr: number; coins: number; created_at: string } | null;
   topup_pending: boolean;
   is_store: boolean;
+}
+
+const toTopup = (t: { base_npr: number; coins: number; created_at: string }): CampaignTopup => ({
+  amountNpr: Number(t.base_npr),
+  coins: t.coins,
+  createdAt: t.created_at,
+});
+
+/** Only the answer keys this app version knows, with a non-empty note. */
+function toRejectionFields(raw: Record<string, string> | null | undefined): CampaignEntry["rejectionFields"] {
+  const fields: CampaignEntry["rejectionFields"] = {};
+  for (const key of Object.keys(REJECTION_FIELD_LABELS) as RejectionField[]) {
+    const note = raw?.[key];
+    if (typeof note === "string" && note.trim()) fields[key] = note.trim();
+  }
+  return fields;
 }
 
 function toState(row: CampaignStateRow): CampaignState {
@@ -255,11 +319,17 @@ function toState(row: CampaignStateRow): CampaignState {
           whatsappPhone: row.entry.whatsapp_phone,
           activity: row.entry.activity,
           createdAt: row.entry.created_at,
+          status: row.entry.status === "rejected" ? "rejected" : "entered",
+          rejectionReason: row.entry.rejection_reason ?? null,
+          canResubmit: row.entry.can_resubmit ?? false,
+          rejectionFields: toRejectionFields(row.entry.rejection_fields),
+          resubmitCount: row.entry.resubmit_count ?? 0,
+          reelUrl: row.entry.reel_url ?? null,
+          socialLinks: row.entry.social_links ?? {},
+          topup: row.entry.topup ? toTopup(row.entry.topup) : null,
         }
       : null,
-    topup: row.topup
-      ? { amountNpr: Number(row.topup.base_npr), coins: row.topup.coins, createdAt: row.topup.created_at }
-      : null,
+    topup: row.topup ? toTopup(row.topup) : null,
     topupPending: !!row.topup_pending,
     isStore: !!row.is_store,
   };
@@ -321,6 +391,10 @@ export type CampaignErrorKey =
   | "invalid_reel_url"
   | "topup_required"
   | "topup_used"
+  // Resubmitting (058).
+  | "not_entered"
+  | "not_rejected"
+  | "resubmit_not_allowed"
   | "failed"
   | "offline";
 
@@ -340,23 +414,16 @@ export interface CampaignSubmission {
   source: string | null;
 }
 
-export async function submitCampaignEntry(
-  slug: string,
-  input: CampaignSubmission,
+/** Calls an entry RPC; both answer in the same shape. Never throws. */
+async function callEntryRpc(
+  fn: "submit_campaign_entry" | "resubmit_campaign_entry",
+  params: Record<string, unknown>,
 ): Promise<CampaignSubmitResult> {
   try {
-    const { data, error } = await supabase.rpc("submit_campaign_entry", {
-      p_slug: slug,
-      p_full_name: input.fullName,
-      p_whatsapp: input.whatsapp,
-      p_social_links: input.socialLinks,
-      p_activity: input.activity,
-      p_reel_url: input.reelUrl,
-      p_source: input.source ? `app:${input.source}` : "app",
-    });
+    const { data, error } = await supabase.rpc(fn, params);
     if (error) {
       if (isNetworkError(error)) return { ok: false, error: "offline" };
-      console.error("submit_campaign_entry RPC failed:", error);
+      console.error(`${fn} RPC failed:`, error);
       return { ok: false, error: "failed" };
     }
     const result = data as
@@ -365,9 +432,36 @@ export async function submitCampaignEntry(
     if (result.ok) return { ok: true, code: result.code, whatsappPhone: result.whatsapp_phone };
     return { ok: false, error: result.error ?? "failed", field: result.field };
   } catch (error) {
-    console.error("Unexpected error in submitCampaignEntry:", error);
+    console.error(`Unexpected error in ${fn}:`, error);
     return { ok: false, error: isNetworkError(error) ? "offline" : "failed" };
   }
+}
+
+export function submitCampaignEntry(slug: string, input: CampaignSubmission): Promise<CampaignSubmitResult> {
+  return callEntryRpc("submit_campaign_entry", {
+    p_slug: slug,
+    p_full_name: input.fullName,
+    p_whatsapp: input.whatsapp,
+    p_social_links: input.socialLinks,
+    p_activity: input.activity,
+    p_reel_url: input.reelUrl,
+    p_source: input.source ? `app:${input.source}` : "app",
+  });
+}
+
+/**
+ * Sends a rejected entry again, fixed (migration 058). Same row, same code,
+ * and the top-up already behind it still counts — nothing is paid twice.
+ */
+export function resubmitCampaignEntry(slug: string, input: CampaignSubmission): Promise<CampaignSubmitResult> {
+  return callEntryRpc("resubmit_campaign_entry", {
+    p_slug: slug,
+    p_full_name: input.fullName,
+    p_whatsapp: input.whatsapp,
+    p_social_links: input.socialLinks,
+    p_activity: input.activity,
+    p_reel_url: input.reelUrl,
+  });
 }
 
 /** What to tell the entrant for each server answer. */
@@ -396,11 +490,18 @@ export function campaignErrorMessage(error: CampaignErrorKey, field?: CampaignPl
     case "not_open":
       return "This campaign isn't taking entries yet.";
     case "store_account":
-      return "Campaigns are for shoppers — store accounts can't enter.";
+      // Only before migration 057, which opened campaigns to stores.
+      return "Store entries aren't open yet. Please try again later.";
     case "profile_incomplete":
       return "Finish setting up your profile, then try again.";
     case "not_signed_in":
       return "Sign in to enter.";
+    case "not_rejected":
+      return "Your entry is already in — your code is on this screen.";
+    case "resubmit_not_allowed":
+      return "This entry can't be resubmitted.";
+    case "not_entered":
+      return "We couldn't find your entry. Pull down to refresh.";
     case "offline":
       return "You're offline. Check your connection and try again.";
     default:

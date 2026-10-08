@@ -20,6 +20,7 @@ export function ActivityPicker({
   selected,
   onSelect,
   topup,
+  topupKept = false,
   topupUnpaid,
   onLoadCoins,
   onCheckPayment,
@@ -42,7 +43,9 @@ export function ActivityPicker({
                   <LineIcon name="check" size={16} color={colors.successText} strokeWidth={2.2} />
                   {/* label = 13/18 */}
                   <Typography variation="label" style={styles.doneText}>
-                    {`${formatNpr(topup.amountNpr)} loaded · ${formatCampaignDate(topup.createdAt)}`}
+                    {topupKept
+                      ? `Already paid — your ${formatNpr(topup.amountNpr)} top-up from ${formatCampaignDate(topup.createdAt)} still counts`
+                      : `${formatNpr(topup.amountNpr)} loaded · ${formatCampaignDate(topup.createdAt)}`}
                   </Typography>
                 </View>
               ) : (

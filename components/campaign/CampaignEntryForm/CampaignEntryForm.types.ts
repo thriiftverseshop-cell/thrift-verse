@@ -28,4 +28,11 @@ export interface CampaignEntryFormProps {
   /** Re-checks an eSewa top-up this app started but never confirmed. */
   onCheckPayment?: () => void;
   onEntered: (entry: CampaignEntry) => void;
+  /**
+   * A rejected entry being fixed: the form starts from its answers, keeps its
+   * top-up and resubmits it instead of entering anew.
+   */
+  fixing?: CampaignEntry | null;
+  /** Where answers are saved as you go (lib/campaign-draft); null keeps nothing. */
+  draftKey?: string | null;
 }
