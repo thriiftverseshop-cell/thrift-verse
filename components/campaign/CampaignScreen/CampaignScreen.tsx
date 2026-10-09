@@ -79,7 +79,7 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
         {body}
         <CampaignRules campaign={s.campaign} defaultOpen />
       </ScrollView>
-      {action ? <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>{action}</View> : null}
+      {action ? <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>{action}</View> : null}
     </>
   );
 
@@ -123,8 +123,6 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
           phone: p.phone_number ?? "",
           username: p.store_username,
           avatarUri: p.profile_image,
-          instagramHandle: p.seller_data?.instagram_handle,
-          tiktokHandle: p.seller_data?.tiktok_handle,
         }}
         topup={state.topup}
         topupUnpaid={state.topupPending || unconfirmedTopup || payment.unpaid}

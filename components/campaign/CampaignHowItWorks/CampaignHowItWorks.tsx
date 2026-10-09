@@ -34,7 +34,7 @@ export function CampaignHowItWorks({ campaign, entry }: CampaignHowItWorksProps)
     {
       icon: "shield-check",
       title: "How winners are picked",
-      body: `Entries close ${closes}. Our team then checks every entry — your follows, your activity and your details — and picks the winners. Entries that don't check out are disqualified.`,
+      body: `Entries close ${closes}. Our team then checks every entry — your activity and your details — and picks the winners. Before a prize is confirmed, we ask winners for their social usernames to check the follows. Entries that don't check out are disqualified.`,
     },
     {
       icon: "coins",

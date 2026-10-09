@@ -13,9 +13,9 @@ import {
   isCampaignWhatsappAvailable,
   localMobile,
   normalizeNepaliMobile,
+  platformSpec,
   resubmitCampaignEntry,
   submitCampaignEntry,
-  toProfileUrl,
   type CampaignPlatform,
   REJECTION_FIELD_LABELS,
   type RejectionField,
@@ -41,12 +41,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActivityPicker } from "../ActivityPicker";
 import { CampaignRules } from "../CampaignRules";
-import { FollowField } from "../FollowField";
 import type { CampaignEntryFormProps } from "./CampaignEntryForm.types";
 
-type Section = "details" | "follow" | "activity" | "confirm";
+type Section = "details" | "activity" | "confirm";
 
-/** The form field (and its section) an admin-flagged answer marks. */
+/**
+ * The form field (and its section) an admin-flagged answer marks. A flagged
+ * channel lands on the "I've followed" box — there's no handle to fix.
+ */
 function flagTarget(key: RejectionField): { name: FieldPath<FormValues>; section: Section } {
   switch (key) {
     case "full_name":
@@ -60,21 +62,20 @@ function flagTarget(key: RejectionField): { name: FieldPath<FormValues>; section
     case "mention":
       return { name: "confirmMentioned", section: "confirm" };
     default:
-      return { name: `links.${key}`, section: "follow" };
+      return { name: "confirmFollowed", section: "confirm" };
   }
 }
 
 /** Which section a field error lives in, for scrolling to the first one. */
 function firstErrorSection(errors: FieldErrors<FormValues>): Section | null {
   if (errors.fullName || errors.whatsapp) return "details";
-  if (errors.links) return "follow";
   if (errors.activity || errors.reelUrl) return "activity";
   if (errors.confirmExplored || errors.confirmFollowed || errors.confirmMentioned) return "confirm";
   return null;
 }
 
 /**
- * The entry form: four steps on one scroll, with a progress bar that ticks as
+ * The entry form: three steps on one scroll, with a progress bar that ticks as
  * each is done. Everything the account already knows is filled in — the
  * username isn't even a field — and the ThriftCoin activity is checked against
  * the entrant's real top-ups instead of asking for a transaction code.
@@ -120,14 +121,6 @@ export function CampaignEntryForm({
       // A fix starts from what they sent; a first entry from their profile.
       fullName: fixing?.fullName ?? prefill.name,
       whatsapp: localMobile(fixing?.whatsappPhone ?? prefill.phone),
-      links: fixing
-        ? Object.fromEntries(platforms.flatMap((p) => (fixing.socialLinks[p] ? [[p, fixing.socialLinks[p]]] : [])))
-        : {
-            ...(campaign.requiredPlatforms.instagram && prefill.instagramHandle
-              ? { instagram: prefill.instagramHandle }
-              : {}),
-            ...(campaign.requiredPlatforms.tiktok && prefill.tiktokHandle ? { tiktok: prefill.tiktokHandle } : {}),
-          },
       // A single activity needs no choice; a fix keeps the one they picked; a
       // top-up already made or tried opens on the ThriftCoin card, so its paid
       // / not-complete state shows.
@@ -162,6 +155,8 @@ export function CampaignEntryForm({
         for (const [key, value] of Object.entries(draft)) {
           // An activity this campaign no longer offers isn't restored.
           if (key === "activity" && !campaign.activities.includes(value as never)) continue;
+          // Drafts from before 060 carry the follow handles the form no longer asks.
+          if (key === "links") continue;
           if (value !== undefined) setValue(key as keyof FormValues, value as never, { shouldDirty: false });
         }
       }
@@ -190,12 +185,11 @@ export function CampaignEntryForm({
   // Progress: "You" is done by being signed in; the rest tick as they're filled.
   const detailsDone =
     values.fullName.trim().length >= 2 && normalizeNepaliMobile(values.whatsapp) !== null;
-  const followDone = platforms.every((p) => toProfileUrl(p, values.links?.[p] ?? "") !== null);
   const activityDone =
     (values.activity === "reel" && REEL_URL_PATTERN.test(values.reelUrl.trim())) ||
     (values.activity === "thriftcoins" && paidTopup !== null);
-  const steps = hasFollow ? ["You", "Details", "Follow", "Activity"] : ["You", "Details", "Activity"];
-  const done = hasFollow ? [true, detailsDone, followDone, activityDone] : [true, detailsDone, activityDone];
+  const steps = ["You", "Details", "Activity"];
+  const done = [true, detailsDone, activityDone];
   const current = done.indexOf(false) === -1 ? steps.length : done.indexOf(false);
 
   const scrollTo = useCallback((section: Section | null) => {
@@ -210,19 +204,30 @@ export function CampaignEntryForm({
     // After the draft is restored, so the marks land on the restored answers.
     if (flagsShown.current || !fixing || !hydrated) return;
     flagsShown.current = true;
-    const marks = (Object.keys(REJECTION_FIELD_LABELS) as RejectionField[]).flatMap((key) => {
+    // Channel notes share the "I've followed" box, so they're joined, each
+    // named ("Instagram: not following").
+    const marks = new Map<FieldPath<FormValues>, { section: Section; notes: string[] }>();
+    for (const key of Object.keys(REJECTION_FIELD_LABELS) as RejectionField[]) {
       const note = fixing.rejectionFields[key];
-      if (!note) return [];
-      // A channel this campaign no longer asks for has no field to mark.
-      if (flagTarget(key).section === "follow" && !platforms.includes(key as CampaignPlatform)) return [];
-      return [{ ...flagTarget(key), note }];
-    });
-    for (const mark of marks) setError(mark.name, { type: "admin", message: mark.note });
+      if (!note) continue;
+      const isChannel = (Object.keys(campaign.requiredPlatforms) as string[]).includes(key);
+      const target = flagTarget(key);
+      // A channel this campaign no longer asks for has nothing to mark.
+      if (target.name === "confirmFollowed" && !isChannel) continue;
+      const mark = marks.get(target.name) ?? { section: target.section, notes: [] };
+      mark.notes.push(isChannel ? `${REJECTION_FIELD_LABELS[key]}: ${note}` : note);
+      marks.set(target.name, mark);
+    }
+    for (const [name, mark] of marks) setError(name, { type: "admin", message: mark.notes.join(" · ") });
     // After the sections have laid out.
-    if (marks[0]) setTimeout(() => scrollTo(marks[0].section), 400);
-  }, [fixing, hydrated, platforms, setError, scrollTo]);
+    const first = marks.values().next().value;
+    if (first) setTimeout(() => scrollTo(first.section), 400);
+  }, [fixing, hydrated, campaign.requiredPlatforms, setError, scrollTo]);
 
   // A ticked box has nothing left to fix; it isn't re-checked until submit.
+  useEffect(() => {
+    if (values.confirmFollowed) clearErrors("confirmFollowed");
+  }, [values.confirmFollowed, clearErrors]);
   useEffect(() => {
     if (values.confirmMentioned) clearErrors("confirmMentioned");
   }, [values.confirmMentioned, clearErrors]);
@@ -260,12 +265,8 @@ export function CampaignEntryForm({
         return;
       }
 
+      // No handles: winners are asked for them when contacted (migration 060).
       const socialLinks: Partial<Record<CampaignPlatform, string>> = {};
-      for (const platform of platforms) {
-        const url = toProfileUrl(platform, data.links?.[platform] ?? "");
-        if (url) socialLinks[platform] = url;
-      }
-
       const activity = data.activity as "thriftcoins" | "reel";
       const reelUrl = activity === "reel" ? data.reelUrl.trim() : null;
       const send = fixing ? resubmitCampaignEntry : submitCampaignEntry;
@@ -315,10 +316,6 @@ export function CampaignEntryForm({
         case "invalid_name":
           setError("fullName", { type: "server", message });
           scrollTo("details");
-          break;
-        case "invalid_link":
-          if (result.field) setError(`links.${result.field}`, { type: "server", message });
-          scrollTo("follow");
           break;
         case "invalid_reel_url":
           setError("reelUrl", { type: "server", message });
@@ -408,33 +405,6 @@ export function CampaignEntryForm({
           </FormSection>
         </View>
 
-        {hasFollow ? (
-          <View onLayout={at("follow")}>
-            <FormSection
-              label="Follow Thriftverse"
-              hint="Tap Follow on each, then add your own handle or profile link so we can check it."
-            >
-              {platforms.map((platform) => (
-                <Controller
-                  key={platform}
-                  control={control}
-                  name={`links.${platform}`}
-                  render={({ field, fieldState }) => (
-                    <FollowField
-                      platform={platform}
-                      ourUrl={campaign.requiredPlatforms[platform]!}
-                      value={field.value ?? ""}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                      error={fieldState.error?.message}
-                    />
-                  )}
-                />
-              ))}
-            </FormSection>
-          </View>
-        ) : null}
-
         <View onLayout={at("activity")}>
           <FormSection
             label={campaign.activities.length > 1 ? "Pick one activity" : "Your activity"}
@@ -482,9 +452,28 @@ export function CampaignEntryForm({
             control={control}
             name="confirmFollowed"
             label={
-              hasFollow
-                ? "I've followed Thriftverse on every channel above"
-                : "My details above are correct"
+              hasFollow ? (
+                // Each channel name links to our profile, like the post link below.
+                // No handle is asked: winners share theirs when contacted.
+                <Typography variation="body" className="font-sans-regular text-input-text">
+                  {"I've followed Thriftverse on "}
+                  {platforms.map((platform, i) => (
+                    <React.Fragment key={platform}>
+                      {i === 0 ? "" : i === platforms.length - 1 ? " and " : ", "}
+                      <Typography
+                        variation="body"
+                        className="text-caramel font-sans-regular underline"
+                        accessibilityRole="link"
+                        onPress={() => Linking.openURL(campaign.requiredPlatforms[platform]!).catch(() => {})}
+                      >
+                        {platformSpec(platform).label}
+                      </Typography>
+                    </React.Fragment>
+                  ))}
+                </Typography>
+              ) : (
+                "My details above are correct"
+              )
             }
           />
           <RHFCheckbox
@@ -498,7 +487,7 @@ export function CampaignEntryForm({
                 {mentionPostUrl ? (
                   <Typography
                     variation="body"
-                    className="text-ink font-sans-regular underline"
+                    className="text-caramel font-sans-regular underline"
                     accessibilityRole="link"
                     onPress={() => Linking.openURL(mentionPostUrl).catch(() => {})}
                   >
@@ -515,7 +504,7 @@ export function CampaignEntryForm({
         <CampaignRules campaign={campaign} />
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         {/* caption = 12/16 */}
         <Typography variation="caption" style={styles.footnote}>
           {"One entry per person. Details that don't match your accounts are disqualified."}

@@ -8,8 +8,6 @@ export interface CampaignEntryPrefill {
   phone: string;
   username: string;
   avatarUri: string | null;
-  instagramHandle?: string | null;
-  tiktokHandle?: string | null;
 }
 
 export interface CampaignEntryFormProps {
