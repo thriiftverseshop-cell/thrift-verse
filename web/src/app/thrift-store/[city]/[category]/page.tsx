@@ -28,7 +28,7 @@ import { isComboIndexable } from '@/lib/seo/thresholds'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-export const revalidate = 3600
+export const revalidate = 86400
 
 // The full city x category cross-product is registered; each page then grades
 // itself against its own inventory at render time. See lib/seo/thresholds.ts.

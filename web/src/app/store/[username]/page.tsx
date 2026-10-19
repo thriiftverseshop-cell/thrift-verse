@@ -33,7 +33,7 @@ import { Metadata } from 'next';
  * NOTE: this route must stay free of `headers()`/`cookies()` for the same
  * reason /product/[id] must. Everything it needs is in the path.
  */
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 /**
  * Registers the route as static-with-fallback: nothing is prerendered at build
