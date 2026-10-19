@@ -137,14 +137,14 @@ const PROJECT_REF = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'unknown')
 /**
  * The root route reads headers() for host dispatch, which makes it dynamic and
  * disables route-level ISR - so the cache lives here instead. One snapshot is
- * shared by the homepage and every generated landing page, held for an hour and
+ * shared by the homepage and every generated landing page, held for a day and
  * pushed fresh by revalidateCatalogue() on any product or profile change.
  */
 const cachedSeoCatalogue = unstable_cache(
   fetchSeoCatalogue,
   ['seo-catalogue', PROJECT_REF],
   {
-    revalidate: 3600,
+    revalidate: 86400,
     tags: [SEO_CATALOGUE_TAG],
   }
 )

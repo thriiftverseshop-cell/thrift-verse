@@ -29,7 +29,7 @@ import { Metadata } from 'next';
  * @see /src/lib/constants/cache.ts
  * @see /src/app/store/[username]/page.tsx
  */
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 // The root layout's title template applies to CHILD segments only, not to the
 // page in the same segment as the layout - so this one page carries the brand

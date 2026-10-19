@@ -15,8 +15,9 @@
  * | Page Type      | Value | Files                                    |
  * |----------------|-------|------------------------------------------|
  * | Landing        | none  | /home/page.tsx (static, fetches nothing) |
- * | Listing pages  | 1h    | /page.tsx, /explore, /discover          |
- * | Product pages  | 24h   | /product/[id]/page.tsx                   |
+ * | Listing pages  | 24h   | /page.tsx, /discover, SEO landing pages  |
+ * | Store pages    | 24h   | /store/[username]/page.tsx               |
+ * | Product pages  | 7d    | /product/[id]/page.tsx                   |
  * | Sitemap        | 6h    | /sitemap.ts                              |
  * | Static pages   | none  | /faqs, /terms, /privacy, etc.            |
  *
@@ -43,14 +44,14 @@
  * marked `f (Dynamic)` are server-rendered per request and never cached.
  */
 
-/** Listing pages (/explore, /discover): 1 hour */
-export const REVALIDATE_LISTING = 3600
+/** Listing pages (/, /discover, SEO landing pages): 24 hours */
+export const REVALIDATE_LISTING = 86400
 
-/** Product detail pages: 24 hours, pushed on change */
-export const REVALIDATE_PRODUCT = 86400
+/** Product detail pages: 7 days, pushed on change */
+export const REVALIDATE_PRODUCT = 604800
 
-/** Store/profile pages: 1 hour */
-export const REVALIDATE_STORE = 3600
+/** Store/profile pages: 24 hours, pushed on change */
+export const REVALIDATE_STORE = 86400
 
 /** Sitemap: 6 hours */
 export const REVALIDATE_SITEMAP = 21600

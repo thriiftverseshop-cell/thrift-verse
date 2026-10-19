@@ -6,7 +6,7 @@ export const SEO_CATALOGUE_TAG = 'seo-catalogue';
 /**
  * On-demand cache invalidation.
  *
- * The catalogue pages hold their ISR cache for an hour (products for a day)
+ * The catalogue pages hold their ISR cache for a day (products for a week)
  * instead of the 60s/30s windows they used to, because a short window makes
  * every cached page rewrite itself on a timer whether or not anything changed
  * - which is what pushed this project past Vercel's ISR write allowance.
@@ -86,7 +86,7 @@ export function revalidateProduct(productId: string) {
  * they were always fresh and there was nothing to push. They are now cached
  * (see app/store/[username]), which is what removed them from the per-request
  * render path - and that makes this call load-bearing: without it a sold item
- * would keep showing as available on the store's grid until the hour-long
+ * would keep showing as available on the store's grid until the day-long
  * window lapsed, even though its product page had already corrected itself.
  */
 export function revalidateStorefront(storeUsername: string) {

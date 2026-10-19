@@ -28,7 +28,7 @@ import { isCategoryIndexable, isComboIndexable } from '@/lib/seo/thresholds'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-export const revalidate = 3600
+export const revalidate = 86400
 
 export async function generateStaticParams() {
   return CATEGORY_SLUGS.map((category) => ({ category }))
