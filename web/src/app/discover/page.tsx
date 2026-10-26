@@ -6,7 +6,7 @@ import { Suspense } from 'react'
 
 // Same catalogue as /explore and noindex'd, so it never needs a tighter
 // window than the page it mirrors. On-demand revalidation keeps it current.
-export const revalidate = 3600
+export const revalidate = 86400
 
 export const metadata: Metadata = {
   title: 'Your Personalized Picks',

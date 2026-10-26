@@ -45,10 +45,74 @@ export const dynamic = 'force-dynamic';
 interface SupabaseWebhookPayload {
   type?: 'INSERT' | 'UPDATE' | 'DELETE';
   table?: string;
-  record?: { id?: string } | null;
-  old_record?: { id?: string } | null;
+  record?: ({ id?: string } & Record<string, unknown>) | null;
+  old_record?: ({ id?: string } & Record<string, unknown>) | null;
   // Manual/ad-hoc callers may address a product directly.
   productId?: string;
+}
+
+/**
+ * Columns that no cached page renders. An UPDATE that touches only these is
+ * dropped without revalidating anything.
+ *
+ * This is the main lever on ISR writes. Every revalidation here costs a store
+ * page rewrite plus a purge of the shared catalogue tag (~150 landing pages and
+ * the sitemap), and the noisiest writers to these tables change nothing a
+ * visitor can see: the mobile app saves `expo_push_tokens` on app open, and the
+ * embeddings cron writes `embedding` to up to 20 products per run.
+ *
+ * Deliberately a denylist, not an allowlist: a column missing from here still
+ * revalidates, so adding a displayed column later can never leave pages stale.
+ * Only add a column once you are sure no page under /, /discover, /product,
+ * /store or the SEO landing pages reads it.
+ */
+const IGNORED_COLUMNS: Record<string, ReadonlySet<string>> = {
+  products: new Set([
+    'updated_at',
+    'embedding',
+    'embedding_model',
+    'embedding_generated_at',
+  ]),
+  profiles: new Set([
+    'updated_at',
+    'expo_push_tokens',
+    'signup_step',
+    'auth_completed',
+    'shopping_preferences',
+    // Verification submission documents. The resulting `is_verified` /
+    // `verification_status` changes are NOT ignored.
+    'pan_number',
+    'owner_id_type',
+    'owner_id_image',
+    'pan_doc_image',
+    'social_media_link',
+    'verification_submitted_at',
+    'verification_rejection_reason',
+  ]),
+};
+
+/**
+ * True when an UPDATE changed only columns in IGNORED_COLUMNS. Fails open:
+ * INSERT, DELETE, manual calls, unknown tables and payloads without
+ * `old_record` all count as visible changes.
+ */
+function isInvisibleUpdate(payload: SupabaseWebhookPayload): boolean {
+  const { type, table, record, old_record } = payload;
+  if (type !== 'UPDATE' || !table || !record || !old_record) return false;
+
+  const ignored = IGNORED_COLUMNS[table];
+  if (!ignored) return false;
+
+  const columns = new Set([...Object.keys(record), ...Object.keys(old_record)]);
+  for (const column of columns) {
+    if (ignored.has(column)) continue;
+    // Values are plain JSON from the webhook, so stringify is a sound deep
+    // comparison for jsonb and array columns.
+    if (JSON.stringify(record[column]) !== JSON.stringify(old_record[column])) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function isAuthorized(request: NextRequest): boolean {
@@ -124,6 +188,11 @@ export async function POST(request: NextRequest) {
   }
 
   const table = payload.table;
+
+  if (isInvisibleUpdate(payload)) {
+    return NextResponse.json({ revalidated: [], table, skipped: true });
+  }
+
   const productId =
     payload.productId || payload.record?.id || payload.old_record?.id;
 

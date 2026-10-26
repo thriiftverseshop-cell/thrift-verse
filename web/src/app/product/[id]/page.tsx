@@ -35,8 +35,8 @@ import { notFound } from 'next/navigation'
 /**
  * ISR Configuration
  *
- * Product pages hold a full day so a crawler sweeping the catalogue cannot
- * turn every product into an hourly cache write. Accuracy does NOT rely on
+ * Product pages hold a full week so a crawler sweeping the catalogue cannot
+ * turn every product into a daily cache write. Accuracy does NOT rely on
  * this window: `revalidateProduct()` is called the moment stock is
  * decremented, and the Supabase webhook on `products` hits /api/revalidate on
  * any seller edit, so real changes land in seconds. The TTL is only a
@@ -48,7 +48,7 @@ import { notFound } from 'next/navigation'
  *
  * @see /src/lib/constants/cache.ts for documentation
  */
-export const revalidate = 86400
+export const revalidate = 604800
 
 /**
  * Required for this segment to be cacheable at all.
