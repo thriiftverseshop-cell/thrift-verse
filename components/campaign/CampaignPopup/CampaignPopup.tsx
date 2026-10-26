@@ -4,6 +4,7 @@ import { radius } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTour } from "@/contexts/TourContext";
 import { setReturnTo } from "@/lib/auth-return";
+import { holdHomeOverlayWhenFree, releaseHomeOverlay } from "@/lib/home-overlay";
 import { supabase } from "@/lib/supabase";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
@@ -34,18 +35,26 @@ export function CampaignPopup() {
   useEffect(() => {
     if (shownThisLaunch || tourActive) return;
     let active = true;
+    let cancelWait = () => {};
     supabase.rpc("get_campaign_popup").then(({ data }) => {
       const row = (data as { slug: string; popup_image_url: string }[] | null)?.[0];
       if (!active || !row || shownThisLaunch) return;
-      shownThisLaunch = true;
-      setPopup({ slug: row.slug, imageUrl: row.popup_image_url });
+      // Waits out the first picks ask — two Modals at once freeze Home on iOS.
+      cancelWait = holdHomeOverlayWhenFree(() => {
+        shownThisLaunch = true;
+        setPopup({ slug: row.slug, imageUrl: row.popup_image_url });
+      });
     });
     return () => {
       active = false;
+      cancelWait();
     };
   }, [tourActive]);
 
-  const close = () => setPopup(null);
+  const close = () => {
+    setPopup(null);
+    releaseHomeOverlay();
+  };
 
   const open = () => {
     if (!popup) return;
