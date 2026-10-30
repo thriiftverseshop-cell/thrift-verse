@@ -42,10 +42,10 @@ import {
   initializePushNotifications,
 } from "@/lib/push-notifications";
 import { fetchNotifications, fetchUnreadCount, store } from "@/store";
-import * as Clarity from "@microsoft/react-native-clarity";
 import * as Sentry from "@sentry/react-native";
 import * as Updates from "expo-updates";
 import { PostHogProvider } from "posthog-react-native";
+import { NativeModules } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
@@ -72,16 +72,22 @@ if (!__DEV__) {
   });
 }
 
-// Microsoft Clarity (heatmaps + session recordings). Native module: it does
-// nothing in Expo Go, so it needs a dev build or an EAS build. Verbose logs in
-// development show in Xcode / logcat while confirming the install.
-Clarity.initialize("z3qvtqhxf4", {
-  logLevel: __DEV__ ? Clarity.LogLevel.Verbose : Clarity.LogLevel.None,
-});
-if (__DEV__) {
-  Clarity.getCurrentSessionUrl().then((url) =>
-    console.log("Clarity session:", url),
-  );
+// Microsoft Clarity (heatmaps + session recordings). Native module: Expo Go
+// doesn't ship it, and merely importing the package there crashes on launch,
+// so it's required only when the native side exists (dev builds, EAS builds).
+// Verbose logs in development show in Xcode / logcat.
+if (NativeModules.Clarity) {
+  const Clarity: typeof import("@microsoft/react-native-clarity") =
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("@microsoft/react-native-clarity");
+  Clarity.initialize("z3qvtqhxf4", {
+    logLevel: __DEV__ ? Clarity.LogLevel.Verbose : Clarity.LogLevel.None,
+  });
+  if (__DEV__) {
+    Clarity.getCurrentSessionUrl().then((url) =>
+      console.log("Clarity session:", url),
+    );
+  }
 }
 
 // Prevent auto-hiding the splash screen
@@ -90,6 +96,10 @@ SplashScreen.preventAutoHideAsync();
 export const unstable_settings = {
   initialRouteName: "index",
 };
+
+// Catches a render error and shows it instead of letting it escape: on SDK 58
+// an uncaught error deadlocks React Native's scheduler and freezes the app.
+export { ErrorBoundary } from "expo-router";
 
 function handleNotificationNavigation(data: Record<string, string>) {
   if (data?.href) {
@@ -201,206 +211,206 @@ function RootLayout() {
                 <HomeModeSync />
                 <PhoneRequiredGate />
                 <SellerReviewGate />
-              <TourProvider>
-                <ThemeProvider
-                  value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
-                >
-                  <StatusBar style="dark" />
-                  {/* Unverified stores get a bar on top of every screen:
+                <TourProvider>
+                  <ThemeProvider
+                    value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
+                  >
+                    <StatusBar style="dark" />
+                    {/* Unverified stores get a bar on top of every screen:
                       their products are hidden from buyers until verified. */}
-                  <StoreVerificationFrame>
-                    <Stack
-                      screenOptions={{
-                        contentStyle: { backgroundColor: colors.launch },
-                      }}
-                    >
-                      <Stack.Screen
-                        name="index"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="(auth)"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="(tabs)"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="browse"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="preferences"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="campaign/[slug]"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="profile"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="settings"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="policies"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="modal"
-                        options={{ presentation: "modal", title: "Modal" }}
-                      />
-                      {/* Checkout steps draw their own header (CheckoutFrame). */}
-                      <Stack.Screen
-                        name="checkout/index"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="checkout/step2"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="checkout/step3"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="checkout/esewa-payment"
-                        options={{
-                          // Full-screen modal: the eSewa hand-off slides up over checkout.
-                          presentation: "fullScreenModal",
-                          headerShown: false,
-                          gestureEnabled: true,
+                    <StoreVerificationFrame>
+                      <Stack
+                        screenOptions={{
+                          contentStyle: { backgroundColor: colors.launch },
                         }}
-                      />
-                      <Stack.Screen
-                        name="payment/callback"
-                        options={{ headerShown: false }}
-                      />
-                      {/* Both draw their own header via ScreenLayout. */}
-                      <Stack.Screen
-                        name="store/[id]"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="order/custom-order"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="thriftcoin/buy"
-                        options={{
-                          presentation: "fullScreenModal",
-                          headerShown: false,
-                          gestureEnabled: true,
-                        }}
-                      />
-                      <Stack.Screen
-                        name="sold-item/[id]"
-                        options={{ headerShown: false }}
-                      />
-                      {/* Posting a reel: full-screen modal over the profile,
+                      >
+                        <Stack.Screen
+                          name="index"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="(auth)"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="(tabs)"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="browse"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="preferences"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="campaign/[slug]"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="profile"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="settings"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="policies"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="modal"
+                          options={{ presentation: "modal", title: "Modal" }}
+                        />
+                        {/* Checkout steps draw their own header (CheckoutFrame). */}
+                        <Stack.Screen
+                          name="checkout/index"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="checkout/step2"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="checkout/step3"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="checkout/esewa-payment"
+                          options={{
+                            // Full-screen modal: the eSewa hand-off slides up over checkout.
+                            presentation: "fullScreenModal",
+                            headerShown: false,
+                            gestureEnabled: true,
+                          }}
+                        />
+                        <Stack.Screen
+                          name="payment/callback"
+                          options={{ headerShown: false }}
+                        />
+                        {/* Both draw their own header via ScreenLayout. */}
+                        <Stack.Screen
+                          name="store/[id]"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="order/custom-order"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="thriftcoin/buy"
+                          options={{
+                            presentation: "fullScreenModal",
+                            headerShown: false,
+                            gestureEnabled: true,
+                          }}
+                        />
+                        <Stack.Screen
+                          name="sold-item/[id]"
+                          options={{ headerShown: false }}
+                        />
+                        {/* Posting a reel: full-screen modal over the profile,
                           with the swipe-down gesture off so an upload in
                           progress can't be dismissed by accident. */}
-                      <Stack.Screen
-                        name="reel/new"
-                        options={{
-                          presentation: "fullScreenModal",
-                          headerShown: false,
-                          gestureEnabled: false,
-                        }}
-                      />
-                      {/* The player draws its own overlay on an ink ground. */}
-                      <Stack.Screen
-                        name="reel/[id]/index"
-                        options={{
-                          headerShown: false,
-                          contentStyle: { backgroundColor: colors.ink },
-                        }}
-                      />
-                      <Stack.Screen
-                        name="reel/[id]/details"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="reel/[id]/edit"
-                        options={{ headerShown: false }}
-                      />
-                      {/* Static, so it wins over reel/[id]. */}
-                      <Stack.Screen
-                        name="reel/studio"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="follows/[id]"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="product/[id]"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="edit-product/[id]"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="order/[id]"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="notifications"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="my-orders"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="offer-code"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="referral-code"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="founder-circle"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="earnings"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="performance"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="purchase/[id]"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="refund/[id]"
-                        options={{ headerShown: false }}
-                      />
-                      <Stack.Screen
-                        name="open-store"
-                        options={{ headerShown: false }}
-                      />
-                    </Stack>
-                  </StoreVerificationFrame>
-                  <ForceUpdateModal
-                    visible={appUpdate.isVisible}
-                    currentVersion={appUpdate.currentVersion}
-                    latestVersion={appUpdate.latestVersion}
-                    onUpdate={appUpdate.openStore}
-                  />
-                </ThemeProvider>
-                <TourOverlay />
-                <OfflineBanner />
-              </TourProvider>
+                        <Stack.Screen
+                          name="reel/new"
+                          options={{
+                            presentation: "fullScreenModal",
+                            headerShown: false,
+                            gestureEnabled: false,
+                          }}
+                        />
+                        {/* The player draws its own overlay on an ink ground. */}
+                        <Stack.Screen
+                          name="reel/[id]/index"
+                          options={{
+                            headerShown: false,
+                            contentStyle: { backgroundColor: colors.ink },
+                          }}
+                        />
+                        <Stack.Screen
+                          name="reel/[id]/details"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="reel/[id]/edit"
+                          options={{ headerShown: false }}
+                        />
+                        {/* Static, so it wins over reel/[id]. */}
+                        <Stack.Screen
+                          name="reel/studio"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="follows/[id]"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="product/[id]"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="edit-product/[id]"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="order/[id]"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="notifications"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="my-orders"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="offer-code"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="referral-code"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="founder-circle"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="earnings"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="performance"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="purchase/[id]"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="refund/[id]"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="open-store"
+                          options={{ headerShown: false }}
+                        />
+                      </Stack>
+                    </StoreVerificationFrame>
+                    <ForceUpdateModal
+                      visible={appUpdate.isVisible}
+                      currentVersion={appUpdate.currentVersion}
+                      latestVersion={appUpdate.latestVersion}
+                      onUpdate={appUpdate.openStore}
+                    />
+                  </ThemeProvider>
+                  <TourOverlay />
+                  <OfflineBanner />
+                </TourProvider>
               </ToastProvider>
             </AuthProvider>
           </Provider>

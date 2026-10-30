@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleProp,
   TextInput,
+  type TextInputInstance,
   TextInputProps,
   View,
   ViewStyle,
@@ -51,7 +52,7 @@ export function Input({
   onBlur,
   ...props
 }: InputProps) {
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const [isFocused, setIsFocused] = useState(false);
   const isDisabled = variant === "disabled" || !editable;
   const [showPassword, setShowPassword] = useState(secureTextEntry);

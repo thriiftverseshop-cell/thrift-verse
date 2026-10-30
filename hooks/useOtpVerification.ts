@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  NativeSyntheticEvent,
-  TextInput,
-  TextInputKeyPressEventData,
-} from "react-native";
+import type { TextInputInstance, TextInputKeyPressEvent } from "react-native";
 
 interface UseOtpVerificationOptions {
   length?: number;
@@ -25,7 +21,7 @@ export function useOtpVerification({
 }: UseOtpVerificationOptions = {}) {
   const [otp, setOtp] = useState<string[]>(Array(length).fill(""));
   const [timer, setTimer] = useState(initialSeconds);
-  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const inputRefs = useRef<(TextInputInstance | null)[]>([]);
 
   useEffect(() => {
     if (timer <= 0) return;
@@ -49,7 +45,7 @@ export function useOtpVerification({
   };
 
   const handleKeyPress = (
-    e: NativeSyntheticEvent<TextInputKeyPressEventData>,
+    e: TextInputKeyPressEvent,
     index: number,
   ) => {
     if (e.nativeEvent.key === "Backspace" && !otp[index] && index > 0) {

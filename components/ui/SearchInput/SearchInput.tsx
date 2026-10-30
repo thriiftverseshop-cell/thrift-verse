@@ -5,6 +5,7 @@ import React, { forwardRef } from "react";
 import {
   StyleProp,
   TextInput,
+  type TextInputInstance,
   TextInputProps,
   TouchableOpacity,
   View,
@@ -40,7 +41,7 @@ export interface SearchInputProps extends Omit<TextInputProps, "ref"> {
  * />
  * ```
  */
-export const SearchInput = forwardRef<TextInput, SearchInputProps>(
+export const SearchInput = forwardRef<TextInputInstance, SearchInputProps>(
   (
     {
       value,

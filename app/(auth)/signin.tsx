@@ -13,7 +13,6 @@ import { resolveOpenStoreResume } from "@/lib/open-store";
 import { healOnboardingFlags } from "@/lib/auth/heal-onboarding";
 import { isOnboardingComplete } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
-import { CommonActions, useNavigation } from "expo-router/react-navigation";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import React, { useEffect, useState } from "react";
@@ -33,7 +32,6 @@ const OAUTH_BUTTON =
 
 export default function SignInScreen() {
   const router = useRouter();
-  const navigation = useNavigation();
   const { reason } = useLocalSearchParams<{ reason?: string }>();
   const fromGuest = reason === "guest";
 
@@ -120,9 +118,8 @@ export default function SignInScreen() {
         }
 
         await startTour();
-        navigation.dispatch(
-          CommonActions.reset({ index: 0, routes: [{ name: "(tabs)" }] }),
-        );
+        if (router.canDismiss()) router.dismissAll();
+        router.replace("/(tabs)/home");
         // Resume a gated action the user came from (e.g. Buy Now → checkout).
         const returnTo = await consumeReturnTo();
         if (returnTo) router.push(returnTo as any);
@@ -130,9 +127,8 @@ export default function SignInScreen() {
     } catch (error) {
       console.error("[SignIn] Error checking signup status:", error);
       await startTour();
-      navigation.dispatch(
-        CommonActions.reset({ index: 0, routes: [{ name: "(tabs)" }] }),
-      );
+      if (router.canDismiss()) router.dismissAll();
+      router.replace("/(tabs)/home");
     }
   };
 

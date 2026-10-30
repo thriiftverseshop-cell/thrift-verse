@@ -2,7 +2,7 @@ import { LOGOS } from "@/constants/logos";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, radius } from "@/constants/tokens";
 import React, { forwardRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewInstance } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import type { StoreQRCardProps } from "./StoreQRCard.types";
 
@@ -12,7 +12,7 @@ import type { StoreQRCardProps } from "./StoreQRCard.types";
  * "Powered by Thriftverse". The ref is the view that gets captured as a PNG,
  * so it must not be collapsed.
  */
-export const StoreQRCard = forwardRef<View, StoreQRCardProps>(function StoreQRCard(
+export const StoreQRCard = forwardRef<ViewInstance, StoreQRCardProps>(function StoreQRCard(
   { url, displayUrl, storeName, size = 200 },
   ref,
 ) {

@@ -18,7 +18,12 @@ import { fetchUserProfile } from "@/store";
 import { useAppDispatch } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  type TextInputInstance,
+  View,
+} from "react-native";
 
 const TITLE = {
   fontSize: 30,
@@ -53,7 +58,7 @@ export default function OpenStoreVerifyScreen() {
   const [canResend, setCanResend] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const inputRefs = useRef<(TextInputInstance | null)[]>([]);
   // Guards a double-tap racing the async `loading` state: a fast second tap can
   // re-enter before the button visually disables, pushing step 3 on twice.
   const verifyingRef = useRef(false);

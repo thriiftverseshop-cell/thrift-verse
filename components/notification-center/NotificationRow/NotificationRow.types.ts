@@ -1,5 +1,5 @@
 import type { AppNotification } from "@/lib/types/database";
-import type { Swipeable } from "react-native-gesture-handler";
+import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
 export interface NotificationRowProps {
   item: AppNotification;
@@ -8,5 +8,5 @@ export interface NotificationRowProps {
   onLongPress: (item: AppNotification) => void;
   onDelete: (id: string) => void;
   /** Reports the row the user just swiped open, so the list can close the last one. */
-  onSwipeOpen: (ref: Swipeable) => void;
+  onSwipeOpen: (ref: SwipeableMethods) => void;
 }

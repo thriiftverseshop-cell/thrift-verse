@@ -42,11 +42,7 @@ export function BlurModal({
       statusBarTranslucent
       onRequestClose={onDismiss}
     >
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={alpha(colors.ink, 0.7)}
-        translucent
-      />
+      <StatusBar barStyle="light-content" />
       {/* accessible={false} so screen readers still reach the card inside. */}
       <Pressable
         className="flex-1"

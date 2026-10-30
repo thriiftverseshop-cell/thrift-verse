@@ -356,7 +356,7 @@ export function ProductPickerModal({
                       </TouchableOpacity>
                     )}
                   </View>
-                ) : null
+                ) : undefined
               }
             />
           )}

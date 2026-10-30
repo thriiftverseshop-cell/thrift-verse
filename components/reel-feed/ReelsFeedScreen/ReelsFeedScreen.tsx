@@ -108,7 +108,7 @@ export function ReelsFeedScreen({ startId, copy = CLOSET_FEED_COPY, headerLeft }
     // The empty and loading states aren't video, so they keep clear of the
     // status bar; only the pager runs underneath it.
     <View style={[styles.screen, !showPager && { paddingTop: insets.top }]}>
-      {isFocused ? <StatusBar barStyle="light-content" backgroundColor="transparent" translucent /> : null}
+      {isFocused ? <StatusBar barStyle="light-content" /> : null}
 
       <Animated.View style={[styles.tabs, { top: insets.top }, tabsStyle]} pointerEvents="box-none">
         <ReelFeedTabs tabs={TABS} value={tab} onChange={setTab} />

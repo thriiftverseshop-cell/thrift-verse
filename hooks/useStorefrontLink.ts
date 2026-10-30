@@ -3,7 +3,7 @@ import * as Clipboard from "expo-clipboard";
 import * as Sharing from "expo-sharing";
 import * as WebBrowser from "expo-web-browser";
 import { type RefObject, useState } from "react";
-import type { View } from "react-native";
+import type { ViewInstance } from "react-native";
 import { captureRef } from "react-native-view-shot";
 
 /**
@@ -27,7 +27,7 @@ export function useStorefrontLink(username: string, storeName: string) {
   const visit = () => WebBrowser.openBrowserAsync(url);
 
   /** Captures the QR card behind `ref` as a PNG and opens the share sheet. */
-  const shareQr = async (ref: RefObject<View | null>) => {
+  const shareQr = async (ref: RefObject<ViewInstance | null>) => {
     if (sharing) return;
     setSharing(true);
     try {

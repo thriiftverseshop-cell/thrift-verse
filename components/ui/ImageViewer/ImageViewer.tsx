@@ -76,7 +76,7 @@ export function ImageViewer({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <StatusBar barStyle="light-content" backgroundColor={colors.ink} translucent />
+      <StatusBar barStyle="light-content" />
       <View style={styles.container}>
         <PagerView
           style={styles.pager}

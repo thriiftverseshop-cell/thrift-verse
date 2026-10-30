@@ -6,7 +6,7 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { colors } from "@/constants/tokens";
 import { useTour } from "@/contexts/TourContext";
 import { useAppSelector } from "@/store/hooks";
-import { CommonActions, useNavigation } from "expo-router/react-navigation";
+import { router } from "expo-router";
 import React from "react";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
@@ -34,7 +34,6 @@ function DashedRing() {
 }
 
 export default function SignupSuccessScreen() {
-  const navigation = useNavigation();
   const { startTour } = useTour();
   const profile = useAppSelector((state) => state.profile.profile) as any;
 
@@ -47,9 +46,8 @@ export default function SignupSuccessScreen() {
 
   const handleStartThrifting = async () => {
     await startTour();
-    navigation.dispatch(
-      CommonActions.reset({ index: 0, routes: [{ name: "(tabs)" }] }),
-    );
+    if (router.canDismiss()) router.dismissAll();
+    router.replace("/(tabs)/home");
   };
 
   return (

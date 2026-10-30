@@ -1,5 +1,7 @@
 import { BuyerHome } from "@/components/buyer-home";
-import { CampaignPopup } from "@/components/campaign";
+// TEMP (SDK 58 debugging): popup switched off while checking whether it's what
+// blocks every touch on Home after login. Restore both lines when done.
+// import { CampaignPopup } from "@/components/campaign";
 import { StoreHome } from "@/components/store-home";
 import { useHomeTour } from "@/hooks/useHomeTour";
 import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
@@ -15,7 +17,7 @@ export default function HomeScreen() {
   return (
     <>
       {isClosetLayout ? <BuyerHome {...tourRefs} /> : <StoreHome {...tourRefs} />}
-      <CampaignPopup />
+      {/* <CampaignPopup /> */}
     </>
   );
 }

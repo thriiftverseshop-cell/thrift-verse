@@ -4,7 +4,13 @@ import { createUserProfile } from "@/lib/database-helpers";
 import { uploadProfileImage } from "@/lib/storage-helpers";
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, TextInput, TouchableOpacity, View } from "react-native";
+import {
+  Alert,
+  TextInput,
+  type TextInputInstance,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { colors } from "@/constants/tokens";
 
 interface SignupStep2Props {
@@ -32,7 +38,7 @@ export const SignupStep2: React.FC<SignupStep2Props> = ({
   const [timer, setTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
 
-  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const inputRefs = useRef<(TextInputInstance | null)[]>([]);
 
   // Countdown timer for resend
   useEffect(() => {

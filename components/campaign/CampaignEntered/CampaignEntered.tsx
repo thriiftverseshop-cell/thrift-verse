@@ -8,7 +8,7 @@ import { formatCampaignDate, formatCampaignPhone } from "@/lib/campaigns";
 import * as Sharing from "expo-sharing";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, View, type ViewInstance } from "react-native";
 import { captureRef } from "react-native-view-shot";
 import { CampaignHowItWorks } from "../CampaignHowItWorks";
 import { CampaignRules } from "../CampaignRules";
@@ -24,7 +24,7 @@ const ACTIVITY_LABEL = { thriftcoins: "ThriftCoin", reel: "Reel" } as const;
  */
 export function CampaignEntered({ campaign, entry, username }: CampaignEnteredProps) {
   const toast = useToast();
-  const cardRef = useRef<View>(null);
+  const cardRef = useRef<ViewInstance>(null);
   const [sharing, setSharing] = useState(false);
 
   const shareCard = async () => {

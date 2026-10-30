@@ -2,7 +2,7 @@
 // refuses to bundle alongside a direct react-navigation import.
 import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, type ViewToken } from "react-native";
+import { AppState, type ListViewToken } from "react-native";
 
 /**
  * Decides which reel is allowed to play, and when nothing is.
@@ -27,7 +27,7 @@ export function useReelPlayback(sheetOpen: boolean = false) {
 
   /** Pass to FlatList: whichever cell covers most of the screen wins. */
   const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
       const first = viewableItems[0];
       if (first?.index != null && first.index !== viewedIndex.current) {
         viewedIndex.current = first.index;

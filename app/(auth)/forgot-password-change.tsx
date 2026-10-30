@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { yupResolver } from "@hookform/resolvers/yup";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { CommonActions, useNavigation } from "expo-router/react-navigation";
+import { router } from "expo-router";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { View } from "react-native";
@@ -34,7 +34,6 @@ const passwordSchema = yup.object({
 export type PasswordChangeFormData = yup.InferType<typeof passwordSchema>;
 
 export default function ForgotPasswordChangeScreen() {
-  const navigation = useNavigation();
   const toast = useToast();
   const { updatePassword, signOut } = useAuth();
 
@@ -49,9 +48,8 @@ export default function ForgotPasswordChangeScreen() {
    * leaves sign-in as the only route, so there is nothing to go back to.
    */
   const exitToSignIn = () => {
-    navigation.dispatch(
-      CommonActions.reset({ index: 0, routes: [{ name: "signin" }] }),
-    );
+    if (router.canDismiss()) router.dismissAll();
+    router.replace("/(auth)/signin");
   };
 
   const { control, handleSubmit, watch } = useForm<PasswordChangeFormData>({

@@ -8,7 +8,7 @@ import type { AppNotification } from "@/lib/types/database";
 import { useRouter } from "expo-router";
 import React, { useRef } from "react";
 import { Pressable, RefreshControl, SectionList, StatusBar, StyleSheet, View } from "react-native";
-import type { Swipeable } from "react-native-gesture-handler";
+import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { NotificationActionsSheet } from "../NotificationActionsSheet";
 import { NotificationRow } from "../NotificationRow";
@@ -23,7 +23,7 @@ export function NotificationCenter() {
   const insets = useSafeAreaInsets();
   const feed = useNotificationCenter();
   // Only one row stays open at a time — the last one swiped.
-  const openRow = useRef<Swipeable | null>(null);
+  const openRow = useRef<SwipeableMethods | null>(null);
 
   if (feed.isGuest) {
     return (

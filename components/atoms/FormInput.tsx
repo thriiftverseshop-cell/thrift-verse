@@ -3,6 +3,7 @@ import { Typography } from "@/components/ui/Typography";
 import React, { useState } from "react";
 import {
   TextInput,
+  type TextInputInstance,
   TextInputProps,
   TouchableOpacity,
   View,
@@ -15,7 +16,7 @@ export interface FormInputProps extends TextInputProps {
   required?: boolean;
 }
 
-export const FormInput = React.forwardRef<TextInput, FormInputProps>(
+export const FormInput = React.forwardRef<TextInputInstance, FormInputProps>(
   ({ label, error, required, className, secureTextEntry, ...props }, ref) => {
     const [isFocused, setIsFocused] = useState(false);
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
