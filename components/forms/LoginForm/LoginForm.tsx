@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { getSavedEmail, isRemembered } from "@/lib/auth/rememberMe";
+import { checkEmailExists } from "@/lib/database-helpers";
 import { saveSignupDraft } from "@/lib/auth/signupDraft";
 import { LoginFormData, loginSchema } from "@/lib/validations/login";
 import { setFormData } from "@/store";
@@ -92,14 +93,20 @@ export function LoginForm({
           return;
         }
 
-        // Check if user doesn't exist
+        // Supabase answers "invalid credentials" for a wrong password AND for
+        // an address with no account, so ask which one it is. Only a clean
+        // "no" says no account — if the check fails we say "invalid credentials".
         if (
           errorMsg.includes("invalid login credentials") ||
           errorMsg.includes("invalid_credentials") ||
           errorMsg.includes("user not found")
         ) {
+          const { exists, error: checkError } = await checkEmailExists(data.email);
+          const hasAccount = exists || !!checkError;
           setFormError(
-            "Account not found. Please sign up to create an account.",
+            hasAccount
+              ? "Invalid credentials. Check your password and try again."
+              : "No account found with this email. Sign up to create one.",
           );
           setLoading(false);
           return;

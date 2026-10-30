@@ -42,6 +42,7 @@ import {
   initializePushNotifications,
 } from "@/lib/push-notifications";
 import { fetchNotifications, fetchUnreadCount, store } from "@/store";
+import * as Clarity from "@microsoft/react-native-clarity";
 import * as Sentry from "@sentry/react-native";
 import * as Updates from "expo-updates";
 import { PostHogProvider } from "posthog-react-native";
@@ -69,6 +70,18 @@ if (!__DEV__) {
       Sentry.feedbackIntegration(),
     ],
   });
+}
+
+// Microsoft Clarity (heatmaps + session recordings). Native module: it does
+// nothing in Expo Go, so it needs a dev build or an EAS build. Verbose logs in
+// development show in Xcode / logcat while confirming the install.
+Clarity.initialize("z3qvtqhxf4", {
+  logLevel: __DEV__ ? Clarity.LogLevel.Verbose : Clarity.LogLevel.None,
+});
+if (__DEV__) {
+  Clarity.getCurrentSessionUrl().then((url) =>
+    console.log("Clarity session:", url),
+  );
 }
 
 // Prevent auto-hiding the splash screen
