@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { getSavedEmail, isRemembered } from "@/lib/auth/rememberMe";
+import { explainSignInError } from "@/lib/auth/signInError";
 import { saveSignupDraft } from "@/lib/auth/signupDraft";
 import { LoginFormData, loginSchema } from "@/lib/validations/login";
 import { setFormData } from "@/store";
@@ -92,21 +93,7 @@ export function LoginForm({
           return;
         }
 
-        // Check if user doesn't exist
-        if (
-          errorMsg.includes("invalid login credentials") ||
-          errorMsg.includes("invalid_credentials") ||
-          errorMsg.includes("user not found")
-        ) {
-          setFormError(
-            "Account not found. Please sign up to create an account.",
-          );
-          setLoading(false);
-          return;
-        }
-
-        // Generic error
-        setFormError(error.message || "Invalid email or password");
+        setFormError(await explainSignInError(data.email, error));
         setLoading(false);
         return;
       }
