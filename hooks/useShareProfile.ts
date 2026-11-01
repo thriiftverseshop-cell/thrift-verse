@@ -1,4 +1,5 @@
 import { isSellerOnboardingComplete } from "@/lib/onboarding";
+import { storeUrlFor } from "@/lib/open-store";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import { useCallback } from "react";
@@ -29,7 +30,7 @@ export function useShareProfile() {
     }
 
     await Share.share({
-      message: `Check out ${profile.name}'s ${noun} on Thriftverse: https://thriftverse.shop/${profile.store_username}`,
+      message: `Check out ${profile.name}'s ${noun} on Thriftverse: ${storeUrlFor(profile.store_username)}`,
     });
   }, [profile, router]);
 }

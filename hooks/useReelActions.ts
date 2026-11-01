@@ -2,6 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { FOLLOW_AUTH_PROMPT, useFollows } from "@/hooks/useFollows";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useSavedProducts } from "@/hooks/useSavedProducts";
+import { storeUrlFor } from "@/lib/open-store";
 import type { Reel, ReelProduct } from "@/lib/types/reels";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -57,7 +58,7 @@ export function useReelActions() {
       message: [
         item ? `${item} on Thriftverse` : "A find on Thriftverse",
         handle ? `from @${handle}` : null,
-        handle ? `https://thriftverse.shop/${handle}` : null,
+        handle ? storeUrlFor(handle) : null,
       ]
         .filter(Boolean)
         .join(" · "),
