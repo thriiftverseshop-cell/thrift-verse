@@ -4,6 +4,7 @@ import { useFollowStats } from "@/hooks/useFollowStats";
 import { getProductsByStoreId, getUserProfile } from "@/lib/database-helpers";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { listingStatus } from "@/lib/listing-status";
+import { storeUrlFor } from "@/lib/open-store";
 import { fetchReels } from "@/lib/reels";
 import type { Product, Profile } from "@/lib/types/database";
 import type { Reel } from "@/lib/types/reels";
@@ -154,7 +155,7 @@ export function usePublicCloset(closetId: string | undefined) {
       if (!profile?.store_username) return;
       const noun = profile.seller_type === "store" ? "store" : "closet";
       await Share.share({
-        message: `Check out ${profile.name}'s ${noun} on Thriftverse: https://thriftverse.shop/${profile.store_username}`,
+        message: `Check out ${profile.name}'s ${noun} on Thriftverse: ${storeUrlFor(profile.store_username)}`,
       });
     },
   };
