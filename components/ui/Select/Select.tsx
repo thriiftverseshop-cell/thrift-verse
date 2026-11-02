@@ -8,6 +8,7 @@ import {
   ListRenderItem,
   Pressable,
   TextInput,
+  type TextInputInstance,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -62,7 +63,7 @@ export function Select({
 }: SelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const searchInputRef = useRef<TextInput>(null);
+  const searchInputRef = useRef<TextInputInstance>(null);
 
   const selectedOption = options.find((opt) => opt.value === value);
   const isDisabled = variant === "disabled" || disabled;

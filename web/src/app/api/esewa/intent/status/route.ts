@@ -79,5 +79,21 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  // A top-up eSewa says is over can never be paid: mark it failed so it stops
+  // reading as an open attempt (the campaign screen's "Not paid yet").
+  if (
+    (result.status === 'FAILED' ||
+      result.status === 'CANCELED' ||
+      result.status === 'REVERTED') &&
+    result.transactionUuid
+  ) {
+    const supabase = createServiceRoleClient();
+    await supabase
+      .from('coin_purchases')
+      .update({ status: 'failed' })
+      .eq('transaction_uuid', result.transactionUuid)
+      .eq('status', 'pending');
+  }
+
   return NextResponse.json({ status: result.status ?? 'UNKNOWN' });
 }

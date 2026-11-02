@@ -7,7 +7,7 @@ import { SUPPORT_EMAIL } from "@/lib/support";
 import { clearAuth, signOutUser } from "@/store/authSlice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { clearProfile } from "@/store/profileSlice";
-import { CommonActions, useNavigation } from "expo-router/react-navigation";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Linking } from "react-native";
 
@@ -26,7 +26,6 @@ export interface DataSummary {
 /** What we hold, how to get a copy, and deleting the account for good. */
 export function useDataPrivacy() {
   const dispatch = useAppDispatch();
-  const navigation = useNavigation();
   const toast = useToast();
   const { user } = useAuth();
   const profile = useAppSelector((s) => s.profile.profile);
@@ -127,7 +126,8 @@ export function useDataPrivacy() {
       await dispatch(signOutUser());
       dispatch(clearAuth());
       dispatch(clearProfile());
-      navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: "(auth)" }] }));
+      if (router.canDismiss()) router.dismissAll();
+      router.replace("/(auth)/welcome");
     } catch {
       toast.error("Something went wrong. Please try again.");
       setDeleting(false);

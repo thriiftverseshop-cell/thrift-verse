@@ -194,7 +194,7 @@ export function ReelCommentsSheet({
             <Typography variation="caption" style={styles.error}>
               {thread.error}
             </Typography>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           thread.loading ? (

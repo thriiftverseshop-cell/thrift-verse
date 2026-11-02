@@ -2,7 +2,7 @@
   "expo": {
     "name": "Thriftverse",
     "slug": "thrift-verse",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "orientation": "portrait",
     "icon": "./assets/logo/fav-icon.png",
     "scheme": "thriftverse",

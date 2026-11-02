@@ -45,7 +45,7 @@ export function CustomHeader({
 
   return (
     <SafeAreaView edges={["top"]} style={{ backgroundColor: colors.white }}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.white} />
+      <StatusBar barStyle="dark-content" />
       <View className="px-4 pb-4 border-b border-canvas-sunk bg-white">
         <View className="flex-row items-center justify-between">
           {/* Left Section - Back Button + Title (left-aligned) or just Back Button (centered) */}

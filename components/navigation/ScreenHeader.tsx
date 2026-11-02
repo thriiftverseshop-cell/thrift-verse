@@ -37,7 +37,7 @@ export function ScreenHeader({
 
   return (
     <SafeAreaView edges={["top"]} style={{ backgroundColor }}>
-      <StatusBar barStyle="dark-content" backgroundColor={backgroundColor} />
+      <StatusBar barStyle="dark-content" />
       <View
         className="px-4 pt-2 pb-4 border-b border-canvas-sunk"
         style={{ backgroundColor }}

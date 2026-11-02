@@ -58,7 +58,6 @@ export function ReelCreateScreen({ video: picked }: ReelCreateScreenProps) {
     >
       <StatusBar
         barStyle={lightScreen ? "dark-content" : "light-content"}
-        backgroundColor={lightScreen ? colors.white : colors.ink}
       />
 
       <View style={styles.header}>

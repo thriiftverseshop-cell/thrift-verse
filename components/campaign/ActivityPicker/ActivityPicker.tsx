@@ -11,15 +11,19 @@ import type { ActivityPickerProps } from "./ActivityPicker.types";
 /**
  * Pick one activity. The ThriftCoin card never asks for a code: the server
  * finds the entrant's own top-up, so the card just shows whether there is one
- * and offers to load coins when there isn't.
+ * and offers to load coins when there isn't. Only a paid top-up counts: an
+ * attempt left unfinished in eSewa reads "Payment not complete", never "processing",
+ * and the Load button stays so nobody is stuck waiting.
  */
 export function ActivityPicker({
   activities,
   selected,
   onSelect,
   topup,
-  topupPending,
+  topupKept = false,
+  topupUnpaid,
   onLoadCoins,
+  onCheckPayment,
   reelField,
   error,
 }: ActivityPickerProps) {
@@ -39,18 +43,47 @@ export function ActivityPicker({
                   <LineIcon name="check" size={16} color={colors.successText} strokeWidth={2.2} />
                   {/* label = 13/18 */}
                   <Typography variation="label" style={styles.doneText}>
-                    {`${formatNpr(topup.amountNpr)} loaded · ${formatCampaignDate(topup.createdAt)}`}
-                  </Typography>
-                </View>
-              ) : topupPending ? (
-                <View style={[styles.status, styles.statusPending]}>
-                  <LineIcon name="clock" size={16} color={colors.warningText} />
-                  <Typography variation="label" style={styles.pendingText}>
-                    {"Top-up processing — pull down to refresh"}
+                    {topupKept
+                      ? `Already paid — your ${formatNpr(topup.amountNpr)} top-up from ${formatCampaignDate(topup.createdAt)} still counts`
+                      : `${formatNpr(topup.amountNpr)} loaded · ${formatCampaignDate(topup.createdAt)}`}
                   </Typography>
                 </View>
               ) : (
-                <Button label="Load ThriftCoin" size="compact" variant="primary" onPress={onLoadCoins} fullWidth />
+                <>
+                  {/* Started but never paid — eSewa cancelled, closed or
+                      abandoned. Only a paid top-up counts, so say so plainly
+                      and let them load again. */}
+                  {topupUnpaid ? (
+                    <View style={[styles.status, styles.statusUnpaid]} accessibilityRole="alert">
+                      <LineIcon name="close" size={16} color={colors.errorText} strokeWidth={2.2} />
+                      <View style={styles.unpaidCopy}>
+                        <Typography variation="label" style={styles.unpaidTitle}>
+                          {"Payment not complete"}
+                        </Typography>
+                        {/* caption = 12/16 */}
+                        <Typography variation="caption" style={styles.unpaidText}>
+                          {"Your eSewa payment didn't go through, so it doesn't count yet."}
+                        </Typography>
+                      </View>
+                    </View>
+                  ) : null}
+                  <Button
+                    label={topupUnpaid ? "Load ThriftCoin again" : "Load ThriftCoin"}
+                    size="compact"
+                    variant="primary"
+                    onPress={onLoadCoins}
+                    fullWidth
+                  />
+                  {onCheckPayment ? (
+                    <Button
+                      label="I've paid — check again"
+                      size="compact"
+                      variant="secondary"
+                      onPress={onCheckPayment}
+                      fullWidth
+                    />
+                  ) : null}
+                </>
               )}
               {/* caption = 12/16 */}
               <Typography variation="caption" style={styles.note}>
@@ -94,9 +127,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   statusDone: { backgroundColor: colors.successSurface, borderColor: colors.successBorder },
-  statusPending: { backgroundColor: colors.warningSurface, borderColor: colors.warningBorder },
+  statusUnpaid: { alignItems: "flex-start", backgroundColor: colors.errorSurface, borderColor: colors.errorBorder },
   doneText: { flexShrink: 1, color: colors.successText },
-  pendingText: { flexShrink: 1, color: colors.warningText },
+  unpaidCopy: { flex: 1, gap: 2 },
+  unpaidTitle: { color: colors.errorText },
+  unpaidText: { color: colors.errorText },
   note: { color: colors.inkFaint },
   error: { color: colors.error },
 });

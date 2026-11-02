@@ -1,6 +1,6 @@
 import { useTour } from "@/contexts/TourContext";
 import { useEffect, useRef } from "react";
-import type { ScrollView, View } from "react-native";
+import type { ScrollViewInstance, ViewInstance } from "react-native";
 
 /**
  * Onboarding-tour anchors for Home (constants/tourSteps.ts: home_search,
@@ -9,9 +9,9 @@ import type { ScrollView, View } from "react-native";
  */
 export function useHomeTour() {
   const { isActive, isTransitioning, currentStep, registerTarget, measureAndSetSpotlight } = useTour();
-  const scrollRef = useRef<ScrollView>(null);
-  const searchRef = useRef<View>(null);
-  const browseRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const searchRef = useRef<ViewInstance>(null);
+  const browseRef = useRef<ViewInstance>(null);
 
   useEffect(() => {
     registerTarget("home_search", searchRef);

@@ -15,8 +15,16 @@ import { AppNotification, NotificationType } from "@/lib/types/database";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import React, { useRef } from "react";
-import { Animated, Text, TouchableOpacity, View } from "react-native";
-import { Swipeable } from "react-native-gesture-handler";
+import { Text, TouchableOpacity, View } from "react-native";
+import Swipeable, {
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  type SharedValue,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 import { colors } from "@/constants/tokens";
 
 dayjs.extend(relativeTime);
@@ -119,7 +127,37 @@ interface Props {
   onPress: (item: AppNotification) => void;
   onDelete: (id: string) => void;
   onLongPress: (item: AppNotification) => void;
-  onSwipeOpen: (ref: Swipeable) => void;
+  onSwipeOpen: (ref: SwipeableMethods) => void;
+}
+
+function DeleteAction({
+  drag,
+  onPress,
+}: {
+  drag: SharedValue<number>;
+  onPress: () => void;
+}) {
+  const pinned = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: interpolate(drag.value, [-96, 0], [0, 96], Extrapolation.CLAMP) },
+    ],
+  }));
+
+  return (
+    <Animated.View style={pinned}>
+      <TouchableOpacity
+        onPress={onPress}
+        activeOpacity={0.85}
+        className="w-28 h-full items-center justify-center gap-1"
+        style={{ backgroundColor: colors.error }}
+      >
+        <TrashIcon width={20} height={20} color={colors.white} />
+        <Text style={{ color: colors.white, fontSize: 12, fontWeight: "600" }}>
+          Delete
+        </Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
 }
 
 export function NotificationItem({
@@ -129,7 +167,7 @@ export function NotificationItem({
   onLongPress,
   onSwipeOpen,
 }: Props) {
-  const swipeableRef = useRef<Swipeable>(null);
+  const swipeableRef = useRef<SwipeableMethods>(null);
   const iconConfig = ICON_MAP[item.type as NotificationType] ?? DEFAULT_ICON;
   const timeAgo = dayjs(item.created_at).fromNow();
   const amount = item.data?.amount
@@ -142,31 +180,9 @@ export function NotificationItem({
   };
 
   const renderDeleteAction = (
-    _progress: Animated.AnimatedInterpolation<number>,
-    drag: Animated.AnimatedInterpolation<number>,
-  ) => {
-    const translateX = drag.interpolate({
-      inputRange: [-96, 0],
-      outputRange: [0, 96],
-      extrapolate: "clamp",
-    });
-
-    return (
-      <Animated.View style={{ transform: [{ translateX }] }}>
-        <TouchableOpacity
-          onPress={handleDelete}
-          activeOpacity={0.85}
-          className="w-28 h-full items-center justify-center gap-1"
-          style={{ backgroundColor: colors.error }}
-        >
-          <TrashIcon width={20} height={20} color={colors.white} />
-          <Text style={{ color: colors.white, fontSize: 12, fontWeight: "600" }}>
-            Delete
-          </Text>
-        </TouchableOpacity>
-      </Animated.View>
-    );
-  };
+    _progress: SharedValue<number>,
+    drag: SharedValue<number>,
+  ) => <DeleteAction drag={drag} onPress={handleDelete} />;
 
   return (
     <Swipeable

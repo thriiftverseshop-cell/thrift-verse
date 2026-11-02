@@ -2,7 +2,7 @@ import { useTour } from "@/contexts/TourContext";
 import type { TourStepKey } from "@/constants/tourSteps";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
-import type { View } from "react-native";
+import type { ViewInstance } from "react-native";
 
 /**
  * A view the onboarding tour can spotlight: registers the ref under `key`,
@@ -10,7 +10,7 @@ import type { View } from "react-native";
  * `ready` (the view only renders after loading).
  */
 export function useTourTarget(key: TourStepKey, ready: boolean) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   const { isActive, isTransitioning, currentStep, registerTarget, measureAndSetSpotlight } = useTour();
   const onStep = isActive && currentStep?.key === key;
 

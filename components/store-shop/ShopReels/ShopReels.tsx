@@ -81,6 +81,8 @@ export function ShopReels({ onAddItem }: ShopReelsProps) {
         rejection={picker.rejection}
         rejectedDurationMs={picker.rejectedDurationMs}
         onDismissRejection={picker.dismissRejection}
+        noItems={picker.noItems}
+        onDismissNoItems={picker.dismissNoItems}
         onPickAgain={picker.pick}
       />
     </View>

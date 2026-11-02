@@ -8,8 +8,16 @@ import {
   type NotificationTone,
 } from "@/lib/notification-feed";
 import React, { useRef } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
-import { Swipeable } from "react-native-gesture-handler";
+import { Pressable, StyleSheet, View } from "react-native";
+import Swipeable, {
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  type SharedValue,
+  useAnimatedStyle,
+} from "react-native-reanimated";
 import type { NotificationRowProps } from "./NotificationRow.types";
 
 const DISC = 44;
@@ -29,41 +37,21 @@ const TONE: Record<NotificationTone, { disc: string; icon: string }> = {
  * the rest.
  */
 export function NotificationRow({ item, onPress, onLongPress, onDelete, onSwipeOpen }: NotificationRowProps) {
-  const swipeRef = useRef<Swipeable>(null);
+  const swipeRef = useRef<SwipeableMethods>(null);
   const look = notificationLook(item.type);
   const tone = TONE[look.tone];
   const amount = notificationAmount(item);
   const unread = !item.is_read;
 
-  const deleteAction = (
-    _progress: Animated.AnimatedInterpolation<number>,
-    drag: Animated.AnimatedInterpolation<number>,
-  ) => {
-    // The panel stays pinned to the edge as the row slides off it.
-    const translateX = drag.interpolate({
-      inputRange: [-DELETE_WIDTH, 0],
-      outputRange: [0, DELETE_WIDTH],
-      extrapolate: "clamp",
-    });
-    return (
-      <Animated.View style={{ transform: [{ translateX }] }}>
-        <Pressable
-          onPress={() => {
-            swipeRef.current?.close();
-            onDelete(item.id);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Delete notification"
-          style={styles.delete}
-        >
-          <LineIcon name="trash" size={iconSizes.md} color={colors.white} strokeWidth={1.8} />
-          <Typography variation="caption" style={styles.deleteLabel}>
-            Delete
-          </Typography>
-        </Pressable>
-      </Animated.View>
-    );
-  };
+  const deleteAction = (_progress: SharedValue<number>, drag: SharedValue<number>) => (
+    <DeleteAction
+      drag={drag}
+      onPress={() => {
+        swipeRef.current?.close();
+        onDelete(item.id);
+      }}
+    />
+  );
 
   return (
     <Swipeable
@@ -124,6 +112,32 @@ export function NotificationRow({ item, onPress, onLongPress, onDelete, onSwipeO
         )}
       </Pressable>
     </Swipeable>
+  );
+}
+
+function DeleteAction({ drag, onPress }: { drag: SharedValue<number>; onPress: () => void }) {
+  // The panel stays pinned to the edge as the row slides off it.
+  const pinned = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX: interpolate(drag.value, [-DELETE_WIDTH, 0], [0, DELETE_WIDTH], Extrapolation.CLAMP),
+      },
+    ],
+  }));
+  return (
+    <Animated.View style={pinned}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel="Delete notification"
+        style={styles.delete}
+      >
+        <LineIcon name="trash" size={iconSizes.md} color={colors.white} strokeWidth={1.8} />
+        <Typography variation="caption" style={styles.deleteLabel}>
+          Delete
+        </Typography>
+      </Pressable>
+    </Animated.View>
   );
 }
 

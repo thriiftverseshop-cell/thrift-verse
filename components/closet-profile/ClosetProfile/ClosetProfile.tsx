@@ -189,9 +189,8 @@ export function ClosetProfile() {
         }}
         onPostReel={() => {
           setCreateOpen(false);
-          // Nothing to tag yet: the listing form comes first.
-          if (hasTaggable) void reelPicker.pick();
-          else addItem();
+          // With nothing to tag, the picker explains instead of opening.
+          void reelPicker.pick();
         }}
       />
 
@@ -201,6 +200,8 @@ export function ClosetProfile() {
         rejection={reelPicker.rejection}
         rejectedDurationMs={reelPicker.rejectedDurationMs}
         onDismissRejection={reelPicker.dismissRejection}
+        noItems={reelPicker.noItems}
+        onDismissNoItems={reelPicker.dismissNoItems}
         onPickAgain={reelPicker.pick}
       />
 

@@ -4,7 +4,8 @@ import { useToast } from "@/contexts/ToastContext";
 import {
   checkEsewaIntentStatus,
   clearPendingEsewaIntent,
-  getPendingEsewaIntent,
+  restorePendingEsewaIntent,
+  setCoinTopupUnpaid,
   setEsewaConfirmActive,
 } from "@/lib/payments/esewaIntent";
 import { resetCheckout } from "@/store";
@@ -36,17 +37,25 @@ export default function PaymentCallbackScreen() {
   }, []);
 
   useEffect(() => {
-    // eSewa settlement isn't instant after the user confirms, so poll a few
-    // times before giving up (status goes BOOKED → COMPLETE).
-    const MAX_ATTEMPTS = 6;
+    // Check twice, then give up: BOOKED means eSewa was never paid (closed or
+    // abandoned), and more checks only keep the user waiting. PENDING means a
+    // payment is actually going through, so that alone earns the longer wait.
+    const BOOKED_ATTEMPTS = 2;
+    const PENDING_ATTEMPTS = 6;
     const DELAY_MS = 2500;
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    // Leaving this screen (start-up replacing it, the user backing out) stops
+    // the checks, so a late result can't toast or navigate from elsewhere.
+    let cancelled = false;
 
     const confirm = async () => {
       if (done.current) return;
       done.current = true;
 
-      const booking = getPendingEsewaIntent();
+      // Memory first; a coin top-up saved before Android closed the app also counts.
+      const booking = await restorePendingEsewaIntent();
+      if (cancelled) return;
       console.log("[eSewa] confirm start, pending booking:", booking);
       // No pending payment (e.g. cold start / already handled) — bail to Orders.
       if (!booking) {
@@ -54,10 +63,23 @@ export default function PaymentCallbackScreen() {
         return;
       }
 
-      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      // Every coin result goes back to where the top-up started — the
+      // campaign form, which then shows paid or "Payment not complete" — never
+      // to the buy screen still asking them to finish in eSewa.
+      const coinHome = (booking.returnTo ?? "/(tabs)/earnings") as any;
+      const coinUnpaid = (message: string) => {
+        setCoinTopupUnpaid(true);
+        toast.error(message);
+        router.dismissTo(coinHome);
+      };
+
+      let maxAttempts = BOOKED_ATTEMPTS;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
           const res = await checkEsewaIntentStatus(booking);
-          console.log(`[eSewa] status attempt ${attempt}/${MAX_ATTEMPTS}:`, res);
+          if (cancelled) return;
+          if (res.status === "PENDING") maxAttempts = PENDING_ATTEMPTS;
+          console.log(`[eSewa] status attempt ${attempt}/${maxAttempts}:`, res);
 
           if (res.status === "SUCCESS") {
             clearPendingEsewaIntent();
@@ -66,13 +88,14 @@ export default function PaymentCallbackScreen() {
             // return to Earnings (or the campaign that sent them), both of which
             // refetch on focus.
             if (booking.kind === "coin") {
+              setCoinTopupUnpaid(false);
               const credited = res.coins ?? booking.coins ?? 0;
               toast.success(
                 credited
                   ? `+${credited.toLocaleString()} Thrift Coin added!`
                   : "Thrift Coin added!",
               );
-              router.dismissTo((booking.returnTo ?? "/(tabs)/earnings") as any);
+              router.dismissTo(coinHome);
               return;
             }
 
@@ -100,6 +123,10 @@ export default function PaymentCallbackScreen() {
             res.status === "REVERTED"
           ) {
             clearPendingEsewaIntent();
+            if (booking.kind === "coin") {
+              coinUnpaid("Payment not complete — nothing was charged. Load ThriftCoin again to continue.");
+              return;
+            }
             toast.error("Payment was not completed.");
             router.back();
             return;
@@ -108,15 +135,27 @@ export default function PaymentCallbackScreen() {
         } catch (e: any) {
           console.log(`[eSewa] status attempt ${attempt} error:`, e?.message);
         }
-        if (attempt < MAX_ATTEMPTS) await sleep(DELAY_MS);
+        if (attempt < maxAttempts) await sleep(DELAY_MS);
+        if (cancelled) return;
       }
 
-      // Still not COMPLETE after retries — let the user try again.
+      // Still not COMPLETE after retries. Usually eSewa was closed without
+      // paying. The booking is kept, so "I've paid — check again" can re-ask.
       console.log("[eSewa] status not COMPLETE after retries");
+      if (booking.kind === "coin" && booking.returnTo) {
+        coinUnpaid("Payment not complete. If you paid in eSewa, tap “I've paid — check again”.");
+        return;
+      }
       toast.info("Payment not confirmed yet. Finish it in the eSewa app.");
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace((booking.kind === "coin" ? coinHome : "/(tabs)/orders") as any);
     };
     confirm();
+    return () => {
+      cancelled = true;
+      // A re-run of this effect starts a fresh check instead of none.
+      done.current = false;
+    };
   }, [dispatch, router, toast]);
 
   return (

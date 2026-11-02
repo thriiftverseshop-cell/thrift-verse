@@ -14,6 +14,7 @@ import { ReelProductStrip } from "../ReelProductStrip";
 import { LIKE_HEART_MS, LikeHeart, PausedOverlay } from "../ReelTapFeedback";
 import type { ReelItemProps } from "./ReelItem.types";
 import { authorNoun } from "@/lib/reel-copy";
+import { reelVideoFit } from "@/lib/reel-rules";
 
 /**
  * Sound is a property on the player, and the React Compiler won't allow a
@@ -72,10 +73,25 @@ export function ReelItem({
   onSeeSimilar,
 }: ReelItemProps) {
   const [failed, setFailed] = useState(false);
+  // The cover only stands in until the video draws its first frame. Left
+  // underneath, a cover of a different shape (a seller's own photo, or any
+  // cover behind a wide video) shows around the playing video.
+  const [firstFrame, setFirstFrame] = useState(false);
+  const [wasMounted, setWasMounted] = useState(mounted);
+  if (mounted !== wasMounted) {
+    setWasMounted(mounted);
+    // Swiped far enough away to lose its player: the next one starts blank.
+    if (!mounted) setFirstFrame(false);
+  }
+  const showCover = !mounted || failed || !firstFrame;
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number; tilt: number }[]>([]);
   const lastTap = useRef(0);
   const singleTap = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heartTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  // Tall videos fill the screen; wider ones show whole between dark bars
+  // (TikTok), so nothing in the shot gets cropped away.
+  const fit = reelVideoFit(reel.width, reel.height);
 
   const player = useVideoPlayer(mounted ? { uri: reel.videoUrl } : null, (instance) => {
     instance.loop = true;
@@ -192,7 +208,13 @@ export function ReelItem({
       {/* The cover sits under the video: first frame while it buffers, and the
           whole picture when playback fails (V6a — the sale still works). */}
       <Animated.View style={[styles.media, mediaStyle]}>
-        <Image source={{ uri: reel.thumbnailUrl }} style={styles.cover} contentFit="cover" />
+        {showCover ? (
+          <Image
+            source={{ uri: reel.thumbnailUrl }}
+            style={fit === "contain" ? styles.fittedCover : styles.cover}
+            contentFit={fit}
+          />
+        ) : null}
 
         {mounted && !failed ? (
           <Pressable
@@ -207,7 +229,8 @@ export function ReelItem({
             <VideoView
               player={player}
               style={styles.video}
-              contentFit="cover"
+              contentFit={fit}
+              onFirstFrameRender={() => setFirstFrame(true)}
               nativeControls={false}
               surfaceType="textureView"
             />
@@ -233,6 +256,7 @@ export function ReelItem({
           <Pressable
             onPress={() => {
               setFailed(false);
+              setFirstFrame(false);
               player.replace({ uri: reel.videoUrl });
               player.play();
             }}
@@ -332,6 +356,7 @@ const styles = StyleSheet.create({
   // Cover and video move as one, and the rounded corners need the clip.
   media: { position: "absolute", inset: 0, overflow: "hidden", backgroundColor: colors.ink },
   cover: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0.9 },
+  fittedCover: { position: "absolute", inset: 0, width: "100%", height: "100%" },
   videoTap: { position: "absolute", inset: 0 },
   video: { width: "100%", height: "100%" },
   scrimBottom: { position: "absolute", bottom: 0, left: 0, right: 0, height: 320 },

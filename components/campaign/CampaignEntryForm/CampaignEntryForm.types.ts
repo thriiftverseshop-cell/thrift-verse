@@ -8,15 +8,14 @@ export interface CampaignEntryPrefill {
   phone: string;
   username: string;
   avatarUri: string | null;
-  instagramHandle?: string | null;
-  tiktokHandle?: string | null;
 }
 
 export interface CampaignEntryFormProps {
   campaign: Campaign;
   prefill: CampaignEntryPrefill;
   topup: CampaignTopup | null;
-  topupPending: boolean;
+  /** A top-up was started but isn't paid. */
+  topupUnpaid: boolean;
   /** Which banner brought them here, recorded on the entry. */
   source: string | null;
   /** Drawn above the form inside the scroll — the hero. */
@@ -24,5 +23,14 @@ export interface CampaignEntryFormProps {
   refreshing: boolean;
   onRefresh: () => void;
   onLoadCoins: () => void;
+  /** Re-checks an eSewa top-up this app started but never confirmed. */
+  onCheckPayment?: () => void;
   onEntered: (entry: CampaignEntry) => void;
+  /**
+   * A rejected entry being fixed: the form starts from its answers, keeps its
+   * top-up and resubmits it instead of entering anew.
+   */
+  fixing?: CampaignEntry | null;
+  /** Where answers are saved as you go (lib/campaign-draft); null keeps nothing. */
+  draftKey?: string | null;
 }

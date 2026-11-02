@@ -1,7 +1,13 @@
 import { REEL_VIEWABILITY, useReelPlayback } from "@/hooks/useReelPlayback";
 import type { Reel } from "@/lib/types/reels";
 import React, { useCallback, useState } from "react";
-import { FlatList, StyleSheet, View, type ListRenderItemInfo } from "react-native";
+import {
+  FlatList,
+  StyleSheet,
+  View,
+  type ListRenderItemInfo,
+  type ListViewToken,
+} from "react-native";
 import { ReelItem } from "../ReelItem";
 import type { ReelPagerProps } from "./ReelPager.types";
 
@@ -49,7 +55,7 @@ export function ReelPager({
 
   const active = playback.activeIndex;
   const handleViewable = useCallback(
-    (info: { viewableItems: { index: number | null; item?: Reel }[] }) => {
+    (info: { viewableItems: ListViewToken[] }) => {
       playback.onViewableItemsChanged(info as never);
       const onScreen = info.viewableItems[0]?.item?.id;
       setPausedId((current) => (current === onScreen ? current : null));
@@ -136,7 +142,7 @@ export function ReelPager({
         viewabilityConfig={REEL_VIEWABILITY}
         onEndReached={onEndReached}
         onEndReachedThreshold={1.5}
-        ListFooterComponent={ListFooterComponent}
+        ListFooterComponent={ListFooterComponent ?? undefined}
       />
     </View>
   );

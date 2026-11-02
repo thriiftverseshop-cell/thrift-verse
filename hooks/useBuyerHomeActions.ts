@@ -2,6 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useAdPress } from "@/hooks/useAdPress";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
+import { holdHomeOverlay, releaseHomeOverlay } from "@/lib/home-overlay";
 import type { HomeReel } from "@/lib/home-feed";
 import type { ShoppingPicks } from "@/lib/shopping-preferences";
 import type { ProductWithStore } from "@/lib/types/database";
@@ -72,9 +73,16 @@ export function useBuyerHomeActions() {
     openReel: (reel: HomeReel) => router.push(`/reel/${reel.id}?source=for_you` as never),
     /** The picks sheet — "edit" from the section label, "first" for the once-after-sign-in ask. */
     picksSheet,
-    openPicks: () => setPicksSheet("edit"),
+    openPicks: () => {
+      holdHomeOverlay();
+      setPicksSheet("edit");
+    },
     askPicks,
-    closePicks: () => setPicksSheet(null),
+    /** Releases the Home overlay hold taken by openPicks or useAskShoppingPicks. */
+    closePicks: () => {
+      setPicksSheet(null);
+      releaseHomeOverlay();
+    },
     /** "Picked for you › See all": Explore filtered to their picks, or unfiltered without any. */
     seeAllPicks: (picks: ShoppingPicks | null) => openExplore(undefined, picks ?? undefined),
     openCoins: () => requireAccount(PROMPTS.coins, "/thriftcoin/buy"),

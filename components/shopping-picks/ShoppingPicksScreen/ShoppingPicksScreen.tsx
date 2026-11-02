@@ -50,7 +50,7 @@ export function ShoppingPicksScreen({ onDone }: ShoppingPicksScreenProps) {
         <ShoppingPicksForm picks={picks} onChange={setPicks} />
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         {error ? (
           // caption = 12/16
           <Typography variation="caption" style={styles.error} accessibilityRole="alert">

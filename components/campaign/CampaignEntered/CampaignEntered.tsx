@@ -1,34 +1,30 @@
 import { SuccessMark } from "@/components/_atomic/atoms";
-import { CheckList, CopyChip } from "@/components/_atomic/molecules";
+import { CopyChip, NoticeCard } from "@/components/_atomic/molecules";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, radius, spacing } from "@/constants/tokens";
 import { useToast } from "@/contexts/ToastContext";
-import { formatCampaignDate } from "@/lib/campaigns";
+import { formatCampaignDate, formatCampaignPhone } from "@/lib/campaigns";
 import * as Sharing from "expo-sharing";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, View, type ViewInstance } from "react-native";
 import { captureRef } from "react-native-view-shot";
+import { CampaignHowItWorks } from "../CampaignHowItWorks";
 import { CampaignRules } from "../CampaignRules";
 import type { CampaignEnteredProps } from "./CampaignEntered.types";
 
 const ACTIVITY_LABEL = { thriftcoins: "ThriftCoin", reel: "Reel" } as const;
 
-/** +9779812345678 -> +977 981-234-5678 */
-const formatPhone = (phone: string) => {
-  const m = phone.match(/^\+977(\d{3})(\d{3})(\d{4})$/);
-  return m ? `+977 ${m[1]}-${m[2]}-${m[3]}` : phone;
-};
-
 /**
- * After entering — and every time they come back. Unlike the old web page the
- * code isn't "shown once": it's on this screen for as long as the campaign is.
- * The ticket below is also the image shared from "Share entry card".
+ * After entering — and every time an entered account comes back. Unlike the
+ * old web page the code isn't "shown once": it's on this screen for as long as
+ * the campaign is, with how the rest of it works, so entrants without WhatsApp
+ * miss nothing. The ticket below is also the image shared from "Share entry card".
  */
-export function CampaignEntered({ campaign, entry, username, onJoinChannel }: CampaignEnteredProps) {
+export function CampaignEntered({ campaign, entry, username }: CampaignEnteredProps) {
   const toast = useToast();
-  const cardRef = useRef<View>(null);
+  const cardRef = useRef<ViewInstance>(null);
   const [sharing, setSharing] = useState(false);
 
   const shareCard = async () => {
@@ -53,12 +49,7 @@ export function CampaignEntered({ campaign, entry, username, onJoinChannel }: Ca
     }
   };
 
-  const nextSteps = [
-    { label: "Keep your code — it's how we find you if you win." },
-    ...(campaign.whatsappChannelUrl ? [{ label: "Follow the WhatsApp channel for the winner announcement." }] : []),
-    { label: "Keep proof of your activity in case we ask at judging." },
-    ...(campaign.resultsLabel ? [{ label: campaign.resultsLabel }] : []),
-  ];
+  const channelUrl = campaign.whatsappChannelUrl;
 
   return (
     <View style={styles.wrap}>
@@ -72,6 +63,14 @@ export function CampaignEntered({ campaign, entry, username, onJoinChannel }: Ca
           {`Your ${campaign.name} entry is recorded.`}
         </Typography>
       </View>
+
+      {entry.resubmitCount > 0 ? (
+        <NoticeCard
+          tone="info"
+          title="Resubmitted — we're checking it again"
+          lines={["Your code stays the same. If anything else needs fixing, we'll let you know."]}
+        />
+      ) : null}
 
       {/* collapsable={false} keeps the View on Android so captureRef finds it. */}
       <View ref={cardRef} collapsable={false} style={styles.cardShadow}>
@@ -113,7 +112,7 @@ export function CampaignEntered({ campaign, entry, username, onJoinChannel }: Ca
                 {"WhatsApp"}
               </Typography>
               <Typography variation="label" style={styles.cardValue} numberOfLines={1}>
-                {formatPhone(entry.whatsappPhone)}
+                {formatCampaignPhone(entry.whatsappPhone)}
               </Typography>
               <Typography variation="caption" style={styles.cardMuted}>
                 {`${ACTIVITY_LABEL[entry.activity]} · ${formatCampaignDate(entry.createdAt)}`}
@@ -126,8 +125,13 @@ export function CampaignEntered({ campaign, entry, username, onJoinChannel }: Ca
       <CopyChip label="Your code" value={entry.code} />
 
       <View style={styles.actions}>
-        {campaign.whatsappChannelUrl ? (
-          <Button label="Join our WhatsApp channel" size="hero" fullWidth onPress={onJoinChannel} />
+        {channelUrl ? (
+          <Button
+            label="Join our WhatsApp channel"
+            size="hero"
+            fullWidth
+            onPress={() => Linking.openURL(channelUrl).catch(() => {})}
+          />
         ) : null}
         <Button
           label="Share entry card"
@@ -137,14 +141,20 @@ export function CampaignEntered({ campaign, entry, username, onJoinChannel }: Ca
           isLoading={sharing}
           onPress={shareCard}
         />
+        {channelUrl ? (
+          // caption = 12/16
+          <Typography variation="caption" style={styles.optional}>
+            {"No WhatsApp? You're still entered — everything you need is below, and on this screen any time."}
+          </Typography>
+        ) : null}
       </View>
 
       <View style={styles.next}>
         {/* overline = 11/14 caps */}
         <Typography variation="overline" style={styles.nextTitle}>
-          {"What happens next"}
+          {"How it works from here"}
         </Typography>
-        <CheckList items={nextSteps} />
+        <CampaignHowItWorks campaign={campaign} entry={entry} />
       </View>
 
       <CampaignRules campaign={campaign} />
@@ -186,8 +196,9 @@ const styles = StyleSheet.create({
   cardValue: { marginTop: 2, color: colors.white },
   cardMuted: { marginTop: 2, color: alpha(colors.white, 0.55) },
   actions: { gap: 10 },
+  optional: { color: colors.inkFaint, textAlign: "center" },
   next: {
-    gap: 10,
+    gap: spacing.md,
     padding: spacing.md,
     borderRadius: radius.card,
     backgroundColor: colors.canvas,

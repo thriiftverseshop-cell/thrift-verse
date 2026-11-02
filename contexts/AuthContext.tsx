@@ -23,6 +23,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { makeRedirectUri } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import React, { createContext, useContext, useEffect } from "react";
+import { Linking, Platform } from "react-native";
 
 interface AuthContextType {
   user: User | null;
@@ -56,6 +57,49 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+/** How long to wait for a late OAuth redirect after Android reports "dismiss". */
+const ANDROID_REDIRECT_GRACE_MS = 1500;
+
+/**
+ * Opens the OAuth page and resolves with the redirect URL, or null if the user
+ * backed out.
+ *
+ * On Android, expo-web-browser races "app returned to the foreground" against
+ * the redirect deep link. When the foreground event wins — typical on the first
+ * attempt after launch — it reports "dismiss" and drops the redirect, so the
+ * first sign-in silently did nothing and only the second worked. We listen for
+ * the redirect ourselves and give it a moment to land after a dismiss.
+ */
+async function openOAuthSession(
+  authUrl: string,
+  redirectTo: string,
+): Promise<string | null> {
+  let redirectUrl: string | null = null;
+  let onRedirect: (() => void) | null = null;
+  const subscription = Linking.addEventListener("url", ({ url }) => {
+    if (url.startsWith(redirectTo)) {
+      redirectUrl = url;
+      onRedirect?.();
+    }
+  });
+
+  try {
+    const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectTo);
+    if (result.type === "success") return result.url;
+    if (Platform.OS !== "android") return null;
+
+    if (!redirectUrl) {
+      await new Promise<void>((resolve) => {
+        onRedirect = resolve;
+        setTimeout(resolve, ANDROID_REDIRECT_GRACE_MS);
+      });
+    }
+    return redirectUrl;
+  } finally {
+    subscription.remove();
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const dispatch = useAppDispatch();
@@ -168,12 +212,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: { message: "Failed to get Google sign-in URL" } };
       }
 
-      const result = await WebBrowser.openAuthSessionAsync(
-        data.url,
-        redirectTo,
-      );
+      const redirectUrl = await openOAuthSession(data.url, redirectTo);
 
-      if (result.type !== "success") {
+      if (!redirectUrl) {
         return { error: { message: "Sign in was cancelled" } };
       }
 
@@ -181,7 +222,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // app schemes (e.g. thriftverse://) in React Native's Hermes URL polyfill.
       // PKCE flow (Supabase v2 default): code is in the query string.
       // Implicit flow (legacy): tokens are in the hash fragment.
-      const redirectUrl = result.url;
       const queryPart = redirectUrl.split("?")[1]?.split("#")[0] ?? "";
       const code = new URLSearchParams(queryPart).get("code");
 
@@ -350,16 +390,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: { message: "Failed to get Apple sign-in URL" } };
       }
 
-      const result = await WebBrowser.openAuthSessionAsync(
-        data.url,
-        redirectTo,
-      );
+      const redirectUrl = await openOAuthSession(data.url, redirectTo);
 
-      if (result.type !== "success") {
+      if (!redirectUrl) {
         return { error: { message: "Sign in was cancelled" } };
       }
 
-      const redirectUrl = result.url;
       const queryPart = redirectUrl.split("?")[1]?.split("#")[0] ?? "";
       const code = new URLSearchParams(queryPart).get("code");
 

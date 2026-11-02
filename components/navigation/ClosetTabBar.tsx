@@ -158,17 +158,18 @@ interface ClosetTabBarProps {
   hiddenOn?: readonly string[];
   state: { index: number; routes: RouteLike[] };
   descriptors: Record<string, { options: Record<string, any> }>;
-  navigation: {
+  /** Expo Router's TopTabs hands a custom bar these, not a `navigation` object. */
+  emitter: {
     emit: (event: {
       type: string;
       target: string;
       canPreventDefault?: boolean;
     }) => { defaultPrevented: boolean };
-    navigate: (name: string, params?: object, options?: { merge?: boolean }) => void;
   };
+  navigateToTab: (routeKey: string) => void;
 }
 
-export function ClosetTabBar({ order, hiddenOn, state, descriptors, navigation }: ClosetTabBarProps) {
+export function ClosetTabBar({ order, hiddenOn, state, descriptors, emitter, navigateToTab }: ClosetTabBarProps) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
 
@@ -198,7 +199,7 @@ export function ClosetTabBar({ order, hiddenOn, state, descriptors, navigation }
 
   const visibleItems = state.routes
     .map((route, stateIndex) => ({ route, stateIndex }))
-    .filter(({ route }) => descriptors[route.key].options.href !== null)
+    .filter(({ route }) => order.includes(route.name))
     .sort((a, b) => {
       const ai = order.indexOf(a.route.name);
       const bi = order.indexOf(b.route.name);
@@ -231,13 +232,13 @@ export function ClosetTabBar({ order, hiddenOn, state, descriptors, navigation }
               if (Platform.OS === "ios") {
                 Haptics.selectionAsync();
               }
-              const event = navigation.emit({
+              const event = emitter.emit({
                 type: "tabPress",
                 target: route.key,
                 canPreventDefault: true,
               });
               if (!isFocused && !event.defaultPrevented) {
-                navigation.navigate(route.name, route.params, { merge: true });
+                navigateToTab(route.key);
               }
             };
 
@@ -249,7 +250,7 @@ export function ClosetTabBar({ order, hiddenOn, state, descriptors, navigation }
                 Icon={options.tabBarIcon}
                 reducedMotion={reducedMotion}
                 onPress={onPress}
-                onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
+                onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
                 onFocusedLayout={placePill}
               />
             );

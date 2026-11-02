@@ -36,6 +36,7 @@ import {
   LayoutChangeEvent,
   Platform,
   ScrollView,
+  type ScrollViewInstance,
   View,
 } from "react-native";
 import {
@@ -60,7 +61,7 @@ export function AddProductForm() {
   const isClosetLayout = useIsClosetLayout();
   const insets = useSafeAreaInsets();
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const formViewY = useRef(0);
   const fieldOffsets = useRef<Partial<Record<keyof ProductFormData, number>>>(
     {},

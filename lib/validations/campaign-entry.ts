@@ -1,60 +1,34 @@
 import * as yup from "yup";
-import {
-  normalizeNepaliMobile,
-  platformSpec,
-  toProfileUrl,
-  type Campaign,
-  type CampaignActivity,
-  type CampaignPlatform,
-} from "@/lib/campaigns";
+import { normalizeNepaliMobile, type Campaign, type CampaignActivity } from "@/lib/campaigns";
 
 /**
  * Campaign entry form. Built per campaign, because the admin decides which
- * channels must be followed and which activities are on offer. The server
- * (submit_campaign_entry, migration 054) re-checks all of it; this is so the
- * entrant sees the problem on the field instead of after submitting.
+ * activities are on offer. (The WhatsApp channel isn't asked here — it's
+ * offered after entering.) The server (submit_campaign_entry, migration 054)
+ * re-checks all of it; this is so the entrant sees the problem on the field
+ * instead of after submitting.
  *
- * The ThriftCoin top-up is not a field: the server finds it, and the screen
- * checks for it before submitting.
+ * Follows are a ticked box, not handles: winners are asked for their
+ * usernames when they're contacted (migration 060). The ThriftCoin top-up is
+ * not a field either: the server finds it, and the screen checks for it
+ * before submitting.
  */
 
 export interface CampaignEntryForm {
   fullName: string;
   /** The 10 digits beside the +977 prefix. */
   whatsapp: string;
-  /** What the entrant typed per platform: a handle or a link. */
-  links: Partial<Record<CampaignPlatform, string>>;
   activity: CampaignActivity | "";
   reelUrl: string;
   confirmExplored: boolean;
   confirmFollowed: boolean;
+  /** Tagged three friends on the campaign's social post. */
+  confirmMentioned: boolean;
 }
 
 export const REEL_URL_PATTERN = /^https?:\/\/\S+\.\S+$/i;
 
 export function campaignEntrySchema(campaign: Campaign) {
-  const platforms = Object.keys(campaign.requiredPlatforms) as CampaignPlatform[];
-
-  const links = Object.fromEntries(
-    platforms.map((platform) => {
-      const { label, fromHandle } = platformSpec(platform);
-      return [
-        platform,
-        yup
-          .string()
-          .trim()
-          .required(fromHandle ? `Add your ${label} handle or profile link` : `Paste your ${label} profile link`)
-          .test(
-            "is-platform-profile",
-            fromHandle
-              ? `That doesn't look like a ${label} handle or link`
-              : `Paste the link to your ${label} profile`,
-            (value) => !value || toProfileUrl(platform, value) !== null,
-          ),
-      ];
-    }),
-  );
-
   return yup.object({
     fullName: yup
       .string()
@@ -69,7 +43,6 @@ export function campaignEntrySchema(campaign: Campaign) {
       .test("np-mobile", "Enter a valid Nepali mobile number (98XXXXXXXX)", (value) =>
         !!value && normalizeNepaliMobile(value) !== null,
       ),
-    links: yup.object(links),
     activity: yup
       .string()
       .oneOf(campaign.activities, "Pick one activity")
@@ -88,5 +61,6 @@ export function campaignEntrySchema(campaign: Campaign) {
       }),
     confirmExplored: yup.boolean().oneOf([true], "Confirm you've explored the app"),
     confirmFollowed: yup.boolean().oneOf([true], "Confirm you've followed every channel"),
+    confirmMentioned: yup.boolean().oneOf([true], "Mention 3 friends on the post to enter"),
   });
 }

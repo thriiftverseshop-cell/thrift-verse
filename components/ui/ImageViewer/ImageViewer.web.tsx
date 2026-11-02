@@ -8,6 +8,7 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollView,
+  type ScrollViewInstance,
   StatusBar,
   StyleSheet,
   TouchableOpacity,
@@ -43,7 +44,7 @@ export function ImageViewer({
 }: ImageViewerProps) {
   const insets = useSafeAreaInsets();
   const [activeIndex, setActiveIndex] = useState(initialIndex);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   // Keep the counter/scroll position in sync whenever the viewer (re)opens.
   useEffect(() => {
@@ -74,7 +75,7 @@ export function ImageViewer({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <StatusBar barStyle="light-content" backgroundColor={colors.ink} translucent />
+      <StatusBar barStyle="light-content" />
       <View style={styles.container}>
         <ScrollView
           ref={scrollRef}

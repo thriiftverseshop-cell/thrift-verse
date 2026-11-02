@@ -23,7 +23,13 @@ export function PostHogScreenTracker() {
   useEffect(() => {
     if (!pathname || pathname === lastReported.current) return;
     lastReported.current = pathname;
-    posthog.screen(pathname, Object.keys(params).length ? { ...params } : undefined);
+    // PostHog properties must be JSON, so unset params are left out.
+    const props = Object.fromEntries(
+      Object.entries(params).filter(
+        (entry): entry is [string, string | string[]] => entry[1] !== undefined,
+      ),
+    );
+    posthog.screen(pathname, Object.keys(props).length ? props : undefined);
   }, [pathname, params, posthog]);
 
   return null;

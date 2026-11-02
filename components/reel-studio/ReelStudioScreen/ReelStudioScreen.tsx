@@ -30,7 +30,8 @@ export function ReelStudioScreen() {
   const studio = useReelStudio();
   const { picker, stats } = studio;
   const topReel = stats?.topReelId ? studio.reels.find((reel) => reel.id === stats.topReelId) : undefined;
-  const newReel = () => (studio.nothingToTag ? router.push("/(tabs)/product?mode=item" as never) : picker.pick());
+  // With nothing to tag, the picker explains instead of opening.
+  const newReel = () => picker.pick();
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -132,6 +133,8 @@ export function ReelStudioScreen() {
         rejection={picker.rejection}
         rejectedDurationMs={picker.rejectedDurationMs}
         onDismissRejection={picker.dismissRejection}
+        noItems={picker.noItems}
+        onDismissNoItems={picker.dismissNoItems}
         onPickAgain={picker.pick}
       />
     </SafeAreaView>
