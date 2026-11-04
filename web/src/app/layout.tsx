@@ -16,7 +16,7 @@ import { CartProvider } from "@/contexts/CartContext";
 import type { Metadata } from "next";
 import { Nunito_Sans } from "next/font/google";
 import localFont from "next/font/local";
-import { GoogleAnalytics } from "@next/third-parties/google";
+import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 import Script from "next/script";
 import { Suspense } from "react";
 import { Toaster } from 'react-hot-toast';
@@ -148,6 +148,8 @@ export default function RootLayout({
       <body
         className={`${nunitoSans.variable} ${folito.variable} antialiased`}
       >
+        {/* GTM loads its own script with the correct dataLayer bootstrap. */}
+        <GoogleTagManager gtmId="GTM-KDTXQ79N" />
         <Suspense fallback={null}>
           <ProgressBar />
         </Suspense>
