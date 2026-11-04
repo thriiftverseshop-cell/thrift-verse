@@ -15,7 +15,7 @@ import { getOrdersByBuyer, getOrdersBySeller } from "@/lib/database-helpers";
 import { useAppSelector } from "@/store/hooks";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type ViewInstance } from "react-native";
 import { colors } from "@/constants/tokens";
 
 // "selling" = orders the user received as a seller → screen shows "Orders"
@@ -99,7 +99,7 @@ export function LegacyOrdersScreen() {
     registerTarget,
     measureAndSetSpotlight,
   } = useTour();
-  const ordersListRef = useRef<View>(null);
+  const ordersListRef = useRef<ViewInstance>(null);
 
   const homeMode = useAppSelector((state) => state.ui.homeMode);
   const [items, setItems] = useState<OrderItem[]>([]);

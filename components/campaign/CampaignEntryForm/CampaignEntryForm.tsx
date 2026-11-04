@@ -35,6 +35,7 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   View,
 } from "react-native";
@@ -97,7 +98,7 @@ export function CampaignEntryForm({
 }: CampaignEntryFormProps) {
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const sectionY = useRef<Partial<Record<Section, number>>>({});
   const [submitting, setSubmitting] = useState(false);
 

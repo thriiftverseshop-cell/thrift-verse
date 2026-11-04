@@ -1,5 +1,10 @@
 import React from "react";
-import { RefreshControl, ScrollView, ScrollViewProps } from "react-native";
+import {
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+  ScrollViewProps,
+} from "react-native";
 import { colors } from "@/constants/tokens";
 
 interface RefreshScrollViewProps extends ScrollViewProps {
@@ -9,7 +14,7 @@ interface RefreshScrollViewProps extends ScrollViewProps {
 }
 
 export const RefreshScrollView = React.forwardRef<
-  ScrollView,
+  ScrollViewInstance,
   RefreshScrollViewProps
 >(
   (

@@ -20,17 +20,10 @@ import {
   tabOrder,
   type TabRoute,
 } from "@/lib/tab-routes";
-import {
-  createMaterialTopTabNavigator,
-  type MaterialTopTabBarProps,
-} from "expo-router/js-top-tabs";
-import { useRouter, withLayoutContext } from "expo-router";
+import SwipeTabs, { type MaterialTopTabBarProps } from "expo-router/js-top-tabs";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import type { ColorValue } from "react-native";
-
-const { Navigator } = createMaterialTopTabNavigator();
-
-const SwipeTabs = withLayoutContext(Navigator);
 
 // ─── Tab config ───────────────────────────────────────────────────────────────
 type TabIconProps = { focused: boolean; color: ColorValue; size?: number };
@@ -163,7 +156,7 @@ export default function TabLayout() {
                   ? { tabBarAccessibilityLabel: "Create — list a product or post a reel" }
                   : {}),
               }
-            : { href: null }
+            : {} // the tab bars hide any route not in `order`
         }
       />
     );

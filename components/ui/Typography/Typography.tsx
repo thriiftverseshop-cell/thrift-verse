@@ -1,5 +1,5 @@
 import React from "react";
-import { Text, type TextStyle } from "react-native";
+import { Text, type TextInstance, type TextStyle } from "react-native";
 import { TYPOGRAPHY_VARIANTS } from "../../../constants/theme";
 import { TYPOGRAPHY_CONFIG, type TypographyProps } from "./Typography.types";
 
@@ -16,7 +16,7 @@ const SETS_FONT = /(?:^|\s)font-/;
 const SETS_COLOR =
   /(?:^|\s)text-(?!(?:xs|sm|base|lg|\d?xl|left|center|right|justify|start|end|ellipsis|clip|wrap|nowrap|balance|pretty|opacity-|display|h[1-5]|body|small|caption|overline|price)(?:\s|$|\/))/;
 
-export const Typography = React.forwardRef<Text, TypographyProps>(
+export const Typography = React.forwardRef<TextInstance, TypographyProps>(
   (
     {
       variation = "body",

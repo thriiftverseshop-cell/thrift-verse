@@ -92,7 +92,7 @@ export function ScopedReelPlayer({ reelId, scope, userIds, query }: ScopedReelPl
   if (loading) {
     return (
       <View style={styles.centre}>
-        <StatusBar barStyle="light-content" backgroundColor={colors.ink} />
+        <StatusBar barStyle="light-content" />
         <ActivityIndicator color={colors.white} />
       </View>
     );
@@ -101,7 +101,7 @@ export function ScopedReelPlayer({ reelId, scope, userIds, query }: ScopedReelPl
   if (missing || reels.length === 0) {
     return (
       <View style={styles.screen}>
-        <StatusBar barStyle="light-content" backgroundColor={colors.ink} />
+        <StatusBar barStyle="light-content" />
         <BackButton top={insets.top} onPress={() => router.back()} />
         <ReelFeedState
           icon={feed.failed ? "refresh" : "eye-off"}
@@ -122,7 +122,7 @@ export function ScopedReelPlayer({ reelId, scope, userIds, query }: ScopedReelPl
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.ink} />
+      <StatusBar barStyle="light-content" />
 
       <ReelPager
         reels={reels}

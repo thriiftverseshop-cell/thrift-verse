@@ -61,7 +61,7 @@ export function StoreResults({
           </View>
         )
       }
-      ListFooterComponent={list.loadingMore ? <ActivityIndicator style={styles.footer} color={colors.ink} /> : null}
+      ListFooterComponent={list.loadingMore ? <ActivityIndicator style={styles.footer} color={colors.ink} /> : undefined}
     />
   );
 }

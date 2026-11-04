@@ -12,7 +12,12 @@ import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
-import { Alert, Keyboard, type LayoutChangeEvent, type ScrollView } from "react-native";
+import {
+  Alert,
+  Keyboard,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+} from "react-native";
 
 /** Cover + this many extra photos. */
 const MAX_EXTRA_PHOTOS = 5;
@@ -61,7 +66,7 @@ interface PostedListing {
  * The screen owns the ScrollView ref and hands it over, so nothing this hook
  * returns is a ref — the screen reads these values while rendering.
  */
-export function useAddListing(scrollRef: RefObject<ScrollView | null>) {
+export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user } = useAuth();

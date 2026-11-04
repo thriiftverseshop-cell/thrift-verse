@@ -105,7 +105,7 @@ function LightTabHeader({
         borderBottomColor: alpha(colors.ink, 0.07),
       }}
     >
-      <StatusBar barStyle="dark-content" backgroundColor={colors.canvas} />
+      <StatusBar barStyle="dark-content" />
 
       {/* Left — optional back + title */}
       <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -172,7 +172,7 @@ function DarkTabHeader({
 
   return (
     <View className="px-4 pb-4" style={{ backgroundColor: colors.ink }}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.ink} />
+      <StatusBar barStyle="light-content" />
       <View className="flex-row items-center justify-between h-10">
         {/* Left */}
         <View className="flex-row items-center">

@@ -13,7 +13,15 @@ import { Typography } from "@/components/ui/Typography";
 import { colors, spacing } from "@/constants/tokens";
 import { useAddListing } from "@/hooks/useAddListing";
 import React, { useRef } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  type ScrollViewInstance,
+  StatusBar,
+  StyleSheet,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ListingPhotos } from "../ListingPhotos";
 import { ListingPostedModal } from "../ListingPostedModal";
@@ -32,7 +40,7 @@ const RUPEES = (
  * instead of fighting the bar for the same strip of screen.
  */
 export function AddListing() {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const listing = useAddListing(scrollRef);
   const tabClearance = useStoreTabBarClearance();
   const fields = listing.category?.fields ?? [];

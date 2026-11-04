@@ -4,12 +4,13 @@ import { Typography } from "@/components/ui/Typography";
 import React, { useRef, useState } from "react";
 import { CheckmarkIcon, ChevronRightIcon, SearchIcon, XIcon } from "@/components/icons";
 import {
-  View,
-  TouchableOpacity,
-  TextInput,
-  FlatList,
   Dimensions,
+  FlatList,
   ListRenderItem,
+  TextInput,
+  type TextInputInstance,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { colors, fonts } from "@/constants/tokens";
 
@@ -43,7 +44,7 @@ export const FormPicker: React.FC<FormPickerProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const searchInputRef = useRef<TextInput>(null);
+  const searchInputRef = useRef<TextInputInstance>(null);
   const selectedOption = options.find((opt) => opt.value === value);
 
   const MODAL_HEIGHT = Dimensions.get("window").height * 0.8;

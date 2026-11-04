@@ -1,9 +1,9 @@
 import type { RefObject } from "react";
-import type { ScrollView, View } from "react-native";
+import type { ScrollViewInstance, ViewInstance } from "react-native";
 
 export interface StoreHomeProps {
   /** Onboarding tour anchors (constants/tourSteps.ts: home_search, home_browse). */
-  scrollRef: RefObject<ScrollView | null>;
-  searchRef: RefObject<View | null>;
-  browseRef: RefObject<View | null>;
+  scrollRef: RefObject<ScrollViewInstance | null>;
+  searchRef: RefObject<ViewInstance | null>;
+  browseRef: RefObject<ViewInstance | null>;
 }

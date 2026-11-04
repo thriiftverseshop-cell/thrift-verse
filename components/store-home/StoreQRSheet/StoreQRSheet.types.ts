@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import type { View } from "react-native";
+import type { ViewInstance } from "react-native";
 
 export interface StoreQRSheetProps {
   visible: boolean;
@@ -9,6 +9,6 @@ export interface StoreQRSheetProps {
   storeName: string;
   onCopy: () => void;
   /** Shares the captured card; the sheet passes the view to capture. */
-  onShare: (card: RefObject<View | null>) => void;
+  onShare: (card: RefObject<ViewInstance | null>) => void;
   sharing: boolean;
 }

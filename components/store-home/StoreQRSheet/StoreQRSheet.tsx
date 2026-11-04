@@ -1,13 +1,13 @@
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import React, { useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewInstance } from "react-native";
 import { StoreQRCard } from "../StoreQRCard";
 import type { StoreQRSheetProps } from "./StoreQRSheet.types";
 
 /** The store's QR code in a sheet — copy the link, or share the code as an image. */
 export function StoreQRSheet({ visible, onClose, url, displayUrl, storeName, onCopy, onShare, sharing }: StoreQRSheetProps) {
-  const card = useRef<View>(null);
+  const card = useRef<ViewInstance>(null);
 
   return (
     <BottomSheet

@@ -16,6 +16,7 @@ import {
   Keyboard,
   Pressable,
   TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 import { useProductComments } from "@/app/product/hooks/useProductComments";
@@ -157,7 +158,7 @@ export function ProductComments({ productId, sellerId, refreshTrigger }: Props) 
   const [replyingTo, setReplyingTo] = useState<ProductCommentWithAuthor | null>(
     null,
   );
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const isSeller = !!user && user.id === sellerId;
   const returnTo = `/product/${productId}`;

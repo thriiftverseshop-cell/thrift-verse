@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { InteractionManager, View } from "react-native";
+import type { ViewInstance } from "react-native";
 
 const TOUR_SEEN_KEY = "@thriftverse:tour_seen";
 
@@ -36,7 +36,10 @@ interface TourContextType {
   nextStep: () => void;
   prevStep: () => void;
   skipTour: () => void;
-  registerTarget: (key: TourStepKey, ref: React.RefObject<View | null>) => void;
+  registerTarget: (
+    key: TourStepKey,
+    ref: React.RefObject<ViewInstance | null>,
+  ) => void;
   measureAndSetSpotlight: (key: TourStepKey) => void;
 }
 
@@ -50,9 +53,9 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   );
   const [isTransitioning, setIsTransitioning] = useState(false);
 
-  const targetRefs = useRef<Map<TourStepKey, React.RefObject<View | null>>>(
-    new Map(),
-  );
+  const targetRefs = useRef<
+    Map<TourStepKey, React.RefObject<ViewInstance | null>>
+  >(new Map());
   const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const currentStep = isActive ? (TOUR_STEPS[stepIndex] ?? null) : null;
@@ -83,7 +86,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const measureFromRef = useCallback((key: TourStepKey) => {
     const ref = targetRefs.current.get(key);
     if (!ref?.current) return;
-    InteractionManager.runAfterInteractions(() => {
+    requestIdleCallback(() => {
       ref.current?.measureInWindow((x, y, w, h) => {
         if (w > 0 && h > 0) {
           setSpotlightRect({ x, y, width: w, height: h });
@@ -140,7 +143,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   }, [stepIndex, scheduleTransitionEnd]);
 
   const registerTarget = useCallback(
-    (key: TourStepKey, ref: React.RefObject<View | null>) => {
+    (key: TourStepKey, ref: React.RefObject<ViewInstance | null>) => {
       targetRefs.current.set(key, ref);
     },
     [],

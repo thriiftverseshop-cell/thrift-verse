@@ -2,7 +2,15 @@ import { LineIcon } from "@/components/_atomic/atoms";
 import { Typography } from "@/components/ui/Typography";
 import { colors, iconSizes, radius, shadows, spacing } from "@/constants/tokens";
 import React, { useRef, useState } from "react";
-import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewInstance,
+} from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { CircleIconButton } from "../CircleIconButton";
 import type { OverflowMenuItem, OverflowMenuProps } from "./OverflowMenu.types";
@@ -19,7 +27,7 @@ const MENU_WIDTH = 216;
  */
 export function OverflowMenu({ items, size, variant = "canvas", accessibilityLabel = "More options" }: OverflowMenuProps) {
   const { width: screenWidth } = useWindowDimensions();
-  const triggerRef = useRef<View>(null);
+  const triggerRef = useRef<ViewInstance>(null);
   const pending = useRef<(() => void) | null>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState({ top: 0, right: 0 });

@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { Typography } from "@/components/ui/Typography";
-import { TextInput, TextInputProps, View } from "react-native";
+import {
+  TextInput,
+  type TextInputInstance,
+  TextInputProps,
+  View,
+} from "react-native";
 import { colors } from "@/constants/tokens";
 
 export interface FormTextareaProps extends TextInputProps {
@@ -10,7 +15,7 @@ export interface FormTextareaProps extends TextInputProps {
   required?: boolean;
 }
 
-export const FormTextarea = React.forwardRef<TextInput, FormTextareaProps>(
+export const FormTextarea = React.forwardRef<TextInputInstance, FormTextareaProps>(
   ({ label, error, maxLength = 1000, required, className, ...props }, ref) => {
     const [isFocused, setIsFocused] = useState(false);
     const [charCount, setCharCount] = useState(

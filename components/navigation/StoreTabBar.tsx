@@ -213,13 +213,14 @@ interface StoreTabBarProps {
   onActionPress?: () => void;
   state: { index: number; routes: RouteLike[] };
   descriptors: Record<string, { options: Record<string, any> }>;
-  navigation: {
+  /** Expo Router's TopTabs hands a custom bar these, not a `navigation` object. */
+  emitter: {
     emit: (event: { type: string; target: string; canPreventDefault?: boolean }) => { defaultPrevented: boolean };
-    navigate: (name: string, params?: object, options?: { merge?: boolean }) => void;
   };
+  navigateToTab: (routeKey: string) => void;
 }
 
-export function StoreTabBar({ order, hiddenOn, onActionPress, state, descriptors, navigation }: StoreTabBarProps) {
+export function StoreTabBar({ order, hiddenOn, onActionPress, state, descriptors, emitter, navigateToTab }: StoreTabBarProps) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
 
@@ -249,7 +250,7 @@ export function StoreTabBar({ order, hiddenOn, onActionPress, state, descriptors
 
   const items = state.routes
     .map((route, stateIndex) => ({ route, stateIndex }))
-    .filter(({ route }) => descriptors[route.key].options.href !== null)
+    .filter(({ route }) => order.includes(route.name))
     .sort((a, b) => {
       const ai = order.indexOf(a.route.name);
       const bi = order.indexOf(b.route.name);
@@ -283,12 +284,12 @@ export function StoreTabBar({ order, hiddenOn, onActionPress, state, descriptors
 
             const onPress = () => {
               if (Platform.OS === "ios") Haptics.selectionAsync();
-              const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+              const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
               if (!isFocused && !event.defaultPrevented) {
-                navigation.navigate(route.name, route.params, { merge: true });
+                navigateToTab(route.key);
               }
             };
-            const onLongPress = () => navigation.emit({ type: "tabLongPress", target: route.key });
+            const onLongPress = () => emitter.emit({ type: "tabLongPress", target: route.key });
 
             return route.name === ACTION_ROUTE ? (
               <StoreActionButton

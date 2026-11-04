@@ -76,7 +76,7 @@ export function AuthScreenLayout({
       style={{ backgroundColor }}
       edges={["top", "left", "right", "bottom"]}
     >
-      <StatusBar barStyle={statusBarStyle} backgroundColor={backgroundColor} />
+      <StatusBar barStyle={statusBarStyle} />
 
       {/* Header Section */}
       {showHeader && (

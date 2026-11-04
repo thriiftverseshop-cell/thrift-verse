@@ -1,5 +1,9 @@
 import React, { useState } from "react";
-import { TextInput, TextInputProps } from "react-native";
+import {
+  TextInput,
+  type TextInputInstance,
+  TextInputProps,
+} from "react-native";
 import { colors } from "@/constants/tokens";
 
 interface OTPInputProps extends Omit<TextInputProps, "value" | "onChangeText"> {
@@ -7,7 +11,7 @@ interface OTPInputProps extends Omit<TextInputProps, "value" | "onChangeText"> {
   onChangeText: (value: string) => void;
   hasError: boolean;
   isFilled: boolean;
-  forwardedRef?: (ref: TextInput | null) => void;
+  forwardedRef?: (ref: TextInputInstance | null) => void;
 }
 
 /**

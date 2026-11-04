@@ -1,5 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { CommonActions, useNavigation } from "expo-router/react-navigation";
+import { router } from "expo-router";
 import { useState } from "react";
 
 interface UseGoogleSignInReturn {
@@ -14,7 +14,6 @@ interface UseGoogleSignInReturn {
  * Encapsulates authentication flow, error handling, and navigation
  */
 export const useGoogleSignIn = (): UseGoogleSignInReturn => {
-  const navigation = useNavigation();
   const { signInWithGoogle } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -39,9 +38,8 @@ export const useGoogleSignIn = (): UseGoogleSignInReturn => {
       }
 
       setIsLoading(false);
-      navigation.dispatch(
-        CommonActions.reset({ index: 0, routes: [{ name: "index" }] }),
-      );
+      if (router.canDismiss()) router.dismissAll();
+      router.replace("/");
     } catch (error) {
       console.error("Unexpected Google sign in error:", error);
       setError("An unexpected error occurred. Please try again.");
