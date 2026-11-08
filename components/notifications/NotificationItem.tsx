@@ -114,6 +114,11 @@ const ICON_MAP: Record<
     bg: colors.errorFill,
     icon: <WarningFillIcon width={20} height={20} color={colors.error} />,
   },
+  admin_announcement: {
+    color: colors.inkSoft,
+    bg: colors.canvasSunk,
+    icon: <BellFillIcon width={20} height={20} color={colors.inkSoft} />,
+  },
 };
 
 const DEFAULT_ICON = {
