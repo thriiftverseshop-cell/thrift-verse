@@ -1,14 +1,12 @@
+import Masonry from '@/_components/common/Masonry'
 import ProductCard from '@/_components/ProductCard'
 import StoreCard from '@/_components/StoreCard'
+import { pinHeight, STORE_GRID } from '@/lib/card-layout'
 import type {
   CatalogueProduct,
   CatalogueStore,
 } from '@/lib/seo/catalogue-types'
 import Link from 'next/link'
-
-/** Shared with the marketplace grid in explore/ExploreContent. */
-export const CARD_GRID =
-  'grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-4'
 
 /**
  * Bounds page weight. A large category page would otherwise server-render every
@@ -32,12 +30,12 @@ function LandingSection({
   children,
 }: LandingSectionProps) {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <h2 className="font-heading text-primary mb-6 text-2xl font-bold tracking-tight sm:mb-8 sm:text-3xl">
+    <section className="mx-auto max-w-[1440px] px-3 py-8 sm:px-5 sm:py-12">
+      <h2 className="text-primary mb-6 text-center text-[22px] font-extrabold tracking-[-0.02em]">
         {heading}
       </h2>
       {isEmpty ? (
-        <p className="border-border/60 bg-surface text-primary/70 rounded-2xl border border-dashed px-6 py-10 text-center font-sans text-sm leading-relaxed">
+        <p className="bg-fill text-muted mx-auto max-w-[440px] rounded-[28px] px-6 py-10 text-center text-sm leading-relaxed">
           {emptyMessage}
         </p>
       ) : (
@@ -77,21 +75,25 @@ export function LandingProductGrid({
       isEmpty={products.length === 0}
       emptyMessage={emptyMessage}
     >
-      <div className={CARD_GRID}>
-        {shown.map((product) => (
-          <ProductCard
-            key={product.id}
-            product={product}
-            currency={product.store?.currency || 'NPR'}
-          />
-        ))}
-      </div>
+      <Masonry
+        items={shown.map((product) => ({
+          key: product.id,
+          height: pinHeight(product.id),
+          node: (
+            <ProductCard
+              product={product}
+              currency={product.store?.currency || 'NPR'}
+              varyAspect
+            />
+          ),
+        }))}
+      />
 
       {moreHref && (
-        <div className="mt-8 text-center">
+        <div className="mt-4 flex justify-center">
           <Link
             href={moreHref}
-            className="bg-primary text-surface hover:bg-primary/90 inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-sans text-sm font-semibold tracking-wide shadow-sm transition-colors duration-200"
+            className="bg-fill text-primary hover:bg-primary/10 inline-flex h-12 items-center rounded-full px-[26px] text-[15px] font-semibold transition-colors"
           >
             {moreLabel}
           </Link>
@@ -105,23 +107,40 @@ interface LandingStoreGridProps {
   heading: string
   stores: CatalogueStore[]
   emptyMessage: string
+  /** Listings to build each store's photo mosaic and item count from. */
+  products?: CatalogueProduct[]
 }
 
 export function LandingStoreGrid({
   heading,
   stores,
   emptyMessage,
+  products = [],
 }: LandingStoreGridProps) {
+  const listingsOf = (storeId: string) =>
+    products.filter((product) => product.store_id === storeId)
+
   return (
     <LandingSection
       heading={heading}
       isEmpty={stores.length === 0}
       emptyMessage={emptyMessage}
     >
-      <div className={CARD_GRID}>
-        {stores.map((store) => (
-          <StoreCard key={store.id} profile={store} />
-        ))}
+      <div className={STORE_GRID}>
+        {stores.map((store) => {
+          const listings = listingsOf(store.id)
+          return (
+            <StoreCard
+              key={store.id}
+              profile={store}
+              covers={listings
+                .map((product) => product.cover_image)
+                .filter(Boolean)
+                .slice(0, 3)}
+              itemCount={products.length > 0 ? listings.length : undefined}
+            />
+          )
+        })}
       </div>
     </LandingSection>
   )

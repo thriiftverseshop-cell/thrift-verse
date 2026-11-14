@@ -2,6 +2,8 @@
 
 import { sendProductNotReceivedEmail } from '@/lib/email/send';
 import { sendPushNotification } from '@/lib/expo-push';
+import { orderAccessKey, samePhone } from '@/lib/order-access';
+import { rateLimit } from '@/lib/rateLimit';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { generateOrderCodeWithDate } from '@/lib/utils/order-code';
 import {
@@ -12,6 +14,7 @@ import {
   ShippingAddress,
 } from '@/types/database';
 import { getSellerOrderUrl } from '@/utils/orderHelpers';
+import { headers } from 'next/headers';
 import {
   revalidateProduct,
   revalidateProducts,
@@ -828,10 +831,19 @@ export async function reportProductNotReceived(
  * Find an order by order_code or UUID for public order tracking
  */
 export async function findOrderByCodeOrId(
-  query: string
-): Promise<{ id: string } | null> {
+  query: string,
+  mobile: string
+): Promise<{ id: string; key: string } | null> {
   const trimmed = query.trim();
   if (!trimmed) return null;
+
+  // An order holds a buyer's address and phone, so a code alone isn't enough
+  // to open it: the number it was placed with has to match too.
+  const list = await headers();
+  const ip = list.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+  if (!rateLimit(`order-track-ip:${ip}`, { limit: 20, windowMs: 15 * 60_000 }).ok) {
+    return null;
+  }
 
   try {
     const supabase = createServiceRoleClient();
@@ -843,22 +855,22 @@ export async function findOrderByCodeOrId(
 
     const { data: byCode } = await supabase
       .from('orders')
-      .select('id')
+      .select('id, shipping_address')
       .in('order_code', [withHash, withoutHash])
       .maybeSingle();
 
-    if (byCode) return { id: byCode.id };
-
     // Fallback: try matching by UUID
-    const { data: byId } = await supabase
-      .from('orders')
-      .select('id')
-      .eq('id', trimmed)
-      .maybeSingle();
+    const { data: byId } = byCode
+      ? { data: null }
+      : await supabase
+          .from('orders')
+          .select('id, shipping_address')
+          .eq('id', trimmed)
+          .maybeSingle();
 
-    if (byId) return { id: byId.id };
-
-    return null;
+    const order = byCode ?? byId;
+    if (!order || !samePhone(mobile, order.shipping_address?.phone)) return null;
+    return { id: order.id, key: orderAccessKey(order.id) };
   } catch {
     return null;
   }

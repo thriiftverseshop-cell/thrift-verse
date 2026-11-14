@@ -1,34 +1,27 @@
+import FlowHeader from '@/_components/checkout/FlowHeader';
+import OrderAccessGate from '@/_components/checkout/OrderAccessGate';
+import PaidCartCleanup from '@/_components/checkout/PaidCartCleanup';
+import RemainingCartNotice from '@/_components/checkout/RemainingCartNotice';
+import FadeImage from '@/_components/common/FadeImage';
 import CopyButton from '@/_components/CopyButton';
 import DownloadReceipt from '@/_components/DownloadReceipt';
+import ExploreNavbar from '@/_components/explore/ExploreNavbar';
+import Footer from '@/_components/landing/Footer';
 import ReportProductButton from '@/_components/ReportProductButton';
 import { getProfileById } from '@/actions';
 import { getOrderWithItems } from '@/actions/orders';
 import { getProductById } from '@/actions/products';
-import { getStorefrontUrl } from '@/utils/domainHelpers';
+import { pinTint } from '@/lib/card-layout';
+import { isOrderAccessKey } from '@/lib/order-access';
 import {
   PAYMENT_METHOD,
   normalizePaymentMethod,
   paymentMethodLabel,
 } from '@/lib/payment-method';
-import { formatCheckoutPrice, formatProductPrice } from '@/utils/formatPrice';
-import {
-  ArrowLeft,
-  Calendar,
-  CheckCircle,
-  Clock,
-  CreditCard,
-  ExternalLink,
-  Hash,
-  Mail,
-  MapPin,
-  Package,
-  Phone,
-  Store,
-  User,
-  XCircle,
-} from 'lucide-react';
+import { getStorefrontUrl } from '@/utils/domainHelpers';
+import { formatAmount } from '@/utils/formatPrice';
+import { Check } from 'lucide-react';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -38,6 +31,8 @@ import { notFound } from 'next/navigation';
 export const metadata: Metadata = {
   title: 'Order Details',
   robots: { index: false, follow: false, nocache: true },
+  // The address carries the order's access key; links out mustn't pass it on.
+  referrer: 'no-referrer',
 };
 
 interface OrderDetailsPageProps {
@@ -46,40 +41,19 @@ interface OrderDetailsPageProps {
   }>;
   searchParams: Promise<{
     view?: 'buyer' | 'seller';
+    /** Set when arriving straight from checkout or the payment gateway. */
+    placed?: string;
+    /** The order's access key (lib/order-access). */
+    k?: string;
   }>;
 }
 
-const statusConfig = {
-  completed: {
-    icon: CheckCircle,
-    label: 'Completed',
-    color: 'text-green-600',
-    bgColor: 'bg-green-50',
-  },
-  pending: {
-    icon: Clock,
-    label: 'Pending',
-    color: 'text-yellow-600',
-    bgColor: 'bg-yellow-50',
-  },
-  processing: {
-    icon: Package,
-    label: 'Processing',
-    color: 'text-blue-600',
-    bgColor: 'bg-blue-50',
-  },
-  cancelled: {
-    icon: XCircle,
-    label: 'Cancelled',
-    color: 'text-red-600',
-    bgColor: 'bg-red-50',
-  },
-  refunded: {
-    icon: XCircle,
-    label: 'Refunded',
-    color: 'text-purple-600',
-    bgColor: 'bg-purple-50',
-  },
+const STATUS = {
+  completed: { label: 'Completed', tint: 'bg-tint-sage' },
+  pending: { label: 'Pending', tint: 'bg-tint-butter' },
+  processing: { label: 'Processing', tint: 'bg-tint-sky' },
+  cancelled: { label: 'Cancelled', tint: 'bg-tint-rose' },
+  refunded: { label: 'Refunded', tint: 'bg-tint-lilac' },
 };
 
 export default async function OrderDetailsPage({
@@ -87,23 +61,30 @@ export default async function OrderDetailsPage({
   searchParams,
 }: OrderDetailsPageProps) {
   const { id } = await params;
-  const { view } = await searchParams;
+  const { view, placed, k } = await searchParams;
+
+  // Without its key the page reveals nothing, not even whether the order
+  // exists: the mobile number it was placed with opens it instead.
+  if (!isOrderAccessKey(id, k)) {
+    return (
+      <div className="bg-background text-primary flex min-h-screen flex-col">
+        <ExploreNavbar seamless />
+        <OrderAccessGate orderId={id} view={view} />
+        <Footer />
+      </div>
+    );
+  }
 
   // Fetch order details with items (for multi-product orders)
-  const orderWithItems = await getOrderWithItems(id);
+  const order = await getOrderWithItems(id);
 
-  if (!orderWithItems) {
+  if (!order) {
     notFound();
   }
 
-  const order = orderWithItems;
-
   // Determine if viewer is the buyer based on searchParams
   const isBuyer = view === 'buyer';
-
-  // Check if this is a multi-product order
-  const isMultiProduct = order.order_items && order.order_items.length > 0;
-  const hasMultipleItems = isMultiProduct && order.order_items.length > 1;
+  const justPlaced = isBuyer && placed === '1';
 
   // Fetch full product and seller details
   const product = order.product_id
@@ -113,9 +94,9 @@ export default async function OrderDetailsPage({
     ? await getProfileById({ id: order.seller_id })
     : null;
 
-  const status = statusConfig[order.status];
-  const StatusIcon = status.icon;
+  const status = STATUS[order.status];
   const currency = seller?.currency || 'NPR';
+  const money = (amount: number) => formatAmount(amount, currency);
   const shippingFee = order.shipping_fee || 0;
   // What a free-delivery campaign covered on the buyer's behalf. shipping_fee is
   // already the amount the buyer PAID, so this is extra context, never something
@@ -132,6 +113,28 @@ export default async function OrderDetailsPage({
   // Canonical check — matches 'COD', legacy 'Cash on Delivery', 'cod', etc.
   const isCodOrder =
     normalizePaymentMethod(order.payment_method) === PAYMENT_METHOD.COD;
+  const isBranchPickup = order.shipping_option === 'branch';
+  const address = order.shipping_address;
+
+  // Multi-product orders list their items; older ones hang off a single product.
+  const items =
+    order.order_items && order.order_items.length > 0
+      ? order.order_items.map((item) => ({
+          id: item.id,
+          name: item.product_name,
+          image: item.cover_image,
+          quantity: item.quantity,
+          total: item.price * item.quantity,
+        }))
+      : [
+          {
+            id: order.id,
+            name: product?.title || 'Product',
+            image: product?.cover_image,
+            quantity: order.quantity,
+            total: itemsSubtotal,
+          },
+        ];
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString('en-NP', {
@@ -140,14 +143,10 @@ export default async function OrderDetailsPage({
     });
   };
 
-  const formatAddress = (address: typeof order.shipping_address) => {
-    return `${address.street}, ${address.city}, ${address.district}, ${address.country}`;
-  };
-
   // NCM returns status_history newest-first, so sort into chronological order.
   // The render below marks the last entry as the current status.
   const timelineEvents = [
-    { status: 'Order Placed', added_time: order.created_at },
+    { status: 'Order placed', added_time: order.created_at },
     ...(order.ncm_data?.status_history ?? []),
   ].sort((a, b) => {
     const aTime = new Date(a.added_time).getTime();
@@ -157,638 +156,302 @@ export default async function OrderDetailsPage({
     if (isNaN(bTime)) return -1;
     return aTime - bTime;
   });
+  const stillOnItsWay =
+    order.status === 'pending' || order.status === 'processing';
 
   return (
-    <div className="bg-surface/30 min-h-screen px-4 py-8 sm:py-12">
-      {/* Back to Home Button */}
-      <div className="mx-auto mb-4 max-w-4xl">
-        <Link
-          href="/"
-          className="text-primary/70 hover:text-primary inline-flex items-center gap-2 text-sm font-medium transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Home
-        </Link>
-      </div>
+    <div className="bg-background text-primary flex min-h-screen flex-col">
+      {justPlaced ? (
+        <FlowHeader action={{ href: '/track-order', label: 'Track order' }} />
+      ) : (
+        <ExploreNavbar seamless />
+      )}
 
-      {/* Paper Container */}
-      <div className="shadow-primary/5 mx-auto max-w-4xl bg-white shadow-xl sm:rounded-sm">
-        {/* Header Section */}
-        <div className="px-6 py-8 sm:px-10 sm:py-10">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex-1">
-              <h1 className="font-heading text-primary text-3xl font-bold sm:text-4xl">
-                Order Confirmation
-              </h1>
-              {order.order_code && (
-                <div className="text-primary/60 mt-3 flex items-center gap-2">
-                  <Hash className="h-4 w-4" />
-                  <span className="font-mono text-sm font-medium">
-                    {order.order_code}
-                  </span>
-                  <CopyButton text={order.order_code} label="Copy order code" />
-                </div>
-              )}
-              <p className="text-primary/50 mt-2 text-sm">
-                Thank you for your purchase! Here are your order details.
-              </p>
-            </div>
-
-            {/* Status Badge */}
-            <div
-              className={`inline-flex items-center gap-2 rounded-full ${status.bgColor} px-4 py-2`}
+      <main className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-5 px-4 pt-8 pb-[72px] sm:px-6 sm:pt-12">
+        {justPlaced ? (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <span
+              aria-hidden
+              className="bg-tint-sage flex h-[72px] w-[72px] items-center justify-center rounded-full"
             >
-              <StatusIcon
-                className={`h-5 w-5 ${status.color}`}
-                strokeWidth={2}
-              />
-              <span className={`text-sm font-semibold ${status.color}`}>
-                {status.label}
-              </span>
-            </div>
+              <Check className="text-deal h-8 w-8" strokeWidth={2.4} />
+            </span>
+            <h1 className="text-[30px] leading-tight font-extrabold tracking-[-0.03em] sm:text-[38px]">
+              Order placed. Thank you, {order.buyer_name.split(' ')[0]}!
+            </h1>
+            <p className="text-muted max-w-[520px] text-base leading-[1.6]">
+              We’ve sent your order code to <b className="text-primary">{order.buyer_email}</b>. Save
+              it: with your mobile number, it’s how you track this parcel.
+            </p>
           </div>
-        </div>
-
-        {/* Divider */}
-        <div className="bg-primary/10 mx-6 h-px sm:mx-10" />
-
-        {/* Product Section */}
-        <div className="px-6 py-8 sm:px-10">
-          <div className="mb-6 flex items-center gap-2">
-            <Package className="text-primary/50 h-5 w-5" />
-            <h2 className="font-heading text-primary text-lg font-semibold">
-              {hasMultipleItems ? 'Order Items' : 'Product Information'}
-            </h2>
+        ) : (
+          <div className="text-center">
+            <h1 className="mb-1.5 text-4xl font-extrabold tracking-[-0.03em]">Your order</h1>
+            <p className="text-muted text-[15px]">Placed {formatDate(order.created_at)}</p>
           </div>
+        )}
 
-          {isMultiProduct ? (
-            /* Multi-Product Order */
-            <div className="space-y-4">
-              {order.order_items.map((item, index) => (
-                <div
-                  key={item.id}
-                  className="bg-surface/30 flex flex-col gap-4 rounded-lg p-4 sm:flex-row"
-                >
-                  {/* Product Image */}
-                  <div className="bg-surface/50 relative h-24 w-24 shrink-0 overflow-hidden rounded-lg">
-                    {item.cover_image ? (
-                      <Image
-                        src={item.cover_image}
-                        alt={item.product_name}
-                        fill
-                        className="object-cover"
-                        sizes="96px"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <Package className="text-primary/20 h-8 w-8" />
-                      </div>
-                    )}
-                  </div>
+        {justPlaced && (
+          <>
+            <PaidCartCleanup />
+            <RemainingCartNotice />
+          </>
+        )}
 
-                  {/* Product Details */}
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-heading text-primary text-lg leading-tight font-bold">
-                      {item.product_name}
-                    </h3>
-
-                    <div className="mt-3 flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-4">
-                        <div>
-                          <span className="text-primary/50">Qty: </span>
-                          <span className="text-primary font-semibold">
-                            {item.quantity}x
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-primary/50">Price: </span>
-                          <span className="text-primary font-semibold">
-                            {formatProductPrice(
-                              item.price,
-                              seller?.currency || 'NPR',
-                              false
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <span className="font-heading text-lg font-bold text-[#e8b647]">
-                          {formatCheckoutPrice(
-                            item.price * item.quantity,
-                            seller?.currency || 'NPR'
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-
-              {/* Order Summary */}
-              <div className="bg-surface/30 mt-4 space-y-2 rounded-lg p-4">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-primary/50">
-                    Subtotal (
-                    {order.order_items.reduce(
-                      (sum, item) => sum + item.quantity,
-                      0
-                    )}{' '}
-                    items)
-                  </span>
-                  <span className="text-primary font-semibold">
-                    {formatCheckoutPrice(itemsSubtotal, currency)}
-                  </span>
-                </div>
-                {hasOffer && (
-                  <>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-primary/50">
-                        Offer ({order.offer_code_text})
-                      </span>
-                      <span className="font-semibold text-green-700">
-                        -{formatCheckoutPrice(offerDiscountAmount, currency)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-primary/50">Discounted Items</span>
-                      <span className="text-primary font-semibold">
-                        {formatCheckoutPrice(discountedItemsTotal, currency)}
-                      </span>
-                    </div>
-                  </>
-                )}
-                {(order.shipping_fee > 0 || deliveryWasFree) && (
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-primary/50">Shipping</span>
-                    <div className="flex items-center gap-2">
-                      {deliveryWasFree ? (
-                        <span className="flex items-center gap-2">
-                          <span className="text-primary/40 line-through">
-                            {formatCheckoutPrice(deliveryDiscount, currency)}
-                          </span>
-                          <span className="font-bold text-emerald-600">FREE</span>
-                        </span>
-                      ) : (
-                        <span className="font-semibold text-amber-600">
-                          +{formatCheckoutPrice(order.shipping_fee, currency)}
-                        </span>
-                      )}
-                      <span className="text-primary/40 text-xs">
-                        (
-                        {order.shipping_option === 'home'
-                          ? 'Home Delivery'
-                          : 'Branch Pickup'}
-                        )
-                      </span>
-                    </div>
-                  </div>
-                )}
-                <div className="border-primary/10 flex items-center justify-between border-t pt-2">
-                  <span className="text-primary font-semibold">Total</span>
-                  <span className="font-heading text-2xl font-bold text-[#e8b647]">
-                    {formatCheckoutPrice(order.amount, currency)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* Single Product Order (Legacy) */
-            <div className="flex flex-col gap-6 sm:flex-row">
-              {/* Product Image */}
-              <div className="bg-surface/50 relative h-40 w-full shrink-0 overflow-hidden rounded-lg sm:h-40 sm:w-40">
-                {product?.cover_image ? (
-                  <Image
-                    src={product.cover_image}
-                    alt={product?.title || 'Product'}
-                    fill
-                    className="object-cover"
-                    sizes="160px"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center">
-                    <Package className="text-primary/20 h-12 w-12" />
-                  </div>
-                )}
-              </div>
-
-              {/* Product Details */}
-              <div className="min-w-0 flex-1">
-                <h3 className="font-heading text-primary text-xl leading-tight font-bold sm:text-2xl">
-                  {product?.title || 'Product'}
-                </h3>
-
-                <div className="mt-4 space-y-2 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-primary/50">Quantity</span>
-                    <span className="text-primary font-semibold">
-                      {order.quantity}x
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-primary/50">Items Subtotal</span>
-                    <span className="text-primary font-semibold">
-                      {formatCheckoutPrice(itemsSubtotal, currency)}
-                    </span>
-                  </div>
-                  {hasOffer && (
+        <section aria-label="Your parcel" className="border-border flex flex-col gap-3.5 rounded-[28px] border p-5">
+          <div className="flex items-center justify-between gap-2.5">
+            <span className="min-w-0">
+              {seller && (
+                <span className="text-muted block truncate text-xs">
+                  {seller.name}
+                  {seller.store_username && (
                     <>
-                      <div className="flex items-center justify-between">
-                        <span className="text-primary/50">Offer Code</span>
-                        <span className="font-semibold text-green-700">
-                          {order.offer_code_text}
-                          {order.offer_discount_percent
-                            ? ` (${order.offer_discount_percent}% OFF)`
-                            : ''}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-primary/50">Offer Discount</span>
-                        <span className="font-semibold text-green-700">
-                          -{formatCheckoutPrice(offerDiscountAmount, currency)}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-primary/50">
-                          Discounted Items
-                        </span>
-                        <span className="text-primary font-semibold">
-                          {formatCheckoutPrice(discountedItemsTotal, currency)}
-                        </span>
-                      </div>
+                      {' · '}
+                      <a href={getStorefrontUrl(seller.store_username)} className="underline">
+                        Visit store
+                      </a>
                     </>
                   )}
-                  {(order.shipping_fee > 0 || deliveryWasFree) && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-primary/50">Shipping</span>
-                      <div className="flex items-center gap-2">
-                        {deliveryWasFree ? (
-                          <span className="flex items-center gap-2">
-                            <span className="text-primary/40 line-through">
-                              {formatCheckoutPrice(deliveryDiscount, currency)}
-                            </span>
-                            <span className="font-bold text-emerald-600">FREE</span>
-                          </span>
-                        ) : (
-                          <span className="font-semibold text-amber-600">
-                            +{formatCheckoutPrice(order.shipping_fee, currency)}
-                          </span>
-                        )}
-                        <span className="text-primary/40 text-xs">
-                          (
-                          {order.shipping_option === 'home'
-                            ? 'Home Delivery'
-                            : 'Branch Pickup'}
-                          )
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                  <div className="border-primary/10 flex items-center justify-between border-t pt-2">
-                    <span className="text-primary/50">Total</span>
-                    <span className="font-heading text-2xl font-bold text-[#e8b647]">
-                      {formatCheckoutPrice(order.amount, currency)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Divider */}
-        <div className="bg-primary/10 mx-6 h-px sm:mx-10" />
-
-        {/* Two Column Info Section */}
-        <div className="lg:divide-primary/10 grid gap-0 lg:grid-cols-2 lg:divide-x">
-          {/* Left Column - Delivery Info */}
-          <div className="px-6 py-8 sm:px-10">
-            <div className="mb-6 flex items-center gap-2">
-              <MapPin className="text-primary/50 h-5 w-5" />
-              <h2 className="font-heading text-primary text-lg font-semibold">
-                Delivery Information
-              </h2>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-start gap-3">
-                <User
-                  className="text-primary/40 mt-0.5 h-4 w-4 shrink-0"
-                  strokeWidth={2}
-                />
-                <div>
-                  <p className="text-primary/50 text-xs">Recipient</p>
-                  <p className="text-primary font-medium">{order.buyer_name}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <Mail
-                  className="text-primary/40 mt-0.5 h-4 w-4 shrink-0"
-                  strokeWidth={2}
-                />
-                <div>
-                  <p className="text-primary/50 text-xs">Email</p>
-                  <p className="text-primary text-sm">{order.buyer_email}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <Phone
-                  className="text-primary/40 mt-0.5 h-4 w-4 shrink-0"
-                  strokeWidth={2}
-                />
-                <div>
-                  <p className="text-primary/50 text-xs">Phone</p>
-                  <p className="text-primary text-sm">
-                    {order.shipping_address.phone}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <MapPin
-                  className="text-primary/40 mt-0.5 h-4 w-4 shrink-0"
-                  strokeWidth={2}
-                />
-                <div>
-                  <p className="text-primary/50 text-xs">Shipping Address</p>
-                  <p className="text-primary text-sm leading-relaxed">
-                    {formatAddress(order.shipping_address)}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Seller Info */}
-            {seller && (
-              <>
-                <div className="bg-primary/10 my-6 h-px lg:hidden" />
-                <div className="mt-8 hidden lg:block">
-                  <div className="mb-4 flex items-center gap-2">
-                    <Store className="text-primary/50 h-5 w-5" />
-                    <h2 className="font-heading text-primary text-lg font-semibold">
-                      Seller
-                    </h2>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    {seller.profile_image ? (
-                      <div className="relative h-10 w-10 overflow-hidden rounded-full">
-                        <Image
-                          src={seller.profile_image}
-                          alt={seller.name}
-                          fill
-                          className="object-cover"
-                          sizes="40px"
-                        />
-                      </div>
-                    ) : (
-                      <div className="bg-surface flex h-10 w-10 items-center justify-center rounded-full">
-                        <span className="font-heading text-primary text-lg font-bold">
-                          {seller.name.charAt(0)}
-                        </span>
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-primary truncate font-semibold">
-                        {seller.name}
-                      </p>
-                      {seller.store_username && (
-                        <p className="text-primary/50 text-xs">
-                          @{seller.store_username}
-                        </p>
-                      )}
-                    </div>
-                    {seller.store_username && (
-                      <Link
-                        href={getStorefrontUrl(seller.store_username)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-secondary flex items-center gap-1 text-xs font-medium hover:underline"
-                      >
-                        <ExternalLink className="h-3 w-3" />
-                        Visit Store
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              </>
+                </span>
+              )}
+              <b className="text-[17px] tracking-[0.02em] break-all">
+                {order.order_code ?? order.id}
+              </b>
+            </span>
+            {order.order_code && (
+              <CopyButton
+                text={order.order_code}
+                label="Copy order code"
+                className="bg-fill text-primary h-10 w-10 shrink-0 justify-center rounded-full"
+              />
             )}
           </div>
 
-          {/* Right Column - Payment Info */}
-          <div className="px-6 py-8 sm:px-10">
-            {/* Mobile Divider */}
-            <div className="bg-primary/10 mb-8 h-px lg:hidden" />
-
-            <div className="mb-6 flex items-center gap-2">
-              <CreditCard className="text-primary/50 h-5 w-5" />
-              <h2 className="font-heading text-primary text-lg font-semibold">
-                Payment Details
-              </h2>
-            </div>
-
-            <div className="space-y-4">
-              {/* Only show transaction code for non-COD payments */}
-              {!isCodOrder && (
-                <div>
-                  <p className="text-primary/50 text-xs">Transaction Code</p>
-                  <div className="mt-1 flex items-center gap-2">
-                    <p className="text-primary font-mono text-sm font-medium">
-                      {order.transaction_code}
-                    </p>
-                    <CopyButton text={order.transaction_code} label="Copy" />
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <p className="text-primary/50 text-xs">Payment Method</p>
-                <p className="text-primary mt-1 text-sm font-medium">
-                  {paymentMethodLabel(order.payment_method)}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-primary/50 text-xs">Order Date</p>
-                <div className="mt-1 flex items-center gap-2">
-                  <Calendar
-                    className="text-primary/40 h-4 w-4"
-                    strokeWidth={2}
-                  />
-                  <p className="text-primary text-sm">
-                    {formatDate(order.created_at)}
-                  </p>
-                </div>
-              </div>
-
-              {/* Total Amount */}
-              <div className="mt-6 rounded-lg bg-[#e8b647]/5 p-4">
-                <p className="text-primary/60 text-xs">
-                  {isCodOrder ? 'Total Amount to Pay' : 'Total Amount Paid'}
-                </p>
-                <p className="font-heading mt-1 text-3xl font-bold text-[#e8b647]">
-                  {formatCheckoutPrice(order.amount, currency)}
-                </p>
-                {hasOffer && (
-                  <p className="mt-2 text-xs text-green-700">
-                    {order.offer_code_text}
-                    {order.offer_discount_percent
-                      ? ` applied (${order.offer_discount_percent}% off): -${formatCheckoutPrice(offerDiscountAmount, currency)}`
-                      : ` applied: -${formatCheckoutPrice(offerDiscountAmount, currency)}`}
-                  </p>
+          {items.map((item) => (
+            <div key={item.id} className="flex items-center gap-3">
+              <span className={`${pinTint(item.id)} relative block h-[60px] w-12 shrink-0 overflow-hidden rounded-xl`}>
+                {item.image && (
+                  <FadeImage src={item.image} alt="" className="object-cover" sizes="48px" />
                 )}
-                {deliveryWasFree ? (
-                  <p className="mt-2 text-xs font-medium text-emerald-600">
-                    Delivery covered by ThriftVerse — saved{' '}
-                    {formatCheckoutPrice(deliveryDiscount, currency)}
-                  </p>
-                ) : (
-                  order.shipping_fee > 0 && (
-                    <p className="text-primary/50 mt-2 text-xs">
-                      Includes shipping fee of{' '}
-                      {formatCheckoutPrice(order.shipping_fee, currency)}
-                    </p>
-                  )
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="line-clamp-2 text-sm">{item.name}</b>
+                {item.quantity > 1 && (
+                  <span className="text-muted text-[13px]">Qty {item.quantity}</span>
                 )}
-              </div>
-
-              {/* Download Receipt Button - Only for buyers and non-COD */}
-              {isBuyer && !isCodOrder && (
-                <div className="mt-4">
-                  <DownloadReceipt
-                    transactionCode={order.transaction_code}
-                    amount={order.amount.toString()}
-                    transactionUuid={order.transaction_uuid}
-                    currency={seller?.currency || 'NPR'}
-                    quantity={order.quantity}
-                    paymentDate={formatDate(order.created_at)}
-                    paymentMethod={order.payment_method}
-                  />
-                </div>
-              )}
-
-              {/* COD Information */}
-              {isCodOrder && (
-                <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
-                  <p className="text-sm font-medium text-amber-900">
-                    Cash on Delivery
-                  </p>
-                  <p className="mt-1 text-xs text-amber-700">
-                    Please keep the exact amount ready when receiving your
-                    order. Payment will be collected upon delivery.
-                  </p>
-                </div>
-              )}
+              </span>
+              <b className="shrink-0 text-sm">{money(item.total)}</b>
             </div>
+          ))}
 
-            {/* Order Timeline */}
-            <div className="mt-8">
-              <div className="mb-4 flex items-center gap-2">
-                <Clock className="text-primary/50 h-5 w-5" />
-                <h2 className="font-heading text-primary text-lg font-semibold">
-                  Timeline
-                </h2>
-              </div>
-
-              <div className="relative">
-                {/* Vertical line - left-[11px] centers it under the w-6 dot wrapper */}
-                <div className="bg-primary/15 absolute top-3 bottom-3 left-[11px] w-px" />
-
-                <div className="space-y-4">
-                  {timelineEvents.map((event, index) => {
-                    const isLast = index === timelineEvents.length - 1;
-                    return (
-                      <div key={index} className="flex items-start gap-3">
-                        <div className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center">
-                          <div
-                            className={`h-3 w-3 rounded-full ${isLast ? 'bg-green-500' : 'bg-primary/25'}`}
-                          />
-                        </div>
-                        <div className="pt-0.5">
-                          <p
-                            className={`text-sm font-medium ${isLast ? 'text-green-700' : 'text-primary'}`}
-                          >
-                            {event.status}
-                          </p>
-                          <p className="text-primary/50 text-xs">
-                            {formatDate(event.added_time)}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+          <dl className="border-border flex flex-col gap-2 border-t pt-3.5 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">Items</dt>
+              <dd className="font-semibold">{money(itemsSubtotal)}</dd>
             </div>
-
-            {/* Mobile Seller Info */}
-            {seller && (
-              <div className="mt-8 lg:hidden">
-                <div className="bg-primary/10 mb-6 h-px" />
-                <div className="mb-4 flex items-center gap-2">
-                  <Store className="text-primary/50 h-5 w-5" />
-                  <h2 className="font-heading text-primary text-lg font-semibold">
-                    Seller
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  {seller.profile_image ? (
-                    <div className="relative h-10 w-10 overflow-hidden rounded-full">
-                      <Image
-                        src={seller.profile_image}
-                        alt={seller.name}
-                        fill
-                        className="object-cover"
-                        sizes="40px"
-                      />
-                    </div>
+            {hasOffer && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">Offer {order.offer_code_text}</dt>
+                <dd className="text-deal font-semibold">−{money(offerDiscountAmount)}</dd>
+              </div>
+            )}
+            {(shippingFee > 0 || deliveryWasFree) && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">{isBranchPickup ? 'Branch pickup' : 'Home delivery'}</dt>
+                <dd className="font-semibold">
+                  {deliveryWasFree ? (
+                    <>
+                      <s className="text-muted mr-1.5 font-medium">{money(deliveryDiscount)}</s>
+                      <span className="text-deal">Free</span>
+                    </>
                   ) : (
-                    <div className="bg-surface flex h-10 w-10 items-center justify-center rounded-full">
-                      <span className="font-heading text-primary text-lg font-bold">
-                        {seller.name.charAt(0)}
-                      </span>
-                    </div>
+                    money(shippingFee)
                   )}
-                  <div className="min-w-0 flex-1">
-                    <p className="text-primary truncate font-semibold">
-                      {seller.name}
-                    </p>
-                    {seller.store_username && (
-                      <p className="text-primary/50 text-xs">
-                        @{seller.store_username}
-                      </p>
+                </dd>
+              </div>
+            )}
+            <div className="flex justify-between gap-3 text-base">
+              <dt className="font-extrabold">{isCodOrder ? 'To pay on delivery' : 'Paid'}</dt>
+              <dd className="font-extrabold">{money(order.amount)}</dd>
+            </div>
+          </dl>
+        </section>
+
+        {justPlaced && (
+          <section aria-label="What happens next" className="bg-panel rounded-[28px] p-6">
+            <h2 className="mb-4 text-[19px] font-extrabold">What happens next</h2>
+            <ol className="flex flex-col gap-4">
+              {[
+                {
+                  title: 'The seller packs your piece',
+                  text: 'Then hands it over to NCM for delivery.',
+                },
+                {
+                  title: 'NCM brings it across Nepal',
+                  text: 'Usually 1–2 days in Kathmandu Valley and 2–4 days to most other cities.',
+                },
+                {
+                  title: isBranchPickup
+                    ? 'Ready at your NCM branch'
+                    : `Delivered to ${address.city}, ${address.district}`,
+                  text: isCodOrder
+                    ? `Keep ${money(order.amount)} ready to pay when it arrives.`
+                    : `Paid with ${paymentMethodLabel(order.payment_method)}: ${money(order.amount)}. Nothing to pay at the door.`,
+                },
+              ].map((step, i) => (
+                <li key={step.title} className="flex gap-3.5">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${
+                      i === 0 ? 'bg-primary text-surface' : 'bg-line'
+                    }`}
+                  >
+                    {i + 1}
+                  </span>
+                  <span>
+                    <b>{step.title}</b>
+                    <br />
+                    <span className="text-muted text-sm">{step.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <section aria-label="Order status" className="border-border flex flex-col gap-5 rounded-[28px] border p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[19px] font-extrabold">Status</h2>
+            <span className={`${status.tint} inline-flex h-[34px] items-center rounded-full px-3.5 text-[13px] font-bold`}>
+              {status.label}
+            </span>
+          </div>
+
+          <ol className="flex flex-col">
+            {timelineEvents.map((event, index) => {
+              const isCurrent = index === timelineEvents.length - 1;
+              return (
+                <li key={index} className="flex gap-3.5">
+                  <span className="flex flex-col items-center">
+                    <span
+                      className={`bg-primary h-[22px] w-[22px] shrink-0 rounded-full ${
+                        isCurrent ? 'ring-tint-sky ring-[6px]' : ''
+                      }`}
+                    />
+                    {(!isCurrent || stillOnItsWay) && (
+                      <span className={`min-h-[34px] w-0.5 flex-1 ${isCurrent ? 'bg-line' : 'bg-primary'}`} />
                     )}
-                  </div>
-                  {seller.store_username && (
-                    <Link
-                      href={getStorefrontUrl(seller.store_username)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-secondary flex items-center gap-1 text-xs font-medium hover:underline"
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                      Visit Store
-                    </Link>
-                  )}
-                </div>
+                  </span>
+                  <span className="pb-3">
+                    <b>{event.status}</b>
+                    <br />
+                    <span className="text-muted text-[13px]">
+                      {formatDate(event.added_time)}
+                      {isCurrent && order.ncm_order_id ? ` · NCM tracking ${order.ncm_order_id}` : ''}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+            {stillOnItsWay && (
+              <li className="flex gap-3.5">
+                <span className="border-line h-[22px] w-[22px] shrink-0 rounded-full border-2" />
+                <span>
+                  <b className="text-muted">{isBranchPickup ? 'Ready for pickup' : 'Delivered'}</b>
+                  <br />
+                  <span className="text-muted text-[13px]">
+                    {isBranchPickup ? 'At your NCM branch' : `${address.city}, ${address.district}`}
+                  </span>
+                </span>
+              </li>
+            )}
+          </ol>
+
+          <div className="border-border flex flex-wrap gap-2.5 border-t pt-[18px]">
+            <Link
+              href="/contact"
+              className="bg-fill inline-flex h-[46px] items-center rounded-full px-[18px] text-sm font-semibold"
+            >
+              Contact support
+            </Link>
+            <Link
+              href="/return-refund-policy"
+              className="border-line text-muted inline-flex h-[46px] items-center rounded-full border px-[18px] text-sm font-semibold"
+            >
+              Return policy
+            </Link>
+          </div>
+        </section>
+
+        <section aria-label="Delivery and payment" className="border-border grid gap-5 rounded-[28px] border p-6 sm:grid-cols-2">
+          <div>
+            <h2 className="mb-2.5 text-base font-extrabold">Delivery to</h2>
+            <p className="text-sm leading-relaxed">
+              <b>{order.buyer_name}</b>
+              <br />
+              {address.street}, {address.city}, {address.district}, {address.country}
+              <br />
+              {address.phone}
+              <br />
+              <span className="break-all">{order.buyer_email}</span>
+            </p>
+          </div>
+          <div>
+            <h2 className="mb-2.5 text-base font-extrabold">Payment</h2>
+            <p className="text-sm leading-relaxed">
+              {paymentMethodLabel(order.payment_method)}
+              <br />
+              {formatDate(order.created_at)}
+            </p>
+            {/* Only show transaction code for non-COD payments */}
+            {!isCodOrder && (
+              <div className="mt-2 flex items-center gap-2 text-sm">
+                <span className="break-all">{order.transaction_code}</span>
+                <CopyButton text={order.transaction_code} label="Copy transaction code" />
+              </div>
+            )}
+            {/* Download Receipt Button - Only for buyers and non-COD */}
+            {isBuyer && !isCodOrder && (
+              <div className="mt-3">
+                <DownloadReceipt
+                  transactionCode={order.transaction_code}
+                  amount={order.amount.toString()}
+                  transactionUuid={order.transaction_uuid}
+                  currency={currency}
+                  quantity={order.quantity}
+                  paymentDate={formatDate(order.created_at)}
+                  paymentMethod={order.payment_method}
+                />
               </div>
             )}
           </div>
+        </section>
+
+        <div className="bg-tint-sage rounded-3xl px-5 py-4 text-sm leading-[1.55]">
+          <b>Something not right when it arrives?</b> Report it within the return window and we’ll
+          sort it out under the Thriftverse Guarantee.
         </div>
 
         {/* Report Button Section - Only for buyers */}
-        {isBuyer && (
-          <div className="px-6 pb-8 sm:px-10">
-            <div className="bg-primary/10 mb-6 h-px" />
-            <ReportProductButton
-              orderId={order.id}
-              orderDate={order.created_at}
-            />
+        {isBuyer && !justPlaced && (
+          <ReportProductButton orderId={order.id} orderDate={order.created_at} />
+        )}
+
+        {justPlaced && (
+          <div className="mt-2 flex flex-wrap justify-center gap-2.5">
+            <Link
+              href="/track-order"
+              className="bg-primary text-surface inline-flex h-[52px] items-center rounded-full px-[26px] font-bold"
+            >
+              Track my order
+            </Link>
+            <Link href="/" className="bg-fill inline-flex h-[52px] items-center rounded-full px-[26px] font-bold">
+              Keep shopping
+            </Link>
           </div>
         )}
-      </div>
+      </main>
+
+      {!justPlaced && <Footer />}
     </div>
   );
 }

@@ -1,26 +1,56 @@
 'use client';
 
-import { ArrowUpRight, Compass, Menu, Search, ShoppingBag, Store, X } from 'lucide-react';
+import type { ExploreTab } from '@/_components/explore/ExploreTabs';
+import { useCart } from '@/contexts/CartContext';
+import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events';
+import {
+  EXPLORE_URL_EVENT,
+  readExploreUrl,
+  writeExploreUrl,
+} from '@/lib/explore-url';
+import { Menu, Search, ShoppingBag, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 
-interface NavLink {
-  label: string;
-  href: string;
-}
+const SHOW_THRIFT_BUDDY = process.env.NEXT_PUBLIC_ENABLE_THRIFT_BUDDY === 'true';
 
-const navLinks: NavLink[] = [
-  { label: 'Explore', href: '/' },
-  { label: 'How it works', href: '/#how-it-works' },
+// Reachable from the menu only - the bar itself keeps to shopping.
+const moreLinks = [
+  { label: 'How it works', href: '/home#how-it-works' },
   { label: 'Stories', href: '/success-stories' },
   { label: 'Journal', href: '/blogs' },
-  { label: 'Track order', href: '/track-order' },
 ];
 
-export default function Header() {
+interface HeaderProps {
+  /**
+   * `fixed` overlays the page, which pads for it (pt-16 md:pt-20). `sticky`
+   * takes its own space at the top of the flow.
+   */
+  position?: 'fixed' | 'sticky';
+  /** Skip the scrolled bottom edge when a sticky bar sits right below. */
+  seamless?: boolean;
+  /** The page shows the phone's bottom bar, which carries the cart. */
+  appNav?: boolean;
+}
+
+export default function Header({
+  position = 'fixed',
+  seamless = false,
+  appNav = false,
+}: HeaderProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { isInitialized, getTotalItemsCount } = useCart();
+  const cartCount = isInitialized ? getTotalItemsCount() : 0;
+
+  const onMarketplace = pathname === '/';
+  const searchRef = useRef<HTMLInputElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [storesTab, setStoresTab] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
@@ -29,213 +59,345 @@ export default function Header() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Mirror the marketplace's ?q= and ?tab= so the search box and the active
+  // pill follow back/forward and the page's own filter changes.
   useEffect(() => {
-    document.body.style.overflow = isMobileMenuOpen ? 'hidden' : 'unset';
+    if (!onMarketplace) return;
+    const mirrorUrl = () => {
+      const { query, tab } = readExploreUrl();
+      setQuery(query);
+      setStoresTab(tab === 'stores');
+    };
+    mirrorUrl();
+    window.addEventListener('popstate', mirrorUrl);
+    window.addEventListener(EXPLORE_URL_EVENT, mirrorUrl);
+    return () => {
+      window.removeEventListener('popstate', mirrorUrl);
+      window.removeEventListener(EXPLORE_URL_EVENT, mirrorUrl);
+    };
+  }, [onMarketplace]);
+
+  // The phone Watch screen's Search tab lands here, ready to type.
+  useEffect(() => {
+    if (window.location.hash === '#search') searchRef.current?.focus();
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    document.body.style.overflow = 'hidden';
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMenuOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
     return () => {
       document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', closeOnEscape);
     };
-  }, [isMobileMenuOpen]);
+  }, [isMenuOpen]);
+
+  const submitSearch = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = query.trim();
+    // GA4 `search`: what shoppers look for (and find nothing for) is the most
+    // direct signal of which categories to recruit sellers into.
+    if (q.length > 2) {
+      trackEvent(AnalyticsEvents.SEARCH, { search_term: q });
+    }
+    // Drops the phone keyboard so the results are visible.
+    (document.activeElement as HTMLElement | null)?.blur();
+    setIsMenuOpen(false);
+    if (onMarketplace) {
+      writeExploreUrl({ ...readExploreUrl(), query: q }, 'push');
+      window.scrollTo({ top: 0 });
+    } else {
+      router.push(q ? `/?q=${encodeURIComponent(q)}` : '/');
+    }
+  };
+
+  // On the marketplace these links only change the URL's filters, which a
+  // same-route <Link> would do without the grid noticing - so they go through
+  // writeExploreUrl instead. Modified clicks (new tab) keep the plain link.
+  const exploreLink =
+    (next: Partial<{ tab: ExploreTab; query: string; categories: string[] }>) =>
+    (e: React.MouseEvent<HTMLAnchorElement>) => {
+      setIsMenuOpen(false);
+      if (!onMarketplace || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      e.preventDefault();
+      writeExploreUrl({ ...readExploreUrl(), ...next }, 'push');
+      window.scrollTo({ top: 0 });
+    };
+
+  const shopActive =
+    (onMarketplace && !storesTab) ||
+    pathname.startsWith('/thrift') ||
+    pathname.startsWith('/product');
+  const storesActive =
+    (onMarketplace && storesTab) || pathname.startsWith('/store/');
+
+  const cartLabel =
+    cartCount > 0
+      ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`
+      : 'Cart';
 
   return (
-    <>
-      {/* Warm animated hairline - draws the eye to the top of the page */}
-      <div
-        aria-hidden
-        className="fixed top-0 right-0 left-0 z-[60] h-[2px] bg-[linear-gradient(90deg,transparent,#D4A373_20%,#CB997E_50%,#6B705C_70%,#D4A373_90%,transparent)] bg-[length:200%_100%]"
-        style={{ animation: 'gradient-shift 9s ease-in-out infinite' }}
-      />
+    <header
+      className={`${
+        position === 'fixed' ? 'fixed inset-x-0 top-0' : 'sticky top-0'
+      } bg-surface z-50 border-b transition-colors duration-300 ${
+        isScrolled && !seamless ? 'border-border' : 'border-transparent'
+      }`}
+    >
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-3 sm:px-5 md:h-20">
+        <Link
+          href="/"
+          onClick={exploreLink({ tab: 'products', query: '', categories: [] })}
+          aria-label="Thriftverse home"
+          className="flex shrink-0 items-center rounded-full"
+        >
+          <Image
+            src="/images/fav-icon.png"
+            alt=""
+            width={44}
+            height={44}
+            priority
+            className="h-11 w-11 md:hidden"
+          />
+          <Image
+            src="/images/horizontal-logo.png"
+            alt=""
+            width={159}
+            height={44}
+            priority
+            className="hidden h-11 w-auto md:block"
+          />
+        </Link>
 
-      <header
-        className={`fixed top-[2px] right-0 left-0 z-50 transition-all duration-500 ${
-          isScrolled
-            ? 'bg-background/85 border-b border-border/50 shadow-[0_10px_30px_-20px_rgba(59,47,47,0.25)] backdrop-blur-xl'
-            : 'bg-transparent border-b border-transparent lg:backdrop-blur-0'
-        }`}
-      >
-        <nav className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between md:h-20">
-            {/* Logo with soft glow halo */}
-            <Link
-              href="/"
-              aria-label="Thriftverse home"
-              className="group relative flex flex-shrink-0 items-center"
-            >
-              <span
-                aria-hidden
-                className="pointer-events-none absolute -inset-3 rounded-2xl bg-[radial-gradient(circle,rgba(212,163,115,0.35)_0%,transparent_70%)] opacity-0 blur-xl transition-opacity duration-500 group-hover:opacity-100"
-              />
-              <Image
-                src="/images/horizontal-logo.png"
-                alt="Thriftverse"
-                height={48}
-                width={170}
-                priority
-                className="relative object-contain p-1 transition-transform duration-500 group-hover:scale-[1.03]"
-              />
-              {/* Tiny localized pill - "Made in Nepal" adds warmth + specificity */}
-              <span
-                aria-hidden
-                className="ml-2 hidden items-center gap-1 rounded-full border border-border/60 bg-surface/70 px-2 py-0.5 text-[10px] font-semibold tracking-[0.18em] text-primary/70 uppercase backdrop-blur-sm md:inline-flex"
-              >
-                <span className="bg-accent-1 h-1.5 w-1.5 rounded-full animate-soft-pulse" />
-                Nepal
-              </span>
-            </Link>
-
-            {/* Desktop Navigation */}
-            <div className="hidden items-center gap-1 lg:flex">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="group relative rounded-full px-4 py-2 font-sans text-sm font-medium text-primary/75 transition-colors duration-200 hover:text-primary"
-                >
-                  {/* Soft pill background on hover */}
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 rounded-full bg-secondary/0 transition-colors duration-300 group-hover:bg-secondary/15"
-                  />
-                  <span className="relative">{link.label}</span>
-                  {/* Animated underline dot on hover */}
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-secondary opacity-0 transition-all duration-300 group-hover:bottom-0 group-hover:opacity-100"
-                  />
-                </Link>
-              ))}
-            </div>
-
-            {/* Desktop actions */}
-            <div className="hidden items-center gap-2 lg:flex">
-              <Link
-                href="/"
-                aria-label="Search products and stores"
-                className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-border/60 bg-surface/60 text-primary/80 backdrop-blur-sm transition-all duration-300 hover:border-secondary/50 hover:bg-surface hover:text-primary hover:shadow-[0_8px_20px_-10px_rgba(212,163,115,0.55)]"
-              >
-                <Search className="h-4 w-4 transition-transform duration-300 group-hover:scale-110" strokeWidth={2.2} />
-              </Link>
-
-              <Link
-                href="/cart"
-                aria-label="Cart"
-                className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-border/60 bg-surface/60 text-primary/80 backdrop-blur-sm transition-all duration-300 hover:border-secondary/50 hover:bg-surface hover:text-primary hover:shadow-[0_8px_20px_-10px_rgba(212,163,115,0.55)]"
-              >
-                <ShoppingBag className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5" strokeWidth={2.2} />
-              </Link>
-
-              {/* Primary CTA - warm gradient with animated sheen sweep */}
-              <Link
-                href="/start-selling"
-                className="group relative ml-1 inline-flex cursor-pointer items-center gap-2 overflow-hidden rounded-full px-5 py-2.5 font-sans text-sm font-semibold tracking-wide text-surface shadow-[0_10px_28px_-12px_rgba(59,47,47,0.45)] transition-all duration-300 hover:shadow-[0_14px_36px_-12px_rgba(203,153,126,0.6)]"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(110deg, #3B2F2F 0%, #5B4437 35%, #CB997E 100%)',
-                  backgroundSize: '200% 100%',
-                  backgroundPosition: '0% 50%',
-                  transition:
-                    'background-position 700ms cubic-bezier(0.22,1,0.36,1), box-shadow 300ms',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundPosition = '100% 50%')}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundPosition = '0% 50%')}
-              >
-                {/* Sheen sweep on hover */}
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full"
-                  style={{ transition: 'transform 900ms cubic-bezier(0.22,1,0.36,1)' }}
-                >
-                  <span className="absolute inset-y-0 left-0 w-1/3 bg-white/30 blur-md" />
-                </span>
-                {/* Top gloss */}
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/15 to-transparent"
-                />
-                <span className="relative">Start selling</span>
-                <ArrowUpRight
-                  className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  strokeWidth={2.4}
-                />
-              </Link>
-            </div>
-
-            {/* Mobile Menu Button */}
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="group relative rounded-full border border-border/60 bg-surface/60 p-2.5 backdrop-blur-sm transition-colors hover:bg-secondary/15 lg:hidden"
-              aria-label="Toggle menu"
-              aria-expanded={isMobileMenuOpen}
-            >
-              {isMobileMenuOpen ? (
-                <X className="text-primary h-5 w-5" strokeWidth={2.2} />
-              ) : (
-                <Menu className="text-primary h-5 w-5" strokeWidth={2.2} />
-              )}
-            </button>
-          </div>
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+          <NavPill
+            href="/"
+            active={shopActive}
+            onClick={exploreLink({ tab: 'products' })}
+          >
+            Shop
+          </NavPill>
+          <NavPill href="/watch" active={false}>
+            Watch
+          </NavPill>
+          <NavPill
+            href="/?tab=stores"
+            active={storesActive}
+            onClick={exploreLink({ tab: 'stores' })}
+          >
+            Stores
+          </NavPill>
         </nav>
 
-        {/* Mobile Menu */}
-        <div
-          className={`fixed inset-0 top-16 transition-all duration-300 md:top-20 lg:hidden ${
-            isMobileMenuOpen
-              ? 'pointer-events-auto opacity-100'
-              : 'pointer-events-none opacity-0'
-          }`}
+        <form
+          role="search"
+          action="/"
+          method="get"
+          onSubmit={submitSearch}
+          className="min-w-0 flex-1 md:ml-2"
         >
-          <div
-            className="bg-primary/25 absolute inset-0 backdrop-blur-md"
-            onClick={() => setIsMobileMenuOpen(false)}
-          />
+          <label className="bg-fill text-muted focus-within:ring-primary/20 flex h-11 items-center gap-3 rounded-full px-4 focus-within:ring-2 md:h-12 md:px-5">
+            <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
+            <span className="sr-only">Search Thriftverse</span>
+            <input
+              ref={searchRef}
+              type="search"
+              name="q"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search clothes, shoes, stores…"
+              enterKeyHint="search"
+              autoComplete="off"
+              className="text-primary placeholder:text-muted min-w-0 flex-1 bg-transparent text-base outline-none"
+            />
+          </label>
+        </form>
 
-          <div
-            className={`bg-background border-border relative border-b shadow-2xl transition-transform duration-500 ${
-              isMobileMenuOpen ? 'translate-y-0' : '-translate-y-full'
+        <nav aria-label="Utility" className="flex shrink-0 items-center gap-1">
+          {SHOW_THRIFT_BUDDY && (
+            <Link
+              href="/thrift-buddy"
+              className="text-primary hover:bg-fill hidden h-12 items-center rounded-full px-4 text-[15px] font-semibold transition-colors xl:flex"
+            >
+              Thrift Buddy
+            </Link>
+          )}
+          <Link
+            href="/track-order"
+            className={`hidden h-12 items-center rounded-full px-4 text-[15px] font-semibold transition-colors lg:flex ${
+              pathname === '/track-order'
+                ? 'bg-primary text-surface'
+                : 'text-primary hover:bg-fill'
             }`}
           >
-            <div className="space-y-1 px-4 py-6">
-              {navLinks.map((link, i) => (
-                <Link
+            Track order
+          </Link>
+          <Link
+            href="/start-selling"
+            className="bg-fill text-primary hover:bg-primary/10 hidden h-12 items-center rounded-full px-[18px] text-[15px] font-semibold transition-colors md:flex"
+          >
+            Sell
+          </Link>
+          <Link
+            href="/cart"
+            aria-label={cartLabel}
+            className={`relative h-11 w-11 ${appNav ? 'hidden lg:flex' : 'flex'} items-center justify-center rounded-full transition-colors md:h-12 md:w-12 ${
+              pathname === '/cart'
+                ? 'bg-primary text-surface'
+                : 'text-primary hover:bg-fill'
+            }`}
+          >
+            <ShoppingBag className="h-6 w-6" strokeWidth={2} aria-hidden />
+            {cartCount > 0 && (
+              <span
+                aria-hidden
+                className="bg-secondary text-primary absolute top-1 right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-extrabold tabular-nums"
+              >
+                {cartCount > 9 ? '9+' : cartCount}
+              </span>
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen((open) => !open)}
+            aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={isMenuOpen}
+            aria-controls="site-menu"
+            className="text-primary hover:bg-fill flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors md:h-12 md:w-12 lg:hidden"
+          >
+            {isMenuOpen ? (
+              <X className="h-6 w-6" strokeWidth={2} />
+            ) : (
+              <Menu className="h-6 w-6" strokeWidth={2} />
+            )}
+          </button>
+        </nav>
+      </div>
+
+      {isMenuOpen && (
+        <div
+          id="site-menu"
+          className="fixed inset-x-0 top-16 bottom-0 md:top-20 lg:hidden"
+        >
+          <div
+            aria-hidden
+            className="bg-primary/30 absolute inset-0"
+            onClick={() => setIsMenuOpen(false)}
+          />
+          <nav
+            aria-label="Menu"
+            className="bg-surface border-border animate-fade-up relative max-h-full overflow-y-auto rounded-b-3xl border-b px-3 pt-2 pb-5 sm:px-5"
+          >
+            <MenuLink
+              href="/"
+              active={shopActive}
+              onClick={exploreLink({ tab: 'products' })}
+            >
+              Shop
+            </MenuLink>
+            <MenuLink
+              href="/watch"
+              active={false}
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Watch
+            </MenuLink>
+            <MenuLink
+              href="/?tab=stores"
+              active={storesActive}
+              onClick={exploreLink({ tab: 'stores' })}
+            >
+              Stores
+            </MenuLink>
+            <MenuLink
+              href="/track-order"
+              active={pathname === '/track-order'}
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Track order
+            </MenuLink>
+            {SHOW_THRIFT_BUDDY && (
+              <MenuLink
+                href="/thrift-buddy"
+                active={pathname === '/thrift-buddy'}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Thrift Buddy
+              </MenuLink>
+            )}
+
+            <div className="border-border mt-2 border-t pt-2">
+              {moreLinks.map((link) => (
+                <MenuLink
                   key={link.href}
                   href={link.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  style={{ animationDelay: `${i * 40}ms` }}
-                  className="animate-fade-up group flex items-center justify-between rounded-2xl border border-transparent px-4 py-3.5 font-sans text-base font-semibold text-primary/85 transition-all duration-200 hover:border-border hover:bg-surface"
+                  active={pathname === link.href}
+                  onClick={() => setIsMenuOpen(false)}
+                  quiet
                 >
-                  <span>{link.label}</span>
-                  <ArrowUpRight
-                    className="h-4 w-4 text-primary/40 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-secondary"
-                    strokeWidth={2.2}
-                  />
-                </Link>
+                  {link.label}
+                </MenuLink>
               ))}
-
-              <div className="border-border mt-4 grid grid-cols-2 gap-2 border-t pt-4">
-                <Link
-                  href="/"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="bg-surface border-border text-primary flex items-center justify-center gap-2 rounded-full border px-4 py-3 font-sans text-sm font-semibold transition-colors hover:bg-secondary/15"
-                >
-                  <Compass className="h-4 w-4" strokeWidth={2.2} />
-                  Explore
-                </Link>
-                <Link
-                  href="/start-selling"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="group relative flex items-center justify-center gap-2 overflow-hidden rounded-full px-4 py-3 font-sans text-sm font-semibold text-surface shadow-md"
-                  style={{
-                    backgroundImage:
-                      'linear-gradient(110deg, #3B2F2F 0%, #5B4437 50%, #CB997E 100%)',
-                  }}
-                >
-                  <Store className="h-4 w-4" strokeWidth={2.2} />
-                  Sell
-                </Link>
-              </div>
             </div>
-          </div>
+
+            <Link
+              href="/start-selling"
+              onClick={() => setIsMenuOpen(false)}
+              className="bg-primary text-surface mt-4 flex h-12 items-center justify-center rounded-full text-[15px] font-semibold md:hidden"
+            >
+              Sell on Thriftverse
+            </Link>
+          </nav>
         </div>
-      </header>
-    </>
+      )}
+    </header>
+  );
+}
+
+interface NavLinkProps {
+  href: string;
+  active: boolean;
+  onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  children: React.ReactNode;
+}
+
+function NavPill({ href, active, onClick, children }: NavLinkProps) {
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`flex h-12 items-center rounded-full px-[18px] text-[15px] font-semibold transition-colors ${
+        active ? 'bg-primary text-surface' : 'text-primary hover:bg-fill'
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function MenuLink({
+  href,
+  active,
+  onClick,
+  quiet = false,
+  children,
+}: NavLinkProps & { quiet?: boolean }) {
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`flex h-12 items-center rounded-2xl px-4 transition-colors ${
+        quiet ? 'text-[15px] font-medium' : 'text-base font-semibold'
+      } ${active ? 'bg-fill text-primary' : 'text-primary hover:bg-fill'}`}
+    >
+      {children}
+    </Link>
   );
 }

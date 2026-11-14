@@ -1,6 +1,6 @@
-import { Package } from 'lucide-react'
-import Header from '@/_components/common/Header'
+import ExploreNavbar from '@/_components/explore/ExploreNavbar'
 import Footer from '@/_components/landing/Footer'
+import Link from 'next/link'
 import TrackOrderForm from './TrackOrderForm'
 
 export const metadata = {
@@ -10,43 +10,27 @@ export const metadata = {
 
 export default function TrackOrderPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <div className="bg-background text-primary flex min-h-screen flex-col">
+      <ExploreNavbar seamless />
 
-      {/* Hero */}
-      <div className="relative overflow-hidden bg-linear-to-br from-background via-surface to-secondary/10 pt-24 pb-16 sm:pt-32 sm:pb-24">
-        <div className="absolute inset-0 opacity-20 pointer-events-none">
-          <div className="absolute top-20 right-10 w-72 h-72 bg-secondary/30 rounded-full blur-3xl" />
-          <div className="absolute bottom-10 left-10 w-96 h-96 bg-accent-1/30 rounded-full blur-3xl" />
+      <main className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-5 px-4 pt-8 pb-[72px] sm:px-6">
+        <div className="text-center">
+          <h1 className="mb-1.5 text-4xl font-extrabold tracking-[-0.03em]">Track your order</h1>
+          <p className="text-muted text-[15px]">
+            No account needed. Use the order code from your email.
+          </p>
         </div>
 
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-10">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-secondary/10 px-4 py-2 border border-secondary/20">
-              <Package className="h-5 w-5 text-secondary" />
-              <span className="text-sm font-semibold text-primary">Order Tracking</span>
-            </div>
+        <TrackOrderForm />
 
-            <h1 className="font-heading mb-4 text-4xl font-bold text-primary sm:text-5xl">
-              Track Your Order
-            </h1>
-            <p className="mx-auto max-w-lg text-lg text-primary/70">
-              Enter your order code or ID below to check the current status of your order.
-            </p>
-          </div>
-
-          {/* Card */}
-          <div className="mx-auto max-w-md">
-            <div className="rounded-2xl border border-border/50 bg-surface p-8 shadow-lg">
-              <TrackOrderForm />
-            </div>
-
-            <p className="mt-4 text-center text-sm text-primary/50">
-              Your order code can be found in your confirmation email (e.g.&nbsp;#TV-260102-101528-VCBZ)
-            </p>
-          </div>
-        </div>
-      </div>
+        <p className="text-muted text-center text-[13px]">
+          Lost your code? Call 9700046319 or{' '}
+          <Link href="/contact" className="underline">
+            contact support
+          </Link>{' '}
+          with your phone number.
+        </p>
+      </main>
 
       <Footer />
     </div>

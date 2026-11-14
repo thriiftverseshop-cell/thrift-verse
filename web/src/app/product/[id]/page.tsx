@@ -1,14 +1,19 @@
-import { getProductById, getProductsByStoreId, getCategories } from '@/actions'
-import FreeDeliveryBanner from '@/_components/FreeDeliveryBanner';
+import { getCategories, getProductById } from '@/actions'
+import { getMoreLikeThis } from '@/actions/more-like-this'
+import BackButton from '@/_components/BackButton'
+import FadeImage from '@/_components/common/FadeImage'
+import VerifiedBadge from '@/_components/common/VerifiedBadge'
+import ExploreNavbar from '@/_components/explore/ExploreNavbar'
+import FreeDeliveryBanner from '@/_components/FreeDeliveryBanner'
+import Footer from '@/_components/landing/Footer'
+import PriceTag from '@/_components/product/PriceTag'
+import MoreLikeThis from '@/_components/product/MoreLikeThis'
+import ProductGallery from '@/_components/product/ProductGallery'
+import ShareButtons from '@/_components/product/ShareButtons'
 import ProductPurchaseSection from '@/_components/ProductPurchaseSection'
-import ImageGallery from '@/_components/ImageGallery'
-import ProductCard from '@/_components/ProductCard'
-import ExpandableDescription from '@/_components/ExpandableDescription'
-import CartButton from '@/_components/cart/CartButton'
 import TrackViewItem from '@/_components/analytics/TrackViewItem'
 import JsonLd from '@/_components/seo/JsonLd'
-import SectionDivider from '@/_components/store/SectionDivider'
-import StoreMinimalFooter from '@/_components/store/StoreMinimalFooter'
+import { pinTint } from '@/lib/card-layout'
 import {
   buildBreadcrumbSchema,
   buildProductSchema,
@@ -24,10 +29,12 @@ import {
   buildProductTitle,
 } from '@/lib/seo/product-meta'
 import { SITE_NAME, SITE_OG_IMAGE, SITE_URL } from '@/lib/seo/site'
-import { formatProductPrice, getCurrencySymbol } from '@/utils/formatPrice'
+import {
+  formatProductPrice,
+  getDiscountPercent,
+  getOriginalPrice,
+} from '@/utils/formatPrice'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
-import BackButton from '@/_components/BackButton'
-import { ArrowUpRight, Compass, Mail, ShieldCheck, Store, Truck } from 'lucide-react'
 import { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -139,6 +146,22 @@ export async function generateMetadata({
   }
 }
 
+// The graded conditions sellers pick from in the app, worst to best, with the
+// app's own wording (lib/validations/product.ts). "Vintage Item" describes age,
+// not wear, so it gets its note but no grade bar.
+const CONDITION_GRADES = ['Lightly Used', 'Excellent Condition', 'Brand New']
+const CONDITION_NOTES: Record<string, string> = {
+  'Brand New': 'Unused, in original packaging or with tags.',
+  'Excellent Condition': 'Like new, with no visible flaws.',
+  'Lightly Used': 'Minor signs of use.',
+  'Vintage Item': 'Older item with character or age.',
+}
+
+// Detail fields shown as pills under the price; the rest are tiles under
+// "About this piece". Brand and original price have their own places.
+const CHIP_KEYS = ['size', 'color', 'colour', 'material']
+const OWN_PLACE_KEYS = ['brand', 'original_price']
+
 export default async function ProductPage({ params }: ProductPageProps) {
   const { id } = await params
   const product = await getProductById({ id })
@@ -156,11 +179,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const productCategory = categories.find((c) => c.name === product.category)
   const detailMap = product.details || {}
   const usedKeys = new Set<string>()
-  const detailEntries: { label: string; value: string }[] = []
+  const detailEntries: { key: string; label: string; value: string }[] = []
   for (const f of productCategory?.fields || []) {
     const v = detailMap[f.key]
     if (v != null && String(v).trim()) {
-      detailEntries.push({ label: f.label, value: String(v) })
+      detailEntries.push({ key: f.key, label: f.label, value: String(v) })
       usedKeys.add(f.key)
     }
   }
@@ -168,33 +191,53 @@ export default async function ProductPage({ params }: ProductPageProps) {
     if (usedKeys.has(k)) continue
     if (v != null && String(v).trim()) {
       detailEntries.push({
+        key: k,
         label: k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
         value: String(v),
       })
     }
   }
+  const brand = detailEntries.find((e) => e.key === 'brand')?.value
+  const chips = detailEntries
+    .filter((e) => CHIP_KEYS.includes(e.key))
+    .map((e) => (e.key === 'size' ? `Size ${e.value}` : e.value))
+  const detailTiles = detailEntries.filter(
+    (e) => !CHIP_KEYS.includes(e.key) && !OWN_PLACE_KEYS.includes(e.key)
+  )
 
-  // Fetch more products from the same store
-  const { data: moreProducts } = await getProductsByStoreId(product.store_id, {
-    status: 'available',
-    limit: 4,
-  })
-
-  // Filter out the current product and limit to 3 items
-  const relatedProducts = moreProducts.filter((p) => p.id !== product.id).slice(0, 3)
+  // First page of "More like this", in the HTML; the rest scrolls in.
+  const moreLikeThis = await getMoreLikeThis(product.id, product.category, 0)
 
   const isOutOfStock = product.status === 'out_of_stock' || product.availability_count === 0
-  const isLowStock = !isOutOfStock && product.availability_count > 0 && product.availability_count <= 3
-  const currencySymbol = getCurrencySymbol(currency)
-  const priceAmount = formatProductPrice(product.price, currency, false).replace(
-    new RegExp(`^${currencySymbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*`),
-    ''
-  )
+  const availabilityText = isOutOfStock
+    ? 'Sold'
+    : product.availability_count === 1
+      ? 'Only one available'
+      : `${product.availability_count} available`
+
+  const originalPrice = getOriginalPrice(product.details, product.price)
+  const discountPercent = originalPrice
+    ? getDiscountPercent(originalPrice, product.price)
+    : 0
+
+  const conditionGrade = product.condition
+    ? CONDITION_GRADES.indexOf(product.condition)
+    : -1
+  const conditionNote = product.condition
+    ? CONDITION_NOTES[product.condition]
+    : undefined
+  const returnDays = getReturnWindowDays(product.category)
 
   const productUrl = `${SITE_URL}/product/${id}`
   const storeUrl = product.store?.store_username
     ? getStorefrontUrl(product.store.store_username)
     : undefined
+  const storeAvatar = product.store?.profile_image?.startsWith('http')
+    ? product.store.profile_image
+    : undefined
+  const storeMeta = product.store?.store_username
+    ? `@${product.store.store_username}`
+    : ''
 
   // Route the breadcrumb through the category landing page when the product's
   // category maps to one - it hands the category page an internal link from
@@ -226,7 +269,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
     .slice(0, 10)
 
   return (
-    <div className="min-h-screen bg-background">
+    // Phones pad for the buy bar pinned to the bottom of the screen.
+    <div className="bg-background text-primary min-h-screen pb-28 md:pb-0">
       <TrackViewItem
         itemId={product.id}
         itemName={product.title}
@@ -244,192 +288,124 @@ export default async function ProductPage({ params }: ProductPageProps) {
             isOutOfStock,
             currency,
             priceValidUntil,
-            returnWindowDays: getReturnWindowDays(product.category),
+            returnWindowDays: returnDays,
           }),
           buildBreadcrumbSchema(breadcrumbItems),
         ]}
       />
-      {/* Top navigation bar: back action + Thriftverse brand */}
-      <div className="border-border/60 bg-surface border-b">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
-          <BackButton />
 
-          <Link
-            href="/"
-            aria-label="Explore more Thriftverse stores"
-            className="group border-border/70 bg-surface text-primary/85 hover:border-primary/40 hover:text-primary inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-sans text-xs font-semibold tracking-wide transition-colors sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
-          >
-            <Compass className="h-3.5 w-3.5" strokeWidth={2.5} />
-            <span>Explore more</span>
-            <ArrowUpRight
-              className="text-primary/40 group-hover:text-primary hidden h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:inline-block"
-              strokeWidth={2.5}
+      <ExploreNavbar />
+
+      <div className="flex items-start justify-center gap-4 px-2.5 pt-1 md:px-5 md:pt-3">
+        <BackButton className="hover:bg-fill hidden md:flex" />
+
+        <article className="flex min-w-0 flex-[0_1_1016px] flex-col md:overflow-hidden md:rounded-[32px] md:border md:border-border lg:flex-row">
+          <div className="min-w-0 md:mx-auto md:w-full md:max-w-[520px] md:p-4 lg:max-w-none lg:flex-[1_1_440px]">
+            <ProductGallery
+              images={allImages}
+              title={product.title}
+              productId={product.id}
+              shareUrl={productUrl}
+              tint={pinTint(product.id)}
             />
-          </Link>
-        </div>
-      </div>
+          </div>
 
-      {/* Product Details */}
-      <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-14">
-          {/* Image Gallery */}
-          <ImageGallery images={allImages} productTitle={product.title} />
-
-          {/* Product Info */}
-          <div className="flex flex-col">
-            {/* Eyebrow: Visit Store */}
-            {product.store && storeUrl && (
-              <a
-                href={storeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group border-border/70 bg-surface text-primary/80 hover:border-primary/40 hover:text-primary mb-5 inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 font-sans text-xs font-semibold tracking-wide transition-colors sm:text-sm"
-              >
-                <Store className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>{product.store.name}</span>
-                <ArrowUpRight
-                  className="text-primary/40 group-hover:text-primary h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                  strokeWidth={2.5}
-                />
-              </a>
-            )}
-
-            {/* Category eyebrow */}
-            <p className="text-primary/60 mb-2 font-sans text-[11px] font-semibold tracking-[0.22em] uppercase">
-              {product.category}
-            </p>
-
-            {/* Product Title */}
-            <h1 className="font-heading text-primary mb-5 text-2xl leading-tight font-bold tracking-tight sm:text-4xl lg:text-[44px]">
-              {product.title}
-            </h1>
-
-            {/* Price + availability */}
-            <div className="mb-6 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-secondary font-heading text-base font-semibold sm:text-xl">
-                  {currencySymbol}
-                </span>
-                <span className="text-secondary font-heading text-4xl font-bold tracking-tight sm:text-5xl">
-                  {priceAmount}
-                </span>
+          <div className="flex min-w-0 flex-col gap-[18px] px-2 pt-4 md:gap-[22px] md:px-8 md:pt-2 md:pb-8 lg:flex-[1_1_400px] lg:pt-7 lg:pr-8 lg:pl-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted text-[13px] font-semibold">
+                {availabilityText}
+              </span>
+              {/* Phones have share on the photo instead. */}
+              <div className="-mr-3 hidden md:block">
+                <ShareButtons url={productUrl} title={product.title} />
               </div>
+            </div>
 
-              {isOutOfStock ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[11px] font-bold tracking-wide text-red-700 uppercase">
-                  <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
-                  Sold out
-                </span>
-              ) : isLowStock ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold tracking-wide text-amber-800 uppercase">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                  Only {product.availability_count} left
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold tracking-wide text-emerald-800 uppercase">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  In stock
-                </span>
+            <div>
+              {brand && (
+                <Link
+                  href={`/?q=${encodeURIComponent(brand)}`}
+                  className="text-[13px] font-semibold underline md:text-sm"
+                >
+                  {brand}
+                </Link>
+              )}
+              <h1 className="mt-1 text-[26px] leading-[1.12] font-extrabold tracking-[-0.03em] md:mt-1.5 md:text-[34px]">
+                {product.title}
+              </h1>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <PriceTag
+                price={product.price}
+                currency={currency}
+                originalPrice={originalPrice}
+              />
+              {originalPrice && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <s className="text-deal-was text-sm font-semibold md:text-[15px]">
+                    {formatProductPrice(originalPrice, currency)} new
+                  </s>
+                  {discountPercent > 0 && (
+                    <span className="bg-deal text-surface rounded-full px-2.5 py-1 text-xs font-bold md:text-[13px]">
+                      Save {discountPercent}%
+                    </span>
+                  )}
+                </div>
               )}
             </div>
 
-            {/* Description */}
-            {product.description && (
-              <div className="mb-6">
-                <ExpandableDescription description={product.description} />
-              </div>
+            {chips.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5 md:gap-2">
+                {chips.map((chip) => (
+                  <li
+                    key={chip}
+                    className="bg-fill inline-flex h-[34px] items-center rounded-full px-3 text-[13px] font-semibold md:h-9 md:px-3.5 md:text-sm"
+                  >
+                    {chip}
+                  </li>
+                ))}
+              </ul>
             )}
 
-            {/* Meta key/value row */}
-            <dl className="border-border/60 mb-8 grid grid-cols-2 divide-x divide-border/60 overflow-hidden rounded-2xl border bg-surface">
-              <div className="p-4 sm:p-5">
-                <dt className="text-primary/60 mb-1 font-sans text-[10px] font-semibold tracking-[0.18em] uppercase">
-                  Category
-                </dt>
-                <dd className="text-primary font-sans text-sm font-semibold capitalize sm:text-base">
-                  {product.category}
-                </dd>
-              </div>
-              <div className="p-4 sm:p-5">
-                <dt className="text-primary/60 mb-1 font-sans text-[10px] font-semibold tracking-[0.18em] uppercase">
-                  Availability
-                </dt>
-                <dd className="text-primary font-sans text-sm font-semibold sm:text-base">
-                  {product.availability_count}{' '}
-                  {product.availability_count === 1 ? 'item' : 'items'}
-                </dd>
-              </div>
-            </dl>
-
-            {/* Product details (condition + structured fields) */}
-            {(product.condition || detailEntries.length > 0) && (
-              <div className="border-border/60 bg-surface mb-8 overflow-hidden rounded-2xl border p-5">
-                <h2 className="text-primary/60 mb-4 font-sans text-[10px] font-semibold tracking-[0.18em] uppercase">
-                  Product details
-                </h2>
-                <dl className="space-y-2.5 font-sans text-sm">
-                  {product.condition && (
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-primary/60">Condition</dt>
-                      <dd className="text-primary text-right font-semibold">
-                        {product.condition}
-                      </dd>
-                    </div>
-                  )}
-                  {detailEntries.map((e) => (
-                    <div key={e.label} className="flex justify-between gap-4">
-                      <dt className="text-primary/60">{e.label}</dt>
-                      <dd className="text-primary text-right">{e.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            )}
-
-            {/* Seller's quality checklist (legacy listings) */}
-            {product.checklist_confirmations &&
-              product.checklist_confirmations.length > 0 && (
-                <div className="border-border/60 bg-surface mb-8 overflow-hidden rounded-2xl border p-5">
-                  <h2 className="text-primary/60 mb-4 font-sans text-[10px] font-semibold tracking-[0.18em] uppercase">
-                    Seller&apos;s quality checklist
-                  </h2>
-                  <ul className="space-y-2.5">
-                    {product.checklist_confirmations.map((c, i) => (
-                      <li
-                        key={`${i}-${c.label}`}
-                        className="flex items-start gap-2.5 font-sans text-sm"
-                      >
-                        <span
-                          aria-hidden
-                          className={`mt-0.5 font-bold ${
-                            c.checked ? 'text-emerald-600' : 'text-primary/35'
-                          }`}
-                        >
-                          {c.checked ? '✓' : '✗'}
-                        </span>
-                        <span
-                          className={
-                            c.checked ? 'text-primary' : 'text-primary/45'
-                          }
-                        >
-                          {c.label}
-                        </span>
-                      </li>
+            {product.condition && (
+              <div className="flex flex-col gap-2.5">
+                <b className="text-[15px]">Condition: {product.condition}</b>
+                {conditionGrade >= 0 && (
+                  <div
+                    role="img"
+                    aria-label={`Condition: ${product.condition}, grade ${conditionGrade + 1} of ${CONDITION_GRADES.length}`}
+                    className="grid gap-1"
+                    style={{ gridTemplateColumns: `repeat(${CONDITION_GRADES.length}, minmax(0, 1fr))` }}
+                  >
+                    {CONDITION_GRADES.map((grade, i) => (
+                      <span
+                        key={grade}
+                        className={`h-[5px] rounded-[3px] md:h-1.5 ${
+                          i <= conditionGrade ? 'bg-primary' : 'bg-fill'
+                        }`}
+                      />
                     ))}
-                  </ul>
-                </div>
-              )}
+                  </div>
+                )}
+                {conditionNote && (
+                  <p className="text-muted text-[13px] leading-[1.55] md:text-sm">
+                    {conditionNote}
+                  </p>
+                )}
+              </div>
+            )}
 
-            {/* Purchase actions */}
-            <div className="mt-auto">
+            <div className="flex flex-col gap-3">
               {/* Renders nothing unless a campaign is live. Placed directly
                   above the buy button because that is where the delivery cost
                   is about to become the shopper's problem. */}
-              <FreeDeliveryBanner className="mb-4" />
+              <FreeDeliveryBanner />
               <ProductPurchaseSection
                 productId={product.id}
                 productName={product.title}
                 price={product.price}
+                originalPrice={originalPrice}
                 currency={currency}
                 availabilityCount={product.availability_count}
                 isOutOfStock={isOutOfStock}
@@ -437,77 +413,106 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 storeName={product.store?.name || product.store?.store_username || 'Store'}
                 coverImage={product.cover_image}
               />
-
-              {/* Trust row */}
-              <ul className="text-primary/65 mt-6 grid grid-cols-3 gap-2 border-t border-border/60 pt-5 text-center">
-                <li className="flex flex-col items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4" strokeWidth={2} />
-                  <span className="font-sans text-[11px] font-medium leading-tight">
-                    Secure checkout
-                  </span>
-                </li>
-                <li className="flex flex-col items-center gap-1.5">
-                  <Truck className="h-4 w-4" strokeWidth={2} />
-                  <span className="font-sans text-[11px] font-medium leading-tight">
-                    Shipped via NCM
-                  </span>
-                </li>
-                <li className="flex flex-col items-center gap-1.5">
-                  <Mail className="h-4 w-4" strokeWidth={2} />
-                  <span className="font-sans text-[11px] font-medium leading-tight">
-                    Email tracking
-                  </span>
-                </li>
-              </ul>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* More from this store */}
-      {relatedProducts.length > 0 && (
-        <>
-          <SectionDivider />
-          <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8">
-            <div className="mb-6 flex items-end justify-between gap-3 sm:mb-8">
-              <div className="min-w-0">
-                <p className="text-primary/60 mb-1 font-sans text-[10px] font-semibold tracking-[0.22em] uppercase sm:text-[11px]">
-                  Keep exploring
-                </p>
-                <h2 className="font-heading text-primary truncate text-xl font-bold tracking-tight sm:text-3xl">
-                  More from {product.store?.name}
-                </h2>
+            <div className="bg-tint-sage flex flex-col gap-2.5 rounded-[20px] px-4 py-3.5 text-[13px] leading-[1.55] md:px-[18px] md:py-4 md:text-sm">
+              <span>
+                <b>Thriftverse Guarantee.</b>{' '}
+                {returnDays
+                  ? `Report within ${returnDays} ${returnDays === 1 ? 'day' : 'days'} of delivery if it’s not as described, for a full refund.`
+                  : 'Full refund if it’s not as described.'}{' '}
+                <Link href="/return-refund-policy" className="font-semibold underline">
+                  Returns policy
+                </Link>
+              </span>
+              <span>
+                <b>Delivery:</b> by NCM, anywhere in Nepal.
+              </span>
+            </div>
+
+            {product.store && (
+              <div className="flex items-center gap-3">
+                <span className="bg-tint-slate relative block h-11 w-11 shrink-0 overflow-hidden rounded-full md:h-12 md:w-12">
+                  {storeAvatar && (
+                    <FadeImage src={storeAvatar} alt="" className="object-cover" sizes="48px" />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1">
+                    <b className="truncate">{product.store.name}</b>
+                    {product.store.is_verified && <VerifiedBadge className="h-4 w-4" />}
+                  </div>
+                  {storeMeta && (
+                    <div className="text-muted truncate text-xs md:text-[13px]">{storeMeta}</div>
+                  )}
+                </div>
+                {storeUrl && (
+                  <a
+                    href={storeUrl}
+                    className="bg-fill hover:bg-primary/10 inline-flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-semibold transition-colors md:h-11 md:px-[18px] md:text-sm"
+                  >
+                    Visit store
+                  </a>
+                )}
               </div>
-              <Link
-                href="/"
-                className="text-primary/70 hover:text-primary inline-flex shrink-0 items-center gap-1 font-sans text-xs font-semibold tracking-wide transition-colors sm:text-sm"
-              >
-                View all
-                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.5} />
-              </Link>
-            </div>
+            )}
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
-              {relatedProducts.map((relatedProduct) => (
-                <ProductCard
-                  key={relatedProduct.id}
-                  product={relatedProduct}
-                  currency={currency}
-                />
-              ))}
-            </div>
-          </section>
-        </>
-      )}
+            {(product.description || detailTiles.length > 0) && (
+              <div className="flex flex-col gap-2.5">
+                <b>About this piece</b>
+                {product.description && (
+                  <p className="text-muted text-[13px] leading-[1.6] whitespace-pre-line md:text-sm md:leading-[1.65]">
+                    {product.description}
+                  </p>
+                )}
+                {detailTiles.length > 0 && (
+                  <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+                    {detailTiles.map((e) => (
+                      <div key={e.key} className="bg-fill min-w-0 rounded-[14px] px-3 py-2.5">
+                        <dt className="text-muted truncate text-xs">{e.label}</dt>
+                        <dd className="mt-0.5 font-bold break-words">{e.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </div>
+            )}
 
-      {/* Minimal brand footer */}
-      <SectionDivider spacing="sm" />
-      <footer className="mx-auto max-w-6xl px-4 pb-8 sm:px-6 sm:pb-10 lg:px-8">
-        <StoreMinimalFooter />
-      </footer>
+            {/* Seller's quality checklist (legacy listings) */}
+            {product.checklist_confirmations &&
+              product.checklist_confirmations.length > 0 && (
+                <div className="flex flex-col gap-2.5">
+                  <b>Seller&apos;s quality checklist</b>
+                  <ul className="flex flex-col gap-2 text-sm">
+                    {product.checklist_confirmations.map((c, i) => (
+                      <li key={`${i}-${c.label}`} className="flex items-start gap-2.5">
+                        <span
+                          aria-hidden
+                          className={`font-bold ${c.checked ? 'text-deal' : 'text-muted'}`}
+                        >
+                          {c.checked ? '✓' : '✗'}
+                        </span>
+                        <span className={c.checked ? '' : 'text-muted'}>{c.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+          </div>
+        </article>
 
-      {/* Floating Cart Button */}
-      <CartButton storeId={product.store_id} />
+        <span aria-hidden className="hidden w-12 shrink-0 md:block" />
+      </div>
+
+      <MoreLikeThis
+        productId={product.id}
+        category={product.category}
+        initialProducts={moreLikeThis.products}
+        initialHasMore={moreLikeThis.hasMore}
+        fallbackCurrency={currency}
+      />
+
+      <Footer />
     </div>
   )
 }

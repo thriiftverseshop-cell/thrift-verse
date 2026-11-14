@@ -1,27 +1,32 @@
 'use client';
 
+import FadeImage from '@/_components/common/FadeImage';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
+import { pinRatio, pinTint } from '@/lib/card-layout';
 import { freeDeliveryBadge } from '@/lib/free-delivery';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { Product, ProductWithStore } from '@/types/database';
-import {
-  formatProductPrice,
-  getDiscountPercent,
-  getOriginalPrice,
-} from '@/utils/formatPrice';
-import { BLUR_DATA_URL } from '@/utils/imagePlaceholder';
-import { ArrowUpRight } from 'lucide-react';
-import Image from 'next/image';
+import { formatProductPrice, getOriginalPrice } from '@/utils/formatPrice';
 import Link from 'next/link';
 
 interface ProductCardProps {
   product: Product | ProductWithStore | CatalogueProduct;
   currency?: string;
+  /** Pin-board feeds vary the photo shape per product; even grids keep 3:4. */
+  varyAspect?: boolean;
+  /** Tagged in a seller's video. */
+  hasVideo?: boolean;
 }
 
-const ProductCard = ({ product, currency = 'USD' }: ProductCardProps) => {
+const ProductCard = ({
+  product,
+  currency = 'USD',
+  varyAspect = false,
+  hasVideo = false,
+}: ProductCardProps) => {
   const store = 'store' in product ? product.store : null;
   const isSoldOut = product.availability_count === 0;
+  const href = `/product/${product.id}`;
 
   // Free delivery. The lookup is shared across every card in the grid — see the
   // hook. Nothing to promise on a sold-out item, so it is skipped entirely.
@@ -29,9 +34,8 @@ const ProductCard = ({ product, currency = 'USD' }: ProductCardProps) => {
   const freeDelivery = isSoldOut
     ? null
     : freeDeliveryBadge(freeDeliveryCampaign, product.price);
-  // Only the earned badge goes on the image, where it has to stay short. The
-  // threshold case is a line of copy under the price instead — it needs more
-  // words than a pill can hold, and it is the quieter message of the two.
+  // Only the earned badge goes on the photo, where it has to stay short. The
+  // threshold case is a line of copy under the title instead.
   const showFreePill = freeDelivery?.qualifies === true;
   const freeDeliveryThreshold =
     freeDelivery && !freeDelivery.qualifies ? freeDelivery.minOrderAmount : null;
@@ -39,106 +43,92 @@ const ProductCard = ({ product, currency = 'USD' }: ProductCardProps) => {
   // Seller-declared original price (structured `details` field) - only present
   // when it is higher than what the item is listed at.
   const originalPrice = getOriginalPrice(product.details, product.price);
-  const discountPercent = originalPrice
-    ? getDiscountPercent(originalPrice, product.price)
-    : 0;
+
+  const detail = (key: string) => {
+    const value = product.details?.[key];
+    return value != null && String(value).trim() ? String(value) : null;
+  };
+  const meta =
+    [detail('brand'), detail('size'), product.condition]
+      .filter(Boolean)
+      .join(' · ') || store?.name;
 
   return (
-    <div className="group">
-      <div className="relative overflow-hidden rounded-xl bg-white shadow-sm transition-shadow duration-300 hover:shadow-md sm:rounded-2xl">
-        {/* Image */}
-        <Link
-          href={`/product/${product.id}`}
-          className="relative block aspect-square overflow-hidden bg-neutral-100 sm:aspect-[5/4]"
-        >
-          {product.cover_image ? (
-            <Image
-              src={product.cover_image}
-              alt={product.title}
-              fill
-              loading="lazy"
-              placeholder="blur"
-              blurDataURL={BLUR_DATA_URL}
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <span className="text-xs text-neutral-400 sm:text-sm">
-                No image
-              </span>
-            </div>
-          )}
+    <article className="group flex flex-col gap-1.5 sm:gap-2">
+      {/* Out of the tab order: the title below is the same link. */}
+      <Link
+        href={href}
+        tabIndex={-1}
+        aria-hidden
+        className={`${pinTint(product.id)} relative block overflow-hidden rounded-2xl`}
+        style={{ aspectRatio: varyAspect ? pinRatio(product.id) : 3 / 4 }}
+      >
+        {product.cover_image ? (
+          <FadeImage
+            src={product.cover_image}
+            alt=""
+            className="object-cover group-hover:opacity-90"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
+          />
+        ) : (
+          <span className="text-muted absolute inset-x-0 top-[46%] text-center text-xs">
+            No photo
+          </span>
+        )}
 
-          {/* Sold Badge */}
-          {isSoldOut && (
-            <div className="absolute top-2 right-2">
-              <span className="rounded-full bg-red-600 px-3 py-1 text-[10px] font-semibold text-white shadow-sm sm:px-4 sm:py-1.5 sm:text-xs">
-                Sold Out
-              </span>
-            </div>
-          )}
-
-          {/* Bottom-left, clear of the Sold Out badge. On the image rather than
-              in the info block, which is a tight price row that would reflow. */}
-          {showFreePill && (
-            <div className="absolute bottom-2 left-2">
-              <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] font-bold tracking-wide text-white shadow-sm sm:px-2.5 sm:py-1 sm:text-[10px]">
-                FREE DELIVERY
-              </span>
-            </div>
-          )}
-        </Link>
-
-        {/* Info */}
-        <div className="space-y-2.5 p-2.5 sm:space-y-3 sm:p-4">
-          <Link href={`/product/${product.id}`}>
-            <h3 className="truncate text-sm leading-tight font-semibold text-neutral-900 transition-colors group-hover:text-[#D4A373] sm:text-base">
-              {product.title}
-            </h3>
-          </Link>
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-              {/* A deal price goes green, then the red struck original, then
-                  the % off - the same order and colors as the app's cards. */}
-              <p
-                className={`text-sm font-bold sm:text-lg ${
-                  originalPrice ? 'text-deal' : 'text-[#D4A373]'
-                }`}
+        {(hasVideo || showFreePill) && (
+          <span className="absolute top-2 left-2 flex items-center gap-1.5 sm:top-3 sm:left-3">
+            {hasVideo && (
+              <span
+                aria-label="Has video"
+                className="bg-surface flex h-7 w-7 items-center justify-center rounded-full sm:h-8 sm:w-8"
               >
-                {formatProductPrice(product.price, currency)}
-              </p>
+                <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden className="fill-primary">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </span>
+            )}
+            {showFreePill && (
+              <span className="bg-surface text-primary rounded-full px-2.5 py-1 text-[11px] font-bold sm:text-xs">
+                Free delivery
+              </span>
+            )}
+          </span>
+        )}
 
-              {originalPrice && (
-                <span className="text-[11px] font-medium text-deal-was line-through sm:text-sm">
-                  {formatProductPrice(originalPrice, currency)}
-                </span>
-              )}
+        {isSoldOut && (
+          <span className="bg-primary text-surface absolute top-2 right-2 rounded-full px-2.5 py-1 text-[11px] font-extrabold sm:top-3 sm:right-3 sm:text-xs">
+            Sold
+          </span>
+        )}
 
-              {originalPrice && discountPercent > 0 && (
-                <span className="self-center rounded-full bg-deal px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white sm:text-[10px]">
-                  -{discountPercent}%
-                </span>
-              )}
+        <span className="bg-surface text-primary absolute bottom-2 left-2 rounded-full px-[9px] py-[5px] text-xs font-bold whitespace-nowrap sm:bottom-3 sm:left-3 sm:px-3 sm:py-[7px] sm:text-[13px]">
+          {formatProductPrice(product.price, currency)}
+          {originalPrice && (
+            <s className="text-muted ml-1 hidden font-medium sm:inline">
+              {formatProductPrice(originalPrice, currency)}
+            </s>
+          )}
+        </span>
+      </Link>
 
-              {freeDeliveryThreshold !== null && (
-                <span className="w-full truncate text-[10px] font-semibold text-emerald-600 sm:text-xs">
-                  Free delivery over {formatProductPrice(freeDeliveryThreshold, currency)}
-                </span>
-              )}
-            </div>
-
-            {/* Quick View Button */}
-            <Link href={`/product/${product.id}`} className="shrink-0">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 transition-all duration-300 group-hover:-translate-y-1 group-hover:bg-neutral-900 sm:h-10 sm:w-10">
-                <ArrowUpRight className="h-4 w-4 text-neutral-900 transition-colors group-hover:text-white sm:h-5 sm:w-5" />
-              </div>
-            </Link>
-          </div>
-        </div>
+      <div className="flex flex-col gap-0.5 px-0.5 sm:gap-[3px] sm:px-1">
+        <Link
+          href={href}
+          className="text-primary line-clamp-2 text-[13px] leading-[1.3] font-semibold sm:text-sm"
+        >
+          {product.title}
+        </Link>
+        {meta && (
+          <span className="text-muted truncate text-[11px] sm:text-xs">{meta}</span>
+        )}
+        {freeDeliveryThreshold !== null && (
+          <span className="text-muted truncate text-[11px] sm:text-xs">
+            Free delivery over {formatProductPrice(freeDeliveryThreshold, currency)}
+          </span>
+        )}
       </div>
-    </div>
+    </article>
   );
 };
 

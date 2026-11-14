@@ -1,3 +1,5 @@
+import { orderAccessKey } from '@/lib/order-access'
+
 /**
  * Get the base URL for the application
  * Works in both local and production environments
@@ -13,13 +15,18 @@ export function getBaseUrl(): string {
 }
 
 /**
+ * Order links carry their access key (see lib/order-access), so these run on
+ * the server only.
+ */
+
+/**
  * Generate order details URL for buyers
  * @param orderId - The order ID
  * @returns URL string with buyer view parameter
  */
 export function getBuyerOrderUrl(orderId: string): string {
   const baseUrl = getBaseUrl()
-  return `${baseUrl}/order/${orderId}?view=buyer`
+  return `${baseUrl}/order/${orderId}?view=buyer&k=${orderAccessKey(orderId)}`
 }
 
 /**
@@ -29,7 +36,7 @@ export function getBuyerOrderUrl(orderId: string): string {
  */
 export function getSellerOrderUrl(orderId: string): string {
   const baseUrl = getBaseUrl()
-  return `${baseUrl}/order/${orderId}?view=seller`
+  return `${baseUrl}/order/${orderId}?view=seller&k=${orderAccessKey(orderId)}`
 }
 
 /**
@@ -39,5 +46,5 @@ export function getSellerOrderUrl(orderId: string): string {
  */
 export function getOrderUrl(orderId: string): string {
   const baseUrl = getBaseUrl()
-  return `${baseUrl}/order/${orderId}`
+  return `${baseUrl}/order/${orderId}?k=${orderAccessKey(orderId)}`
 }

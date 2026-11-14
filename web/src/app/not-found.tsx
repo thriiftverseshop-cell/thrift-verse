@@ -1,115 +1,101 @@
-'use client';
-
+import { getSeoCatalogue } from '@/actions/catalogue';
+import { CATEGORY_ICONS } from '@/lib/category-icons';
+import ExploreNavbar from '@/_components/explore/ExploreNavbar';
+import Footer from '@/_components/landing/Footer';
+import ProductCard from '@/_components/ProductCard';
+import { SEO_CATEGORIES } from '@/lib/seo/categories-seo';
+import { Search, Tag } from 'lucide-react';
 import Link from 'next/link';
-import Button from '@/_components/common/Button';
-import { Home, Search, ArrowLeft, PackageX } from 'lucide-react';
 
-export default function NotFound() {
+/** The site-wide 404, with a way back into the shop and a few fresh pieces. */
+export default async function NotFound() {
+  const { products } = await getSeoCatalogue().catch(() => ({ products: [] }));
+  const fresh = products.slice(0, 6);
+
   return (
-    <div className="min-h-screen bg-linear-to-br from-background via-surface to-secondary/10 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
-      {/* Decorative background elements */}
-      <div className="absolute inset-0 overflow-hidden opacity-20">
-        <div className="absolute top-1/4 left-1/4 w-64 h-64 sm:w-96 sm:h-96 bg-secondary/30 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-64 h-64 sm:w-96 sm:h-96 bg-accent-2/30 rounded-full blur-3xl animate-pulse delay-1000"></div>
-      </div>
+    <div className="bg-background text-primary flex min-h-screen flex-col">
+      <ExploreNavbar seamless />
 
-      <div className="relative max-w-2xl w-full text-center">
-        {/* Animated Icon */}
-        <div className="mb-6 sm:mb-8 flex justify-center">
-          <div className="relative">
-            <div className="absolute inset-0 bg-linear-to-br from-secondary to-accent-2 rounded-full blur-xl sm:blur-2xl opacity-50 animate-pulse"></div>
-            <div className="relative bg-surface rounded-full p-6 sm:p-8 shadow-2xl border-2 sm:border-4 border-secondary/20">
-              <PackageX className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 text-secondary" strokeWidth={1.5} />
-            </div>
-          </div>
+      <main className="mx-auto flex w-full max-w-[760px] flex-col items-center gap-4 px-6 pt-8 pb-8 text-center">
+        <div
+          aria-hidden
+          className="flex items-center gap-2.5 text-[88px] leading-none font-extrabold tracking-[-0.06em] sm:text-[120px]"
+        >
+          <span>4</span>
+          <span className="bg-tint-peach relative flex h-[92px] w-[80px] items-center justify-center rounded-[22px] sm:h-[120px] sm:w-[104px] sm:rounded-[28px]">
+            <Tag className="h-12 w-12 sm:h-16 sm:w-16" strokeWidth={1.4} />
+            <span className="bg-primary text-surface absolute -top-2.5 -right-2.5 rounded-full px-2.5 py-1 text-[13px] font-extrabold tracking-normal">
+              Sold
+            </span>
+          </span>
+          <span>4</span>
+        </div>
+        <h1 className="mt-2 text-[28px] leading-[1.1] font-extrabold tracking-[-0.035em] sm:text-4xl">
+          This page has already been thrifted
+        </h1>
+        <p className="text-muted max-w-[480px] text-base leading-[1.6]">
+          The page you’re looking for doesn’t exist or has moved. If you followed a link to an
+          item, it may have sold.
+        </p>
+
+        <form role="search" action="/" method="get" className="mt-2 w-full max-w-[520px]">
+          <label className="bg-fill text-muted flex h-[52px] items-center gap-3 rounded-full px-5">
+            <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
+            <span className="sr-only">Search Thriftverse</span>
+            <input
+              type="search"
+              name="q"
+              placeholder="Search for something similar"
+              className="text-primary min-w-0 flex-1 bg-transparent text-base outline-none"
+            />
+          </label>
+        </form>
+
+        <div className="flex flex-wrap justify-center gap-2.5">
+          <Link href="/" className="bg-primary text-surface inline-flex h-[50px] items-center rounded-full px-6 font-bold">
+            Go to homepage
+          </Link>
+          <Link href="/track-order" className="bg-fill inline-flex h-[50px] items-center rounded-full px-6 font-bold">
+            Track an order
+          </Link>
+          <Link href="/help" className="bg-fill inline-flex h-[50px] items-center rounded-full px-6 font-bold">
+            Get help
+          </Link>
         </div>
 
-        {/* 404 Text */}
-        <div className="mb-6 sm:mb-8 px-2">
-          <h1 className="font-heading text-7xl sm:text-8xl md:text-9xl font-bold bg-linear-to-r from-secondary via-accent-2 to-secondary bg-clip-text text-transparent mb-3 sm:mb-4 animate-gradient leading-none">
-            404
-          </h1>
-          <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl font-bold text-primary mb-3 sm:mb-4 px-4">
-            Page Not Found
+        <nav aria-label="Browse categories" className="mt-4 flex flex-wrap justify-center gap-2">
+          {SEO_CATEGORIES.slice(0, 6).map((category) => {
+            const Icon = CATEGORY_ICONS[category.dbNames[0]] ?? Tag;
+            return (
+              <Link
+                key={category.slug}
+                href={`/thrift/${category.slug}`}
+                className="flex w-[84px] flex-col items-center gap-2 text-xs font-semibold"
+              >
+                <span className="bg-fill flex h-14 w-14 items-center justify-center rounded-full">
+                  <Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden />
+                </span>
+                {category.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </main>
+
+      {fresh.length > 0 && (
+        <section className="px-5 pt-4 pb-14">
+          <h2 className="mb-[18px] text-center text-[22px] font-extrabold tracking-[-0.02em]">
+            Fresh drops instead
           </h2>
-          <p className="text-base sm:text-lg md:text-xl text-primary/70 max-w-lg mx-auto leading-relaxed px-4">
-            Oops! Looks like this treasure has been sold out. The page you're
-            looking for doesn't exist or has been moved.
-          </p>
-        </div>
-
-        {/* Helpful suggestions */}
-        <div className="mb-8 sm:mb-10 mx-2 sm:mx-0 p-4 sm:p-6 bg-surface/80 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-border shadow-lg">
-          <p className="text-xs sm:text-sm font-semibold text-primary/80 mb-3 sm:mb-4">
-            Here's what you can do:
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 text-xs sm:text-sm text-primary/60">
-            <div className="flex items-center gap-2 justify-center sm:justify-start">
-              <div className="w-1.5 h-1.5 shrink-0 rounded-full bg-secondary"></div>
-              <span>Check the URL for typos</span>
-            </div>
-            <div className="flex items-center gap-2 justify-center sm:justify-start">
-              <div className="w-1.5 h-1.5 shrink-0 rounded-full bg-secondary"></div>
-              <span>Return to the homepage</span>
-            </div>
-            <div className="flex items-center gap-2 justify-center sm:justify-start">
-              <div className="w-1.5 h-1.5 shrink-0 rounded-full bg-secondary"></div>
-              <span>Browse our features</span>
-            </div>
-            <div className="flex items-center gap-2 justify-center sm:justify-start">
-              <div className="w-1.5 h-1.5 shrink-0 rounded-full bg-secondary"></div>
-              <span>Contact support</span>
-            </div>
+          <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
+            {fresh.map((product) => (
+              <ProductCard key={product.id} product={product} currency={product.store?.currency || 'NPR'} />
+            ))}
           </div>
-        </div>
+        </section>
+      )}
 
-        {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 px-2 sm:px-0">
-          <Link href="/" className="w-full sm:w-auto">
-            <Button size="md" className="group w-full sm:w-auto sm:px-8">
-              <Home className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-              Back to Home
-            </Button>
-          </Link>
-          <Link href="/#features" className="w-full sm:w-auto">
-            <Button variant="outline" size="md" className="group w-full sm:w-auto sm:px-8">
-              <Search className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-              Explore Features
-            </Button>
-          </Link>
-        </div>
-
-        {/* Go back link */}
-        <div className="mt-6 sm:mt-8">
-          <button
-            onClick={() => window.history.back()}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-primary/60 hover:text-primary transition-colors group px-4"
-          >
-            <ArrowLeft className="w-3 h-3 sm:w-4 sm:h-4 transition-transform group-hover:-translate-x-1" />
-            Go back to previous page
-          </button>
-        </div>
-      </div>
-
-      {/* Custom animations */}
-      <style jsx>{`
-        @keyframes gradient {
-          0%,
-          100% {
-            background-position: 0% 50%;
-          }
-          50% {
-            background-position: 100% 50%;
-          }
-        }
-        .animate-gradient {
-          background-size: 200% auto;
-          animation: gradient 3s ease infinite;
-        }
-        .delay-1000 {
-          animation-delay: 1s;
-        }
-      `}</style>
+      <Footer />
     </div>
   );
 }

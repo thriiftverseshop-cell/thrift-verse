@@ -14,51 +14,18 @@ import {
 } from "@/lib/seo/site";
 import { CartProvider } from "@/contexts/CartContext";
 import type { Metadata } from "next";
-import { Nunito_Sans } from "next/font/google";
-import localFont from "next/font/local";
+import { Inter } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import Script from "next/script";
 import { Suspense } from "react";
 import { Toaster } from 'react-hot-toast';
 import "./globals.css";
 
-const nunitoSans = Nunito_Sans({
-  variable: "--font-nunito-sans",
+// One family for body and headings: headings get their weight and tight
+// tracking from globals.css rather than a second display face.
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  display: "swap",
-});
-
-const folito = localFont({
-  src: [
-    {
-      path: "../../public/font/Folito-Light.woff2",
-      weight: "300",
-      style: "normal",
-    },
-    {
-      path: "../../public/font/Folito-Regular.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../../public/font/Folito-Medium.woff2",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "../../public/font/Folito-Bold.woff2",
-      weight: "700",
-      style: "normal",
-    },
-    {
-      path: "../../public/font/Folito-Black.woff2",
-      weight: "900",
-      style: "normal",
-    },
-  ],
-  variable: "--font-folito",
-  // Without swap the heading font blocks paint until it downloads - every h1 on
-  // the site is Folito, so this was a direct LCP cost.
   display: "swap",
 });
 
@@ -146,7 +113,7 @@ export default function RootLayout({
         <JsonLd data={[buildOrganizationSchema(), buildWebsiteSchema()]} />
       </head>
       <body
-        className={`${nunitoSans.variable} ${folito.variable} antialiased`}
+        className={`${inter.variable} antialiased`}
       >
         <Suspense fallback={null}>
           <ProgressBar />
@@ -159,13 +126,13 @@ export default function RootLayout({
           toastOptions={{
             duration: 4000,
             style: {
-              background: '#3B2F2F',
+              background: '#332522',
               color: '#fff',
               borderRadius: '1rem',
             },
             success: {
               iconTheme: {
-                primary: '#D4A373',
+                primary: '#C98F4E',
                 secondary: '#fff',
               },
             },

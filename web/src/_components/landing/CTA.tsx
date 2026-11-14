@@ -12,7 +12,7 @@ export default function CTA() {
         className="absolute inset-0"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 15% 20%, #5B4437 0%, transparent 55%), radial-gradient(circle at 85% 80%, #CB997E 0%, transparent 50%), linear-gradient(135deg, #3B2F2F 0%, #2A2220 100%)',
+            'radial-gradient(circle at 15% 20%, #5B4437 0%, transparent 55%), radial-gradient(circle at 85% 80%, #CB997E 0%, transparent 50%), linear-gradient(135deg, #332522 0%, #2A2220 100%)',
         }}
       />
       {/* Soft drifting glows */}
@@ -84,7 +84,7 @@ export default function CTA() {
             className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-secondary/30 p-7 transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-20px_rgba(203,153,126,0.45)] sm:p-9"
             style={{
               backgroundImage:
-                'linear-gradient(135deg, #D4A373 0%, #CB997E 55%, #B8816A 100%)',
+                'linear-gradient(135deg, #C98F4E 0%, #CB997E 55%, #B8816A 100%)',
             }}
           >
             {/* Sheen sweep */}

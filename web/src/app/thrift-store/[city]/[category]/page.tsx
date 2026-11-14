@@ -4,9 +4,7 @@ import JsonLd from '@/_components/seo/JsonLd'
 import { LandingProductGrid } from '@/_components/seo/LandingGrids'
 import LandingLinks from '@/_components/seo/LandingLinks'
 import SeoIntro from '@/_components/seo/SeoIntro'
-import StoreMinimalFooter, {
-  PAGE_FOOTER_LAYOUT,
-} from '@/_components/store/StoreMinimalFooter'
+import Footer from '@/_components/landing/Footer'
 import { getSeoCatalogue } from '@/actions/catalogue'
 import {
   CATEGORY_SLUGS,
@@ -247,7 +245,7 @@ export default async function CityCategoryPage({ params }: ComboPageProps) {
         faqs={faqs}
       />
 
-      <StoreMinimalFooter className={PAGE_FOOTER_LAYOUT} />
+      <Footer />
     </div>
   )
 }

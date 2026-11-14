@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ThriftBuddyPage() {
   return (
-    <div className="flex flex-col h-screen bg-[#FAF7F2]">
+    <div className="flex flex-col h-screen bg-background">
       {/* Header */}
       <header className="bg-white border-b border-neutral-200 px-4 py-3 flex-shrink-0">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
@@ -30,14 +30,14 @@ export default function ThriftBuddyPage() {
           </Link>
 
           {/* Center: Thrift Buddy Title */}
-          <h1 className="text-lg sm:text-xl font-bold text-[#3B2F2F] flex-1 lg:flex-none text-center lg:text-left">
+          <h1 className="text-lg sm:text-xl font-bold text-primary flex-1 lg:flex-none text-center lg:text-left">
             🛍️ Thrift Buddy
           </h1>
 
           {/* Right: Back to Explore */}
           <Link
             href="/"
-            className="flex items-center gap-2 text-neutral-600 hover:text-[#D4A373] transition-colors"
+            className="flex items-center gap-2 text-neutral-600 hover:text-secondary transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
             <span className="hidden sm:inline text-sm">Back to Explore</span>

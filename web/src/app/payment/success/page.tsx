@@ -1,6 +1,8 @@
 import { verifyEsewaPayment, verifyFonepayPayment, createOrderFromPayment } from '@/actions/payment'
 import DownloadReceipt from '@/_components/DownloadReceipt'
-import { CheckCircle } from 'lucide-react'
+import { getOrderByTransactionUuid } from '@/actions'
+import { orderAccessKey } from '@/lib/order-access'
+import { Check } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -100,52 +102,49 @@ export default async function PaymentSuccessPage({
     }
   }
 
+  // The order page is the confirmation. Reloading this URL lands there too, since
+  // the order is looked up rather than created again. If the order is missing,
+  // the payment still went through, so say that here rather than show an error.
+  const order = orderCreationError
+    ? null
+    : await getOrderByTransactionUuid(transactionUuid)
+  if (order) {
+    redirect(`/order/${order.id}?view=buyer&placed=1&k=${orderAccessKey(order.id)}`)
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="bg-background text-primary flex min-h-screen items-center justify-center px-6 py-12">
       <Suspense fallback={null}>
         <PaymentSuccessToast orderError={orderCreationError} />
       </Suspense>
-      <div className="w-full max-w-md text-center">
-        <div className="mb-6 inline-flex h-24 w-24 items-center justify-center rounded-full bg-linear-to-br from-green-400/20 to-green-600/20">
-          <CheckCircle className="h-12 w-12 text-green-600" strokeWidth={2} />
-        </div>
-
-        <h1 className="font-heading mb-3 text-3xl font-bold text-primary sm:text-4xl">
-          Payment Successful!
-        </h1>
-
-        <p className="mb-6 text-base text-primary/70 sm:text-lg">
-          Your payment has been processed successfully. Thank you for your purchase!
+      <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
+        <span
+          aria-hidden
+          className="bg-tint-sage flex h-[72px] w-[72px] items-center justify-center rounded-full"
+        >
+          <Check className="text-deal h-8 w-8" strokeWidth={2.4} />
+        </span>
+        <h1 className="text-[32px] font-extrabold tracking-[-0.03em]">Payment received</h1>
+        <p className="text-muted text-base leading-[1.6]">
+          Your payment went through. We’ll email your order code as soon as your order is ready.
         </p>
 
         {transactionCode && (
-          <div className="mb-6 rounded-2xl bg-linear-to-br from-secondary/5 to-accent-2/5 p-6">
-            <div className="mb-3">
-              <p className="text-sm text-primary/60">Transaction Code</p>
-              <p className="font-mono text-lg font-semibold text-primary">
-                {transactionCode}
-              </p>
-            </div>
+          <div className="bg-panel mt-2 w-full rounded-[28px] p-6">
+            <p className="text-muted text-[13px]">Transaction code</p>
+            <p className="font-semibold break-all">{transactionCode}</p>
             {quantity > 1 && (
-              <div className="mb-3">
-                <p className="text-sm text-primary/60">Quantity Purchased</p>
-                <p className="text-lg font-semibold text-primary">
-                  {quantity} {quantity === 1 ? 'item' : 'items'}
-                </p>
-              </div>
+              <p className="text-muted mt-2 text-sm">{quantity} items</p>
             )}
             {amount && (
-              <div>
-                <p className="text-sm text-primary/60">Amount Paid</p>
-                <p className="font-heading text-2xl font-bold text-[#e8b647]">
-                  {formatCheckoutPrice(parseFloat(amount), 'NPR')}
-                </p>
-              </div>
+              <p className="mt-2 text-2xl font-extrabold">
+                {formatCheckoutPrice(parseFloat(amount), 'NPR')}
+              </p>
             )}
           </div>
         )}
 
-        <div className="space-y-3">
+        <div className="mt-2 flex w-full flex-col gap-2.5">
           <DownloadReceipt
             transactionCode={transactionCode}
             amount={amount}
@@ -156,9 +155,9 @@ export default async function PaymentSuccessPage({
           />
           <Link
             href="/"
-            className="block w-full rounded-2xl border-2 border-primary/20 bg-white px-6 py-3 font-semibold text-primary shadow-md transition-all hover:border-primary/40 hover:bg-primary/5"
+            className="bg-fill flex h-[52px] items-center justify-center rounded-full font-bold"
           >
-            Back to Store
+            Keep shopping
           </Link>
         </div>
       </div>

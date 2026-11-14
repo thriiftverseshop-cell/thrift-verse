@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #FAF7F2;
-  --foreground: #3B2F2F;
+  --background: #FFFFFF;
+  --foreground: #332522;
 
   /* ── Founder Circle premium palette ── */
   --fc-gold-gradient: linear-gradient(135deg, #D4A373 0%, #F5E5C8 50%, #CB997E 100%);
@@ -11,19 +11,34 @@
 }
 
 @theme inline {
-  /* Colors */
-  --color-primary: #3B2F2F;
-  --color-secondary: #D4A373;
-  --color-background: #FAF7F2;
+  /* Colors: the pin-board marketplace palette. Ink on white, grey pill fills,
+     one warm accent, pastel tints behind photos and feed cards. */
+  --color-primary: #332522;
+  --color-secondary: #C98F4E;
+  --color-background: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-border: #C7BFB3;
-  --color-muted: #C7BFB3;
+  --color-border: #ECE7E2;
+  /* Secondary text (meta lines, placeholders, footer links). */
+  --color-muted: #756663;
+  /* Pills, search field, quiet buttons. */
+  --color-fill: #EFEFEF;
+  --color-tint-peach: #F3D9CF;
+  --color-tint-sky: #D6E4EE;
+  --color-tint-lilac: #E7DDF0;
+  --color-tint-sage: #DCEBDD;
+  --color-tint-butter: #F4E7C8;
+  --color-tint-rose: #E8D5DC;
+  --color-tint-slate: #D3DCE6;
+  --color-tint-sand: #EFE1D1;
   --color-accent-1: #6B705C;
   --color-accent-2: #CB997E;
   /* Deals: the price a discounted item sells at (and its "-55%" pill), and the
      struck original beside it. Same values as the app's `deal` / `dealWas`. */
   --color-deal: #047857;
   --color-deal-was: #C73E1D;
+  /* The buying flow: field borders and quiet summary panels. */
+  --color-line: #DCD5CE;
+  --color-panel: #F6F6F6;
 
   /* Founder Circle */
   --color-fc-bg: #140E09;
@@ -32,8 +47,8 @@
   --color-fc-gold-dark: #CB997E;
 
   /* Fonts */
-  --font-sans: var(--font-nunito-sans);
-  --font-heading: var(--font-folito);
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-inter);
 
   /* Animations */
   --animate-founder-shimmer: founder-shimmer 3s ease-in-out infinite;
@@ -59,7 +74,15 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-nunito-sans), sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+/* Inter headings read best pulled in. In the base layer so any tracking-*
+   utility on the element still wins. */
+@layer base {
+  h1, h2, h3, .font-heading {
+    letter-spacing: -0.02em;
+  }
 }
 
 /* Hide scrollbar for horizontal scroll */
@@ -78,9 +101,7 @@ body {
 }
 
 #nprogress .bar {
-  background: linear-gradient(90deg, #D4A373, #CB997E, #D4A373);
-  background-size: 200% 100%;
-  animation: gradient-shift 2s ease infinite;
+  background: #332522;
   position: fixed;
   z-index: 9999;
   top: 0;
@@ -88,7 +109,6 @@ body {
   width: 100%;
   height: 3px;
   border-radius: 0 2px 2px 0;
-  box-shadow: 0 0 10px rgba(212, 163, 115, 0.5), 0 0 5px rgba(212, 163, 115, 0.3);
 }
 
 #nprogress .peg {
@@ -97,7 +117,7 @@ body {
   right: 0px;
   width: 100px;
   height: 100%;
-  box-shadow: 0 0 15px #D4A373, 0 0 8px #D4A373;
+  box-shadow: 0 0 10px rgba(51, 37, 34, 0.3);
   opacity: 1;
   transform: rotate(3deg) translate(0px, -4px);
 }

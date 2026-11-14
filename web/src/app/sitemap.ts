@@ -23,6 +23,7 @@ export const revalidate = 21600
  */
 const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: SITE_URL, changeFrequency: 'hourly', priority: 1.0 },
+  { url: absoluteUrl('/watch'), changeFrequency: 'daily', priority: 0.7 },
   { url: absoluteUrl('/home'), changeFrequency: 'weekly', priority: 0.7 },
   { url: absoluteUrl('/blogs'), changeFrequency: 'weekly', priority: 0.7 },
   { url: absoluteUrl('/start-selling'), changeFrequency: 'monthly', priority: 0.6 },

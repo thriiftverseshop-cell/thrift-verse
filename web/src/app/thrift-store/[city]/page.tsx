@@ -7,9 +7,7 @@ import {
 } from '@/_components/seo/LandingGrids'
 import LandingLinks from '@/_components/seo/LandingLinks'
 import SeoIntro from '@/_components/seo/SeoIntro'
-import StoreMinimalFooter, {
-  PAGE_FOOTER_LAYOUT,
-} from '@/_components/store/StoreMinimalFooter'
+import Footer from '@/_components/landing/Footer'
 import { getSeoCatalogue } from '@/actions/catalogue'
 import { SEO_CATEGORIES } from '@/lib/seo/categories-seo'
 import {
@@ -171,6 +169,7 @@ export default async function CityPage({ params }: CityPageProps) {
       <LandingStoreGrid
         heading={`Thrift stores based in ${city.name}`}
         stores={stores}
+        products={products}
         emptyMessage={`No verified stores in ${city.name} yet, but sellers from across Nepal deliver here in ${city.deliveryEstimate}.`}
       />
 
@@ -206,7 +205,7 @@ export default async function CityPage({ params }: CityPageProps) {
 
       <LandingLinks heading="Thrift in other cities" links={otherCityLinks} />
 
-      <StoreMinimalFooter className={PAGE_FOOTER_LAYOUT} />
+      <Footer />
     </div>
   )
 }

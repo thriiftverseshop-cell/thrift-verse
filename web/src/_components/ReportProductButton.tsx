@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { AlertTriangle, Clock, CheckCircle, Shield } from 'lucide-react'
 import { reportProductNotReceived } from '@/actions/orders'
 import { hasDaysPassed, getDaysPassed } from '@/lib/utils/date'
-import Button from '@/_components/common/Button'
 
 interface ReportProductButtonProps {
   orderId: string
@@ -53,16 +52,16 @@ export default function ReportProductButton({
 
   if (isReported) {
     return (
-      <div className="overflow-hidden rounded-lg border border-green-200 bg-green-50">
+      <div className="bg-tint-sage overflow-hidden rounded-[28px]">
         <div className="flex items-center gap-3 p-6">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-green-100">
-            <CheckCircle className="h-6 w-6 text-green-600" strokeWidth={2} />
+          <div className="bg-surface flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
+            <CheckCircle className="text-deal h-6 w-6" strokeWidth={2} />
           </div>
           <div className="flex-1">
-            <h3 className="font-heading text-lg font-bold text-green-900">
-              Alert Sent Successfully
+            <h3 className="text-primary text-lg font-extrabold">
+              Alert sent
             </h3>
-            <p className="text-sm leading-relaxed text-green-700">
+            <p className="text-primary text-sm leading-relaxed">
               The seller has been notified about this issue and will respond shortly.
             </p>
           </div>
@@ -72,17 +71,17 @@ export default function ReportProductButton({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-background">
+    <div className="border-border overflow-hidden rounded-[28px] border">
       <div className="p-6">
-        <div className="flex items-center gap-2 mb-4 pb-4 border-b border-border">
-          <Shield className="h-5 w-5 text-primary/70" />
-          <h2 className="font-heading text-xl font-bold text-primary">
-            Buyer Protection
+        <div className="mb-3 flex items-center gap-2">
+          <Shield className="text-primary h-5 w-5" strokeWidth={1.9} />
+          <h2 className="text-primary text-[19px] font-extrabold">
+            Buyer protection
           </h2>
         </div>
 
         <div className="space-y-4">
-          <p className="text-sm font-medium text-primary/70 leading-relaxed">
+          <p className="text-muted text-sm leading-relaxed">
             Haven&apos;t received your product? You can report this issue after 7 days to alert the seller.
           </p>
 
@@ -119,25 +118,24 @@ export default function ReportProductButton({
             </div>
           )}
 
-          <Button
+          <button
+            type="button"
             onClick={handleReport}
             disabled={!canReport || isLoading}
-            variant="danger"
-            size="lg"
-            fullWidth
+            className="border-line text-primary hover:bg-fill flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoading ? (
               <>
-                <div className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                <span className="text-sm sm:text-base">Sending Alert...</span>
+                <div className="border-primary/30 border-t-primary h-4 w-4 shrink-0 animate-spin rounded-full border-2" />
+                <span>Sending alert…</span>
               </>
             ) : (
               <>
                 <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={2} />
-                <span className="text-sm sm:text-base">I Haven&apos;t Received the Product</span>
+                <span>I haven’t received the product</span>
               </>
             )}
-          </Button>
+          </button>
 
           {canReport && !isLoading && (
             <p className="text-xs text-center font-medium text-primary/60 px-4 leading-relaxed">

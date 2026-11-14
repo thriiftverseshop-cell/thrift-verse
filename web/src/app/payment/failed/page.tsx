@@ -1,5 +1,7 @@
+import FlowHeader from '@/_components/checkout/FlowHeader'
+import RetryCheckoutLink from '@/_components/checkout/RetryCheckoutLink'
 import { handlePaymentFailure } from '@/actions/payment'
-import { XCircle } from 'lucide-react'
+import { X } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
@@ -39,33 +41,35 @@ export default async function PaymentFailedPage({
   const message = reasonMessages[reason] || reasonMessages.unknown_error
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md text-center">
-        <div className="mb-6 inline-flex h-24 w-24 items-center justify-center rounded-full bg-linear-to-br from-red-400/20 to-red-600/20">
-          <XCircle className="h-12 w-12 text-red-600" strokeWidth={2} />
-        </div>
-
-        <h1 className="font-heading mb-3 text-3xl font-bold text-primary sm:text-4xl">
-          Payment Failed
-        </h1>
-
-        <p className="mb-8 text-base text-primary/70 sm:text-lg">{message}</p>
-
-        <div className="space-y-3">
-          <Link
-            href="/"
-            className="block w-full rounded-2xl bg-primary px-6 py-3 font-semibold text-surface shadow-lg transition-all hover:scale-105 hover:shadow-xl"
+    <div className="bg-background text-primary flex min-h-screen flex-col">
+      <FlowHeader action={{ href: '/cart', label: 'Back to cart' }} />
+      <main className="flex flex-1 items-center justify-center px-6 py-12">
+        <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
+          <span
+            aria-hidden
+            className="bg-tint-rose flex h-[72px] w-[72px] items-center justify-center rounded-full"
           >
-            Try Again
-          </Link>
-          <Link
-            href="/"
-            className="block w-full rounded-2xl border-2 border-primary/20 bg-white px-6 py-3 font-semibold text-primary shadow-md transition-all hover:border-primary/40 hover:bg-primary/5"
-          >
-            Back to Home
-          </Link>
+            <X className="text-deal-was h-8 w-8" strokeWidth={2.4} />
+          </span>
+          <h1 className="text-[32px] font-extrabold tracking-[-0.03em]">Payment failed</h1>
+          <p className="text-muted text-base leading-[1.6]">{message}</p>
+
+          <p className="text-muted text-sm">Your cart and details are still here.</p>
+
+          <div className="mt-3 flex w-full flex-col gap-2.5">
+            <RetryCheckoutLink className="bg-primary text-surface flex h-[52px] items-center justify-center rounded-full font-bold" />
+            <Link
+              href="/"
+              className="bg-fill flex h-[52px] items-center justify-center rounded-full font-bold"
+            >
+              Back to shopping
+            </Link>
+            <Link href="/contact" className="text-muted pt-1 text-sm font-semibold underline">
+              Contact support
+            </Link>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   )
 }
