@@ -14,8 +14,8 @@ export const DIGIT_VOTE_PATTERN = '6003X2';
 export const DIGIT_VOTE_POSITION = DIGIT_VOTE_PATTERN.indexOf('X');
 
 /** Voting window: 12:00-14:00 Nepal time (UTC+5:45) on Nov 16. */
-export const DIGIT_VOTE_OPENS_AT = '2026-11-15T12:00:00+05:45';
-export const DIGIT_VOTE_CLOSES_AT = '2026-11-15T14:00:00+05:45';
+export const DIGIT_VOTE_OPENS_AT = '2026-11-16T12:00:00+05:45';
+export const DIGIT_VOTE_CLOSES_AT = '2026-11-16T14:00:00+05:45';
 
 export const DIGIT_VOTE_WINDOW_LABEL =
   'Nov 16, 12:00 PM – 2:00 PM (Nepal time)';
