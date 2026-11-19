@@ -72,7 +72,7 @@ export default function CartPage() {
       <ExploreNavbar seamless />
 
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pt-7 pb-[72px] sm:px-6">
-        <Link href="/" className="text-muted text-sm font-semibold">
+        <Link href="/shop" className="text-muted text-sm font-semibold">
           ← Keep shopping
         </Link>
         <h1 className="mt-3 mb-1 text-4xl font-extrabold tracking-[-0.03em]">Your cart</h1>
@@ -94,7 +94,7 @@ export default function CartPage() {
             <b className="text-lg">Nothing in your cart yet</b>
             <p className="text-muted mt-2 text-sm">Every piece is one of a kind, so don’t wait long.</p>
             <Link
-              href="/"
+              href="/shop"
               className="bg-primary text-surface mt-5 inline-flex h-12 items-center rounded-full px-6 font-semibold"
             >
               Start shopping

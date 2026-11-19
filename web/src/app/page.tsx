@@ -1,5 +1,7 @@
-import MarketplaceHome from '@/_components/marketplace/MarketplaceHome';
+import HomePage from '@/_components/home/HomePage';
 import { getSeoCatalogue } from '@/actions/catalogue';
+import { getCategories } from '@/actions/categories';
+import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import {
   SITE_LOCALE,
@@ -10,21 +12,19 @@ import {
 import { Metadata } from 'next';
 
 /**
- * The marketplace. This is the site's highest-traffic page, and it is static.
+ * The homepage: hero, categories, budgets, product rails, cities, videos,
+ * stores and FAQ. The marketplace feed it links into lives at /shop.
  *
- * It used to serve storefronts too, dispatching on the Host header. Reading
- * headers() opts a route out of static rendering, so this page was
- * server-rendered on every request to www AND to every storefront subdomain,
- * and the `revalidate` below was dead code. Vercel's breakdown put that one
- * route at roughly 85% of the project's Fluid Active CPU - 972 invocations,
- * two minutes of CPU, a permanent cache MISS while every other route was a HIT.
- *
- * Host dispatch now happens in proxy.ts, which runs ahead of the cache:
- * `<store>.thriftverse.shop/` is rewritten to /store/<username>.
+ * This is the site's highest-traffic page, and it is static. It used to serve
+ * storefronts too, dispatching on the Host header; reading headers() opts a
+ * route out of static rendering, and Vercel put that one route at roughly 85%
+ * of the project's Fluid Active CPU. Host dispatch now happens in proxy.ts,
+ * which runs ahead of the cache: `<store>.thriftverse.shop/` is rewritten to
+ * /store/<username>. proxy.ts also forwards old `/?q=` and `/?category=`
+ * links to /shop.
  *
  * Keep this route free of `headers()`, `cookies()` and `searchParams` - each
- * one silently makes it dynamic again. The `?q=` search is read client-side by
- * ExploreContent via useSearchParams, so nothing here needs it.
+ * one silently makes it dynamic again.
  *
  * @see /src/lib/constants/cache.ts
  * @see /src/app/store/[username]/page.tsx
@@ -74,6 +74,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const catalogue = await getSeoCatalogue();
-  return <MarketplaceHome catalogue={catalogue} />;
+  const [catalogue, categories] = await Promise.all([
+    getSeoCatalogue(),
+    getCategories(),
+  ]);
+  const categoryNames = categories.length
+    ? categories.map((category) => category.name)
+    : PRODUCT_CATEGORIES;
+  return <HomePage catalogue={catalogue} categories={categoryNames} />;
 }

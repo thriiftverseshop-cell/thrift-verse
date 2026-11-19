@@ -346,7 +346,7 @@ function FilterRail({ feed }: { feed: WatchFeed }) {
           <Image src="/images/fav-icon.png" alt="" width={44} height={44} className="h-11 w-11" />
         </Link>
         <Link
-          href="/"
+          href="/shop"
           className="bg-surface/12 inline-flex h-11 items-center gap-1.5 rounded-full pr-4 pl-3 text-sm font-semibold"
         >
           <ChevronLeft className="h-4 w-4" strokeWidth={2.2} aria-hidden />

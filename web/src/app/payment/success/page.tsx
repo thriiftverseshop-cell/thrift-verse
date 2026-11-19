@@ -154,7 +154,7 @@ export default async function PaymentSuccessPage({
             paymentMethod={isFonepayPayment ? 'FonePay' : 'eSewa'}
           />
           <Link
-            href="/"
+            href="/shop"
             className="bg-fill flex h-[52px] items-center justify-center rounded-full font-bold"
           >
             Keep shopping

@@ -32,6 +32,7 @@ function safeRevalidate(path: string, type?: 'page' | 'layout') {
 /** Listing surfaces that render the catalogue as a whole. */
 export function revalidateCatalogue() {
   safeRevalidate('/');
+  safeRevalidate('/shop');
   safeRevalidate('/discover');
   safeRevalidate('/sitemap.xml');
 

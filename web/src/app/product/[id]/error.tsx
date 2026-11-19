@@ -38,7 +38,7 @@ export default function ProductError({
             Try again
           </button>
           <Link
-            href="/"
+            href="/shop"
             className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-sm font-semibold text-primary transition-colors hover:bg-secondary/10"
           >
             <ArrowLeft className="h-4 w-4" />

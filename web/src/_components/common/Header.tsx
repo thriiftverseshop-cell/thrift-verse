@@ -6,6 +6,7 @@ import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events';
 import {
   EXPLORE_URL_EVENT,
   readExploreUrl,
+  SHOP_PATH,
   writeExploreUrl,
 } from '@/lib/explore-url';
 import { Menu, Search, ShoppingBag, X } from 'lucide-react';
@@ -45,7 +46,7 @@ export default function Header({
   const { isInitialized, getTotalItemsCount } = useCart();
   const cartCount = isInitialized ? getTotalItemsCount() : 0;
 
-  const onMarketplace = pathname === '/';
+  const onMarketplace = pathname === SHOP_PATH;
   const searchRef = useRef<HTMLInputElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -77,7 +78,7 @@ export default function Header({
     };
   }, [onMarketplace]);
 
-  // The phone Watch screen's Search tab lands here, ready to type.
+  // A link to #search lands here, ready to type.
   useEffect(() => {
     if (window.location.hash === '#search') searchRef.current?.focus();
   }, [pathname]);
@@ -110,7 +111,7 @@ export default function Header({
       writeExploreUrl({ ...readExploreUrl(), query: q }, 'push');
       window.scrollTo({ top: 0 });
     } else {
-      router.push(q ? `/?q=${encodeURIComponent(q)}` : '/');
+      router.push(q ? `${SHOP_PATH}?q=${encodeURIComponent(q)}` : SHOP_PATH);
     }
   };
 
@@ -131,7 +132,8 @@ export default function Header({
 
   const shopActive =
     (onMarketplace && !storesTab) ||
-    pathname.startsWith('/thrift') ||
+    pathname.startsWith('/thrift/') ||
+    pathname.startsWith('/thrift-store/') ||
     pathname.startsWith('/product');
   const storesActive =
     (onMarketplace && storesTab) || pathname.startsWith('/store/');
@@ -152,7 +154,6 @@ export default function Header({
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-3 sm:px-5 md:h-20">
         <Link
           href="/"
-          onClick={exploreLink({ tab: 'products', query: '', categories: [] })}
           aria-label="Thriftverse home"
           className="flex shrink-0 items-center rounded-full"
         >
@@ -176,7 +177,7 @@ export default function Header({
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           <NavPill
-            href="/"
+            href={SHOP_PATH}
             active={shopActive}
             onClick={exploreLink({ tab: 'products' })}
           >
@@ -186,7 +187,7 @@ export default function Header({
             Watch
           </NavPill>
           <NavPill
-            href="/?tab=stores"
+            href={`${SHOP_PATH}?tab=stores`}
             active={storesActive}
             onClick={exploreLink({ tab: 'stores' })}
           >
@@ -196,7 +197,7 @@ export default function Header({
 
         <form
           role="search"
-          action="/"
+          action={SHOP_PATH}
           method="get"
           onSubmit={submitSearch}
           className="min-w-0 flex-1 md:ml-2"
@@ -215,18 +216,24 @@ export default function Header({
               autoComplete="off"
               className="text-primary placeholder:text-muted min-w-0 flex-1 bg-transparent text-base outline-none"
             />
+            {/* Keyword search on the left, the assistant one tap away. */}
+            {SHOW_THRIFT_BUDDY && (
+              <Link
+                href="/thrift-buddy"
+                aria-label="Ask Thrift Buddy"
+                className="bg-surface text-primary -mr-3 flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold md:-mr-[15px] md:h-[38px] xl:pr-3.5"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden className="fill-secondary">
+                  <path d="M12 2l2 6.5L20.5 10.5 14 12.5 12 19l-2-6.5L3.5 10.5 10 8.5z" />
+                  <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+                </svg>
+                <span className="hidden xl:inline">Ask Thrift Buddy</span>
+              </Link>
+            )}
           </label>
         </form>
 
         <nav aria-label="Utility" className="flex shrink-0 items-center gap-1">
-          {SHOW_THRIFT_BUDDY && (
-            <Link
-              href="/thrift-buddy"
-              className="text-primary hover:bg-fill hidden h-12 items-center rounded-full px-4 text-[15px] font-semibold transition-colors xl:flex"
-            >
-              Thrift Buddy
-            </Link>
-          )}
           <Link
             href="/track-order"
             className={`hidden h-12 items-center rounded-full px-4 text-[15px] font-semibold transition-colors lg:flex ${
@@ -295,6 +302,13 @@ export default function Header({
           >
             <MenuLink
               href="/"
+              active={pathname === '/'}
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Home
+            </MenuLink>
+            <MenuLink
+              href={SHOP_PATH}
               active={shopActive}
               onClick={exploreLink({ tab: 'products' })}
             >
@@ -308,7 +322,7 @@ export default function Header({
               Watch
             </MenuLink>
             <MenuLink
-              href="/?tab=stores"
+              href={`${SHOP_PATH}?tab=stores`}
               active={storesActive}
               onClick={exploreLink({ tab: 'stores' })}
             >

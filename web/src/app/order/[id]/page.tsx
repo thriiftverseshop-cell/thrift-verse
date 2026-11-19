@@ -444,7 +444,7 @@ export default async function OrderDetailsPage({
             >
               Track my order
             </Link>
-            <Link href="/" className="bg-fill inline-flex h-[52px] items-center rounded-full px-[26px] font-bold">
+            <Link href="/shop" className="bg-fill inline-flex h-[52px] items-center rounded-full px-[26px] font-bold">
               Keep shopping
             </Link>
           </div>

@@ -59,7 +59,7 @@ export default async function PaymentFailedPage({
           <div className="mt-3 flex w-full flex-col gap-2.5">
             <RetryCheckoutLink className="bg-primary text-surface flex h-[52px] items-center justify-center rounded-full font-bold" />
             <Link
-              href="/"
+              href="/shop"
               className="bg-fill flex h-[52px] items-center justify-center rounded-full font-bold"
             >
               Back to shopping

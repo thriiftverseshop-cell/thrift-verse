@@ -324,7 +324,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <div>
               {brand && (
                 <Link
-                  href={`/?q=${encodeURIComponent(brand)}`}
+                  href={`/shop?q=${encodeURIComponent(brand)}`}
                   className="text-[13px] font-semibold underline md:text-sm"
                 >
                   {brand}

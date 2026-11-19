@@ -1,7 +1,16 @@
 import type { ExploreTab } from '@/_components/explore/ExploreTabs';
+import {
+  NO_FILTERS,
+  SORTS,
+  type FilterSort,
+  type ProductFilters,
+} from '@/_components/explore/SearchFilters';
+
+/** Where the marketplace feed lives. '/' is the homepage. */
+export const SHOP_PATH = '/shop';
 
 /**
- * The marketplace ('/') keeps its tab, search and category filters in the URL.
+ * The marketplace (/shop) keeps its tab, search and category filters in the URL.
  *
  * It writes the URL with the History API rather than router.push so that
  * toggling a filter stays instant (a real navigation would refetch the whole
@@ -50,4 +59,53 @@ export function writeExploreUrl(
   if (mode === 'push') window.history.pushState(null, '', url);
   else window.history.replaceState(null, '', url);
   window.dispatchEvent(new Event(EXPLORE_URL_EVENT));
+}
+
+/**
+ * The feed's filters, from the URL. Read once on mount, so links like the
+ * homepage's "Under NPR 500" (/shop?max=500) open the feed already filtered.
+ */
+export function readFilterUrl(): ProductFilters {
+  const params = new URLSearchParams(window.location.search);
+  const num = (key: string) => {
+    const raw = params.get(key);
+    const value = raw === null || raw === '' ? NaN : Number(raw);
+    return Number.isFinite(value) && value >= 0 ? value : null;
+  };
+  const sort = params.get('sort') as FilterSort | null;
+  return {
+    size: params.getAll('size'),
+    condition: params.getAll('condition'),
+    city: params.getAll('city'),
+    min: num('min') ?? 0,
+    max: num('max'),
+    video: params.get('video') === '1',
+    sort: sort && SORTS.some((s) => s.id === sort) ? sort : NO_FILTERS.sort,
+  };
+}
+
+/**
+ * Mirrors the filters into the URL so they survive opening a product and
+ * coming back. Replaces the entry and fires no event: nothing else listens.
+ */
+export function writeFilterUrl(filters: ProductFilters) {
+  const params = new URLSearchParams(window.location.search);
+  for (const key of ['size', 'condition', 'city', 'min', 'max', 'video', 'sort']) {
+    params.delete(key);
+  }
+  filters.size.forEach((v) => params.append('size', v));
+  filters.condition.forEach((v) => params.append('condition', v));
+  filters.city.forEach((v) => params.append('city', v));
+  if (filters.min > 0) params.set('min', String(filters.min));
+  if (filters.max !== null) params.set('max', String(filters.max));
+  if (filters.video) params.set('video', '1');
+  if (filters.sort !== NO_FILTERS.sort) params.set('sort', filters.sort);
+
+  const search = params.toString();
+  if (search === window.location.search.replace(/^\?/, '')) return;
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${window.location.pathname}${search ? `?${search}` : ''}`
+  );
 }

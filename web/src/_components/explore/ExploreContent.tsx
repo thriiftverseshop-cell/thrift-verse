@@ -7,7 +7,9 @@ import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
 import {
   EXPLORE_URL_EVENT,
   readExploreUrl,
+  readFilterUrl,
   writeExploreUrl,
+  writeFilterUrl,
 } from '@/lib/explore-url';
 import type {
   CatalogueProduct,
@@ -61,11 +63,13 @@ import {
 import SearchFilters, {
   NO_FILTERS,
   applyFilters,
+  filtersApplied,
   type ProductFilters,
 } from './SearchFilters';
 import SellBanner from './SellBanner';
 
 const PAGE_SIZE = 12;
+const ALL_PIECES = 'All pieces';
 
 /** A store's district, from its onboarding answers; the only part shown. */
 function districtOf(store: CatalogueStore) {
@@ -158,6 +162,8 @@ export default function ExploreContent({
 
   const changeCategories = (categories: string[]) => {
     setSelectedCategories(categories);
+    // Sizes belong to a category: a shoe size means nothing under Books.
+    setFilters((current) => ({ ...current, size: [] }));
     syncUrl({ categories });
   };
 
@@ -242,49 +248,6 @@ export default function ExploreContent({
     [categories]
   );
 
-  // The category row sticks under the header, slides away while the shopper
-  // scrolls down through the feed (so more products are visible) and comes
-  // back on any scroll up.
-  const [topControlsCollapsed, setTopControlsCollapsed] = useState(false);
-  const categoryAnchorRef = useRef<HTMLDivElement>(null);
-  const categoryBarRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let lastY = window.scrollY;
-    let ticking = false;
-    const DELTA = 8; // ignore tiny scroll jitters
-    const update = () => {
-      const y = window.scrollY;
-      const anchor = categoryAnchorRef.current;
-      const bar = categoryBarRef.current;
-      // Only once the row has reached the header - before that it is still in
-      // the page, and sliding it up would cover the content above it.
-      const stuck =
-        anchor !== null &&
-        bar !== null &&
-        anchor.getBoundingClientRect().top <=
-          parseFloat(getComputedStyle(bar).top);
-      if (!stuck) {
-        setTopControlsCollapsed(false);
-        lastY = y;
-      } else if (Math.abs(y - lastY) > DELTA) {
-        // Measured from the last direction change, not the last frame, so a
-        // slow scroll still adds up.
-        setTopControlsCollapsed(y > lastY);
-        lastY = y;
-      }
-      ticking = false;
-    };
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(update);
-      }
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
   const productSentinelRef = useRef<HTMLDivElement>(null);
   const storeSentinelRef = useRef<HTMLDivElement>(null);
 
@@ -304,11 +267,20 @@ export default function ExploreContent({
     [initialProducts]
   );
 
-  // A search or a category turns the feed into a results page, with its own
-  // filters. They only apply there, so the landing feed is never narrowed by a
-  // filter the shopper can no longer see.
-  const searching = Boolean(searchQuery) || selectedCategories.length > 0;
+  // The filter bar is always on screen, so its filters always apply.
   const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS);
+
+  // Filters start from the URL (a homepage "Under NPR 500" link, or coming
+  // back from a product) and are written back to it as they change. The
+  // first write waits for the read, or it would wipe the incoming params.
+  const filtersLoaded = useRef(false);
+  useEffect(() => {
+    setFilters(readFilterUrl());
+    filtersLoaded.current = true;
+  }, []);
+  useEffect(() => {
+    if (filtersLoaded.current) writeFilterUrl(filters);
+  }, [filters]);
   const storeDistrict = useMemo(
     () => new Map(initialStores.map((store) => [store.id, districtOf(store)])),
     [initialStores]
@@ -337,8 +309,8 @@ export default function ExploreContent({
     [initialProducts, searchQuery, selectedCategories]
   );
   const filteredProducts = useMemo(
-    () => (searching ? applyFilters(matchedProducts, filters, filterContext) : matchedProducts),
-    [searching, matchedProducts, filters, filterContext]
+    () => applyFilters(matchedProducts, filters, filterContext),
+    [matchedProducts, filters, filterContext]
   );
 
   const [storeCity, setStoreCity] = useState<string | null>(null);
@@ -455,7 +427,9 @@ export default function ExploreContent({
   };
 
   const hasActiveFilters =
-    Boolean(searchQuery) || selectedCategories.length > 0;
+    Boolean(searchQuery) ||
+    selectedCategories.length > 0 ||
+    filtersApplied(filters);
 
   const displayedProducts = filteredProducts.slice(0, visibleProductCount);
   const displayedStores = filteredStores.slice(0, visibleStoreCount);
@@ -463,7 +437,8 @@ export default function ExploreContent({
   // The promo tiles woven into the grid are the products landing experience.
   // They drop out the moment a shopper searches or filters so results stay
   // front and center.
-  const showLanding = activeTab === 'products' && !hasActiveFilters;
+  const showLanding =
+    activeTab === 'products' && !hasActiveFilters && filters.sort === 'newest';
 
   // Each store card shows a mosaic of its own listings and their count.
   const storeListings = useMemo(() => {
@@ -491,6 +466,16 @@ export default function ExploreContent({
         )
         .slice(0, 4),
     [initialStores, storeListings]
+  );
+
+  const heading = searchQuery
+    ? `“${searchQuery}”`
+    : selectedCategories.length > 0
+      ? selectedCategories.join(' & ')
+      : ALL_PIECES;
+  const resultStoreCount = useMemo(
+    () => new Set(filteredProducts.map((p) => p.store_id)).size,
+    [filteredProducts]
   );
 
   // The unfiltered feed mixes everything in among the products, scattered
@@ -548,6 +533,7 @@ export default function ExploreContent({
           currency={product.store?.currency || 'USD'}
           varyAspect
           hasVideo={videoIds.has(product.id)}
+          location={storeDistrict.get(product.store_id)}
         />
       ),
     });
@@ -572,15 +558,8 @@ export default function ExploreContent({
       />
 
       {/* Category row under the header. Below lg the header folds Shop/Stores
-          into its menu, so the products/stores switch sits here too. Hidden
-          behind the header while scrolling down (see topControlsCollapsed). */}
-      <div ref={categoryAnchorRef} aria-hidden />
-      <div
-        ref={categoryBarRef}
-        className={`bg-surface border-border sticky top-16 z-40 border-b transition-transform duration-300 md:top-20 ${
-          topControlsCollapsed ? 'pointer-events-none -translate-y-full' : ''
-        } ${activeTab === 'stores' ? 'lg:hidden' : ''}`}
-      >
+          into its menu, so the products/stores switch sits here too. */}
+      <div className={`border-border border-b ${activeTab === 'stores' ? 'lg:hidden' : ''}`}>
         <div className="mx-auto max-w-[1440px] px-3 pt-1.5 pb-3 sm:px-5">
           <div className="flex justify-center pb-2 lg:hidden">
             <ExploreTabs
@@ -604,32 +583,63 @@ export default function ExploreContent({
       <section className="mx-auto max-w-[1440px] px-3 pb-10 sm:px-5 sm:pb-14">
         {activeTab === 'products' ? (
           <>
-            {searching ? (
-              <div className="flex flex-col items-center gap-1.5 pt-4 pb-6 text-center">
-                <h2 className="text-[26px] font-extrabold tracking-[-0.03em] sm:text-[32px]">
-                  {searchQuery ? `“${searchQuery}”` : selectedCategories.join(' & ')}
-                </h2>
-                <p className="text-muted text-sm">
-                  {filteredProducts.length} {filteredProducts.length === 1 ? 'piece' : 'pieces'} from{' '}
-                  {new Set(filteredProducts.map((p) => p.store_id)).size}{' '}
-                  {new Set(filteredProducts.map((p) => p.store_id)).size === 1 ? 'store' : 'stores'}
-                </p>
-                <div className="mt-4 w-full">
-                  <SearchFilters
-                    products={matchedProducts}
-                    filters={filters}
-                    onChange={setFilters}
-                    context={filterContext}
-                    resultCount={filteredProducts.length}
-                  />
-                </div>
-              </div>
-            ) : (
-              <p className="text-muted mt-1.5 mb-4 text-center text-xs sm:mb-5 sm:text-[13px]">
-                Order as a guest · Cash on delivery or eSewa · NCM delivery across
-                Nepal · Refund if not as described
+            <div className="pt-4 sm:pt-5">
+              <nav aria-label="Breadcrumb" className="text-muted flex flex-wrap gap-1.5 text-[13px]">
+                <Link href="/" className="hover:text-primary">
+                  Home
+                </Link>
+                <span aria-hidden>/</span>
+                {heading === ALL_PIECES ? (
+                  <span aria-current="page" className="text-primary font-semibold">
+                    Shop
+                  </span>
+                ) : (
+                  <>
+                    <Link
+                      href="/shop"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        resetFilters();
+                      }}
+                      className="hover:text-primary"
+                    >
+                      Shop
+                    </Link>
+                    <span aria-hidden>/</span>
+                    <span aria-current="page" className="text-primary max-w-[60vw] truncate font-semibold">
+                      {heading}
+                    </span>
+                  </>
+                )}
+              </nav>
+              <h1 className="mt-2 text-[26px] leading-tight font-extrabold tracking-[-0.03em] sm:text-[30px]">
+                {heading}
+              </h1>
+              <p className="text-muted mt-1 text-sm">
+                <b className="text-primary">{filteredProducts.length}</b>{' '}
+                {filteredProducts.length === 1 ? 'piece' : 'pieces'}
+                {showLanding && reels.length > 0 &&
+                  ` and ${reels.length} ${reels.length === 1 ? 'video' : 'videos'}`}{' '}
+                from {resultStoreCount} verified {resultStoreCount === 1 ? 'store' : 'stores'}
+                {showLanding && ' across Nepal'}
               </p>
-            )}
+            </div>
+
+            {/* Sticks under the site header. */}
+            <div className="bg-surface sticky top-16 z-30 -mx-3 mt-3 mb-5 px-3 py-2.5 shadow-[0_1px_0_#ECE7E2] sm:-mx-5 sm:mt-4 sm:px-5 md:top-20">
+              <SearchFilters
+                products={matchedProducts}
+                filters={filters}
+                onChange={setFilters}
+                context={filterContext}
+                resultCount={filteredProducts.length}
+                categories={categoryNames}
+                selectedCategories={selectedCategories}
+                onCategoriesChange={changeCategories}
+              />
+            </div>
+
             {filteredProducts.length === 0 ? (
               <EmptyState
                 icon={<Package className="h-8 w-8" strokeWidth={1.6} />}
@@ -650,6 +660,22 @@ export default function ExploreContent({
                   }
                 />
                 <div ref={productSentinelRef} className="h-1" />
+                {filteredProducts.length > PAGE_SIZE && (
+                  <div className="flex flex-col items-center gap-3 pt-8">
+                    <span className="text-muted text-[13px]">
+                      Showing {Math.min(visibleProductCount, filteredProducts.length)} of{' '}
+                      {filteredProducts.length} pieces
+                    </span>
+                    <span aria-hidden className="bg-fill block h-1 w-[220px] overflow-hidden rounded-full">
+                      <span
+                        className="bg-primary block h-full transition-[width] duration-500"
+                        style={{
+                          width: `${Math.min(100, (visibleProductCount / filteredProducts.length) * 100)}%`,
+                        }}
+                      />
+                    </span>
+                  </div>
+                )}
               </>
             )}
           </>

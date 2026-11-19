@@ -77,7 +77,7 @@ export function buildOrganizationSchema(opts?: {
 
 /**
  * WebSite schema with SearchAction - unlocks the sitelinks search box in SERP.
- * The `urlTemplate` must hit a route that accepts `?q=` (the marketplace at /).
+ * The `urlTemplate` must hit a route that accepts `?q=` (the marketplace at /shop).
  */
 export function buildWebsiteSchema(): JsonLdObject {
   return {
@@ -92,7 +92,7 @@ export function buildWebsiteSchema(): JsonLdObject {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${SITE_URL}/?q={search_term_string}`,
+        urlTemplate: `${SITE_URL}/shop?q={search_term_string}`,
       },
       'query-input': 'required name=search_term_string',
     },

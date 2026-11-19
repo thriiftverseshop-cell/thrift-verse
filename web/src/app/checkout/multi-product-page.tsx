@@ -40,7 +40,7 @@ export default function MultiProductCheckout({
           <h1 className="mb-2 text-2xl font-extrabold tracking-[-0.03em]">Your cart is empty</h1>
           <p className="text-muted mb-6">Add a piece to your cart to check out.</p>
           <Link
-            href="/"
+            href="/shop"
             className="bg-primary text-surface inline-flex h-12 items-center rounded-full px-6 font-semibold"
           >
             Keep shopping
