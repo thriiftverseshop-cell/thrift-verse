@@ -1,14 +1,11 @@
-import SectionDivider from '@/_components/store/SectionDivider';
-import StoreFooterExplore from '@/_components/store/StoreFooterExplore';
-import StoreHero from '@/_components/store/StoreHero';
-import StoreProductsBrowser from '@/_components/store/StoreProductsBrowser';
-import StoreTrustStrip from '@/_components/store/StoreTrustStrip';
+import StoreSite from '@/_components/store/StoreSite';
 import JsonLd from '@/_components/seo/JsonLd';
-import UserNotFound from '@/_components/UserNotFound';
+import StoreNotFound from '@/_components/store/StoreNotFound';
 import { getProductsByStoreId, getProfileByStoreUsername } from '@/actions';
 import { buildStoreSchema } from '@/lib/seo/schemas';
 import { SITE_NAME, SITE_OG_IMAGE } from '@/lib/seo/site';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
+import { formatMemberSince } from '@/utils/storeHelpers';
 import { Metadata } from 'next';
 
 /**
@@ -126,23 +123,36 @@ export default async function StorePage({ params }: StorePageProps) {
   const profile = await getProfileByStoreUsername({ storeUsername: username });
 
   if (!profile) {
-    return <UserNotFound instagramHandle={username || 'unknown'} />;
+    return <StoreNotFound username={username || 'unknown'} />;
   }
 
   const { data: products, count } = await getProductsByStoreId(profile.id, {
     status: 'available',
   });
 
+  // Only what the page draws goes to the browser: seller_data is an onboarding
+  // blob, of which just the district is meant for shoppers.
+  const district = (profile.seller_data as { district?: unknown } | null)?.district;
+
   return (
-    <div className="bg-background min-h-screen">
+    <>
       <JsonLd data={buildStoreSchema(profile)} />
-      <StoreHero profile={profile} productCount={count ?? 0} />
-      <SectionDivider />
-      <StoreProductsBrowser products={products} currency={profile.currency} />
-      <SectionDivider />
-      <StoreTrustStrip />
-      <SectionDivider spacing="sm" />
-      <StoreFooterExplore />
-    </div>
+      <StoreSite
+        store={{
+          id: profile.id,
+          name: profile.name,
+          username: profile.store_username,
+          avatar: profile.profile_image?.startsWith('http') ? profile.profile_image : null,
+          bio: profile.bio,
+          isVerified: profile.is_verified === true,
+          isFounder: profile.is_founder === true,
+          location: typeof district === 'string' && district ? district : profile.address,
+          since: formatMemberSince(profile.created_at),
+          currency: profile.currency || 'NPR',
+        }}
+        products={products}
+        itemCount={count ?? products.length}
+      />
+    </>
   );
 }

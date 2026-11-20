@@ -21,13 +21,13 @@ const nextConfig: NextConfig = {
 
   async redirects() {
     return [
-      // The marketplace moved from /explore to the root. /explore is the URL
-      // Google currently has indexed, so this is a permanent redirect: it
-      // consolidates that page's accumulated signals onto '/' rather than
-      // leaving two competing listing URLs.
+      // The marketplace feed lived at /explore, then at '/', and now at /shop
+      // ('/' is the homepage). /explore follows the feed so Google consolidates
+      // its signals there. Browsers that cached the old /explore -> '/' hop
+      // still land on the homepage, which links straight to /shop.
       {
         source: '/explore',
-        destination: '/',
+        destination: '/shop',
         permanent: true,
       },
     ];

@@ -1,8 +1,16 @@
 'use client';
 
 import { getCategories } from '@/actions';
-import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events';
+import { getHomeReels, type HomeReel } from '@/actions/reels';
+import { loadCached, peekCached } from '@/lib/session-cache';
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
+import {
+  EXPLORE_URL_EVENT,
+  readExploreUrl,
+  readFilterUrl,
+  writeExploreUrl,
+  writeFilterUrl,
+} from '@/lib/explore-url';
 import type {
   CatalogueProduct,
   CatalogueStore,
@@ -14,28 +22,71 @@ import {
   sortProducts,
   sortStores,
 } from '@/utils/exploreHelpers';
-import { Package, SlidersHorizontal, Sparkles, Store } from 'lucide-react';
+import { ChevronDown, MapPin, Package, Search, Sparkles, Store } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { pinHeight, STORE_GRID } from '@/lib/card-layout';
+import AppNav from '../common/AppNav';
+import Masonry, { type MasonryItem } from '../common/Masonry';
 import ProductCard from '../ProductCard';
-import StoreMinimalFooter, {
-  PAGE_FOOTER_LAYOUT,
-} from '../store/StoreMinimalFooter';
-import StoreCard from '../StoreCard';
+import { skeletonItems } from '../ProductCardSkeleton';
+import Footer from '../landing/Footer';
+import StoreCard, { StoreCardSkeleton } from '../StoreCard';
+import CategoryChips from './CategoryChips';
+import FeedPromoCard, { FEED_PROMO_HEIGHT, FEED_PROMOS } from './FeedPromoCard';
+import {
+  DEMO_CAMPAIGN_HEIGHT,
+  DEMO_OFFER_HEIGHT,
+  DEMO_SPONSORED_HEIGHT,
+  DemoCampaignCard,
+  DemoOfferCard,
+  DemoSponsoredCard,
+  SHOW_DEMO_ADS,
+} from './feed/DemoAdCards';
+import {
+  GUEST_CARD_HEIGHT,
+  GuestCard,
+  TRUST_CARD_HEIGHT,
+  TrustCard,
+} from './feed/FeedInfoCards';
+import FeedStoreCard, { FEED_STORE_CARD_HEIGHT } from './feed/FeedStoreCard';
+import ReelCard, { REEL_CARD_HEIGHT } from './feed/ReelCard';
+import { scatter, useFeedSeed } from './feed/scatter';
 import type { ExploreTab, ShowcaseCategory } from './index';
 import {
-  // CategoryShowcase, // replaced by the DiscoverBanner + personalized flow
-  DiscoverBanner,
+  // CategoryShowcase, // replaced by the personalized flow (FeedPromoCard)
   DiscoverModal,
   ExploreNavbar,
-  // ExploreSellerCTA, // temporarily replaced by ThriftCoinsPromo at the page end
+  // ExploreSellerCTA, // replaced by SellBanner at the page end
   ExploreTabs,
-  HeroCarousel,
-  MobileFilterModal,
-  SearchBar,
-  ThriftCoinsPromo,
 } from './index';
+import SearchFilters, {
+  NO_FILTERS,
+  applyFilters,
+  filtersApplied,
+  type ProductFilters,
+} from './SearchFilters';
+import SellBanner from './SellBanner';
 
 const PAGE_SIZE = 12;
+const ALL_PIECES = 'All pieces';
+
+/** A store's district, from its onboarding answers; the only part shown. */
+function districtOf(store: CatalogueStore) {
+  const district = (store.seller_data as { district?: unknown } | null | undefined)?.district;
+  return typeof district === 'string' && district ? district : null;
+}
+
+const REELS_CACHE_KEY = 'home-reels';
+const CATEGORIES_CACHE_KEY = 'showcase-categories';
+
+// How many products and stores the feed had shown, kept across remounts for
+// the visit. Empty on the first page load, so hydration starts at one page.
+interface ScrollDepth {
+  key: string;
+  count: number;
+}
+const feedMemory: { products?: ScrollDepth; stores?: ScrollDepth } = {};
 
 interface ExploreContentProps {
   initialProducts: CatalogueProduct[];
@@ -67,10 +118,10 @@ export default function ExploreContent({
    * URL is the only thing that survives that round trip, so it holds the
    * filters and the state below is seeded from it on mount.
    *
-   * The URL is written with the History API rather than router.push so that
-   * toggling a category stays instant: '/' is a dynamic route, so a real
-   * navigation would refetch the whole catalogue just to re-render a grid we
-   * already filter on the client.
+   * The URL is written with the History API (see lib/explore-url) so that
+   * toggling a category stays instant. Search and the Shop/Stores switch live
+   * in the site header, which writes the same params and fires
+   * EXPLORE_URL_EVENT for this component to re-read them.
    */
   // These initialise to the UNFILTERED view and are reconciled with the URL
   // after hydration, in the effect below.
@@ -85,9 +136,6 @@ export default function ExploreContent({
   const [activeTab, setActiveTab] = useState<ExploreTab>('products');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  // Bumped on popstate to remount SearchBar, which keeps the typed value in
-  // its own state and would otherwise stay out of sync with the restored URL.
-  const [urlRevision, setUrlRevision] = useState(0);
 
   const syncUrl = (
     next: {
@@ -97,28 +145,14 @@ export default function ExploreContent({
     },
     mode: 'push' | 'replace' = 'replace'
   ) => {
-    const tab = next.tab ?? activeTab;
-    const query = next.query ?? searchQuery;
-    const categories = next.categories ?? selectedCategories;
-
-    // Rewrite only the keys this component owns - campaign tags (utm_*, fbclid)
-    // ride along on the landing URL and must survive a category toggle.
-    const params = new URLSearchParams(window.location.search);
-    params.delete('category');
-    if (tab === 'products') params.delete('tab');
-    else params.set('tab', tab);
-    if (query.trim()) params.set('q', query);
-    else params.delete('q');
-    categories.forEach((category) => params.append('category', category));
-
-    const search = params.toString();
-    if (search === window.location.search.replace(/^\?/, '')) return;
-
-    const url = `${window.location.pathname}${search ? `?${search}` : ''}`;
-    // Filters replace the current entry (a debounced search would otherwise
-    // bury the back button); a tab switch pushes, as router.push used to.
-    if (mode === 'push') window.history.pushState(null, '', url);
-    else window.history.replaceState(null, '', url);
+    writeExploreUrl(
+      {
+        tab: next.tab ?? activeTab,
+        query: next.query ?? searchQuery,
+        categories: next.categories ?? selectedCategories,
+      },
+      mode
+    );
   };
 
   const changeTab = (tab: ExploreTab) => {
@@ -128,20 +162,19 @@ export default function ExploreContent({
 
   const changeCategories = (categories: string[]) => {
     setSelectedCategories(categories);
+    // Sizes belong to a category: a shoe size means nothing under Books.
+    setFilters((current) => ({ ...current, size: [] }));
     syncUrl({ categories });
   };
 
   // Pull tab/query/category state back out of the URL.
   //
   // Runs on mount - which is what applies a shared ?q= link now that the
-  // initial state no longer reads the request - and on back/forward within the
-  // marketplace, which changes the URL without remounting.
+  // initial state no longer reads the request - on back/forward within the
+  // marketplace, and when the header rewrites the URL; neither remounts this.
   useEffect(() => {
     const syncFromUrl = ({ onMount = false } = {}) => {
-      const params = new URLSearchParams(window.location.search);
-      const tab = (params.get('tab') as ExploreTab) || 'products';
-      const query = params.get('q') ?? '';
-      const categories = params.getAll('category');
+      const { tab, query, categories } = readExploreUrl();
 
       // On mount, skip the update when the URL carries nothing: it would only
       // re-render into the state we already hold and remount the search box.
@@ -157,38 +190,56 @@ export default function ExploreContent({
       setActiveTab(tab);
       setSearchQuery(query);
       setSelectedCategories(categories);
-      setUrlRevision((revision) => revision + 1);
     };
 
     syncFromUrl({ onMount: true });
 
-    const onPopState = () => syncFromUrl();
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    const onUrlChange = () => syncFromUrl();
+    window.addEventListener('popstate', onUrlChange);
+    window.addEventListener(EXPLORE_URL_EVENT, onUrlChange);
+    return () => {
+      window.removeEventListener('popstate', onUrlChange);
+      window.removeEventListener(EXPLORE_URL_EVENT, onUrlChange);
+    };
   }, []);
 
   // Admin-managed categories (name + Supabase image/description), falling back
   // to the static list until loaded (or if the fetch fails) so the filter and
   // showcase are never empty.
   const [categories, setCategories] = useState<ShowcaseCategory[]>(
-    PRODUCT_CATEGORIES.map((name) => ({ name }))
+    () =>
+      peekCached<ShowcaseCategory[]>(CATEGORIES_CACHE_KEY) ??
+      PRODUCT_CATEGORIES.map((name) => ({ name }))
   );
 
   useEffect(() => {
-    getCategories()
+    loadCached(CATEGORIES_CACHE_KEY, async () =>
+      (await getCategories()).map((c) => ({
+        name: c.name,
+        image: c.image_url,
+        tagline: c.description,
+      }))
+    )
       .then((cats) => {
-        if (cats.length > 0) {
-          setCategories(
-            cats.map((c) => ({
-              name: c.name,
-              image: c.image_url,
-              tagline: c.description,
-            }))
-          );
-        }
+        if (cats.length > 0) setCategories(cats);
       })
       .catch(() => {
         /* keep fallback list */
+      });
+  }, []);
+
+  // Reels for the "Watch & shop" tiles. Fetched here rather than with the
+  // catalogue, which is cached for a day. Kept for the visit, so coming back
+  // to the feed does not refetch them and slot them in late.
+  const [reels, setReels] = useState<HomeReel[]>(
+    () => peekCached<HomeReel[]>(REELS_CACHE_KEY) ?? []
+  );
+
+  useEffect(() => {
+    loadCached(REELS_CACHE_KEY, () => getHomeReels())
+      .then(setReels)
+      .catch(() => {
+        /* the feed simply has no reels */
       });
   }, []);
 
@@ -197,61 +248,10 @@ export default function ExploreContent({
     [categories]
   );
 
-  // GA4 `search`. SearchBar debounces its callback, so this fires on a settled
-  // query rather than per keystroke. Knowing what shoppers search for and find
-  // nothing for is the most direct signal of which categories to recruit into.
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-    syncUrl({ query });
-    if (query.trim().length > 2) {
-      trackEvent(AnalyticsEvents.SEARCH, { search_term: query.trim() });
-    }
-  };
-
-  // Mobile category filter sheet (categories live in the chip row on desktop).
-  const [filterOpen, setFilterOpen] = useState(false);
-
-  // On mobile, auto-hide the tabs while the shopper scrolls down through the
-  // grid (so more products are visible) and reveal them on scroll up. Desktop
-  // keeps them always visible via the `sm:` overrides.
-  const [topControlsCollapsed, setTopControlsCollapsed] = useState(false);
-
-  useEffect(() => {
-    let lastY = window.scrollY;
-    let ticking = false;
-    const TOP_GUARD = 120; // always show near the top of the page
-    const DELTA = 8; // ignore tiny scroll jitters
-    const update = () => {
-      const y = window.scrollY;
-      if (y < TOP_GUARD) {
-        setTopControlsCollapsed(false);
-      } else {
-        const diff = y - lastY;
-        if (diff > DELTA) setTopControlsCollapsed(true);
-        else if (diff < -DELTA) setTopControlsCollapsed(false);
-      }
-      lastY = y;
-      ticking = false;
-    };
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(update);
-      }
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
   const productSentinelRef = useRef<HTMLDivElement>(null);
   const storeSentinelRef = useRef<HTMLDivElement>(null);
-  const resultsRef = useRef<HTMLDivElement>(null);
 
-  const scrollToResults = () => {
-    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  // Personalized "find my match" flow (DiscoverBanner → DiscoverModal → /discover).
+  // Personalized "find my match" flow (FeedPromoCard → DiscoverModal → /discover).
   const [discoverOpen, setDiscoverOpen] = useState(false);
 
   // Distinct, non-empty product conditions to offer in the discover quiz.
@@ -267,31 +267,98 @@ export default function ExploreContent({
     [initialProducts]
   );
 
-  const filteredProducts = useMemo(() => {
-    let filtered = initialProducts;
-    filtered = filterProductsBySearch(filtered, searchQuery);
-    filtered = filterProductsByCategory(filtered, selectedCategories);
-    filtered = sortProducts(filtered, 'newest');
-    return filtered;
-  }, [initialProducts, searchQuery, selectedCategories]);
+  // The filter bar is always on screen, so its filters always apply.
+  const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS);
+
+  // Filters start from the URL (a homepage "Under NPR 500" link, or coming
+  // back from a product) and are written back to it as they change. The
+  // first write waits for the read, or it would wipe the incoming params.
+  const filtersLoaded = useRef(false);
+  useEffect(() => {
+    setFilters(readFilterUrl());
+    filtersLoaded.current = true;
+  }, []);
+  useEffect(() => {
+    if (filtersLoaded.current) writeFilterUrl(filters);
+  }, [filters]);
+  const storeDistrict = useMemo(
+    () => new Map(initialStores.map((store) => [store.id, districtOf(store)])),
+    [initialStores]
+  );
+  const videoIds = useMemo(
+    () => new Set(reels.flatMap((reel) => reel.products.map((product) => product.id))),
+    [reels]
+  );
+  const filterContext = useMemo(
+    () => ({
+      districtOf: (product: CatalogueProduct) => storeDistrict.get(product.store_id) ?? null,
+      videoIds,
+    }),
+    [storeDistrict, videoIds]
+  );
+
+  const matchedProducts = useMemo(
+    () =>
+      sortProducts(
+        filterProductsByCategory(
+          filterProductsBySearch(initialProducts, searchQuery),
+          selectedCategories
+        ),
+        'newest'
+      ),
+    [initialProducts, searchQuery, selectedCategories]
+  );
+  const filteredProducts = useMemo(
+    () => applyFilters(matchedProducts, filters, filterContext),
+    [matchedProducts, filters, filterContext]
+  );
+
+  const [storeCity, setStoreCity] = useState<string | null>(null);
+  const [storeSort, setStoreSort] = useState<'items' | 'newest'>('items');
+  const itemCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const product of initialProducts) {
+      counts.set(product.store_id, (counts.get(product.store_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [initialProducts]);
+  const storeCities = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const store of initialStores) {
+      const city = districtOf(store);
+      if (city) counts.set(city, (counts.get(city) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 8);
+  }, [initialStores]);
 
   const filteredStores = useMemo(() => {
-    let filtered = initialStores;
-    filtered = filterStoresBySearch(filtered, searchQuery);
-    filtered = sortStores(filtered, 'newest');
-    return filtered;
-  }, [initialStores, searchQuery]);
+    let filtered = filterStoresBySearch(initialStores, searchQuery);
+    if (storeCity) filtered = filtered.filter((store) => districtOf(store) === storeCity);
+    return storeSort === 'newest'
+      ? sortStores(filtered, 'newest')
+      : [...filtered].sort(
+          (a, b) => (itemCounts.get(b.id) ?? 0) - (itemCounts.get(a.id) ?? 0)
+        );
+  }, [initialStores, searchQuery, storeCity, storeSort, itemCounts]);
 
-  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}`;
-  const storeFilterKey = `${searchQuery}`;
-  const [productScroll, setProductScroll] = useState({
-    key: productFilterKey,
-    count: PAGE_SIZE,
-  });
-  const [storeScroll, setStoreScroll] = useState({
-    key: storeFilterKey,
-    count: PAGE_SIZE,
-  });
+  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}|${JSON.stringify(filters)}`;
+  const storeFilterKey = `${searchQuery}|${storeCity}|${storeSort}`;
+  // Start from how far the shopper had scrolled last time, so going back
+  // from a product lands on the same cards instead of the first page.
+  const [productScroll, setProductScroll] = useState(
+    () => feedMemory.products ?? { key: productFilterKey, count: PAGE_SIZE }
+  );
+  const [storeScroll, setStoreScroll] = useState(
+    () => feedMemory.stores ?? { key: storeFilterKey, count: PAGE_SIZE }
+  );
+  useEffect(() => {
+    feedMemory.products = productScroll;
+  }, [productScroll]);
+  useEffect(() => {
+    feedMemory.stores = storeScroll;
+  }, [storeScroll]);
   const visibleProductCount =
     productScroll.key === productFilterKey ? productScroll.count : PAGE_SIZE;
   const visibleStoreCount =
@@ -352,35 +419,135 @@ export default function ExploreContent({
   }, [filteredStores.length, activeTab, storeFilterKey, visibleStoreCount]);
 
   const resetFilters = () => {
+    setFilters(NO_FILTERS);
+    setStoreCity(null);
     setSearchQuery('');
     setSelectedCategories([]);
-    setUrlRevision((revision) => revision + 1);
     syncUrl({ query: '', categories: [] });
   };
 
   const hasActiveFilters =
-    Boolean(searchQuery) || selectedCategories.length > 0;
+    Boolean(searchQuery) ||
+    selectedCategories.length > 0 ||
+    filtersApplied(filters);
 
   const displayedProducts = filteredProducts.slice(0, visibleProductCount);
   const displayedStores = filteredStores.slice(0, visibleStoreCount);
 
-  // The hero + category showcase act as the products landing experience.
-  // They collapse the moment a shopper searches or filters so results stay
+  // The promo tiles woven into the grid are the products landing experience.
+  // They drop out the moment a shopper searches or filters so results stay
   // front and center.
-  const showLanding = activeTab === 'products' && !hasActiveFilters;
+  const showLanding =
+    activeTab === 'products' && !hasActiveFilters && filters.sort === 'newest';
+
+  // Each store card shows a mosaic of its own listings and their count.
+  const storeListings = useMemo(() => {
+    const byStore = new Map<string, { covers: string[]; count: number }>();
+    for (const product of initialProducts) {
+      const entry = byStore.get(product.store_id) ?? { covers: [], count: 0 };
+      entry.count += 1;
+      if (product.cover_image && entry.covers.length < 3) {
+        entry.covers.push(product.cover_image);
+      }
+      byStore.set(product.store_id, entry);
+    }
+    return byStore;
+  }, [initialProducts]);
+
+  // Stores featured in the feed: the ones with the fullest mosaics first.
+  const featuredStores = useMemo(
+    () =>
+      initialStores
+        .filter((store) => (storeListings.get(store.id)?.covers.length ?? 0) > 0)
+        .sort(
+          (a, b) =>
+            (storeListings.get(b.id)?.covers.length ?? 0) -
+            (storeListings.get(a.id)?.covers.length ?? 0)
+        )
+        .slice(0, 4),
+    [initialStores, storeListings]
+  );
+
+  const heading = searchQuery
+    ? `“${searchQuery}”`
+    : selectedCategories.length > 0
+      ? selectedCategories.join(' & ')
+      : ALL_PIECES;
+  const resultStoreCount = useMemo(
+    () => new Set(filteredProducts.map((p) => p.store_id)).size,
+    [filteredProducts]
+  );
+
+  // The unfiltered feed mixes everything in among the products, scattered
+  // at random - a new arrangement on every page load. Filtering or searching
+  // shows products only.
+  const feedSeed = useFeedSeed();
+  const cards: MasonryItem[] = [];
+  if (showLanding) {
+    const add = (key: string, height: number, node: React.ReactNode) =>
+      cards.push({ key, height, node });
+
+    add('trust', TRUST_CARD_HEIGHT, <TrustCard />);
+    add('guest', GUEST_CARD_HEIGHT, <GuestCard />);
+    FEED_PROMOS.forEach((promo) =>
+      add(
+        `promo-${promo.id}`,
+        FEED_PROMO_HEIGHT,
+        <FeedPromoCard promo={promo} onDiscover={() => setDiscoverOpen(true)} />
+      )
+    );
+    reels.forEach((reel) =>
+      add(`reel-${reel.id}`, REEL_CARD_HEIGHT, <ReelCard reel={reel} />)
+    );
+    featuredStores.forEach((store) =>
+      add(
+        `store-${store.id}`,
+        FEED_STORE_CARD_HEIGHT,
+        <FeedStoreCard
+          store={store}
+          covers={storeListings.get(store.id)?.covers ?? []}
+          itemCount={storeListings.get(store.id)?.count ?? 0}
+        />
+      )
+    );
+    if (SHOW_DEMO_ADS) {
+      add('demo-sponsored', DEMO_SPONSORED_HEIGHT, <DemoSponsoredCard />);
+      add('demo-campaign', DEMO_CAMPAIGN_HEIGHT, <DemoCampaignCard />);
+      add('demo-offer', DEMO_OFFER_HEIGHT, <DemoOfferCard />);
+    }
+  }
+  const extras = scatter(cards, feedSeed);
+
+  const feedItems: MasonryItem[] = [];
+  let nextExtra = 0;
+  displayedProducts.forEach((product, i) => {
+    while (nextExtra < extras.length && extras[nextExtra].at <= i) {
+      feedItems.push(extras[nextExtra++].item);
+    }
+    feedItems.push({
+      key: product.id,
+      height: pinHeight(product.id),
+      node: (
+        <ProductCard
+          product={product}
+          currency={product.store?.currency || 'USD'}
+          varyAspect
+          hasVideo={videoIds.has(product.id)}
+          location={storeDistrict.get(product.store_id)}
+        />
+      ),
+    });
+  });
+  // Once every product is out, cards whose slot was past the end still show.
+  if (visibleProductCount >= filteredProducts.length) {
+    while (nextExtra < extras.length) feedItems.push(extras[nextExtra++].item);
+  }
 
   return (
-    <div className="bg-background min-h-screen">
-      <ExploreNavbar />
+    <div className="bg-background min-h-screen pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-0">
+      <ExploreNavbar seamless appNav />
 
       {seoHeader}
-
-      {showLanding && (
-        <>
-          <HeroCarousel onShopNow={scrollToResults} />
-          <DiscoverBanner onStart={() => setDiscoverOpen(true)} />
-        </>
-      )}
 
       <DiscoverModal
         key={discoverOpen ? 'discover-open' : 'discover-closed'}
@@ -390,206 +557,260 @@ export default function ExploreContent({
         conditions={availableConditions}
       />
 
-      <MobileFilterModal
-        open={filterOpen}
-        onClose={() => setFilterOpen(false)}
-        categories={categoryNames}
-        selected={selectedCategories}
-        onSelectedChange={changeCategories}
-        resultCount={filteredProducts.length}
-      />
-
-      {/* Sticky marketplace filter bar - defined as one cohesive toolbar with a
-          hairline base edge so it reads as a single control surface. */}
-      <div
-        ref={resultsRef}
-        className="bg-background/85 border-border/45 sticky top-14 z-40 scroll-mt-14 border-b shadow-[0_14px_28px_-24px_rgba(59,47,47,0.35)] backdrop-blur-xl sm:top-16 sm:scroll-mt-16"
-      >
-        <div className="mx-auto max-w-6xl px-4 py-2.5 sm:px-6 sm:py-4 lg:px-8">
-          {/* Row 1: search (+ mobile filter button) + tabs */}
-          <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div className="flex w-full items-center gap-2 sm:max-w-md sm:flex-1">
-              <div className="min-w-0 flex-1">
-                <SearchBar
-                  // Remounted when the URL is restored (back/forward, reset)
-                  // so the input reflects the query it was restored with.
-                  key={urlRevision}
-                  placeholder={
-                    activeTab === 'products'
-                      ? 'Search products, styles, or stores…'
-                      : 'Search store names, handles…'
-                  }
-                  onSearch={handleSearch}
-                  initialValue={searchQuery}
-                />
-              </div>
-              {/* Mobile-only filter trigger - categories live in a sheet on
-                  small screens; desktop shows the chip row below. */}
-              {activeTab === 'products' && (
-                <button
-                  type="button"
-                  onClick={() => setFilterOpen(true)}
-                  aria-label="Filter by category"
-                  className="border-border/70 bg-surface text-primary/70 hover:border-secondary/50 hover:text-primary relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors sm:hidden"
-                >
-                  <SlidersHorizontal className="h-4 w-4" strokeWidth={2.2} />
-                  {selectedCategories.length > 0 && (
-                    <span className="bg-primary text-surface absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-sans text-[10px] font-bold tabular-nums">
-                      {selectedCategories.length}
-                    </span>
-                  )}
-                </button>
-              )}
-            </div>
-            <div className="w-full sm:w-auto">
-              <ExploreTabs
-                activeTab={activeTab}
-                onTabChange={changeTab}
-                productsCount={filteredProducts.length}
-                storesCount={filteredStores.length}
-              />
-            </div>
+      {/* Category row under the header. Below lg the header folds Shop/Stores
+          into its menu, so the products/stores switch sits here too. */}
+      <div className={`border-border border-b ${activeTab === 'stores' ? 'lg:hidden' : ''}`}>
+        <div className="mx-auto max-w-[1440px] px-3 pt-1.5 pb-3 sm:px-5">
+          <div className="flex justify-center pb-2 lg:hidden">
+            <ExploreTabs
+              activeTab={activeTab}
+              onTabChange={changeTab}
+              productsCount={filteredProducts.length}
+              storesCount={filteredStores.length}
+            />
           </div>
-
-          {/* Row 2: category chips (products only) - "All" chip clears the
-              selection and stands in for a separate clear/sort control. */}
           {activeTab === 'products' && (
-            <div className="hide-scrollbar mt-3 hidden items-center gap-2 overflow-x-auto mask-[linear-gradient(to_right,black_calc(100%-28px),transparent)] pb-0.5 sm:flex sm:mask-none">
-              <button
-                onClick={() => changeCategories([])}
-                className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-semibold tracking-wide whitespace-nowrap transition-all duration-200 sm:text-[13px] ${
-                  selectedCategories.length === 0
-                    ? 'border-primary bg-primary text-surface shadow-sm'
-                    : 'border-border/70 bg-surface text-primary/75 hover:border-secondary/50 hover:bg-secondary/10 hover:text-primary'
-                }`}
-              >
-                All
-              </button>
-              {categoryNames.map((category, i) => {
-                const isSelected = selectedCategories.includes(category);
-                return (
-                  <button
-                    key={category}
-                    onClick={() => {
-                      if (isSelected) {
-                        changeCategories(
-                          selectedCategories.filter((c) => c !== category)
-                        );
-                      } else {
-                        changeCategories([...selectedCategories, category]);
-                      }
-                    }}
-                    style={{ animationDelay: `${i * 25}ms` }}
-                    className={`animate-fade-up shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-semibold tracking-wide whitespace-nowrap transition-all duration-200 sm:text-[13px] ${
-                      isSelected
-                        ? 'border-primary bg-primary text-surface shadow-sm'
-                        : 'border-border/70 bg-surface text-primary/75 hover:border-secondary/50 hover:bg-secondary/10 hover:text-primary'
-                    }`}
-                  >
-                    {category}
-                  </button>
-                );
-              })}
-            </div>
+            <CategoryChips
+              categories={categoryNames}
+              selected={selectedCategories}
+              onChange={changeCategories}
+            />
           )}
         </div>
       </div>
 
-      {/* Grid */}
-      <section className="mx-auto max-w-6xl px-4 pt-6 pb-10 sm:px-6 sm:pt-8 sm:pb-14 lg:px-8">
+      {/* Feed */}
+      <section className="mx-auto max-w-[1440px] px-3 pb-10 sm:px-5 sm:pb-14">
         {activeTab === 'products' ? (
-          filteredProducts.length === 0 ? (
-            <EmptyState
-              icon={<Package className="h-8 w-8" strokeWidth={1.6} />}
-              title="No products match your filters"
-              description="Try clearing a filter, widening your search, or browsing a different category. There's more to find."
-              onReset={hasActiveFilters ? resetFilters : undefined}
-            />
-          ) : (
-            <>
-              <div
-                key={productFilterKey}
-                className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-4"
-              >
-                {displayedProducts.map((product, i) => (
-                  <div
-                    key={product.id}
-                    className="animate-fade-up"
-                    style={{ animationDelay: `${Math.min(i, 11) * 30}ms` }}
-                  >
-                    <ProductCard
-                      product={product}
-                      currency={product.store?.currency || 'USD'}
-                    />
+          <>
+            <div className="pt-4 sm:pt-5">
+              <nav aria-label="Breadcrumb" className="text-muted flex flex-wrap gap-1.5 text-[13px]">
+                <Link href="/" className="hover:text-primary">
+                  Home
+                </Link>
+                <span aria-hidden>/</span>
+                {heading === ALL_PIECES ? (
+                  <span aria-current="page" className="text-primary font-semibold">
+                    Shop
+                  </span>
+                ) : (
+                  <>
+                    <Link
+                      href="/shop"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        resetFilters();
+                      }}
+                      className="hover:text-primary"
+                    >
+                      Shop
+                    </Link>
+                    <span aria-hidden>/</span>
+                    <span aria-current="page" className="text-primary max-w-[60vw] truncate font-semibold">
+                      {heading}
+                    </span>
+                  </>
+                )}
+              </nav>
+              <h1 className="mt-2 text-[26px] leading-tight font-extrabold tracking-[-0.03em] sm:text-[30px]">
+                {heading}
+              </h1>
+              <p className="text-muted mt-1 text-sm">
+                <b className="text-primary">{filteredProducts.length}</b>{' '}
+                {filteredProducts.length === 1 ? 'piece' : 'pieces'}
+                {showLanding && reels.length > 0 &&
+                  ` and ${reels.length} ${reels.length === 1 ? 'video' : 'videos'}`}{' '}
+                from {resultStoreCount} verified {resultStoreCount === 1 ? 'store' : 'stores'}
+                {showLanding && ' across Nepal'}
+              </p>
+            </div>
+
+            {/* Sticks under the site header. */}
+            <div className="bg-surface sticky top-16 z-30 -mx-3 mt-3 mb-5 px-3 py-2.5 shadow-[0_1px_0_#ECE7E2] sm:-mx-5 sm:mt-4 sm:px-5 md:top-20">
+              <SearchFilters
+                products={matchedProducts}
+                filters={filters}
+                onChange={setFilters}
+                context={filterContext}
+                resultCount={filteredProducts.length}
+                categories={categoryNames}
+                selectedCategories={selectedCategories}
+                onCategoriesChange={changeCategories}
+              />
+            </div>
+
+            {filteredProducts.length === 0 ? (
+              <EmptyState
+                icon={<Package className="h-8 w-8" strokeWidth={1.6} />}
+                title="No products match your filters"
+                description="Try clearing a filter, widening your search, or browsing a different category. There's more to find."
+                onReset={hasActiveFilters ? resetFilters : undefined}
+              />
+            ) : (
+              <>
+                {/* Skeleton cards hold the end of the feed while the
+                    infinite scroll adds the next batch. */}
+                <Masonry
+                  key={productFilterKey}
+                  items={
+                    visibleProductCount < filteredProducts.length
+                      ? [...feedItems, ...skeletonItems(6)]
+                      : feedItems
+                  }
+                />
+                <div ref={productSentinelRef} className="h-1" />
+                {filteredProducts.length > PAGE_SIZE && (
+                  <div className="flex flex-col items-center gap-3 pt-8">
+                    <span className="text-muted text-[13px]">
+                      Showing {Math.min(visibleProductCount, filteredProducts.length)} of{' '}
+                      {filteredProducts.length} pieces
+                    </span>
+                    <span aria-hidden className="bg-fill block h-1 w-[220px] overflow-hidden rounded-full">
+                      <span
+                        className="bg-primary block h-full transition-[width] duration-500"
+                        style={{
+                          width: `${Math.min(100, (visibleProductCount / filteredProducts.length) * 100)}%`,
+                        }}
+                      />
+                    </span>
                   </div>
-                ))}
-              </div>
-              <div ref={productSentinelRef} className="h-1" />
-              {visibleProductCount < filteredProducts.length && (
-                <div className="py-10 text-center">
-                  <div className="border-border/80 border-t-primary inline-block h-6 w-6 animate-spin rounded-full border-2" />
-                </div>
-              )}
-            </>
-          )
-        ) : filteredStores.length === 0 ? (
-          <EmptyState
-            icon={<Store className="h-8 w-8" strokeWidth={1.6} />}
-            title="No stores match your search"
-            description="Try a different name or handle. More makers are joining Thriftverse every week."
-            onReset={hasActiveFilters ? resetFilters : undefined}
-          />
+                )}
+              </>
+            )}
+          </>
         ) : (
           <>
-            <div
-              key={storeFilterKey}
-              className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-4"
-            >
-              {displayedStores.map((store, i) => (
-                <div
-                  key={store.id}
-                  className="animate-fade-up"
-                  style={{ animationDelay: `${Math.min(i, 11) * 30}ms` }}
-                >
-                  <StoreCard profile={store} />
-                </div>
-              ))}
+            <div className="flex flex-col items-center gap-2 px-2 pt-6 pb-2 text-center">
+              <h2 className="text-[32px] font-extrabold tracking-[-0.035em] sm:text-[40px]">Stores</h2>
+              <p className="text-muted max-w-[540px] text-base leading-[1.55]">
+                Independent thrift sellers across Nepal. Every store ships nationwide.
+              </p>
+              <label className="bg-fill text-muted mt-3 flex h-[52px] w-full max-w-[520px] items-center gap-3 rounded-full px-5">
+                <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
+                <span className="sr-only">Search stores</span>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    syncUrl({ query: e.target.value });
+                  }}
+                  placeholder="Search stores by name"
+                  autoComplete="off"
+                  className="text-primary min-w-0 flex-1 bg-transparent text-base outline-none"
+                />
+              </label>
             </div>
-            <div ref={storeSentinelRef} className="h-1" />
-            {visibleStoreCount < filteredStores.length && (
-              <div className="py-10 text-center">
-                <div className="border-border/80 border-t-primary inline-block h-6 w-6 animate-spin rounded-full border-2" />
+
+            <div className="bg-surface border-border -mx-3 flex flex-col items-center gap-2.5 border-b px-3 py-4 sm:-mx-5 sm:px-5 lg:sticky lg:top-20 lg:z-30">
+              <div
+                role="group"
+                aria-label="City"
+                className="hide-scrollbar flex w-full gap-1.5 overflow-x-auto sm:flex-wrap sm:justify-center"
+              >
+                {[[null, initialStores.length] as const, ...storeCities].map(([city, count]) => (
+                  <button
+                    key={city ?? 'all'}
+                    type="button"
+                    aria-pressed={storeCity === city}
+                    onClick={() => setStoreCity(city)}
+                    className={`inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full pr-4 pl-3 text-[13px] font-semibold sm:h-[42px] sm:text-sm ${
+                      storeCity === city ? 'bg-primary text-surface' : 'bg-fill text-primary'
+                    }`}
+                  >
+                    <MapPin className="h-[15px] w-[15px]" strokeWidth={2} aria-hidden />
+                    {city ?? 'All cities'} <span className="font-medium opacity-70">{count}</span>
+                  </button>
+                ))}
               </div>
+              <label className="text-muted flex items-center gap-2 text-[13px]">
+                Sort
+                <span className="relative inline-flex">
+                  <select
+                    value={storeSort}
+                    onChange={(e) => setStoreSort(e.target.value as 'items' | 'newest')}
+                    className="bg-fill text-primary h-[38px] cursor-pointer appearance-none rounded-full py-0 pr-9 pl-4 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                  >
+                    <option value="items">Most items</option>
+                    <option value="newest">Newest stores</option>
+                  </select>
+                  <ChevronDown
+                    className="text-primary pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2"
+                    strokeWidth={2.2}
+                    aria-hidden
+                  />
+                </span>
+              </label>
+            </div>
+
+            <p className="text-muted mt-7 mb-[18px] text-center text-[13px]">
+              {filteredStores.length} {filteredStores.length === 1 ? 'store' : 'stores'} ·{' '}
+              {storeCity ?? 'All cities'}
+            </p>
+
+            {filteredStores.length === 0 ? (
+              <EmptyState
+                icon={<Store className="h-8 w-8" strokeWidth={1.6} />}
+                title={storeCity ? `No stores in ${storeCity} yet` : 'No stores match your search'}
+                description={
+                  storeCity
+                    ? 'Every store ships nationwide, so you can still order from any city.'
+                    : 'Try a different name or handle. More makers are joining Thriftverse every week.'
+                }
+                onReset={hasActiveFilters || storeCity ? resetFilters : undefined}
+              />
+            ) : (
+              <>
+                <div key={storeFilterKey} className={STORE_GRID}>
+                  {displayedStores.map((store) => (
+                    <StoreCard
+                      key={store.id}
+                      profile={store}
+                      covers={storeListings.get(store.id)?.covers}
+                      itemCount={storeListings.get(store.id)?.count ?? 0}
+                      location={districtOf(store)}
+                    />
+                  ))}
+                  {/* Store-shaped skeletons hold the end while the next batch
+                      scrolls in, like the product feed. */}
+                  {visibleStoreCount < filteredStores.length &&
+                    Array.from({ length: 3 }, (_, i) => (
+                      <StoreCardSkeleton key={`skeleton-${i}`} />
+                    ))}
+                </div>
+                <div ref={storeSentinelRef} className="h-1" />
+              </>
             )}
+
+            <section className="bg-tint-butter mt-12 flex flex-col items-center gap-3 rounded-[32px] px-6 py-11 text-center sm:px-8">
+              <h2 className="text-[28px] font-extrabold tracking-[-0.03em] sm:text-[32px]">
+                Open your own store
+              </h2>
+              <p className="max-w-[520px] text-[15px] leading-[1.6]">
+                Free to open in the Thriftverse app. Get your own link at
+                yourname.thriftverse.shop and pay 5% only when something sells.
+              </p>
+              <Link
+                href="/qr-redirect"
+                className="bg-primary text-surface mt-1 inline-flex h-12 items-center rounded-full px-6 font-semibold"
+              >
+                Get the app
+              </Link>
+            </section>
           </>
         )}
       </section>
 
-      <SectionOrnament />
-
       {seoFooter}
 
-      {/* Seller CTA temporarily replaced by the Thrift Coins promo - re-enable when ready.
-      <ExploreSellerCTA /> */}
-      <ThriftCoinsPromo />
-      <StoreMinimalFooter className={PAGE_FOOTER_LAYOUT} />
-    </div>
-  );
-}
+      {activeTab === 'products' && <SellBanner />}
+      <Footer />
 
-function SectionOrnament() {
-  return (
-    <div
-      aria-hidden
-      className="mx-auto flex max-w-6xl items-center justify-center gap-3 px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
-    >
-      <span className="via-secondary/50 h-px w-16 bg-linear-to-r from-transparent to-transparent sm:w-28" />
-      <span className="flex items-center gap-1.5">
-        <span className="bg-secondary/30 h-1 w-1 rounded-full" />
-        <span className="bg-secondary h-1.5 w-1.5 rounded-full" />
-        <span className="bg-secondary/30 h-1 w-1 rounded-full" />
-      </span>
-      <span className="via-secondary/50 h-px w-16 bg-linear-to-r from-transparent to-transparent sm:w-28" />
+      <AppNav
+        active={activeTab === 'products' ? 'shop' : undefined}
+        className="fixed inset-x-0 bottom-0 z-40 lg:hidden"
+      />
     </div>
   );
 }

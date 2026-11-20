@@ -1,27 +1,18 @@
 import Link from 'next/link'
-import { SearchX } from 'lucide-react'
 
 export default function OrderNotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md text-center">
-        <div className="mb-6 inline-flex h-24 w-24 items-center justify-center rounded-full border border-red-200 bg-red-50">
-          <SearchX className="h-12 w-12 text-red-600" strokeWidth={2} />
-        </div>
-
-        <h1 className="font-heading mb-3 text-3xl font-bold text-primary sm:text-4xl">
-          Order Not Found
-        </h1>
-
-        <p className="mb-8 text-base text-primary/70 sm:text-lg">
-          We couldn't find the order you're looking for. It may have been deleted or the link is incorrect.
+    <div className="bg-background text-primary flex min-h-screen items-center justify-center px-6">
+      <div className="max-w-md text-center">
+        <h1 className="mb-2 text-3xl font-extrabold tracking-[-0.03em]">Order not found</h1>
+        <p className="text-muted mb-6 text-base leading-[1.6]">
+          We couldn’t find that order. The link may be wrong or the order may have been removed.
         </p>
-
         <Link
-          href="/"
-          className="inline-block rounded-xl border border-primary/20 bg-primary px-6 py-3 font-semibold text-surface transition-colors hover:bg-primary/90"
+          href="/track-order"
+          className="bg-primary text-surface inline-flex h-12 items-center rounded-full px-6 font-semibold"
         >
-          Back to Store
+          Track an order
         </Link>
       </div>
     </div>

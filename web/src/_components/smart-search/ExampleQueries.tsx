@@ -18,7 +18,7 @@ const EXAMPLE_QUERIES = [
 export default function ExampleQueries({ onQueryClick }: ExampleQueriesProps) {
   return (
     <div className="text-center py-8">
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-[#D4A373] to-[#CB997E] mb-4">
+      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-secondary to-accent-2 mb-4">
         <Sparkles className="w-8 h-8 text-white" />
       </div>
 
@@ -34,7 +34,7 @@ export default function ExampleQueries({ onQueryClick }: ExampleQueriesProps) {
           <button
             key={query}
             onClick={() => onQueryClick(query)}
-            className="px-4 py-2 rounded-full bg-white border border-neutral-200 text-sm text-neutral-700 hover:border-[#D4A373] hover:text-[#D4A373] hover:bg-[#D4A373]/5 transition-all"
+            className="px-4 py-2 rounded-full bg-white border border-neutral-200 text-sm text-neutral-700 hover:border-secondary hover:text-secondary hover:bg-secondary/5 transition-all"
           >
             {query}
           </button>

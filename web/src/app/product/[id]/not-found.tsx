@@ -18,7 +18,7 @@ export default function ProductNotFound() {
         </p>
 
         <Link
-          href="/"
+          href="/shop"
           className="inline-flex items-center gap-2 rounded-2xl bg-primary px-6 py-3 font-semibold text-surface shadow-lg transition-all hover:scale-105 hover:shadow-xl"
         >
           <ArrowLeft className="h-5 w-5" />

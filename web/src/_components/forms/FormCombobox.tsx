@@ -13,6 +13,9 @@ interface FormComboboxProps {
   onChange?: (value: string) => void
   disabled?: boolean
   className?: string
+  /** Replace the default label and box styling, for a page with its own look. */
+  labelClassName?: string
+  boxClassName?: string
 }
 
 export interface FormComboboxRef {
@@ -32,6 +35,8 @@ export const FormCombobox = forwardRef<FormComboboxRef, FormComboboxProps>(
       onChange,
       disabled,
       className = '',
+      labelClassName = 'mb-2 block text-sm font-medium text-primary',
+      boxClassName = 'rounded-xl',
     },
     ref
   ) => {
@@ -133,14 +138,14 @@ export const FormCombobox = forwardRef<FormComboboxRef, FormComboboxProps>(
 
     return (
       <div className={`w-full ${className}`} ref={containerRef}>
-        <label className="mb-2 block text-sm font-medium text-primary">
+        <label className={labelClassName}>
           {label} {required && <span className="text-red-500">*</span>}
         </label>
 
         <div className="relative">
           {/* Input Container */}
           <div
-            className={`relative flex items-center rounded-xl border ${
+            className={`relative flex items-center ${boxClassName} border ${
               error ? 'border-red-500' : isOpen ? 'border-secondary ring-2 ring-secondary/20' : 'border-border'
             } bg-surface transition-all ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
             onClick={() => {

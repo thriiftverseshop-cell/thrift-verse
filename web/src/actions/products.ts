@@ -223,7 +223,7 @@ export async function getProductById({
     // Fetch store profile
     const { data: store, error: storeError } = await supabase
       .from('profiles')
-      .select('id, name, store_username, currency')
+      .select('id, name, store_username, currency, profile_image, is_verified')
       .eq('id', product.store_id)
       .maybeSingle();
 

@@ -18,7 +18,7 @@ export default function ProductResultCard({ product }: ProductResultCardProps) {
       href={`/product/${product.id}`}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex gap-3 rounded-xl bg-white p-3 shadow-sm hover:shadow-md transition-all duration-200 border border-neutral-100 hover:border-[#D4A373]/30"
+      className="flex gap-3 rounded-xl bg-white p-3 shadow-sm hover:shadow-md transition-all duration-200 border border-neutral-100 hover:border-secondary/30"
     >
       {/* Image */}
       <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden bg-neutral-100 flex-shrink-0">
@@ -50,7 +50,7 @@ export default function ProductResultCard({ product }: ProductResultCardProps) {
         )}
 
         <div className="flex items-center justify-between">
-          <span className="text-sm sm:text-base font-bold text-[#D4A373]">
+          <span className="text-sm sm:text-base font-bold text-secondary">
             {formatProductPrice(product.price, currency)}
           </span>
 

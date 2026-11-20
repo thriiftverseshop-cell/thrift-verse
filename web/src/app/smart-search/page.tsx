@@ -10,19 +10,19 @@ export const metadata: Metadata = {
 
 export default function SmartSearchPage() {
   return (
-    <div className="flex flex-col h-screen bg-[#FAF7F2]">
+    <div className="flex flex-col h-screen bg-background">
       {/* Header */}
       <header className="bg-white border-b border-neutral-200 px-4 py-3 flex-shrink-0">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <Link
             href="/"
-            className="flex items-center gap-2 text-neutral-600 hover:text-[#D4A373] transition-colors"
+            className="flex items-center gap-2 text-neutral-600 hover:text-secondary transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
             <span className="text-sm sm:text-base">Back to Explore</span>
           </Link>
 
-          <h1 className="text-lg sm:text-xl font-bold text-[#3B2F2F]">
+          <h1 className="text-lg sm:text-xl font-bold text-primary">
             Smart Search
           </h1>
 

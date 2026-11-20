@@ -40,10 +40,10 @@ export default function FreeDeliveryBanner({
 
   return (
     <div
-      className={`flex items-center gap-3 rounded-2xl border border-emerald-600/20 bg-emerald-600/10 px-4 py-3 ${className}`}
+      className={`bg-tint-sage flex items-center gap-3 rounded-[20px] px-4 py-3 ${className}`}
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600">
-        <Truck className="h-5 w-5 text-white" strokeWidth={2.5} />
+      <span className="bg-surface flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
+        <Truck className="text-primary h-5 w-5" strokeWidth={2} />
       </span>
       <div className="min-w-0">
         <p className="text-primary text-sm font-bold">
@@ -51,7 +51,7 @@ export default function FreeDeliveryBanner({
           {minText}
         </p>
         {campaign.description ? (
-          <p className="text-primary/60 truncate text-xs">
+          <p className="text-muted truncate text-xs">
             {campaign.description}
           </p>
         ) : null}
