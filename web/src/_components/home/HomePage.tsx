@@ -11,15 +11,20 @@ import { cityStats } from '@/lib/seo/landing';
 import { NEPAL_CITIES } from '@/lib/seo/locations';
 import { buildFaqSchema, buildProductItemListSchema } from '@/lib/seo/schemas';
 import { getOriginalPrice } from '@/utils/formatPrice';
-import { ArrowRight, BookOpen, MapPin, Tag } from 'lucide-react';
+import { ArrowUpRight, BookOpen, MapPin, Tag } from 'lucide-react';
 import Link from 'next/link';
 import HomeReels from './HomeReels';
+import LiveTicker from './LiveTicker';
+import { CoinStack, DropsArt, FreshArt, HeroArt, StoresArt, TileArt, TileGo, VideoArt } from './HomeArt';
 import RailCard from './RailCard';
+import Reveal from './Reveal';
 
-const SHOW_THRIFT_BUDDY = process.env.NEXT_PUBLIC_ENABLE_THRIFT_BUDDY === 'true';
+const SHOW_THRIFT_BUDDY =
+  process.env.NEXT_PUBLIC_ENABLE_THRIFT_BUDDY === 'true';
 const BUDDY_HREF = '/thrift-buddy';
 const APP_STORE_URL = 'https://apps.apple.com/np/app/thriftverse/id6758267809';
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.thriftverse.app';
+const PLAY_STORE_URL =
+  'https://play.google.com/store/apps/details?id=com.thriftverse.app';
 
 const TINTS = [
   'bg-tint-rose',
@@ -42,6 +47,8 @@ const BUDGETS = [
   { pre: 'Under', label: 'NPR 2,500', href: '/shop?max=2500' },
   { pre: 'Treat yourself', label: 'NPR 2,500+', href: '/shop?min=2500' },
 ];
+
+const BUDGET_TINTS = ['bg-tint-sage', 'bg-tint-sky', 'bg-tint-butter', 'bg-primary text-surface'];
 
 const TRUST = [
   {
@@ -110,7 +117,11 @@ const QUIET_PILL =
 
 function Sparkle({ className = 'h-4 w-4' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={`fill-secondary shrink-0 ${className}`}>
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className={`fill-secondary shrink-0 ${className}`}
+    >
       <path d="M12 2l2 6.5L20.5 10.5 14 12.5 12 19l-2-6.5L3.5 10.5 10 8.5z" />
       <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
     </svg>
@@ -175,13 +186,19 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
     return slug ? (cityName.get(slug) ?? null) : null;
   };
 
-  const cities = NEPAL_CITIES.map((city) => ({ ...city, count: stats[city.slug].productCount }))
+  const cities = NEPAL_CITIES.map((city) => ({
+    ...city,
+    count: stats[city.slug].productCount,
+  }))
     .filter((city) => city.count > 0)
     .sort((a, b) => b.count - a.count);
 
   const countByCategory = new Map<string, number>();
   for (const product of products) {
-    countByCategory.set(product.category, (countByCategory.get(product.category) ?? 0) + 1);
+    countByCategory.set(
+      product.category,
+      (countByCategory.get(product.category) ?? 0) + 1
+    );
   }
   const categoryTiles = categories.map((name, i) => ({
     name,
@@ -189,12 +206,12 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
     Icon: CATEGORY_ICONS[name] ?? Tag,
     tint: TINTS[i % TINTS.length],
   }));
-  const stockedCategories = categoryTiles.filter((c) => c.count > 0).length;
 
   // The headline figure ignores savings above 90%: those are almost always a
   // mistyped original price, and "99% below original" reads as a scam.
   const maxSaving = Math.round(
-    Math.max(0, ...products.map(savingOf).filter((saving) => saving <= 0.9)) * 100
+    Math.max(0, ...products.map(savingOf).filter((saving) => saving <= 0.9)) *
+      100
   );
 
   const newest = [...products].sort(newestFirst);
@@ -228,38 +245,41 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
   // Stores with the fullest photo mosaics first.
   const storeListings = new Map<string, { covers: string[]; count: number }>();
   for (const product of products) {
-    const entry = storeListings.get(product.store_id) ?? { covers: [], count: 0 };
+    const entry = storeListings.get(product.store_id) ?? {
+      covers: [],
+      count: 0,
+    };
     entry.count += 1;
-    if (product.cover_image && entry.covers.length < 3) entry.covers.push(product.cover_image);
+    if (product.cover_image && entry.covers.length < 3)
+      entry.covers.push(product.cover_image);
     storeListings.set(product.store_id, entry);
   }
   const featuredStores = stores
     .filter((store) => (storeListings.get(store.id)?.covers.length ?? 0) > 0)
     .sort(
       (a, b) =>
-        (storeListings.get(b.id)?.covers.length ?? 0) - (storeListings.get(a.id)?.covers.length ?? 0) ||
-        (storeListings.get(b.id)?.count ?? 0) - (storeListings.get(a.id)?.count ?? 0)
+        (storeListings.get(b.id)?.covers.length ?? 0) -
+          (storeListings.get(a.id)?.covers.length ?? 0) ||
+        (storeListings.get(b.id)?.count ?? 0) -
+          (storeListings.get(a.id)?.count ?? 0)
     )
     .slice(0, 3);
 
-  const guides = blogs.filter((blog) => blog.category === 'Buyer Guide').slice(0, 4);
+  const tickerItems = newest
+    .filter((p) => p.cover_image)
+    .slice(0, 12)
+    .map((product) => ({ product, city: cityOf(product) }));
 
-  const statRow = [
-    { value: String(products.length), label: 'pieces live' },
-    { value: String(stores.length), label: 'verified stores' },
-    { value: String(cities.length), label: cities.length === 1 ? 'city' : 'cities' },
-    {
-      value: String(stockedCategories),
-      label: stockedCategories === 1 ? 'category' : 'categories',
-      wide: true,
-    },
-    ...(maxSaving >= 10 ? [{ value: `${maxSaving}%`, label: 'max saving vs original', wide: true }] : []),
-  ];
+  const guides = blogs
+    .filter((blog) => blog.category === 'Buyer Guide')
+    .slice(0, 4);
 
   const tile =
-    'flex min-h-[132px] flex-col justify-between gap-4 rounded-[20px] p-4 hover:opacity-95 sm:min-h-[210px] sm:rounded-[28px] sm:p-6';
-  const tileEyebrow = 'text-[10px] font-extrabold tracking-[0.08em] uppercase sm:text-xs';
-  const tileTitle = 'block text-base leading-[1.15] font-bold tracking-[-0.03em] sm:text-[26px] sm:leading-[1.1]';
+    'group relative flex min-h-[132px] flex-col justify-between gap-4 rounded-[20px] p-4 transition-transform duration-300 hover:-translate-y-1 sm:min-h-[210px] sm:rounded-[28px] sm:p-6';
+  const tileEyebrow =
+    'text-[10px] font-extrabold tracking-[0.08em] uppercase sm:text-xs';
+  const tileTitle =
+    'block text-base leading-[1.15] font-bold tracking-[-0.03em] sm:text-[26px] sm:leading-[1.1]';
 
   return (
     <div className="bg-background text-primary min-h-screen pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-0">
@@ -276,10 +296,22 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
 
       <main className="mx-auto max-w-[1280px] px-3 pt-2 sm:px-5">
         {/* Highlights */}
-        <section aria-label="Highlights" className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
-          <div className="bg-tint-peach col-span-2 flex flex-col justify-between gap-4 rounded-[26px] p-5 sm:gap-5 sm:rounded-[32px] sm:p-10 lg:row-span-2">
+        <section
+          aria-label="Highlights"
+          className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4"
+        >
+          <div className="bg-tint-peach relative isolate col-span-2 flex flex-col justify-between gap-4 overflow-hidden rounded-[26px] p-5 sm:gap-5 sm:rounded-[32px] sm:p-10 lg:row-span-2">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute top-8 right-6 hidden h-[250px] w-[190px] xl:block"
+            >
+              <HeroArt />
+            </div>
             <span className="bg-surface inline-flex h-7 items-center gap-2 self-start rounded-full px-2.5 text-xs font-bold sm:h-8 sm:px-3 sm:text-[13px]">
-              <span aria-hidden className="bg-deal h-2 w-2 rounded-full" />
+              <span
+                aria-hidden
+                className="bg-deal animate-soft-pulse h-2 w-2 rounded-full"
+              />
               {products.length} pieces live right now
             </span>
             <div>
@@ -289,14 +321,15 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
                 <br className="hidden sm:block" /> All of Nepal.
               </h1>
               <p className="mt-3 max-w-[440px] text-[15px] leading-[1.55] sm:mt-3.5 sm:text-base">
-                Nepal’s online thrift store: clothes, books, home, electronics and more from
-                verified independent sellers. Order as a guest, pay on delivery.
+                Nepal’s online thrift store: clothes, books, home, electronics
+                and more from verified independent sellers. Order as a guest,
+                pay on delivery.
               </p>
             </div>
             <div className="flex flex-wrap gap-2 sm:gap-2.5">
               <Link
                 href="/shop"
-                className="bg-primary text-surface inline-flex h-[46px] flex-1 items-center justify-center rounded-full px-6 font-bold whitespace-nowrap sm:h-[52px] sm:flex-none"
+                className="bg-primary text-surface inline-flex h-[46px] flex-1 items-center justify-center rounded-full px-6 font-bold whitespace-nowrap transition-transform duration-200 hover:-translate-y-0.5 active:scale-95 sm:h-[52px] sm:flex-none"
               >
                 <span className="sm:hidden">Explore</span>
                 <span className="hidden sm:inline">Start exploring</span>
@@ -315,291 +348,369 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
           </div>
 
           <Link href="/shop" className={`bg-tint-sky ${tile}`}>
+            <TileGo />
+            <TileArt>
+              <FreshArt />
+            </TileArt>
             <span className={tileEyebrow}>Fresh drops</span>
             <span>
               <b className={tileTitle}>Just listed</b>
-              <span className="text-[13px] sm:text-sm">Newest pieces first →</span>
+              <span className="text-[13px] sm:text-sm">Newest pieces first</span>
             </span>
           </Link>
           {maxSaving >= 10 ? (
             <Link href="/shop?sort=saving" className={`bg-tint-butter ${tile}`}>
+              <TileGo />
+              <TileArt>
+                <DropsArt />
+              </TileArt>
               <span className={tileEyebrow}>Price drops</span>
               <span>
                 <b className={tileTitle}>Up to {maxSaving}% below original</b>
-                <span className="text-[13px] sm:text-sm">Biggest savings first →</span>
+                <span className="text-[13px] sm:text-sm">Biggest savings first</span>
               </span>
             </Link>
           ) : (
             <Link href="/shop?max=1000" className={`bg-tint-butter ${tile}`}>
+              <TileGo />
+              <TileArt>
+                <DropsArt />
+              </TileArt>
               <span className={tileEyebrow}>Small budget</span>
               <span>
                 <b className={tileTitle}>Under NPR 1,000</b>
-                <span className="text-[13px] sm:text-sm">Cheapest finds →</span>
+                <span className="text-[13px] sm:text-sm">Cheapest finds</span>
               </span>
             </Link>
           )}
           <Link href="/shop?tab=stores" className={`bg-tint-sage hidden lg:flex ${tile}`}>
-            <span className="flex items-center justify-between">
-              <span className={tileEyebrow}>Verified stores</span>
-              <svg
-                width="26"
-                height="26"
-                viewBox="0 0 24 24"
-                fill="none"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-                className="stroke-deal"
-              >
-                <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />
-                <path d="M9 12l2 2 4-4" />
-              </svg>
-            </span>
+            <TileGo />
+            <TileArt>
+              <StoresArt />
+            </TileArt>
+            <span className={tileEyebrow}>Verified stores</span>
             <span>
               <b className={tileTitle}>{stores.length} reviewed sellers</b>
-              <span className="text-sm">Every store checked →</span>
+              <span className="text-sm">Every store checked</span>
             </span>
           </Link>
           <Link href="/watch" className={`bg-primary text-surface hidden lg:flex ${tile}`}>
-            <span className="flex items-center justify-between">
-              <span className={tileEyebrow}>Watch &amp; shop</span>
-              <span aria-hidden className="bg-surface flex h-10 w-10 items-center justify-center rounded-full">
-                <svg width="14" height="14" viewBox="0 0 24 24" className="fill-primary">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              </span>
-            </span>
+            <TileGo />
+            <TileArt>
+              <VideoArt />
+            </TileArt>
+            <span className={tileEyebrow}>Watch &amp; shop</span>
             <span>
               <b className={tileTitle}>See it on video</b>
-              <span className="text-line text-sm">Real fit, real flaws →</span>
+              <span className="text-line text-sm">Real fit, real flaws</span>
             </span>
           </Link>
         </section>
 
-        {/* Numbers */}
-        <section
-          aria-label="Thriftverse in numbers"
-          className="border-border mt-2.5 grid grid-cols-3 rounded-[20px] border sm:mt-3.5 sm:flex sm:flex-wrap sm:items-center sm:gap-y-4 sm:rounded-[28px] sm:px-[26px] sm:py-[22px]"
-        >
-          <div className="hidden min-w-0 flex-[1_1_200px] sm:block">
-            <b className="text-base">Thriftverse today</b>
-            <div className="text-muted text-[13px]">Live marketplace numbers</div>
-          </div>
-          {statRow.map((stat, i) => (
-            <div
-              key={stat.label}
-              className={`border-border p-3 text-center sm:flex-[1_1_140px] sm:border-l sm:px-[18px] sm:py-1 sm:text-left ${
-                i > 0 ? 'border-l' : ''
-              } ${stat.wide ? 'hidden sm:block' : ''}`}
-            >
-              <b className="block text-[22px] leading-[1.1] tracking-[-0.04em] sm:text-[30px]">{stat.value}</b>
-              <span className="text-muted text-[11px] sm:text-[13px]">{stat.label}</span>
-            </div>
-          ))}
-        </section>
+        <LiveTicker items={tickerItems} className="mt-4 sm:mt-5" />
 
         {/* Categories */}
-        <section aria-labelledby="cat-h" className={SECTION}>
-          <SectionHead
-            id="cat-h"
-            title="Shop every category"
-            sub="Not just clothes: books, home, electronics and more."
-            href="/shop"
-          />
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-3">
-            {categoryTiles.map(({ name, count, Icon, tint }) => {
-              const body = (
-                <>
-                  <span className="bg-surface flex h-9 w-9 items-center justify-center rounded-full sm:h-12 sm:w-12">
-                    <Icon className="h-[18px] w-[18px] sm:h-6 sm:w-6" strokeWidth={1.8} aria-hidden />
-                  </span>
-                  <span className="min-w-0">
-                    <b className="block text-xs leading-tight sm:text-[15px]">{name}</b>
-                    <span className="text-[11px] sm:text-[13px]">
-                      {count > 0 ? `${count} ${count === 1 ? 'piece' : 'pieces'}` : 'Coming soon'}
+        <Reveal>
+          <section aria-labelledby="cat-h" className={SECTION}>
+            <SectionHead
+              id="cat-h"
+              title="Shop every category"
+              sub="Not just clothes: books, home, electronics and more."
+              href="/shop"
+            />
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-3">
+              {categoryTiles.map(({ name, count, Icon, tint }) => {
+                const inStock = count > 0;
+                const box =
+                  'group relative isolate flex flex-col gap-2.5 overflow-hidden rounded-[18px] px-2.5 py-3 sm:gap-[18px] sm:rounded-3xl sm:p-[18px]';
+                const body = (
+                  <>
+                    <Icon
+                      aria-hidden
+                      strokeWidth={1.3}
+                      className="pointer-events-none absolute -right-3 -bottom-3 -z-10 h-[72px] w-[72px] -rotate-12 opacity-[0.13] transition-all duration-500 ease-out group-hover:scale-110 group-hover:rotate-0 sm:-right-4 sm:-bottom-4 sm:h-[110px] sm:w-[110px]"
+                    />
+                    <span
+                      className={`flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 sm:h-12 sm:w-12 ${
+                        inStock ? 'bg-surface shadow-[0_6px_14px_-8px_rgba(51,37,34,0.5)]' : 'bg-fill'
+                      }`}
+                    >
+                      <Icon className="h-[18px] w-[18px] sm:h-6 sm:w-6" strokeWidth={1.8} aria-hidden />
                     </span>
-                  </span>
-                </>
-              );
-              const box = 'flex flex-col gap-2.5 rounded-[18px] px-2.5 py-3 sm:gap-[18px] sm:rounded-3xl sm:p-[18px]';
-              return count > 0 ? (
-                <Link key={name} href={`/shop?category=${encodeURIComponent(name)}`} className={`${tint} ${box} hover:opacity-90`}>
-                  {body}
-                </Link>
-              ) : (
-                // Phones list only what's in stock; the grid is too tight there.
-                <div key={name} className={`bg-panel text-muted hidden sm:flex ${box}`}>
-                  {body}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+                    {inStock ? (
+                      <span
+                        aria-hidden
+                        className="bg-primary text-surface absolute top-2 right-2 flex h-7 w-7 translate-x-1 -translate-y-1 items-center justify-center rounded-full opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100 sm:top-3.5 sm:right-3.5 sm:h-8 sm:w-8"
+                      >
+                        <ArrowUpRight className="h-4 w-4" strokeWidth={2.2} />
+                      </span>
+                    ) : (
+                      <span className="bg-surface text-muted absolute top-3 right-3 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase sm:top-3.5 sm:right-3.5">
+                        Soon
+                      </span>
+                    )}
+                    <span className="min-w-0">
+                      <b className="block text-xs leading-tight sm:text-[15px]">{name}</b>
+                      <span className="text-[11px] sm:text-[13px]">
+                        {inStock ? (
+                          <>
+                            <b className="font-extrabold">{count}</b> {count === 1 ? 'piece' : 'pieces'}
+                          </>
+                        ) : (
+                          'Coming soon'
+                        )}
+                      </span>
+                    </span>
+                  </>
+                );
+                return inStock ? (
+                  <Link
+                    key={name}
+                    href={`/shop?category=${encodeURIComponent(name)}`}
+                    className={`${tint} ${box} transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_30px_-16px_rgba(51,37,34,0.45)] active:scale-[0.97]`}
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  // Phones list only what's in stock; the grid is too tight there.
+                  <div key={name} className={`border-line text-muted hidden border border-dashed sm:flex ${box}`}>
+                    {body}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </Reveal>
 
         {/* Budget */}
-        <section aria-labelledby="budget-h" className={SECTION}>
-          <h2 id="budget-h" className={`${H2} mb-4 sm:mb-[18px]`}>
-            Shop by budget
-          </h2>
-          <div className="hide-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-3 sm:px-0">
-            {BUDGETS.map((budget) => (
-              <Link
-                key={budget.href}
-                href={budget.href}
-                className="border-border hover:bg-panel flex shrink-0 items-center justify-between gap-4 rounded-[18px] border px-4 py-3 sm:rounded-3xl sm:px-6 sm:py-[22px]"
-              >
-                <span>
-                  <span className="text-muted block text-[11px] sm:text-[13px]">{budget.pre}</span>
-                  <b className="text-lg tracking-[-0.04em] sm:text-[30px]">{budget.label}</b>
-                </span>
-                <span aria-hidden className="bg-fill hidden h-10 w-10 items-center justify-center rounded-full sm:flex">
-                  <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <Reveal>
+          <section aria-labelledby="budget-h" className={SECTION}>
+            <h2 id="budget-h" className={`${H2} mb-4 sm:mb-[18px]`}>
+              Shop by budget
+            </h2>
+            <div className="hide-scrollbar -mx-3 flex gap-2.5 overflow-x-auto px-3 sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-3.5 sm:px-0">
+              {BUDGETS.map((budget, i) => {
+                const dark = i === BUDGETS.length - 1;
+                return (
+                  <Link
+                    key={budget.href}
+                    href={budget.href}
+                    className={`${BUDGET_TINTS[i]} group relative isolate flex min-h-[112px] w-[168px] shrink-0 flex-col justify-between overflow-hidden rounded-[22px] p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_30px_-16px_rgba(51,37,34,0.5)] active:scale-[0.98] sm:min-h-[150px] sm:w-auto sm:rounded-[28px] sm:p-6`}
+                  >
+                    <span
+                      aria-hidden
+                      className={`absolute -right-6 -bottom-6 -z-10 h-24 w-24 rounded-full transition-transform duration-500 group-hover:scale-125 sm:h-32 sm:w-32 ${dark ? 'bg-surface/10' : 'bg-surface/45'}`}
+                    />
+                    <span
+                      aria-hidden
+                      className={`absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:rotate-12 sm:top-5 sm:right-5 sm:h-10 sm:w-10 ${dark ? 'bg-surface text-primary' : 'bg-primary text-surface'}`}
+                    >
+                      <ArrowUpRight className="h-4 w-4 sm:h-[18px] sm:w-[18px]" strokeWidth={2.2} />
+                    </span>
+                    <span>
+                      <span className={`block text-[11px] font-semibold sm:text-[13px] ${dark ? 'text-line' : 'text-primary/70'}`}>
+                        {budget.pre}
+                      </span>
+                      <b className="text-xl tracking-[-0.04em] sm:text-[30px]">{budget.label}</b>
+                    </span>
+                    <span className="self-end transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105">
+                      <CoinStack count={i + 1} />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        </Reveal>
 
         {/* Product rails */}
         {rails.map((rail) => (
-          <section key={rail.id} aria-labelledby={rail.id} className={SECTION}>
-            <SectionHead id={rail.id} title={rail.title} sub={rail.sub} href={rail.href} />
-            <div className="hide-scrollbar -mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1.5 sm:mx-0 sm:gap-4 sm:px-0">
-              {rail.items.map((product) => (
-                <RailCard key={product.id} product={product} city={cityOf(product)} />
-              ))}
-            </div>
-          </section>
+          <Reveal key={rail.id}>
+            <section
+              aria-labelledby={rail.id}
+              className={SECTION}
+            >
+              <SectionHead
+                id={rail.id}
+                title={rail.title}
+                sub={rail.sub}
+                href={rail.href}
+              />
+              <div className="hide-scrollbar -mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1.5 sm:mx-0 sm:gap-4 sm:px-0">
+                {rail.items.map((product) => (
+                  <RailCard
+                    key={product.id}
+                    product={product}
+                    city={cityOf(product)}
+                  />
+                ))}
+              </div>
+            </section>
+          </Reveal>
         ))}
 
         {/* Cities */}
         {cities.length > 0 && (
-          <section
-            aria-labelledby="city-h"
-            className={`${SECTION} bg-tint-sky flex flex-wrap items-start gap-4 rounded-3xl p-[18px] sm:gap-7 sm:rounded-[32px] sm:p-9`}
-          >
-            <div className="min-w-0 flex-[1_1_260px]">
-              <h2 id="city-h" className={H2}>
-                Thrift by city
-              </h2>
-              <p className="mt-2 hidden text-[15px] leading-[1.55] sm:block">
-                Browse what sellers near you are listing. Every store ships nationwide with NCM.
-              </p>
-            </div>
-            <div className="flex min-w-0 flex-[2_1_520px] flex-wrap gap-1.5 sm:gap-2">
-              {cities.map((city) => (
-                <Link
-                  key={city.slug}
-                  href={`/thrift-store/${city.slug}`}
-                  className="bg-surface hover:bg-surface/80 inline-flex h-[38px] items-center gap-2 rounded-full pr-3 pl-3 text-[13px] font-semibold sm:h-[46px] sm:pr-4 sm:text-sm"
-                >
-                  <MapPin className="hidden h-[15px] w-[15px] sm:block" strokeWidth={2} aria-hidden />
-                  {city.name} <span className="text-muted font-medium">{city.count}</span>
-                </Link>
-              ))}
-            </div>
-          </section>
+          <Reveal>
+            <section
+              aria-labelledby="city-h"
+              className={`${SECTION} bg-tint-sky flex flex-wrap items-start gap-4 rounded-3xl p-[18px] sm:gap-7 sm:rounded-[32px] sm:p-9`}
+            >
+              <div className="min-w-0 flex-[1_1_260px]">
+                <h2 id="city-h" className={H2}>
+                  Thrift by city
+                </h2>
+                <p className="mt-2 hidden text-[15px] leading-[1.55] sm:block">
+                  Browse what sellers near you are listing. Every store ships
+                  nationwide with NCM.
+                </p>
+              </div>
+              <div className="flex min-w-0 flex-[2_1_520px] flex-wrap gap-1.5 sm:gap-2">
+                {cities.map((city) => (
+                  <Link
+                    key={city.slug}
+                    href={`/thrift-store/${city.slug}`}
+                    className="bg-surface hover:bg-surface/80 inline-flex h-[38px] items-center gap-2 rounded-full pr-3 pl-3 text-[13px] font-semibold sm:h-[46px] sm:pr-4 sm:text-sm"
+                  >
+                    <MapPin
+                      className="hidden h-[15px] w-[15px] sm:block"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                    {city.name}{' '}
+                    <span className="text-muted font-medium">{city.count}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          </Reveal>
         )}
 
         <HomeReels className={SECTION} />
 
         {/* Stores */}
         {featuredStores.length > 0 && (
-          <section aria-labelledby="stores-h" className={SECTION}>
-            <SectionHead
-              id="stores-h"
-              title="Featured stores"
-              sub="Independent sellers, each reviewed before going live."
-              href="/shop?tab=stores"
-              cta="All stores"
-            />
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-4">
-              {featuredStores.map((store) => {
-                const slug = storeCity[store.id];
-                return (
-                  <StoreCard
-                    key={store.id}
-                    profile={store}
-                    covers={storeListings.get(store.id)?.covers}
-                    itemCount={storeListings.get(store.id)?.count ?? 0}
-                    location={slug ? cityName.get(slug) : null}
-                  />
-                );
-              })}
-            </div>
-          </section>
+          <Reveal>
+            <section aria-labelledby="stores-h" className={SECTION}>
+              <SectionHead
+                id="stores-h"
+                title="Featured stores"
+                sub="Independent sellers, each reviewed before going live."
+                href="/shop?tab=stores"
+                cta="All stores"
+              />
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-4">
+                {featuredStores.map((store) => {
+                  const slug = storeCity[store.id];
+                  return (
+                    <StoreCard
+                      key={store.id}
+                      profile={store}
+                      covers={storeListings.get(store.id)?.covers}
+                      itemCount={storeListings.get(store.id)?.count ?? 0}
+                      location={slug ? cityName.get(slug) : null}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          </Reveal>
         )}
 
         {/* Trust */}
-        <section aria-labelledby="trust-h" className={SECTION}>
-          <h2 id="trust-h" className={`${H2} mb-4 sm:mb-[18px]`}>
-            Why Nepal thrifts with us
-          </h2>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))] sm:gap-3">
-            {TRUST.map((item) => (
-              <div key={item.title} className={`${item.tint} flex flex-col gap-3.5 rounded-[18px] p-3.5 sm:rounded-3xl sm:p-[22px]`}>
-                <span className="bg-surface hidden h-12 w-12 items-center justify-center rounded-full sm:flex">
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <path d={item.d} />
-                  </svg>
-                </span>
-                <span>
-                  <b className="block text-sm sm:text-[17px]">{item.title}</b>
-                  <span className="text-xs leading-[1.4] sm:text-sm sm:leading-normal">{item.text}</span>
-                </span>
-              </div>
-            ))}
-          </div>
-          <Link href="/return-refund-policy" className="mt-3 inline-block text-[13px] font-bold underline">
-            How the guarantee works
-          </Link>
-        </section>
+        <Reveal>
+          <section aria-labelledby="trust-h" className={SECTION}>
+            <h2 id="trust-h" className={`${H2} mb-4 sm:mb-[18px]`}>
+              Why Nepal thrifts with us
+            </h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))] sm:gap-3">
+              {TRUST.map((item) => (
+                <div
+                  key={item.title}
+                  className={`${item.tint} flex flex-col gap-3.5 rounded-[18px] p-3.5 sm:rounded-3xl sm:p-[22px]`}
+                >
+                  <span className="bg-surface hidden h-12 w-12 items-center justify-center rounded-full sm:flex">
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d={item.d} />
+                    </svg>
+                  </span>
+                  <span>
+                    <b className="block text-sm sm:text-[17px]">{item.title}</b>
+                    <span className="text-xs leading-[1.4] sm:text-sm sm:leading-normal">
+                      {item.text}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <Link
+              href="/return-refund-policy"
+              className="mt-3 inline-block text-[13px] font-bold underline"
+            >
+              How the guarantee works
+            </Link>
+          </section>
+        </Reveal>
 
         {/* Guides */}
         {guides.length > 0 && (
-          <section aria-labelledby="guides-h" className={SECTION}>
-            <SectionHead
-              id="guides-h"
-              title="Learn to thrift"
-              sub="Guides from the Thriftverse journal."
-              href="/blogs"
-              cta="Journal"
-            />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))] sm:gap-4">
-              {guides.map((guide, i) => (
-                <Link key={guide.slug} href={`/blogs/${guide.slug}`} className="group flex flex-col gap-2.5">
-                  <span
-                    className={`${TINTS[(i * 3 + 2) % TINTS.length]} flex aspect-[16/10] items-center justify-center rounded-[18px] sm:rounded-[22px]`}
+          <Reveal>
+            <section aria-labelledby="guides-h" className={SECTION}>
+              <SectionHead
+                id="guides-h"
+                title="Learn to thrift"
+                sub="Guides from the Thriftverse journal."
+                href="/blogs"
+                cta="Journal"
+              />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))] sm:gap-4">
+                {guides.map((guide, i) => (
+                  <Link
+                    key={guide.slug}
+                    href={`/blogs/${guide.slug}`}
+                    className="group flex flex-col gap-2.5"
                   >
-                    <span className="bg-surface flex h-12 w-12 items-center justify-center rounded-full transition-transform group-hover:scale-105">
-                      <BookOpen className="h-5 w-5" strokeWidth={1.9} aria-hidden />
+                    <span
+                      className={`${TINTS[(i * 3 + 2) % TINTS.length]} flex aspect-[16/10] items-center justify-center rounded-[18px] sm:rounded-[22px]`}
+                    >
+                      <span className="bg-surface flex h-12 w-12 items-center justify-center rounded-full transition-transform group-hover:scale-105">
+                        <BookOpen
+                          className="h-5 w-5"
+                          strokeWidth={1.9}
+                          aria-hidden
+                        />
+                      </span>
                     </span>
-                  </span>
-                  <span className="px-1">
-                    <span className="text-muted text-xs font-bold">
-                      {guide.category} · {guide.readTime.replace(' read', '')}
+                    <span className="px-1">
+                      <span className="text-muted text-xs font-bold">
+                        {guide.category} · {guide.readTime.replace(' read', '')}
+                      </span>
+                      <b className="mt-1 block text-sm leading-[1.35] sm:text-base">
+                        {guide.title}
+                      </b>
                     </span>
-                    <b className="mt-1 block text-sm leading-[1.35] sm:text-base">{guide.title}</b>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          </Reveal>
         )}
 
         {/* FAQ */}
-        <section aria-labelledby="faq-h" className={`${SECTION} flex flex-wrap gap-5 sm:gap-7`}>
+        <section
+          aria-labelledby="faq-h"
+          className={`${SECTION} flex flex-wrap gap-5 sm:gap-7`}
+        >
           <div className="flex-[1_1_260px]">
             <h2 id="faq-h" className={H2}>
               Questions, answered
@@ -608,7 +719,10 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
               {SHOW_THRIFT_BUDDY ? (
                 <>
                   Or{' '}
-                  <Link href={BUDDY_HREF} className="text-primary font-semibold underline">
+                  <Link
+                    href={BUDDY_HREF}
+                    className="text-primary font-semibold underline"
+                  >
                     ask Thrift Buddy
                   </Link>{' '}
                   anything.
@@ -616,7 +730,10 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
               ) : (
                 <>
                   More in the{' '}
-                  <Link href="/faqs" className="text-primary font-semibold underline">
+                  <Link
+                    href="/faqs"
+                    className="text-primary font-semibold underline"
+                  >
                     full FAQ
                   </Link>
                   .
@@ -639,8 +756,9 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
               Got things you don’t use? Open a store.
             </h2>
             <p className="text-line max-w-[520px] text-[15px] leading-relaxed">
-              Free in the Thriftverse app. Your own link at yourname.thriftverse.shop, video
-              listings, and a small commission only when something sells.
+              Free in the Thriftverse app. Your own link at
+              yourname.thriftverse.shop, video listings, and a small commission
+              only when something sells.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -676,7 +794,10 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
         </Link>
       )}
 
-      <AppNav active="home" className="fixed inset-x-0 bottom-0 z-40 lg:hidden" />
+      <AppNav
+        active="home"
+        className="fixed inset-x-0 bottom-0 z-40 lg:hidden"
+      />
     </div>
   );
 }
