@@ -2,70 +2,148 @@
 
 import type { CatalogueStore } from '@/lib/seo/catalogue-types'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
-import { BLUR_DATA_URL } from '@/utils/imagePlaceholder'
-import { BadgeCheck, Store } from 'lucide-react'
-import Image from 'next/image'
+import FadeImage from '@/_components/common/FadeImage'
+import VerifiedBadge from '@/_components/common/VerifiedBadge'
 import Link from 'next/link'
+
+// Shown behind the mosaic tiles, and in place of any the store has no photo for.
+const TILE_TINTS = ['bg-tint-rose', 'bg-tint-sky', 'bg-tint-peach']
 
 interface StoreCardProps {
   profile: CatalogueStore
+  /** Cover photos of the store's listings for the mosaic; up to three used. */
+  covers?: string[]
+  itemCount?: number
+  /** Where the store is; shown in place of the @handle when known. */
+  location?: string | null
 }
 
-const StoreCard = ({ profile }: StoreCardProps) => {
+/**
+ * A store in a grid. From `sm` up it leads with a big photo mosaic; on a phone
+ * the store's name comes first and its photos sit in a row underneath.
+ */
+const StoreCard = ({ profile, covers = [], itemCount, location }: StoreCardProps) => {
   const storefrontUrl = getStorefrontUrl(profile.store_username)
-  const isRemoteImage =
+  const hasAvatar =
     profile.profile_image?.startsWith('http://') ||
     profile.profile_image?.startsWith('https://')
 
+  const meta = [
+    location || (profile.store_username && `@${profile.store_username}`),
+    itemCount !== undefined && `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  const avatar = (className: string) => (
+    <span className={`bg-tint-slate relative block shrink-0 overflow-hidden rounded-full ${className}`}>
+      {hasAvatar && (
+        <FadeImage src={profile.profile_image!} alt="" className="object-cover" sizes="52px" />
+      )}
+    </span>
+  )
+
+  const name = (
+    <>
+      <Link href={storefrontUrl} className="text-primary font-extrabold">
+        {profile.name}
+      </Link>
+      {profile.is_verified && <VerifiedBadge className="ml-1 h-4 w-4 align-[-3px]" />}
+    </>
+  )
+
   return (
-    <div className="group">
-      <div className="relative overflow-hidden rounded-xl bg-white shadow-sm transition-shadow duration-300 hover:shadow-md sm:rounded-2xl">
-        {/* Image */}
+    <article>
+      <Link
+        href={storefrontUrl}
+        className="border-border flex flex-col gap-2.5 rounded-[22px] border p-3 sm:hidden"
+      >
+        <span className="flex items-center gap-2.5">
+          {avatar('h-11 w-11')}
+          <span className="min-w-0 flex-1">
+            <b className="text-[15px]">{profile.name}</b>
+            {profile.is_verified && <VerifiedBadge className="ml-1 h-3.5 w-3.5 align-[-2px]" />}
+            {meta && <span className="text-muted block truncate text-xs">{meta}</span>}
+          </span>
+          <span className="bg-fill flex h-9 shrink-0 items-center rounded-full px-3.5 text-xs font-bold">
+            Visit
+          </span>
+        </span>
+        <span className="grid grid-cols-3 gap-1">
+          {TILE_TINTS.map((tint, i) => (
+            <span
+              key={tint}
+              className={`${tint} relative block aspect-square overflow-hidden ${
+                i === 0 ? 'rounded-l-xl rounded-r' : i === 2 ? 'rounded-l rounded-r-xl' : 'rounded'
+              }`}
+            >
+              {covers[i] && (
+                <FadeImage src={covers[i]} alt="" className="object-cover" sizes="33vw" />
+              )}
+            </span>
+          ))}
+        </span>
+      </Link>
+
+      <div className="hidden flex-col gap-3 sm:flex">
         <Link
           href={storefrontUrl}
-          className="relative block aspect-square overflow-hidden bg-white sm:aspect-[5/4]"
+          tabIndex={-1}
+          aria-hidden
+          className="grid h-[220px] grid-cols-[2fr_1fr] grid-rows-2 gap-1 overflow-hidden rounded-3xl"
         >
-          {profile.profile_image && isRemoteImage ? (
-            <Image
-              src={profile.profile_image}
-              alt={profile.name}
-              fill
-              loading="lazy"
-              placeholder="blur"
-              blurDataURL={BLUR_DATA_URL}
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <Store className="h-16 w-16 text-secondary/40" />
-            </div>
-          )}
+          {TILE_TINTS.map((tint, i) => (
+            <span key={tint} className={`${tint} relative block ${i === 0 ? 'row-span-2' : ''}`}>
+              {covers[i] && (
+                <FadeImage
+                  src={covers[i]}
+                  alt=""
+                  className="object-cover"
+                  sizes={i === 0 ? '260px' : '130px'}
+                />
+              )}
+            </span>
+          ))}
         </Link>
 
-        {/* Info */}
-        <div className="space-y-2.5 p-2.5 sm:space-y-3 sm:p-4">
-          <Link href={storefrontUrl}>
-            <div className="flex items-center gap-1">
-              <h3 className="truncate text-sm leading-tight font-semibold text-neutral-900 transition-colors group-hover:text-[#D4A373] sm:text-base">
-                {profile.name}
-              </h3>
-              {profile.is_verified && (
-                <BadgeCheck className="h-4 w-4 shrink-0 fill-blue-500 text-white sm:h-5 sm:w-5" />
-              )}
-            </div>
+        <div className="flex items-start gap-3 px-1">
+          {avatar('border-surface ring-border -mt-[30px] h-[52px] w-[52px] border-[3px] ring-1')}
+          <div className="min-w-0 flex-1">
+            {name}
+            {meta && <div className="text-muted mt-0.5 truncate text-[13px]">{meta}</div>}
+          </div>
+          <Link
+            href={storefrontUrl}
+            aria-label={`Visit ${profile.name}`}
+            className="bg-fill text-primary hover:bg-primary/10 flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-bold transition-colors"
+          >
+            Visit
           </Link>
-
-          {profile.store_username && (
-            <div className="flex items-center gap-1.5 text-xs text-neutral-600 sm:text-sm">
-              <Store className="h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="truncate">@{profile.store_username}</span>
-            </div>
-          )}
         </div>
       </div>
-    </div>
+    </article>
   )
 }
 
 export default StoreCard
+
+/** Placeholder in the shape of a StoreCard: mosaic, avatar, name, Visit. */
+export function StoreCardSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-3">
+      <div className="grid h-[220px] grid-cols-[2fr_1fr] grid-rows-2 gap-1 overflow-hidden rounded-3xl">
+        <span className="bg-fill row-span-2 block animate-pulse" />
+        <span className="bg-fill block animate-pulse" />
+        <span className="bg-fill block animate-pulse" />
+      </div>
+      <div className="flex items-start gap-3 px-1">
+        <span className="bg-fill border-surface -mt-[30px] block h-[52px] w-[52px] shrink-0 animate-pulse rounded-full border-[3px]" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-1">
+          <span className="bg-fill block h-4 w-3/5 animate-pulse rounded-full" />
+          <span className="bg-fill block h-3 w-2/5 animate-pulse rounded-full" />
+        </div>
+        <span className="bg-fill block h-10 w-[68px] shrink-0 animate-pulse rounded-full" />
+      </div>
+    </div>
+  )
+}

@@ -48,13 +48,13 @@ export default function ChatInput({ onSend, isLoading }: ChatInputProps) {
             disabled={isLoading}
             rows={1}
             maxLength={500}
-            className="flex-1 resize-none rounded-2xl border border-neutral-300 px-4 py-3 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#D4A373] focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed max-h-32 overflow-hidden"
+            className="flex-1 resize-none rounded-2xl border border-neutral-300 px-4 py-3 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed max-h-32 overflow-hidden"
           />
 
           <button
             onClick={handleSend}
             disabled={!input.trim() || isLoading}
-            className="flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#3B2F2F] text-white hover:bg-[#3B2F2F]/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex-shrink-0"
+            className="flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex-shrink-0"
           >
             <Send className="w-5 h-5" />
           </button>

@@ -165,7 +165,11 @@ export interface Product {
 }
 
 export interface ProductWithStore extends Product {
-  store: Pick<Profile, 'id' | 'name' | 'store_username' | 'currency'> | null;
+  store:
+    | (Pick<Profile, 'id' | 'name' | 'store_username' | 'currency'> &
+        // Only the product page's query selects these.
+        Partial<Pick<Profile, 'profile_image' | 'is_verified'>>)
+    | null;
 }
 
 export interface OrderItem {

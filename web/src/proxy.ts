@@ -56,9 +56,19 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(getStorefrontUrl(storeMatch[1]), 308)
   }
 
-  // Main domain: nothing to do. `/` is the marketplace and is statically
-  // rendered.
-  if (subdomain === '') return NextResponse.next()
+  if (subdomain === '') {
+    // The marketplace feed moved from '/' to /shop when '/' became the
+    // homepage. Links shared before that (and Google's sitelinks search box,
+    // until it re-reads the WebSite schema) still carry the feed's params, so
+    // they follow it. Checked here, ahead of the cache, so '/' stays static.
+    if (
+      pathname === '/' &&
+      ['q', 'category', 'tab'].some((key) => request.nextUrl.searchParams.has(key))
+    ) {
+      return NextResponse.redirect(new URL(`/shop${search}`, request.url), 308)
+    }
+    return NextResponse.next()
+  }
 
   // The storefront root is the one page a subdomain legitimately serves, and
   // this rewrite is what makes it cacheable.

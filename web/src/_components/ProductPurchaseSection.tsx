@@ -1,17 +1,18 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { ShoppingBag, ShoppingCart } from 'lucide-react'
-import { QuantitySelector } from './QuantitySelector'
-import { formatCheckoutPrice } from '@/utils/formatPrice'
+import PriceTag from '@/_components/product/PriceTag'
 import { useCart } from '@/contexts/CartContext'
+import { Minus, Plus } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import toast from 'react-hot-toast'
 
 interface ProductPurchaseSectionProps {
   productId: string
   productName: string
   price: number
+  /** Seller-declared original price, for the deal colour in the phone bar. */
+  originalPrice?: number | null
   currency: string
   availabilityCount: number
   isOutOfStock: boolean
@@ -20,10 +21,19 @@ interface ProductPurchaseSectionProps {
   coverImage?: string
 }
 
+const STEP_BUTTON =
+  'text-primary hover:bg-surface flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-30'
+
+/**
+ * Buy now / Add to cart. On phones the buttons sit in a bar pinned to the
+ * bottom of the screen (the page pads for it); from md up they stay inline.
+ * Quantity only appears when the seller has more than one.
+ */
 export default function ProductPurchaseSection({
   productId,
   productName,
   price,
+  originalPrice,
   currency,
   availabilityCount,
   isOutOfStock,
@@ -35,10 +45,12 @@ export default function ProductPurchaseSection({
   const { addItem, getItemQuantity } = useCart()
   const [quantity, setQuantity] = useState(1)
 
-  const handleBuyNow = () => {
-    if (isOutOfStock || quantity < 1 || quantity > availabilityCount) return
+  const isBuyDisabled =
+    isOutOfStock || quantity < 1 || quantity > availabilityCount
 
-    // Navigate to checkout page with product details including quantity
+  const handleBuyNow = () => {
+    if (isBuyDisabled) return
+
     const params = new URLSearchParams({
       productId,
       productName,
@@ -50,13 +62,12 @@ export default function ProductPurchaseSection({
   }
 
   const handleAddToCart = () => {
-    if (isOutOfStock || quantity < 1 || quantity > availabilityCount) return
+    if (isBuyDisabled) return
     if (!storeId || !storeName) {
       toast.error('Store information is missing')
       return
     }
 
-    // Check current cart quantity
     const currentCartQty = getItemQuantity(storeId, productId)
     const totalQty = currentCartQty + quantity
 
@@ -69,62 +80,95 @@ export default function ProductPurchaseSection({
       productId,
       productName,
       price,
-      quantity: totalQty, // Update to new total
+      quantity: totalQty,
       coverImage: coverImage || undefined,
       availabilityCount,
     })
 
-    toast.success(`${quantity} item(s) added to cart!`)
+    toast.success(
+      quantity === 1 ? 'Added to cart' : `${quantity} added to cart`
+    )
   }
 
-  const totalPrice = price * quantity
-  const isBuyDisabled = isOutOfStock || quantity < 1 || quantity > availabilityCount
-
   return (
-    <div className="w-full space-y-6">
-      {/* Quantity Selector - Only show if product is in stock */}
-      {!isOutOfStock && availabilityCount > 0 && (
-        <div className="rounded-2xl bg-gradient-to-br from-secondary/5 to-accent-2/5 p-6">
-          <QuantitySelector
-            maxQuantity={availabilityCount}
-            onQuantityChange={setQuantity}
-            initialQuantity={1}
-          />
-
-          {/* Total Price Display */}
-          <div className="mt-4 flex items-center justify-between rounded-xl bg-background/50 p-4">
-            <span className="text-sm font-medium text-primary/70">Total Price:</span>
-            <span className="font-heading text-2xl font-bold text-secondary">
-              {formatCheckoutPrice(totalPrice, currency)}
+    <div className="flex flex-col gap-3">
+      {!isOutOfStock && availabilityCount > 1 && (
+        <div className="flex items-center justify-between">
+          <span className="text-[15px] font-bold">Quantity</span>
+          <div className="bg-fill flex items-center gap-1 rounded-full p-1">
+            <button
+              type="button"
+              aria-label="Fewer"
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              disabled={quantity <= 1}
+              className={STEP_BUTTON}
+            >
+              <Minus className="h-4 w-4" strokeWidth={2.4} />
+            </button>
+            <span aria-live="polite" className="w-8 text-center text-[15px] font-bold tabular-nums">
+              {quantity}
             </span>
+            <button
+              type="button"
+              aria-label="More"
+              onClick={() => setQuantity((q) => Math.min(availabilityCount, q + 1))}
+              disabled={quantity >= availabilityCount}
+              className={STEP_BUTTON}
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.4} />
+            </button>
           </div>
         </div>
       )}
 
-      {/* Action Buttons */}
-      <div className="w-full space-y-3">
-        {/* Add to Cart Button - Only show if storeId is provided */}
-        {storeId && !isOutOfStock && (
+      <div className="bg-surface border-border fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t px-3.5 pt-3 pb-[max(18px,env(safe-area-inset-bottom))] md:static md:z-auto md:block md:border-0 md:p-0">
+        {/* The price panel is far above once a phone scrolls, so the bar
+            repeats it next to the buttons. */}
+        <div className="shrink-0 md:hidden">
+          <PriceTag
+            price={price}
+            currency={currency}
+            originalPrice={originalPrice}
+            size="sm"
+          />
+        </div>
+        {isOutOfStock ? (
           <button
-            onClick={handleAddToCart}
-            disabled={isBuyDisabled}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-secondary bg-transparent px-8 py-4 font-semibold text-secondary shadow-lg transition-all hover:bg-secondary hover:text-surface hover:scale-[1.02] hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 disabled:hover:bg-transparent disabled:hover:text-secondary"
+            type="button"
+            disabled
+            className="bg-fill text-muted h-[50px] w-full rounded-full text-[15px] font-bold md:h-[52px]"
           >
-            <ShoppingBag className="h-5 w-5" />
-            Add to Cart
+            Sold
           </button>
+        ) : (
+          <div className="grid flex-1 grid-cols-2 gap-2 md:gap-2.5">
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              disabled={isBuyDisabled}
+              className="bg-fill text-primary hover:bg-primary/10 h-[50px] cursor-pointer rounded-full text-[15px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 md:h-[52px]"
+            >
+              Buy now
+            </button>
+            {storeId && (
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={isBuyDisabled}
+                className="bg-primary text-surface hover:bg-primary/90 h-[50px] cursor-pointer rounded-full text-[15px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 md:h-[52px]"
+              >
+                Add to cart
+              </button>
+            )}
+          </div>
         )}
-
-        {/* Buy Now Button */}
-        <button
-          onClick={handleBuyNow}
-          disabled={isBuyDisabled}
-          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-8 py-4 font-semibold text-surface shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
-        >
-          <ShoppingCart className="h-5 w-5" />
-          {isOutOfStock ? 'Out of Stock' : 'Buy Now'}
-        </button>
       </div>
+
+      {!isOutOfStock && (
+        <span className="text-muted text-center text-xs">
+          No account needed · Cash on delivery or eSewa
+        </span>
+      )}
     </div>
   )
 }

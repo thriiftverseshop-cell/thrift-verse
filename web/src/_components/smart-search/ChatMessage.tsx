@@ -14,7 +14,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
   return (
     <div className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}>
       {!isUser && (
-        <div className="w-8 h-8 rounded-full bg-[#D4A373] flex items-center justify-center flex-shrink-0">
+        <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center flex-shrink-0">
           <Bot className="w-5 h-5 text-white" />
         </div>
       )}
@@ -24,7 +24,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
         <div
           className={`rounded-2xl px-4 py-2.5 ${
             isUser
-              ? 'bg-[#3B2F2F] text-white'
+              ? 'bg-primary text-white'
               : message.error
               ? 'bg-red-50 text-red-900 border border-red-200'
               : 'bg-neutral-100 text-neutral-900'

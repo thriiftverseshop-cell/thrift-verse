@@ -131,3 +131,13 @@ export function formatCheckoutPrice(
 ): string {
   return formatPrice(price, currency, { showDecimals: false })
 }
+
+/**
+ * A money amount in the buying flow: whole rupees without the ".00", but the
+ * paisa when there are any, so what is shown is exactly what is charged.
+ */
+export function formatAmount(amount: number, currency: string): string {
+  return Number.isInteger(amount)
+    ? formatProductPrice(amount, currency)
+    : formatCheckoutPrice(amount, currency)
+}

@@ -31,11 +31,11 @@ export default function DownloadReceipt({
     const doc = new jsPDF()
 
     // Set colors matching app theme
-    const primaryColor = [59, 47, 47] // Rich espresso brown #3B2F2F
-    const secondaryColor = [212, 163, 115] // Warm tan #D4A373
-    const textColor = [59, 47, 47] // Primary color for text
-    const lightBorder = [199, 191, 179] // Border color #C7BFB3
-    const backgroundColor = [250, 247, 242] // Background #FAF7F2
+    const primaryColor = [51, 37, 34] // Ink #332522
+    const secondaryColor = [201, 143, 78] // Accent #C98F4E
+    const textColor = [51, 37, 34] // Primary color for text
+    const lightBorder = [236, 231, 226] // Border #ECE7E2
+    const backgroundColor = [255, 255, 255] // Background #FFFFFF
 
     // Add header background with gradient effect (primary to secondary)
     doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2])
