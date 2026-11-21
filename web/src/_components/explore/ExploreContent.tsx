@@ -22,7 +22,7 @@ import {
   sortProducts,
   sortStores,
 } from '@/utils/exploreHelpers';
-import { MapPin, Package, Search, Sparkles, Store } from 'lucide-react';
+import { ChevronDown, MapPin, Package, Search, Sparkles, Store } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { pinHeight, STORE_GRID } from '@/lib/card-layout';
@@ -882,16 +882,23 @@ export default function ExploreContent({
                     <span aria-hidden className="bg-border mx-1.5 h-[22px] w-px" />
                   </>
                 )}
-                <label className="text-muted flex items-center gap-1.5 text-[13px]">
+                <label className="text-muted flex items-center gap-2 text-[13px]">
                   Sort
-                  <select
-                    value={storeSort}
-                    onChange={(e) => setStoreSort(e.target.value as 'items' | 'newest')}
-                    className="bg-fill text-primary h-[34px] cursor-pointer rounded-full px-3 text-[13px] font-semibold outline-none"
-                  >
-                    <option value="items">Most items</option>
-                    <option value="newest">Newest stores</option>
-                  </select>
+                  <span className="relative inline-flex">
+                    <select
+                      value={storeSort}
+                      onChange={(e) => setStoreSort(e.target.value as 'items' | 'newest')}
+                      className="bg-fill text-primary h-[38px] cursor-pointer appearance-none rounded-full py-0 pr-9 pl-4 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    >
+                      <option value="items">Most items</option>
+                      <option value="newest">Newest stores</option>
+                    </select>
+                    <ChevronDown
+                      className="text-primary pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2"
+                      strokeWidth={2.2}
+                      aria-hidden
+                    />
+                  </span>
                 </label>
               </div>
             </div>

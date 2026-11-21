@@ -26,6 +26,7 @@ const RULES = [
   'All four profile links are required: we check each follow before picking winners.',
   'Option A requires trying the ThriftCoin loading feature. Coins stay in your wallet to spend whenever you like, but are not refundable to eSewa.',
   'Entries whose app username or social handles don’t check out are disqualified at judging.',
+  'Votes from anyone who hasn’t entered the campaign are disqualified.',
   'Winners are chosen at Thriftverse’s discretion and announced on the Thriftverse WhatsApp channel.',
 ];
 

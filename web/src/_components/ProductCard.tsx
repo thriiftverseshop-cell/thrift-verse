@@ -1,6 +1,7 @@
 'use client';
 
 import AddToCartButton from '@/_components/AddToCartButton';
+import DiscountBadge from '@/_components/common/DiscountBadge';
 import FadeImage from '@/_components/common/FadeImage';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
 import { pinRatio, pinTint } from '@/lib/card-layout';
@@ -110,11 +111,7 @@ const ProductCard = ({
               Sold
             </span>
           ) : (
-            discount >= 5 && (
-              <span className="bg-tint-sage text-deal absolute top-2 right-2 flex h-6 items-center rounded-full px-2 text-[11px] font-extrabold sm:top-3 sm:right-3 sm:text-xs">
-                −{discount}%
-              </span>
-            )
+            discount >= 5 && <DiscountBadge percent={discount} className="top-2 right-2 sm:top-3 sm:right-3" />
           )}
 
           <span

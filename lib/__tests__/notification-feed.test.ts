@@ -25,6 +25,10 @@ describe("notificationLook — a new follower reads as good news", () => {
     expect(notificationLook("new_follower")).toEqual({ icon: "user", tone: "good" });
   });
 
+  it("gives an admin announcement its own icon as plain news", () => {
+    expect(notificationLook("admin_announcement")).toEqual({ icon: "mail", tone: "neutral" });
+  });
+
   it("falls back to a bell for a type this build doesn't know", () => {
     expect(notificationLook("something_new")).toEqual({ icon: "bell", tone: "neutral" });
   });

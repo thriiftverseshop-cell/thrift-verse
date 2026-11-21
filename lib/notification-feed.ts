@@ -34,6 +34,8 @@ const LOOK: Record<NotificationType, NotificationLook> = {
   payment_released: { icon: "coins", tone: "money" },
   store_verification_approved: { icon: "shield", tone: "good" },
   store_verification_rejected: { icon: "shield", tone: "bad" },
+  // A message from the ThriftVerse team — news, not a verdict on anything yours.
+  admin_announcement: { icon: "mail", tone: "neutral" },
 };
 
 const DEFAULT_LOOK: NotificationLook = { icon: "bell", tone: "neutral" };

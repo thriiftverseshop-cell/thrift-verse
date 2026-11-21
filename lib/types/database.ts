@@ -33,7 +33,10 @@ export type NotificationType =
   | "payment_rejected"
   | "payment_released"
   | "store_verification_approved"
-  | "store_verification_rejected";
+  | "store_verification_rejected"
+  // Custom message sent from the admin panel's Notifications page. Carries
+  // data.broadcast_id (and data.href when the admin picked a screen to open).
+  | "admin_announcement";
 
 // Store verification request state. `unverified` = never submitted,
 // `pending` = awaiting admin review, `approved`/`rejected` = admin decision.

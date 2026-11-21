@@ -1,4 +1,5 @@
 import AddToCartButton from '@/_components/AddToCartButton';
+import DiscountBadge from '@/_components/common/DiscountBadge';
 import FadeImage from '@/_components/common/FadeImage';
 import { pinTint } from '@/lib/card-layout';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
@@ -22,7 +23,7 @@ export default function RailCard({ product, city }: RailCardProps) {
   const discount = original ? Math.round((1 - product.price / original) * 100) : 0;
 
   return (
-    <article className="flex w-[148px] shrink-0 snap-start flex-col gap-2 sm:w-[210px] sm:gap-2.5">
+    <article className="group flex w-[148px] shrink-0 snap-start flex-col gap-2 sm:w-[210px] sm:gap-2.5">
       <div className="relative">
         <Link
           href={href}
@@ -34,15 +35,11 @@ export default function RailCard({ product, city }: RailCardProps) {
             <FadeImage
               src={product.cover_image}
               alt=""
-              className="object-cover hover:opacity-90"
+              className="object-cover transition-transform duration-500 ease-out hover:scale-105"
               sizes="(max-width: 640px) 148px, 210px"
             />
           )}
-          {discount >= 5 && (
-            <span className="bg-surface text-deal absolute top-2 left-2 rounded-full px-2 py-[3px] text-[11px] font-extrabold sm:top-2.5 sm:left-2.5 sm:px-[9px] sm:py-1 sm:text-xs">
-              −{discount}%
-            </span>
-          )}
+          {discount >= 5 && <DiscountBadge percent={discount} className="top-2 left-2 sm:top-2.5 sm:left-2.5" />}
         </Link>
         {product.store?.id && (
           <AddToCartButton

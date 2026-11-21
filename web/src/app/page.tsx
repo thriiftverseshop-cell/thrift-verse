@@ -34,9 +34,9 @@ export const revalidate = 86400;
 // The root layout's title template applies to CHILD segments only, not to the
 // page in the same segment as the layout - so this one page carries the brand
 // suffix itself. Kept under ~62 characters so Google does not truncate it.
-const MAIN_TITLE = 'Thriftverse | Buy & Sell Preloved Items';
+const MAIN_TITLE = 'Online Thrift Store Nepal | Preloved Clothes | Thriftverse';
 const MAIN_DESCRIPTION =
-  'Nepal’s online thrift marketplace. Buy preloved clothes, shoes, bags and vintage fashion from independent thrift sellers in Kathmandu, Pokhara, Butwal and across Nepal. eSewa checkout, NCM delivery nationwide.';
+  'Nepal’s online thrift store and marketplace. Buy preloved clothes, secondhand shoes, bags and vintage fashion from independent thrift sellers in Kathmandu, Pokhara, Butwal and across Nepal. eSewa checkout, NCM delivery nationwide.';
 
 export async function generateMetadata(): Promise<Metadata> {
   return {

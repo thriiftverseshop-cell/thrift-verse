@@ -584,6 +584,256 @@ export const blogs: Blog[] = [
     ],
     conclusion: `The difference between selling in DMs and running a store is mostly infrastructure: a permanent link, real payment handling, and delivery you do not have to arrange yourself. Get the photographs and measurements right, price honestly, and the rest is handled. Your first sale is usually within days of your first ten listings.`,
   },
+
+  {
+    slug: 'thrift-shopping-tips-nepal',
+    title: 'Thrift Shopping Tips for Nepal: 10 Rules for Buying Smarter',
+    metaTitle: 'Thrift Shopping Tips for Nepal',
+    excerpt:
+      'Ten practical rules for thrifting in Nepal, online or in person - how to check condition, read measurements, spot a fair price and avoid regrets.',
+    category: 'Buyer Guide',
+    readTime: '6 min read',
+    publishedAt: 'November 4, 2026',
+    author: 'Thriftverse Team',
+    coverEmoji: '🧺',
+    intro: `Thrifting is part patience, part pattern recognition. The people who come home with the best finds are rarely luckier than anyone else - they just check the same few things every time. These are the rules that matter most when buying secondhand in Nepal, whether you are in a Kathmandu market or browsing online.`,
+    steps: [
+      {
+        title: 'Know your measurements before you shop',
+        description:
+          'Secondhand sizing is unreliable. A "M" from a different decade or country can fit like an XS or an XL. Measure a garment you already own and love, then compare chest, length and shoulder width against the numbers on the listing, not the size label.',
+        highlight: 'Measurements beat size labels every time in thrift.',
+      },
+      {
+        title: 'Check condition in the right order',
+        description:
+          'Look at underarms, collars, cuffs, hems and any seam under strain first - that is where wear starts. For shoes, check the sole and heel before the upper. For bags, check straps, zips and the lining. Cosmetic flaws are fine if the price reflects them; structural flaws rarely are.',
+      },
+      {
+        title: 'Read the photographs, not just the title',
+        description:
+          'Good sellers photograph the label, the fabric up close and every flaw. If a listing has one blurry photo and no condition note, treat that as information. Online, the seller\'s honesty is most of what you are buying.',
+      },
+      {
+        title: 'Learn what a fair price looks like',
+        description:
+          'Condition matters more than brand, and prices vary by garment type. Use a price guide as a sanity check before you pay, and treat anything far above the usual range as needing an explanation.',
+        link: { href: '/blogs/thrift-clothing-prices-in-nepal', label: 'See typical thrift prices in Nepal' },
+      },
+      {
+        title: 'Prioritise what holds value',
+        description:
+          'Denim, outerwear, leather, wool and well-made bags last decades and are where thrifting saves the most. Thin basics and fast-fashion tees wear out quickly and are often better bought new.',
+        link: { href: '/thrift/clothing', label: 'Browse preloved clothing' },
+      },
+      {
+        title: 'Look for natural fabrics',
+        description:
+          'Cotton, wool, linen and silk hold up to many washes and usually feel better than synthetics of the same age. Check the care label - it tells you the fibre content and how it should be washed.',
+      },
+      {
+        title: 'Buy for the wardrobe you have',
+        description:
+          'The easiest way to waste money thrifting is buying "it was cheap" pieces that go with nothing you own. Before checking out, name three outfits the item would work in. If you cannot, leave it.',
+      },
+      {
+        title: 'Wash everything before first wear',
+        description:
+          'Wash or dry-clean every secondhand piece before wearing it, whatever the seller did. It removes storage smell, resets the fabric and lets you see how it behaves in a wash before you are attached to it.',
+      },
+      {
+        title: 'Do not be afraid of small repairs',
+        description:
+          'A missing button, a loose hem or a small seam gap costs very little to fix at a local tailor and can turn an overlooked piece into the best thing you own. Factor the repair into the price you are willing to pay.',
+      },
+      {
+        title: 'Shop often, and move quickly on one-offs',
+        description:
+          'Every thrift item is a single piece. If a listing is right on measurements, condition and price, it will not wait. Browsing regularly - rather than in one long session - is how you catch new stock before it sells.',
+        link: { href: '/', label: 'Browse the latest thrift listings' },
+      },
+    ],
+    conclusion: `None of these rules are complicated, and none require expertise. They just slow you down by thirty seconds per item, which is the difference between a wardrobe of finds and a pile of impulse buys. Check measurements, check condition, check the price, and buy the pieces that will still be in your wardrobe in five years.`,
+    faqs: [
+      {
+        question: 'What should I check when buying thrift clothes?',
+        answer:
+          'Check the measurements against a garment you already own, then inspect underarms, collar, cuffs, hems and seams for wear. Read the fibre content on the care label, and look for photographs of every flaw. Wash the item before first wear.',
+      },
+      {
+        question: 'Is it safe to buy thrift clothes online in Nepal?',
+        answer:
+          'Yes, if the seller shows real photographs of the actual item, discloses condition and gives measurements. On Thriftverse you can pay by eSewa or cash on delivery, and orders ship nationwide through NCM with a tracking code.',
+      },
+      {
+        question: 'What are the best things to buy secondhand?',
+        answer:
+          'Denim, outerwear, leather goods, wool knitwear and well-made bags. They are built to last and are where thrifting saves the most compared with buying new.',
+      },
+      {
+        question: 'How do I wash thrifted clothes?',
+        answer:
+          'Follow the care label. If there is none, wash gently in cold water, and use dry-cleaning for wool, silk or structured outerwear. Wash everything once before first wear.',
+      },
+    ],
+  },
+
+  {
+    slug: 'buy-secondhand-shoes-in-nepal',
+    title: 'How to Buy Secondhand Shoes in Nepal (and Spot Real Branded Pairs)',
+    metaTitle: 'Buy Secondhand Shoes in Nepal: A Guide',
+    excerpt:
+      'What to check before buying preloved sneakers and boots in Nepal - sole wear, sizing, authenticity and fair prices - plus how to buy shoes online safely.',
+    category: 'Buyer Guide',
+    readTime: '6 min read',
+    publishedAt: 'November 4, 2026',
+    author: 'Thriftverse Team',
+    coverEmoji: '👟',
+    intro: `Footwear is where thrifting saves the most money in Nepal, because new branded shoes carry heavy import pricing. It is also where careless buying goes wrong fastest: a pair that looks perfect in a photo can have a dead sole, wrong sizing or a fake label. Here is how to buy secondhand shoes without those mistakes.`,
+    steps: [
+      {
+        title: 'Start with the sole, not the upper',
+        description:
+          'The upper can be cleaned; a worn-through sole cannot be fixed cheaply. Check that the tread pattern is still visible, that the heel is not worn down on one side, and that the midsole is not cracking or crumbling. Ask for a sole photograph if the listing does not include one.',
+        highlight:
+          'A branded pair with a worn sole is worth far less than the label suggests.',
+      },
+      {
+        title: 'Check the inside',
+        description:
+          'Look at the insole and heel lining. Heavy indentation from a previous owner\'s foot and torn lining tell you how much wear the pair has had. A clean, intact interior usually means gentle use.',
+      },
+      {
+        title: 'Get the size right',
+        description:
+          'Sizing varies between brands and between years. Treat the size on the tag as a starting point and ask the seller for the inner-sole length in centimetres. Compare it to a pair that fits you well, measured the same way.',
+        tip: 'Measure your best-fitting pair from the inside heel to the tip of the insole and keep that number in your phone.',
+      },
+      {
+        title: 'How to spot genuine branded shoes',
+        description:
+          'Counterfeit shoes are common in every market. Before paying a branded price, check:\n\n• Stitching - even, tight and consistent, with no glue marks around the sole edge\n• Labels and tags inside the tongue - crisp printing, correct spelling and a matching style code\n• Materials and weight - fakes often feel light and stiff\n• Logo shape and placement against official product photos\n• The price - a "new-condition" pair priced far below the usual range deserves suspicion',
+      },
+      {
+        title: 'What do secondhand shoes cost in Nepal?',
+        description:
+          'As a rough guide, everyday shoes and sandals run NPR 500-1,500, sneakers NPR 1,000-3,500, and branded sneakers and boots NPR 2,500-6,000, depending on condition.',
+        link: { href: '/blogs/thrift-clothing-prices-in-nepal', label: 'See the full price guide' },
+      },
+      {
+        title: 'Clean and refresh a pair after buying',
+        description:
+          'Remove the insoles, wash them by hand with mild soap, and let everything air-dry away from direct sun. Wipe the upper with a damp cloth. For leather, a light conditioner extends life considerably. A thorough clean also removes any storage smell.',
+      },
+      {
+        title: 'Buying shoes online safely',
+        description:
+          'Choose sellers who photograph the actual pair from several angles, show the soles and state the size and condition. On Thriftverse you can browse secondhand shoes from independent sellers across Nepal, pay by eSewa or cash on delivery, and receive your order through NCM with a tracking code.',
+        link: { href: '/thrift/shoes', label: 'Browse secondhand shoes' },
+      },
+    ],
+    conclusion: `Secondhand shoes are one of the best buys in thrift when you check the sole, confirm the size in centimetres and verify authenticity before paying a branded price. Take those three steps and a good pair will give you years of wear for a fraction of retail.`,
+    faqs: [
+      {
+        question: 'Is it okay to buy secondhand shoes?',
+        answer:
+          'Yes. Shoes in good condition with an intact sole are perfectly sound to buy used. Clean the insoles and interior thoroughly before wearing.',
+      },
+      {
+        question: 'How do I check if secondhand sneakers are real?',
+        answer:
+          'Compare stitching quality, inner labels and style code, materials and logo shape against official product photos, and be wary of a pair priced far below the usual range for that model.',
+      },
+      {
+        question: 'Where can I buy secondhand branded shoes in Nepal?',
+        answer:
+          'Thriftverse lists preloved sneakers and boots from independent sellers nationwide, each with size, condition notes and photographs of the actual pair. Payment is by eSewa or cash on delivery, with NCM delivery across Nepal.',
+      },
+      {
+        question: 'How much do secondhand shoes cost in Nepal?',
+        answer:
+          'Roughly NPR 500-1,500 for everyday shoes and sandals, NPR 1,000-3,500 for sneakers, and NPR 2,500-6,000 for branded sneakers and boots, depending on condition.',
+      },
+    ],
+  },
+
+  {
+    slug: 'vintage-clothes-in-nepal',
+    title: 'Vintage Clothes in Nepal: How to Find, Spot and Style Them',
+    metaTitle: 'Vintage Clothes in Nepal: A Buyer Guide',
+    excerpt:
+      'What counts as vintage, where to find it in Nepal, how to tell it from simply old, and how to care for it once it is yours.',
+    category: 'Buyer Guide',
+    readTime: '6 min read',
+    publishedAt: 'November 4, 2026',
+    author: 'Thriftverse Team',
+    coverEmoji: '🧥',
+    intro: `Vintage is the part of thrifting people get most excited about and understand least. A twenty-year-old tee and a genuine 1970s jacket are not the same thing, and paying vintage prices for ordinary used clothing is the most common mistake buyers make. This guide covers what vintage really means and how to shop for it in Nepal.`,
+    steps: [
+      {
+        title: 'What counts as vintage?',
+        description:
+          'The usual convention is that "vintage" means at least 20 years old, and genuinely representative of its era. Anything older than about 100 years is antique. A piece that is merely secondhand or "old" is not automatically vintage - it also has to carry the style, construction or label of its period.',
+      },
+      {
+        title: 'How to tell vintage from simply old',
+        description:
+          'Check these clues:\n\n• Labels - older tags use different fonts, layouts and often state the country of manufacture prominently\n• Zips - metal zips, especially branded ones, point to older garments\n• Construction - single-needle stitching, generous seam allowances and hand-finished details\n• Fabric - heavier natural fibres, or older synthetics with a distinct feel\n• Sizing - older sizes run noticeably smaller than modern labels',
+        highlight:
+          'Condition and construction matter as much as age. A well-kept 1990s jacket often beats a tired 1970s one.',
+      },
+      {
+        title: 'Where to find vintage clothes in Nepal',
+        description:
+          'Vintage turns up in secondhand markets, among imported bales and from private sellers clearing wardrobes. Because the pieces are scattered, browsing a marketplace that gathers many independent sellers is the most efficient way to see a lot of stock at once.',
+        link: { href: '/thrift/clothing', label: 'Browse preloved clothing from sellers across Nepal' },
+      },
+      {
+        title: 'Which vintage pieces are best to buy',
+        description:
+          'Denim jackets, leather and suede outerwear, wool coats and knitwear, and good-quality shirts are the pieces that have aged best. They are built to last and tend to fit modern wardrobes easily.',
+      },
+      {
+        title: 'Check measurements before you buy',
+        description:
+          'Vintage sizing differs sharply from modern sizing, so ignore the label. Use garment measurements and compare them to something you own. Ask the seller for shoulder width, chest and length if they are not listed.',
+      },
+      {
+        title: 'How to care for vintage clothing',
+        description:
+          'Wash gently, by hand where possible, in cold water with a mild detergent. Avoid tumble-drying; dry flat or hang away from direct sun. Store on padded hangers and use dry-cleaning for delicate or structured pieces. Test any cleaning method on a hidden seam first.',
+      },
+      {
+        title: 'How much should vintage cost in Nepal?',
+        description:
+          'Branded or genuinely vintage outerwear typically runs NPR 1,500-4,000 and sometimes above, depending on rarity and condition. Price on condition and scarcity, not on the word "vintage" in the listing.',
+        link: { href: '/blogs/thrift-clothing-prices-in-nepal', label: 'See the full thrift price guide' },
+      },
+    ],
+    conclusion: `Real vintage rewards patience and a trained eye: check the label, the zip, the stitching and the measurements, and be honest about condition. Do that and you will end up with pieces that are better made than almost anything on the high street, at a fraction of the price.`,
+    faqs: [
+      {
+        question: 'What is the difference between vintage and secondhand?',
+        answer:
+          'Secondhand means any previously owned item. Vintage means at least about 20 years old and representative of its era. All vintage is secondhand, but most secondhand clothing is not vintage.',
+      },
+      {
+        question: 'Can I buy vintage clothes online in Nepal?',
+        answer:
+          'Yes. Independent sellers on Thriftverse list preloved and vintage pieces with real photographs and condition notes. You can pay by eSewa or cash on delivery and receive your order through NCM.',
+      },
+      {
+        question: 'How do I know if a vintage item is authentic?',
+        answer:
+          'Check the label design, zip type, stitching and fabric against the period the seller claims. Be cautious when the price or description relies on the word "vintage" without any detail about age or construction.',
+      },
+      {
+        question: 'How do I wash vintage clothes?',
+        answer:
+          'Hand-wash in cold water with mild detergent, dry flat or on a padded hanger away from sun, and dry-clean delicate or structured pieces. Test a hidden seam first.',
+      },
+    ],
+  },
 ];
 
 export function getBlogBySlug(slug: string): Blog | undefined {
