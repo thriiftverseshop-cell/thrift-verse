@@ -1,7 +1,7 @@
 'use client'
 
 import * as Sentry from '@sentry/nextjs'
-import { ArrowLeft, PackageX } from 'lucide-react'
+import { PackageX } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect } from 'react'
 
@@ -19,30 +19,29 @@ export default function ProductError({
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
       <div className="flex max-w-md flex-col items-center text-center">
-        <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-secondary/10">
-          <PackageX className="h-10 w-10 text-secondary" />
+        <div className="bg-tint-peach mb-6 flex h-20 w-20 items-center justify-center rounded-[22px]">
+          <PackageX className="text-primary h-10 w-10" strokeWidth={1.5} />
         </div>
 
-        <h1 className="font-heading mb-2 text-2xl font-bold text-primary">
+        <h1 className="text-primary mb-2 text-[28px] leading-[1.1] font-extrabold tracking-[-0.035em]">
           Something went wrong
         </h1>
-        <p className="mb-8 text-sm text-primary/60">
-          We couldn&apos;t load this product. Please try again or go back to the store.
+        <p className="text-muted mb-7 text-base leading-[1.6]">
+          We couldn&apos;t load this piece. Try again, or keep browsing the shop.
         </p>
 
-        <div className="flex w-full flex-col gap-3 sm:flex-row">
+        <div className="flex flex-wrap justify-center gap-2.5">
           <button
             onClick={reset}
-            className="flex-1 cursor-pointer rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="bg-primary text-surface inline-flex h-[50px] cursor-pointer items-center rounded-full px-6 font-bold"
           >
             Try again
           </button>
           <Link
             href="/shop"
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-border px-6 py-3 text-sm font-semibold text-primary transition-colors hover:bg-secondary/10"
+            className="bg-fill text-primary inline-flex h-[50px] items-center rounded-full px-6 font-bold"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Back to store
+            Back to shop
           </Link>
         </div>
       </div>

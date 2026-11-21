@@ -153,6 +153,8 @@ interface SearchFiltersProps {
   categories: string[];
   selectedCategories: string[];
   onCategoriesChange: (categories: string[]) => void;
+  /** Shown between the filter pills and Sort (the scrolled bar's search). */
+  middle?: React.ReactNode;
 }
 
 /**
@@ -172,6 +174,7 @@ export default function SearchFilters({
   categories,
   selectedCategories,
   onCategoriesChange,
+  middle,
 }: SearchFiltersProps) {
   const [open, setOpen] = useState<{ key: PopKey; left: number; width: number } | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -564,13 +567,17 @@ export default function SearchFilters({
             Clear all
           </button>
         )}
-        <span className="min-w-2 flex-1" />
+        {middle ? (
+          <div className="mx-auto hidden max-w-[560px] min-w-[260px] flex-1 px-3 md:block">{middle}</div>
+        ) : (
+          <span className="min-w-2 flex-1" />
+        )}
         <button
           type="button"
           onClick={toggleOpen('sort', true)}
           aria-expanded={open?.key === 'sort'}
           aria-haspopup="listbox"
-          className="border-line bg-surface text-primary inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border pr-3.5 pl-[18px] text-sm whitespace-nowrap"
+          className="border-line bg-surface text-primary inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border pr-3.5 pl-[18px] text-sm whitespace-nowrap"
         >
           <span className="text-muted hidden sm:inline">Sort by</span>
           <b>{SORTS.find((s) => s.id === filters.sort)?.label}</b>

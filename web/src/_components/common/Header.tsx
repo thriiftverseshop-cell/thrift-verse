@@ -9,13 +9,14 @@ import {
   SHOP_PATH,
   writeExploreUrl,
 } from '@/lib/explore-url';
-import { Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { SHOW_THRIFT_BUDDY } from '@/lib/thrift-buddy';
+import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
+import { ChevronDown, Menu, Search, ShoppingBag, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-const SHOW_THRIFT_BUDDY = process.env.NEXT_PUBLIC_ENABLE_THRIFT_BUDDY === 'true';
 
 // Reachable from the menu only - the bar itself keeps to shopping.
 const moreLinks = [
@@ -34,12 +35,28 @@ interface HeaderProps {
   seamless?: boolean;
   /** The page shows the phone's bottom bar, which carries the cart. */
   appNav?: boolean;
+  /**
+   * Search something other than the shop, e.g. videos on /watch: the box
+   * shows `query` and hands submits to `onSearch`.
+   */
+  search?: {
+    placeholder: string;
+    query: string;
+    onSearch: (query: string) => void;
+  };
+  /**
+   * Slide the header up out of view (sticky only). /shop does this once its
+   * filter bar, which carries its own search, takes over the top of the screen.
+   */
+  hidden?: boolean;
 }
 
 export default function Header({
   position = 'fixed',
   seamless = false,
   appNav = false,
+  search,
+  hidden = false,
 }: HeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -49,9 +66,22 @@ export default function Header({
   const onMarketplace = pathname === SHOP_PATH;
   const searchRef = useRef<HTMLInputElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const [menuTop, setMenuTop] = useState(0);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [storesTab, setStoresTab] = useState(false);
+  // The search bar's "All ▾" category: one category, or '' for everything.
+  // Until the shopper changes it, a search keeps whatever categories /shop has.
+  const [scope, setScope] = useState('');
+  const [scopeTouched, setScopeTouched] = useState(false);
+
+  // Follow the page's own search (back/forward, a cleared field) into the box.
+  const [syncedSearch, setSyncedSearch] = useState(search?.query);
+  if (search && search.query !== syncedSearch) {
+    setSyncedSearch(search.query);
+    setQuery(search.query);
+  }
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
@@ -65,8 +95,10 @@ export default function Header({
   useEffect(() => {
     if (!onMarketplace) return;
     const mirrorUrl = () => {
-      const { query, tab } = readExploreUrl();
+      const { query, tab, categories } = readExploreUrl();
       setQuery(query);
+      setScope(categories.length === 1 ? categories[0] : '');
+      setScopeTouched(false);
       setStoresTab(tab === 'stores');
     };
     mirrorUrl();
@@ -107,11 +139,21 @@ export default function Header({
     // Drops the phone keyboard so the results are visible.
     (document.activeElement as HTMLElement | null)?.blur();
     setIsMenuOpen(false);
+    if (search) {
+      search.onSearch(q);
+      return;
+    }
     if (onMarketplace) {
-      writeExploreUrl({ ...readExploreUrl(), query: q }, 'push');
+      const current = readExploreUrl();
+      const categories = scopeTouched ? (scope ? [scope] : []) : current.categories;
+      writeExploreUrl({ ...current, query: q, categories }, 'push');
       window.scrollTo({ top: 0 });
     } else {
-      router.push(q ? `${SHOP_PATH}?q=${encodeURIComponent(q)}` : SHOP_PATH);
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (scope) params.set('category', scope);
+      const query = params.toString();
+      router.push(query ? `${SHOP_PATH}?${query}` : SHOP_PATH);
     }
   };
 
@@ -144,232 +186,280 @@ export default function Header({
       : 'Cart';
 
   return (
-    <header
-      className={`${
-        position === 'fixed' ? 'fixed inset-x-0 top-0' : 'sticky top-0'
-      } bg-surface z-50 border-b transition-colors duration-300 ${
-        isScrolled && !seamless ? 'border-border' : 'border-transparent'
-      }`}
-    >
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-3 sm:px-5 md:h-20">
-        <Link
-          href="/"
-          aria-label="Thriftverse home"
-          className="flex shrink-0 items-center rounded-full"
-        >
-          <Image
-            src="/images/fav-icon.png"
-            alt=""
-            width={44}
-            height={44}
-            priority
-            className="h-11 w-11 md:hidden"
-          />
-          <Image
-            src="/images/horizontal-logo.png"
-            alt=""
-            width={159}
-            height={44}
-            priority
-            className="hidden h-11 w-auto md:block"
-          />
-        </Link>
-
-        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          <NavPill
-            href={SHOP_PATH}
-            active={shopActive}
-            onClick={exploreLink({ tab: 'products' })}
+    <>
+      <header
+        ref={headerRef}
+        inert={hidden}
+        className={`${
+          position === 'fixed' ? 'fixed inset-x-0 top-0' : 'sticky top-0'
+        } ${hidden ? '-translate-y-full' : ''} bg-surface/95 supports-[backdrop-filter]:bg-surface/90 z-50 border-b backdrop-blur-md backdrop-saturate-[1.8] transition-[translate,border-color] duration-300 ${
+          isScrolled && !seamless ? 'border-border' : 'border-transparent'
+        }`}
+      >
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-3 sm:px-5 md:h-20">
+          <Link
+            href="/"
+            aria-label="Thriftverse home"
+            className="flex shrink-0 items-center rounded-full"
           >
-            Shop
-          </NavPill>
-          <NavPill href="/watch" active={false}>
-            Watch
-          </NavPill>
-          <NavPill
-            href={`${SHOP_PATH}?tab=stores`}
-            active={storesActive}
-            onClick={exploreLink({ tab: 'stores' })}
-          >
-            Stores
-          </NavPill>
-        </nav>
-
-        <form
-          role="search"
-          action={SHOP_PATH}
-          method="get"
-          onSubmit={submitSearch}
-          className="min-w-0 flex-1 md:ml-2"
-        >
-          <label className="bg-fill text-muted focus-within:ring-primary/20 flex h-11 items-center gap-3 rounded-full px-4 focus-within:ring-2 md:h-12 md:px-5">
-            <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
-            <span className="sr-only">Search Thriftverse</span>
-            <input
-              ref={searchRef}
-              type="search"
-              name="q"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search clothes, shoes, stores…"
-              enterKeyHint="search"
-              autoComplete="off"
-              className="text-primary placeholder:text-muted min-w-0 flex-1 bg-transparent text-base outline-none"
+            <Image
+              src="/images/fav-icon.png"
+              alt=""
+              width={44}
+              height={44}
+              priority
+              className="h-11 w-11 md:hidden"
             />
-            {/* Keyword search on the left, the assistant one tap away. */}
-            {SHOW_THRIFT_BUDDY && (
-              <Link
-                href="/thrift-buddy"
-                aria-label="Ask Thrift Buddy"
-                className="bg-surface text-primary -mr-3 flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold md:-mr-[15px] md:h-[38px] xl:pr-3.5"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden className="fill-secondary">
-                  <path d="M12 2l2 6.5L20.5 10.5 14 12.5 12 19l-2-6.5L3.5 10.5 10 8.5z" />
-                  <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
-                </svg>
-                <span className="hidden xl:inline">Ask Thrift Buddy</span>
-              </Link>
-            )}
-          </label>
-        </form>
+            <Image
+              src="/images/horizontal-logo.png"
+              alt=""
+              width={159}
+              height={44}
+              priority
+              className="hidden h-11 w-auto md:block"
+            />
+          </Link>
 
-        <nav aria-label="Utility" className="flex shrink-0 items-center gap-1">
-          <Link
-            href="/track-order"
-            className={`hidden h-12 items-center rounded-full px-4 text-[15px] font-semibold transition-colors lg:flex ${
-              pathname === '/track-order'
-                ? 'bg-primary text-surface'
-                : 'text-primary hover:bg-fill'
-            }`}
-          >
-            Track order
-          </Link>
-          <Link
-            href="/start-selling"
-            className="bg-fill text-primary hover:bg-primary/10 hidden h-12 items-center rounded-full px-[18px] text-[15px] font-semibold transition-colors md:flex"
-          >
-            Sell
-          </Link>
-          <Link
-            href="/cart"
-            aria-label={cartLabel}
-            className={`relative h-11 w-11 ${appNav ? 'hidden lg:flex' : 'flex'} items-center justify-center rounded-full transition-colors md:h-12 md:w-12 ${
-              pathname === '/cart'
-                ? 'bg-primary text-surface'
-                : 'text-primary hover:bg-fill'
-            }`}
-          >
-            <ShoppingBag className="h-6 w-6" strokeWidth={2} aria-hidden />
-            {cartCount > 0 && (
-              <span
-                aria-hidden
-                className="bg-secondary text-primary absolute top-1 right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-extrabold tabular-nums"
-              >
-                {cartCount > 9 ? '9+' : cartCount}
-              </span>
-            )}
-          </Link>
-          <button
-            type="button"
-            onClick={() => setIsMenuOpen((open) => !open)}
-            aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={isMenuOpen}
-            aria-controls="site-menu"
-            className="text-primary hover:bg-fill flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors md:h-12 md:w-12 lg:hidden"
-          >
-            {isMenuOpen ? (
-              <X className="h-6 w-6" strokeWidth={2} />
-            ) : (
-              <Menu className="h-6 w-6" strokeWidth={2} />
-            )}
-          </button>
-        </nav>
-      </div>
-
-      {isMenuOpen && (
-        <div
-          id="site-menu"
-          className="fixed inset-x-0 top-16 bottom-0 md:top-20 lg:hidden"
-        >
-          <div
-            aria-hidden
-            className="bg-primary/30 absolute inset-0"
-            onClick={() => setIsMenuOpen(false)}
-          />
-          <nav
-            aria-label="Menu"
-            className="bg-surface border-border animate-fade-up relative max-h-full overflow-y-auto rounded-b-3xl border-b px-3 pt-2 pb-5 sm:px-5"
-          >
-            <MenuLink
-              href="/"
-              active={pathname === '/'}
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Home
-            </MenuLink>
-            <MenuLink
+          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+            <NavPill
               href={SHOP_PATH}
               active={shopActive}
               onClick={exploreLink({ tab: 'products' })}
             >
               Shop
-            </MenuLink>
-            <MenuLink
-              href="/watch"
-              active={false}
-              onClick={() => setIsMenuOpen(false)}
-            >
+            </NavPill>
+            <NavPill href="/watch" active={pathname.startsWith('/watch')}>
               Watch
-            </MenuLink>
-            <MenuLink
+            </NavPill>
+            <NavPill
               href={`${SHOP_PATH}?tab=stores`}
               active={storesActive}
               onClick={exploreLink({ tab: 'stores' })}
             >
               Stores
-            </MenuLink>
-            <MenuLink
+            </NavPill>
+          </nav>
+
+          <form
+            role="search"
+            action={SHOP_PATH}
+            method="get"
+            onSubmit={submitSearch}
+            className="mx-auto min-w-0 max-w-[760px] flex-1"
+          >
+            <div
+              className={`bg-fill text-muted focus-within:ring-primary/20 flex h-11 items-center gap-3 rounded-full pr-1.5 pl-4 focus-within:ring-2 md:h-12 md:pl-5 ${
+                search ? '' : 'xl:pl-1.5'
+              }`}
+            >
+              {/* "All ▾": search one category. Wide screens only; not on /watch. */}
+              {!search && (
+                <label className="bg-surface text-primary relative hidden h-8 max-w-[150px] shrink-0 items-center gap-1 rounded-full pr-2.5 pl-3 text-[13px] font-bold focus-within:ring-2 focus-within:ring-primary/20 xl:flex">
+                  <span className="sr-only">Search in</span>
+                  {/* The pill shows the chosen label at its own width; the real
+                      select sits over it, invisible, for clicks and keyboard. */}
+                  <span aria-hidden className="truncate">
+                    {scope || 'All'}
+                  </span>
+                  <ChevronDown className="h-3 w-3 shrink-0" strokeWidth={2.4} aria-hidden />
+                  <select
+                    name="category"
+                    value={scope}
+                    onChange={(e) => {
+                      setScope(e.target.value);
+                      setScopeTouched(true);
+                    }}
+                    className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+                  >
+                    <option value="">All</option>
+                    {PRODUCT_CATEGORIES.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label className="flex min-w-0 flex-1 items-center gap-3">
+                {/* Phones only: from md the round button on the right does this. */}
+                <Search className="h-[18px] w-[18px] shrink-0 md:hidden" strokeWidth={2.2} aria-hidden />
+                <span className="sr-only">{search ? 'Search videos' : 'Search Thriftverse'}</span>
+                <input
+                  ref={searchRef}
+                  type="search"
+                  name="q"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={search?.placeholder ?? 'Search for denim, Dr. Martens, kurtas, books…'}
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  className="text-primary placeholder:text-muted min-w-0 flex-1 bg-transparent text-base outline-none"
+                />
+              </label>
+              {/* Keyword search on the left, the assistant one tap away. */}
+              {SHOW_THRIFT_BUDDY && (
+                <Link
+                  href="/thrift-buddy"
+                  aria-label="Ask Thrift Buddy"
+                  className="bg-surface text-primary flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold md:h-[38px] xl:pr-3.5"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden className="fill-secondary">
+                    <path d="M12 2l2 6.5L20.5 10.5 14 12.5 12 19l-2-6.5L3.5 10.5 10 8.5z" />
+                    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+                  </svg>
+                  <span className="hidden xl:inline">Ask Thrift Buddy</span>
+                </Link>
+              )}
+              <button
+                type="submit"
+                aria-label="Search"
+                className="bg-primary text-surface hidden h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full md:flex"
+              >
+                <Search className="h-4 w-4" strokeWidth={2.4} aria-hidden />
+              </button>
+            </div>
+          </form>
+
+          <nav aria-label="Utility" className="flex shrink-0 items-center gap-1">
+            <Link
               href="/track-order"
-              active={pathname === '/track-order'}
-              onClick={() => setIsMenuOpen(false)}
+              className={`hidden h-12 items-center rounded-full px-4 text-[15px] font-semibold transition-colors lg:flex ${
+                pathname === '/track-order'
+                  ? 'bg-primary text-surface'
+                  : 'text-primary hover:bg-fill'
+              }`}
             >
               Track order
-            </MenuLink>
-            {SHOW_THRIFT_BUDDY && (
-              <MenuLink
-                href="/thrift-buddy"
-                active={pathname === '/thrift-buddy'}
-                onClick={() => setIsMenuOpen(false)}
-              >
-                Thrift Buddy
-              </MenuLink>
-            )}
-
-            <div className="border-border mt-2 border-t pt-2">
-              {moreLinks.map((link) => (
-                <MenuLink
-                  key={link.href}
-                  href={link.href}
-                  active={pathname === link.href}
-                  onClick={() => setIsMenuOpen(false)}
-                  quiet
-                >
-                  {link.label}
-                </MenuLink>
-              ))}
-            </div>
-
+            </Link>
             <Link
               href="/start-selling"
-              onClick={() => setIsMenuOpen(false)}
-              className="bg-primary text-surface mt-4 flex h-12 items-center justify-center rounded-full text-[15px] font-semibold md:hidden"
+              className="bg-fill text-primary hover:bg-primary/10 hidden h-12 items-center rounded-full px-[18px] text-[15px] font-semibold transition-colors md:flex"
             >
-              Sell on Thriftverse
+              Sell
             </Link>
+            <Link
+              href="/cart"
+              aria-label={cartLabel}
+              className={`relative h-11 w-11 ${appNav ? 'hidden lg:flex' : 'flex'} items-center justify-center rounded-full transition-colors md:h-12 md:w-12 ${
+                pathname === '/cart' ? 'bg-primary text-surface' : 'text-primary hover:bg-fill'
+              }`}
+            >
+              <ShoppingBag className="h-6 w-6" strokeWidth={2} aria-hidden />
+              {cartCount > 0 && (
+                <span
+                  aria-hidden
+                  className="bg-secondary text-primary absolute top-1 right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-extrabold tabular-nums"
+                >
+                  {cartCount > 9 ? '9+' : cartCount}
+                </span>
+              )}
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuTop(headerRef.current?.getBoundingClientRect().bottom ?? 0);
+                setIsMenuOpen((open) => !open);
+              }}
+              aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMenuOpen}
+              aria-controls="site-menu"
+              className="text-primary hover:bg-fill flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors md:h-12 md:w-12 lg:hidden"
+            >
+              {isMenuOpen ? (
+                <X className="h-6 w-6" strokeWidth={2} />
+              ) : (
+                <Menu className="h-6 w-6" strokeWidth={2} />
+              )}
+            </button>
           </nav>
         </div>
-      )}
-    </header>
+
+        {isMenuOpen && (
+          <div
+            id="site-menu"
+            style={{ top: menuTop }}
+            className="fixed inset-x-0 bottom-0 lg:hidden"
+          >
+            <div
+              aria-hidden
+              className="bg-primary/30 absolute inset-0"
+              onClick={() => setIsMenuOpen(false)}
+            />
+            <nav
+              aria-label="Menu"
+              className="bg-surface border-border animate-fade-up relative max-h-full overflow-y-auto rounded-b-3xl border-b px-3 pt-2 pb-5 sm:px-5"
+            >
+              <MenuLink
+                href="/"
+                active={pathname === '/'}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Home
+              </MenuLink>
+              <MenuLink
+                href={SHOP_PATH}
+                active={shopActive}
+                onClick={exploreLink({ tab: 'products' })}
+              >
+                Shop
+              </MenuLink>
+              <MenuLink
+                href="/watch"
+                active={false}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Watch
+              </MenuLink>
+              <MenuLink
+                href={`${SHOP_PATH}?tab=stores`}
+                active={storesActive}
+                onClick={exploreLink({ tab: 'stores' })}
+              >
+                Stores
+              </MenuLink>
+              <MenuLink
+                href="/track-order"
+                active={pathname === '/track-order'}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Track order
+              </MenuLink>
+              {SHOW_THRIFT_BUDDY && (
+                <MenuLink
+                  href="/thrift-buddy"
+                  active={pathname === '/thrift-buddy'}
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  Thrift Buddy
+                </MenuLink>
+              )}
+
+              <div className="border-border mt-2 border-t pt-2">
+                {moreLinks.map((link) => (
+                  <MenuLink
+                    key={link.href}
+                    href={link.href}
+                    active={pathname === link.href}
+                    onClick={() => setIsMenuOpen(false)}
+                    quiet
+                  >
+                    {link.label}
+                  </MenuLink>
+                ))}
+              </div>
+
+              <Link
+                href="/start-selling"
+                onClick={() => setIsMenuOpen(false)}
+                className="bg-primary text-surface mt-4 flex h-12 items-center justify-center rounded-full text-[15px] font-semibold md:hidden"
+              >
+                Sell on Thriftverse
+              </Link>
+            </nav>
+          </div>
+        )}
+      </header>
+    </>
   );
 }
 

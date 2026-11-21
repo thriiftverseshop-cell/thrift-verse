@@ -8,9 +8,12 @@ import Header from '@/_components/common/Header';
 export default function ExploreNavbar({
   seamless,
   appNav,
+  hidden,
 }: {
   seamless?: boolean;
   appNav?: boolean;
+  /** Slid out of view; see Header. */
+  hidden?: boolean;
 }) {
-  return <Header position="sticky" seamless={seamless} appNav={appNav} />;
+  return <Header position="sticky" seamless={seamless} appNav={appNav} hidden={hidden} />;
 }

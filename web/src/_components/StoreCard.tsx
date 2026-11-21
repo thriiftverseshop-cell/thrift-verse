@@ -16,13 +16,27 @@ interface StoreCardProps {
   itemCount?: number
   /** Where the store is; shown in place of the @handle when known. */
   location?: string | null
+  /** What the store mostly sells (its top categories), as chips. */
+  tags?: string[]
+  /** The store has videos on Watch. */
+  hasVideos?: boolean
+  /** Something from the store was listed today. */
+  newToday?: boolean
 }
 
 /**
  * A store in a grid. From `sm` up it leads with a big photo mosaic; on a phone
  * the store's name comes first and its photos sit in a row underneath.
  */
-const StoreCard = ({ profile, covers = [], itemCount, location }: StoreCardProps) => {
+const StoreCard = ({
+  profile,
+  covers = [],
+  itemCount,
+  location,
+  tags = [],
+  hasVideos = false,
+  newToday = false,
+}: StoreCardProps) => {
   const storefrontUrl = getStorefrontUrl(profile.store_username)
   const hasAvatar =
     profile.profile_image?.startsWith('http://') ||
@@ -32,6 +46,10 @@ const StoreCard = ({ profile, covers = [], itemCount, location }: StoreCardProps
     location || (profile.store_username && `@${profile.store_username}`),
     itemCount !== undefined && `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`,
   ]
+    .filter(Boolean)
+    .join(' · ')
+  // Phones have no room for chips, so the top tag joins the meta line.
+  const phoneMeta = [meta, tags[0]]
     .filter(Boolean)
     .join(' · ')
 
@@ -63,7 +81,7 @@ const StoreCard = ({ profile, covers = [], itemCount, location }: StoreCardProps
           <span className="min-w-0 flex-1">
             <b className="text-[15px]">{profile.name}</b>
             {profile.is_verified && <VerifiedBadge className="ml-1 h-3.5 w-3.5 align-[-2px]" />}
-            {meta && <span className="text-muted block truncate text-xs">{meta}</span>}
+            {phoneMeta && <span className="text-muted block truncate text-xs">{phoneMeta}</span>}
           </span>
           <span className="bg-fill flex h-9 shrink-0 items-center rounded-full px-3.5 text-xs font-bold">
             Visit
@@ -90,8 +108,21 @@ const StoreCard = ({ profile, covers = [], itemCount, location }: StoreCardProps
           href={storefrontUrl}
           tabIndex={-1}
           aria-hidden
-          className="grid h-[220px] grid-cols-[2fr_1fr] grid-rows-2 gap-1 overflow-hidden rounded-3xl"
+          className="relative grid h-[220px] grid-cols-[2fr_1fr] grid-rows-2 gap-1 overflow-hidden rounded-3xl"
         >
+          {newToday && (
+            <span className="bg-primary text-surface absolute top-2.5 left-2.5 z-10 rounded-full px-2.5 py-[5px] text-xs font-bold">
+              New items today
+            </span>
+          )}
+          {hasVideos && (
+            <span className="bg-surface text-primary absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-[5px] rounded-full py-[5px] pr-2.5 pl-2 text-xs font-bold">
+              <svg width="10" height="10" viewBox="0 0 24 24" className="fill-primary" aria-hidden>
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              Videos
+            </span>
+          )}
           {TILE_TINTS.map((tint, i) => (
             <span key={tint} className={`${tint} relative block ${i === 0 ? 'row-span-2' : ''}`}>
               {covers[i] && (
@@ -111,6 +142,15 @@ const StoreCard = ({ profile, covers = [], itemCount, location }: StoreCardProps
           <div className="min-w-0 flex-1">
             {name}
             {meta && <div className="text-muted mt-0.5 truncate text-[13px]">{meta}</div>}
+            {tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {tags.map((tag) => (
+                  <span key={tag} className="bg-fill rounded-full px-2.5 py-1 text-xs font-semibold">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           <Link
             href={storefrontUrl}
