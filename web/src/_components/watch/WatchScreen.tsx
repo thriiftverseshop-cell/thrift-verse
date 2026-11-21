@@ -1,34 +1,26 @@
 'use client';
 
-import {
-  getAlsoFromStore,
-  type WatchPage,
-  type WatchProduct,
-  type WatchReel,
-} from '@/actions/reels';
+import type { WatchPage, WatchProduct, WatchReel } from '@/actions/reels';
 import FadeImage from '@/_components/common/FadeImage';
+import Header from '@/_components/common/Header';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
-import { shareProduct } from '@/_components/product/share';
+import { copyLink, shareProduct } from '@/_components/product/share';
 import { useCart } from '@/contexts/CartContext';
-import { pinTint } from '@/lib/card-layout';
-import { loadCached } from '@/lib/session-cache';
-import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { writeWatchQuery } from '@/lib/watch-url';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
 import { formatProductPrice, getOriginalPrice } from '@/utils/formatPrice';
 import {
   ChevronDown,
-  ChevronLeft,
   ChevronUp,
+  Link2,
   Pause,
   Play,
-  Search,
-  Share,
+  Share2,
   ShoppingBag,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -36,7 +28,7 @@ import AddToCartButton from './AddToCartButton';
 import PhoneWatch from './PhoneWatch';
 import ReelMedia, { useReelPlayback } from './ReelMedia';
 import { useSnapScroller } from './useSnapScroller';
-import { useWatchFeed, type WatchFeed, type WatchTab } from './useWatchFeed';
+import { useWatchFeed, type WatchFeed } from './useWatchFeed';
 import {
   formatClock,
   setVideoMuted,
@@ -46,26 +38,15 @@ import {
   useVideoMuted,
 } from './watch-utils';
 
-const TABS: Array<{ id: WatchTab; label: string }> = [
-  { id: 'for_you', label: 'For you' },
-  { id: 'new', label: 'New today' },
-  { id: 'near', label: 'Near me' },
-];
-
-// The three columns, shared by every slide and both overlays so they line up:
-// filters, the video, and the panel beside it. The video takes the window's
-// height, unless the window is too narrow to leave the columns their room.
-const VIDEO_WIDTH =
-  '[--video-w:min(calc((100dvh-24px)*9/16),calc(100vw-600px))]';
-const COLUMNS =
-  'grid grid-cols-[minmax(200px,1fr)_var(--video-w)_minmax(400px,1fr)]';
+// The video's size on desktop: as tall as the window allows under the header,
+// up to 860px, always 9:16. The video is the page's focus, so it gets the room.
+const VIDEO_SIZE =
+  '[--vid-h:min(860px,calc(100dvh-112px))] [--vid-w:calc(var(--vid-h)*9/16)]';
 
 interface WatchScreenProps {
   page: WatchPage;
   /** The video this URL is for; the plain /watch page starts at the top. */
   reelId?: string;
-  /** Listings for the panel beside that video, from the server. */
-  alsoFromStore?: CatalogueProduct[];
 }
 
 // Where the /watch feed was, so coming back from a product returns to it. Empty
@@ -81,12 +62,12 @@ const showInAddressBar = (reel: WatchReel) => {
   window.history.replaceState(null, '', `/watch/${reel.id}`);
 };
 
-/** The full-screen video feed, on every screen size. Scroll to change video. */
-export default function WatchScreen({
-  page,
-  reelId,
-  alsoFromStore,
-}: WatchScreenProps) {
+/**
+ * Watch & shop. Phones get the full-screen swipe feed; desktop gets the
+ * canvas's "8 · Reels" page: the video in the middle, its controls beside it
+ * and the tagged piece in a panel on the right.
+ */
+export default function WatchScreen({ page, reelId }: WatchScreenProps) {
   const feed = useWatchFeed(page, !reelId);
   const isDesktop = useIsDesktop();
   // Back from a product re-renders a video's route for the one it first opened
@@ -114,8 +95,6 @@ export default function WatchScreen({
           enabled={isDesktop === true}
           startId={startId}
           onActive={onActive}
-          firstId={reelId}
-          firstAlso={alsoFromStore}
         />
       </div>
 
@@ -136,37 +115,43 @@ interface DesktopFeedProps {
   enabled: boolean;
   startId: string | null;
   onActive: (reel: WatchReel) => void;
-  firstId?: string;
-  firstAlso?: CatalogueProduct[];
 }
 
 function DesktopWatch(props: DesktopFeedProps) {
   const { feed, startId } = props;
+  const router = useRouter();
   const [firstFilter] = useState(feed.filterKey);
 
+  const search = (query: string) => {
+    if (window.location.pathname === '/watch') writeWatchQuery(query);
+    else router.push(query ? `/watch?q=${encodeURIComponent(query)}` : '/watch');
+  };
+
   return (
-    <div className={`bg-primary text-surface fixed inset-0 z-50 ${VIDEO_WIDTH}`}>
+    <div className={`bg-surface text-primary flex h-dvh flex-col overflow-hidden ${VIDEO_SIZE}`}>
+      <Header
+        position="sticky"
+        seamless
+        search={{
+          placeholder: 'Search videos: try-ons, denim, sneakers…',
+          query: feed.query,
+          onSearch: search,
+        }}
+      />
       {/* A new filter arrangement restarts the feed from its first video. */}
       <DesktopFeed
         key={feed.filterKey}
         {...props}
         startId={feed.filterKey === firstFilter ? startId : null}
       />
-      <div className={`${COLUMNS} pointer-events-none absolute inset-0`}>
-        <FilterRail feed={feed} />
-      </div>
     </div>
   );
 }
 
-function DesktopFeed({
-  feed,
-  enabled,
-  startId,
-  onActive,
-  firstId,
-  firstAlso,
-}: DesktopFeedProps) {
+const SIDE_BUTTON = 'flex h-12 w-12 items-center justify-center rounded-full';
+const SIDE_ACTION = 'flex cursor-pointer flex-col items-center gap-1 text-[11px] font-semibold';
+
+function DesktopFeed({ feed, enabled, startId, onActive }: DesktopFeedProps) {
   const { visible, hasMore, loading, loadMore, query } = feed;
   const [start] = useState(() =>
     Math.max(0, visible.findIndex((reel) => reel.id === startId))
@@ -188,42 +173,43 @@ function DesktopFeed({
     if (enabled && hasMore && nearEnd) loadMore();
   }, [enabled, hasMore, nearEnd, loadMore, visible.length]);
 
-  // The panel's other listings load as each video comes into view, once.
-  const [also, setAlso] = useState<Record<string, CatalogueProduct[]>>(() =>
-    firstId && firstAlso ? { [firstId]: firstAlso } : {}
-  );
+  // The shop sheet belongs to one video: it closes when the next one lands.
+  const [sheetFor, setSheetFor] = useState<string | null>(null);
+  const sheetOpen = Boolean(reel && sheetFor === reel.id);
+  const openSheet = () => reel && setSheetFor(reel.id);
   useEffect(() => {
-    if (!enabled || !reel || also[reel.id]) return;
-    const { id, author, products } = reel;
-    const save = (items: CatalogueProduct[]) =>
-      setAlso((prev) => ({ ...prev, [id]: items }));
-    loadCached(`watch-also:${id}`, () =>
-      getAlsoFromStore(author.id, products.map((p) => p.id))
-    )
-      .then(save)
-      .catch(() => save([]));
-  }, [enabled, reel, also]);
+    if (!sheetOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSheetFor(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheetOpen]);
+
+  const position = `Reel ${active + 1}${hasMore ? '' : ` of ${visible.length}`}`;
 
   return (
-    <>
-      <div
-        ref={boxRef}
-        onScroll={onScroll}
-        className="hide-scrollbar h-full snap-y snap-mandatory overflow-y-scroll overscroll-contain"
-      >
-        {visible.slice(from).map((item, i) => (
-          <PlayerSlide
-            key={item.id}
-            reel={item}
-            active={enabled && i + from === active}
-            ready={enabled && i + from === active + 1}
-          />
-        ))}
-        {visible.length === 0 ? (
-          <div className={`${COLUMNS} h-full`}>
+    <main className="flex min-h-0 flex-1 items-start justify-center gap-5 px-5 pt-2 pb-5">
+      <div className="bg-primary text-surface relative h-[var(--vid-h)] w-[var(--vid-w)] shrink-0 overflow-hidden rounded-[28px]">
+        <div
+          ref={boxRef}
+          onScroll={onScroll}
+          className="hide-scrollbar h-full snap-y snap-mandatory overflow-y-scroll overscroll-contain"
+        >
+          {visible.slice(from).map((item, i) => (
+            <PlayerSlide
+              key={item.id}
+              reel={item}
+              active={enabled && i + from === active}
+              ready={enabled && i + from === active + 1}
+              position={i + from === active ? position : `Reel ${i + from + 1}`}
+              onShop={openSheet}
+            />
+          ))}
+          {visible.length === 0 ? (
             <div
-              className={`bg-surface/10 col-start-2 flex aspect-[9/16] flex-col items-center justify-center self-center rounded-[28px] px-8 text-center ${
-                loading || hasMore ? 'animate-pulse' : ''
+              className={`flex h-full flex-col items-center justify-center px-8 text-center ${
+                loading || hasMore ? 'bg-surface/10 animate-pulse' : ''
               }`}
             >
               {!loading && !hasMore && (
@@ -237,247 +223,169 @@ function DesktopFeed({
                 </>
               )}
             </div>
+          ) : (
+            (loading || hasMore) && <div className="bg-surface/10 h-full animate-pulse snap-start" />
+          )}
+        </div>
+
+        {reel && sheetOpen && <ShopSheet reel={reel} onClose={() => setSheetFor(null)} />}
+      </div>
+
+      <div className="flex h-[var(--vid-h)] w-16 shrink-0 flex-col items-center justify-between">
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => goTo(active - 1)}
+            disabled={active === 0}
+            aria-label="Previous video"
+            className={`${SIDE_BUTTON} bg-fill text-primary cursor-pointer disabled:cursor-default disabled:opacity-40`}
+          >
+            <ChevronUp className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={() => goTo(active + 1)}
+            disabled={active >= visible.length - 1}
+            aria-label="Next video"
+            className={`${SIDE_BUTTON} bg-primary text-surface cursor-pointer disabled:cursor-default disabled:opacity-40`}
+          >
+            <ChevronDown className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+          </button>
+        </div>
+
+        {reel && (
+          <div className="flex flex-col items-center gap-4">
+            {reel.author.username && (
+              <a
+                href={getStorefrontUrl(reel.author.username)}
+                aria-label={`Open store ${reel.author.name ?? reel.author.username}`}
+                className={SIDE_ACTION}
+              >
+                <StoreAvatar reel={reel} className="h-12 w-12 shadow-[0_0_0_2px_#FFFFFF,0_0_0_4px_#C98F4E]" />
+                Store
+              </a>
+            )}
+            <button type="button" onClick={openSheet} className={SIDE_ACTION}>
+              <span className={`${SIDE_BUTTON} bg-fill relative`}>
+                <ShoppingBag className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden />
+                <span className="bg-secondary text-primary absolute -top-0.5 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-extrabold">
+                  {reel.products.length}
+                </span>
+              </span>
+              Shop
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                shareProduct(`${window.location.origin}/watch/${reel.id}`, reel.products[0].title)
+              }
+              className={SIDE_ACTION}
+            >
+              <span className={`${SIDE_BUTTON} bg-fill`}>
+                <Share2 className="h-[21px] w-[21px]" strokeWidth={2} aria-hidden />
+              </span>
+              Share
+            </button>
+            <button
+              type="button"
+              onClick={() => copyLink(`${window.location.origin}/watch/${reel.id}`)}
+              className={SIDE_ACTION}
+            >
+              <span className={`${SIDE_BUTTON} bg-fill`}>
+                <Link2 className="h-[21px] w-[21px]" strokeWidth={2} aria-hidden />
+              </span>
+              Copy link
+            </button>
           </div>
-        ) : (
-          (loading || hasMore) && (
-            <div className={`${COLUMNS} h-full snap-start`}>
-              <div className="bg-surface/10 col-start-2 aspect-[9/16] animate-pulse self-center rounded-[28px]" />
-            </div>
-          )
         )}
       </div>
 
-      {/* Stays put while the videos slide past behind it. */}
-      <div className={`${COLUMNS} pointer-events-none absolute inset-0`}>
-        <div className="col-start-3 flex min-h-0 flex-col gap-2 py-3 pr-5 pl-3.5">
-          <div className="flex justify-end">
-            <CartLink />
-          </div>
-          {reel && (
-            <div className="flex min-h-0 flex-1 items-center gap-3.5">
-              <div className="pointer-events-auto flex shrink-0 flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => goTo(active - 1)}
-                  disabled={active === 0}
-                  aria-label="Previous video"
-                  className={`${SIDE_BUTTON} bg-surface/12 text-surface cursor-pointer disabled:cursor-default disabled:opacity-40`}
-                >
-                  <ChevronUp className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => goTo(active + 1)}
-                  disabled={active >= visible.length - 1}
-                  aria-label="Next video"
-                  className={`${SIDE_BUTTON} bg-surface text-primary cursor-pointer disabled:cursor-default disabled:opacity-40`}
-                >
-                  <ChevronDown className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    shareProduct(
-                      `${window.location.origin}/watch/${reel.id}`,
-                      reel.products[0].title
-                    )
-                  }
-                  aria-label="Share video"
-                  className={`${SIDE_BUTTON} bg-surface/12 text-surface mt-3 cursor-pointer`}
-                >
-                  <Share className="h-[19px] w-[19px]" aria-hidden />
-                </button>
-              </div>
-              <ShopPanel reel={reel} alsoFromStore={also[reel.id]} />
-            </div>
-          )}
-        </div>
-      </div>
-    </>
+      <aside
+        aria-label="Shop this reel"
+        data-own-scroll
+        className="hide-scrollbar flex max-h-[var(--vid-h)] w-[320px] shrink-0 flex-col gap-3.5 overflow-y-auto overscroll-contain"
+      >
+        {reel ? (
+          <ShopPanel reel={reel} onSeeAll={openSheet} />
+        ) : (
+          <span aria-hidden className="bg-fill block aspect-square w-full animate-pulse rounded-3xl" />
+        )}
+      </aside>
+    </main>
   );
 }
 
-function CartLink() {
-  const { isInitialized, getTotalItemsCount } = useCart();
-  const count = isInitialized ? getTotalItemsCount() : 0;
-
+function StoreAvatar({ reel, className }: { reel: WatchReel; className: string }) {
+  const { author } = reel;
+  const initials = (author.name ?? author.username ?? '?')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase())
+    .join('');
   return (
-    <Link
-      href="/cart"
-      aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'Cart'}
-      className="bg-surface/12 text-surface pointer-events-auto relative flex h-11 w-11 items-center justify-center rounded-full"
+    <span
+      className={`bg-tint-rose text-primary relative flex shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-extrabold ${className}`}
     >
-      <ShoppingBag className="h-5 w-5" strokeWidth={2} aria-hidden />
-      {count > 0 && (
-        <span
-          aria-hidden
-          className="bg-secondary text-primary absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-extrabold"
-        >
-          {count > 9 ? '9+' : count}
-        </span>
+      {author.avatar?.startsWith('http') ? (
+        <FadeImage src={author.avatar} alt="" className="object-cover" sizes="48px" />
+      ) : (
+        initials
       )}
-    </Link>
-  );
-}
-
-function FilterRail({ feed }: { feed: WatchFeed }) {
-  const router = useRouter();
-  const [text, setText] = useState(feed.query);
-  const [syncedQuery, setSyncedQuery] = useState(feed.query);
-  if (feed.query !== syncedQuery) {
-    setSyncedQuery(feed.query);
-    setText(feed.query);
-  }
-
-  const search = (query: string) => {
-    if (window.location.pathname === '/watch') writeWatchQuery(query);
-    else router.push(query ? `/watch?q=${encodeURIComponent(query)}` : '/watch');
-  };
-
-  const near = feed.tab === 'near';
-  const chips = near
-    ? { label: 'District', names: feed.districts, on: feed.district, pick: feed.selectDistrict }
-    : { label: 'Category', names: feed.categories, on: feed.category, pick: feed.selectCategory };
-
-  return (
-    <div className="hide-scrollbar pointer-events-auto flex min-h-0 flex-col gap-4 overflow-y-auto p-5">
-      <div className="flex items-center gap-2.5">
-        <Link href="/" aria-label="Thriftverse home" className="shrink-0 rounded-full">
-          <Image src="/images/fav-icon.png" alt="" width={44} height={44} className="h-11 w-11" />
-        </Link>
-        <Link
-          href="/shop"
-          className="bg-surface/12 inline-flex h-11 items-center gap-1.5 rounded-full pr-4 pl-3 text-sm font-semibold"
-        >
-          <ChevronLeft className="h-4 w-4" strokeWidth={2.2} aria-hidden />
-          Shop
-        </Link>
-      </div>
-
-      <form
-        role="search"
-        action="/watch"
-        method="get"
-        onSubmit={(e) => {
-          e.preventDefault();
-          search(text.trim());
-        }}
-      >
-        <label className="bg-surface/12 focus-within:ring-surface/40 flex h-11 items-center gap-2.5 rounded-full px-4 focus-within:ring-2">
-          <Search className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden />
-          <span className="sr-only">Search videos</span>
-          <input
-            type="search"
-            name="q"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              // The field's own clear button has no submit to follow it.
-              if (!e.target.value && feed.query) search('');
-            }}
-            placeholder="Search videos"
-            enterKeyHint="search"
-            autoComplete="off"
-            className="placeholder:text-surface/70 min-w-0 flex-1 bg-transparent text-sm outline-none"
-          />
-        </label>
-      </form>
-
-      <div role="tablist" aria-label="Feed" className="bg-surface/12 flex flex-col gap-0.5 self-start rounded-[22px] p-1 xl:flex-row xl:rounded-full">
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={feed.tab === id}
-            onClick={() => feed.selectTab(id)}
-            className={`h-9 cursor-pointer rounded-full px-3.5 text-left text-[13px] whitespace-nowrap ${
-              feed.tab === id ? 'bg-surface text-primary font-bold' : 'font-semibold'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div role="group" aria-label={chips.label} className="flex flex-wrap gap-1.5">
-        <RailChip on={!chips.on} onClick={() => chips.pick(null)}>
-          {near ? 'All districts' : 'All'}
-        </RailChip>
-        {chips.names.map((name) => (
-          <RailChip key={name} on={chips.on === name} onClick={() => chips.pick(name)}>
-            {name}
-          </RailChip>
-        ))}
-      </div>
-
-      <Link
-        href="/qr-redirect"
-        className="text-surface/80 hover:text-surface mt-auto pt-4 text-[13px] leading-snug font-semibold underline underline-offset-2"
-      >
-        Sell faster with a video: post one in the app
-      </Link>
-    </div>
-  );
-}
-
-function RailChip({
-  on,
-  onClick,
-  children,
-}: {
-  on: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`h-9 cursor-pointer rounded-full px-3.5 text-[13px] ${
-        on ? 'bg-surface text-primary font-bold' : 'bg-surface/12 font-semibold'
-      }`}
-    >
-      {children}
-    </button>
+    </span>
   );
 }
 
 const OVERLAY_BUTTON =
-  'bg-surface/18 text-surface flex h-11 w-11 cursor-pointer items-center justify-center rounded-full backdrop-blur-sm';
-const SIDE_BUTTON = 'flex h-12 w-12 items-center justify-center rounded-full';
+  'bg-primary/30 text-surface flex h-10 w-10 cursor-pointer items-center justify-center rounded-full backdrop-blur-sm';
 
 function PlayerSlide({
   reel,
   active,
   ready,
+  position,
+  onShop,
 }: {
   reel: WatchReel;
   active: boolean;
   ready: boolean;
+  position: string;
+  onShop: () => void;
 }) {
   const playback = useReelPlayback();
   const muted = useVideoMuted();
+  const now = useNow();
   const { paused, time, togglePlay } = playback;
   const duration = time.duration || reel.duration_ms / 1000;
-  const tagged = reel.products[0];
+  const [first] = reel.products;
+  const firstOriginal = getOriginalPrice(first.details, first.price);
+  const { author } = reel;
+  const authorMeta = [
+    author.username && `@${author.username}`,
+    author.district,
+    now !== null ? timeAgo(reel.created_at, now) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <div className={`${COLUMNS} h-full snap-start snap-always`}>
-      <article className="bg-primary relative col-start-2 aspect-[9/16] self-center overflow-hidden rounded-[28px]">
-        <ReelMedia reel={reel} active={active} ready={ready} playback={playback} sizes="500px" />
+    <article className="relative h-full snap-start snap-always overflow-hidden">
+      <ReelMedia reel={reel} active={active} ready={ready} playback={playback} sizes="440px" />
 
-        <div aria-hidden className="from-primary/55 pointer-events-none absolute inset-x-0 top-0 h-28 bg-linear-to-b to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 p-3.5">
-          <div className="bg-surface/30 h-[3px] rounded-sm">
-            <div
-              className="bg-surface h-[3px] rounded-sm"
-              style={{ width: `${time.duration ? (time.current / time.duration) * 100 : 0}%` }}
-            />
-          </div>
+      <div aria-hidden className="from-primary/55 pointer-events-none absolute inset-x-0 top-0 h-28 bg-linear-to-b to-transparent" />
+      <div className="pointer-events-none absolute inset-x-3.5 top-3">
+        <div className="bg-surface/35 h-[3px] overflow-hidden rounded-sm">
+          <div
+            className="bg-surface h-full"
+            style={{ width: `${time.duration ? (time.current / time.duration) * 100 : 0}%` }}
+          />
         </div>
-        <div className="absolute inset-x-3.5 top-7 flex justify-between">
+      </div>
+      <div className="absolute inset-x-3.5 top-[26px] flex items-center justify-between">
+        <span className="bg-primary/30 flex h-[30px] items-center rounded-full px-3 text-xs font-bold backdrop-blur-sm">
+          {position}
+        </span>
+        <span className="flex gap-2">
           <button
             type="button"
             onClick={togglePlay}
@@ -497,171 +405,224 @@ function PlayerSlide({
             className={OVERLAY_BUTTON}
           >
             {muted ? (
-              <VolumeX className="h-[18px] w-[18px]" aria-hidden />
+              <VolumeX className="h-5 w-5" aria-hidden />
             ) : (
-              <Volume2 className="h-[18px] w-[18px]" aria-hidden />
+              <Volume2 className="h-5 w-5" aria-hidden />
             )}
           </button>
-        </div>
+        </span>
+      </div>
 
-        <div className="from-primary/75 pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 bg-linear-to-t to-transparent px-3.5 pt-16 pb-[18px]">
-          <Link
-            href={`/product/${tagged.id}`}
-            className="bg-surface text-primary pointer-events-auto inline-flex h-9 max-w-full items-center gap-1.5 rounded-full pr-3 pl-1.5 text-xs font-bold"
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2.5 bg-linear-to-t from-black/60 to-transparent px-[18px] pt-24 pb-[18px]">
+        {author.username ? (
+          <a
+            href={getStorefrontUrl(author.username)}
+            className="pointer-events-auto flex items-center gap-2.5 self-start"
           >
-            <span className="bg-tint-butter relative block h-6 w-6 shrink-0 overflow-hidden rounded-md">
-              {tagged.cover_image && (
-                <FadeImage src={tagged.cover_image} alt="" className="object-cover" sizes="24px" />
-              )}
+            <StoreAvatar reel={reel} className="h-9 w-9 shadow-[0_0_0_2px_#FFFFFF]" />
+            <span className="flex flex-col leading-tight">
+              <b className="flex items-center gap-1 text-[15px]">
+                {author.name ?? author.username}
+                {author.is_verified && <VerifiedBadge className="h-4 w-4" />}
+              </b>
+              <span className="text-xs opacity-85">{authorMeta}</span>
             </span>
-            <span className="truncate">
-              {tagged.title} · {formatProductPrice(tagged.price, tagged.currency)}
-            </span>
-          </Link>
-          <p className="text-surface px-0.5 text-sm leading-[1.45]">
-            {reel.caption && <span className="line-clamp-2">{reel.caption}</span>}
-            <span className="text-surface/80 text-xs">
-              {formatClock(time.current)} / {formatClock(duration)}
-            </span>
+          </a>
+        ) : null}
+        {reel.caption && (
+          <p className="line-clamp-3 text-sm leading-[1.45] [text-shadow:0_1px_2px_rgba(0,0,0,0.3)]">
+            {reel.caption}
           </p>
-        </div>
-      </article>
-    </div>
-  );
-}
-
-const PANEL_HEADING = 'text-muted text-[13px] tracking-[0.06em] uppercase';
-
-function ShopPanel({
-  reel,
-  alsoFromStore,
-}: {
-  reel: WatchReel;
-  /** Undefined while they load. */
-  alsoFromStore?: CatalogueProduct[];
-}) {
-  const now = useNow();
-  const { author } = reel;
-  const meta = [
-    author.district,
-    now !== null ? `posted ${timeAgo(reel.created_at, now)}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-  return (
-    <section
-      aria-label="Shop this video"
-      data-own-scroll
-      className="bg-surface text-primary hide-scrollbar flex max-h-full min-w-0 flex-1 flex-col gap-[18px] overflow-y-auto overscroll-contain rounded-[28px] p-[22px] pointer-events-auto max-w-[380px]"
-    >
-      {author.name && (
-        <div className="flex items-center gap-3">
-          <span className="bg-tint-slate relative block h-11 w-11 shrink-0 overflow-hidden rounded-full">
-            {author.avatar?.startsWith('http') && (
-              <FadeImage src={author.avatar} alt="" className="object-cover" sizes="44px" />
+        )}
+        <span className="text-xs opacity-90">
+          {formatClock(time.current)} / {formatClock(duration)}
+        </span>
+        <button
+          type="button"
+          onClick={onShop}
+          className="bg-surface/96 text-primary pointer-events-auto flex w-full cursor-pointer items-center gap-2.5 rounded-[18px] p-2 text-left"
+        >
+          <span className="bg-tint-rose relative block h-14 w-12 shrink-0 overflow-hidden rounded-xl">
+            {first.cover_image && (
+              <FadeImage src={first.cover_image} alt="" className="object-cover" sizes="48px" />
             )}
           </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1">
-              <b className="truncate">{author.name}</b>
-              {author.is_verified && <VerifiedBadge className="h-4 w-4" />}
-            </div>
-            {meta && <div className="text-muted truncate text-[13px]">{meta}</div>}
-          </div>
-          {author.username && (
-            <a
-              href={getStorefrontUrl(author.username)}
-              className="bg-fill flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-semibold"
-            >
-              Visit
-            </a>
-          )}
-        </div>
-      )}
-
-      <div className="flex flex-col gap-3">
-        <b className={PANEL_HEADING}>In this video</b>
-        {reel.products.map((product) => (
-          <TaggedProduct key={product.id} product={product} />
-        ))}
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <b className="truncate text-sm">{first.title}</b>
+            <span className="text-[13px]">
+              <b className={firstOriginal ? 'text-deal' : ''}>
+                {formatProductPrice(first.price, first.currency)}
+              </b>{' '}
+              {firstOriginal && (
+                <s className="text-deal-was text-xs">{firstOriginal.toLocaleString('en-IN')}</s>
+              )}
+              {reel.products.length > 1 && (
+                <span className="text-muted text-xs"> · +{reel.products.length - 1} more</span>
+              )}
+            </span>
+          </span>
+          <span className="bg-primary text-surface flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold">
+            <ShoppingBag className="h-4 w-4" strokeWidth={2} aria-hidden />
+            Shop
+          </span>
+        </button>
       </div>
-
-      {alsoFromStore === undefined ? (
-        <div aria-hidden className="border-border grid grid-cols-3 gap-2 border-t pt-4">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="bg-fill aspect-[3/4] animate-pulse rounded-xl" />
-          ))}
-        </div>
-      ) : alsoFromStore.length > 0 && (
-        <div className="border-border flex flex-col gap-2.5 border-t pt-4">
-          <b className={PANEL_HEADING}>Also from this store</b>
-          <div className="grid grid-cols-3 gap-2">
-            {alsoFromStore.map((product) => (
-              <Link key={product.id} href={`/product/${product.id}`} className="flex flex-col gap-1.5">
-                <span className={`${pinTint(product.id)} relative block aspect-[3/4] overflow-hidden rounded-xl`}>
-                  {product.cover_image && (
-                    <FadeImage src={product.cover_image} alt={product.title} className="object-cover" sizes="110px" />
-                  )}
-                </span>
-                <b className="text-deal text-xs">
-                  {formatProductPrice(product.price, product.store?.currency || 'NPR')}
-                </b>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="bg-tint-sage rounded-[20px] px-4 py-3.5 text-[13px] leading-normal">
-        <b>Thriftverse Guarantee.</b> Order as a guest, pay on delivery, and get a refund if
-        it isn’t as shown in the video.
-      </div>
-    </section>
+    </article>
   );
 }
 
-function TaggedProduct({ product }: { product: WatchProduct }) {
-  const original = getOriginalPrice(product.details, product.price);
-  const brand = product.details.brand;
-  const meta = [
-    product.details.size,
+const productMeta = (product: WatchProduct, district?: string | null) =>
+  [
+    product.details.size && `Size ${product.details.size}`,
     product.condition,
-    product.availability_count === 1 ? 'Only one' : `${product.availability_count} available`,
+    district,
   ]
     .filter(Boolean)
     .join(' · ');
+
+/** The first tagged piece beside the video, with a photo kept modest so the
+ * video stays the focus. */
+function ShopPanel({ reel, onSeeAll }: { reel: WatchReel; onSeeAll: () => void }) {
+  const [first] = reel.products;
+  const original = getOriginalPrice(first.details, first.price);
+  const count = reel.products.length;
 
   return (
     <>
-      <div className="flex items-start gap-3.5">
-        <span className="bg-tint-butter relative block h-[116px] w-[92px] shrink-0 overflow-hidden rounded-2xl">
-          {product.cover_image && (
-            <FadeImage src={product.cover_image} alt="" className="object-cover" sizes="92px" />
+      <b className="text-[15px]">Shop this reel</b>
+      <Link
+        href={`/product/${first.id}`}
+        aria-label={`View ${first.title}`}
+        className="bg-tint-rose relative block aspect-square w-full shrink-0 overflow-hidden rounded-3xl"
+      >
+        {first.cover_image && (
+          <FadeImage src={first.cover_image} alt="" className="object-cover hover:opacity-95" sizes="320px" />
+        )}
+        {first.availability_count === 1 && (
+          <span className="bg-surface absolute top-3 left-3 flex h-7 items-center rounded-full px-2.5 text-xs font-bold">
+            One of a kind
+          </span>
+        )}
+      </Link>
+      <div className="flex flex-col gap-1">
+        <Link href={`/product/${first.id}`} className="text-xl font-bold tracking-[-0.02em]">
+          {first.title}
+        </Link>
+        <span className="text-muted text-[13px]">{productMeta(first, reel.author.district)}</span>
+        <span className="mt-1 text-lg">
+          <b className={original ? 'text-deal' : ''}>{formatProductPrice(first.price, first.currency)}</b>{' '}
+          {original && (
+            <s className="text-deal-was text-sm">{formatProductPrice(original, first.currency)}</s>
           )}
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          {brand && <span className="text-[13px] font-bold">{brand}</span>}
-          <Link href={`/product/${product.id}`} className="text-lg font-extrabold tracking-[-0.02em]">
-            {product.title}
-          </Link>
-          <span>
-            <b className="text-deal text-lg">{formatProductPrice(product.price, product.currency)}</b>{' '}
-            {original && (
-              <s className="text-deal-was ml-1 text-[13px]">{original.toLocaleString('en-US')}</s>
-            )}
-          </span>
-          <span className="text-muted text-[13px]">{meta}</span>
-        </div>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Link
-          href={`/product/${product.id}`}
-          className="bg-fill flex h-12 items-center justify-center rounded-full text-sm font-bold"
+      <AddToCartButton
+        product={first}
+        className="bg-primary text-surface h-[52px] w-full shrink-0 rounded-full text-[15px] font-bold"
+      />
+      {count > 1 && (
+        <button
+          type="button"
+          onClick={onSeeAll}
+          className="bg-fill h-12 w-full shrink-0 cursor-pointer rounded-full text-sm font-bold"
         >
-          View details
-        </Link>
-        <AddToCartButton product={product} className="bg-primary text-surface h-12 rounded-full text-sm font-bold" />
+          See all {count} pieces in this reel
+        </button>
+      )}
+      <ul className="bg-panel flex shrink-0 flex-col gap-2 rounded-[18px] p-3.5 text-[13px]">
+        <li>No account needed. Order as a guest.</li>
+        <li>Cash on delivery or eSewa.</li>
+        <li>NCM delivery across Nepal, track with your order number.</li>
+      </ul>
+    </>
+  );
+}
+
+/** Every tagged piece, in a sheet over the video. */
+function ShopSheet({ reel, onClose }: { reel: WatchReel; onClose: () => void }) {
+  const { isInitialized, getTotalItemsCount } = useCart();
+  const cartCount = isInitialized ? getTotalItemsCount() : 0;
+  const count = reel.products.length;
+  const store = reel.author.name ?? reel.products[0].store_name;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Close shop sheet"
+        onClick={onClose}
+        className="absolute inset-0 cursor-default bg-black/35"
+      />
+      <div
+        role="dialog"
+        aria-label="Shop this reel"
+        data-own-scroll
+        className="bg-surface text-primary absolute inset-x-0 bottom-0 flex max-h-[72%] flex-col rounded-t-3xl"
+      >
+        <span aria-hidden className="bg-line mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full" />
+        <div className="flex items-center justify-between px-[18px] pt-2.5 pb-3">
+          <span>
+            <b className="text-[17px]">In this reel</b>
+            <span className="text-muted block text-xs">
+              {count} {count === 1 ? 'piece' : 'pieces'} from {store}
+            </span>
+          </span>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="bg-fill flex h-10 w-10 cursor-pointer items-center justify-center rounded-full"
+          >
+            <X className="h-4 w-4" strokeWidth={2.2} aria-hidden />
+          </button>
+        </div>
+        <div className="hide-scrollbar flex flex-col gap-2.5 overflow-y-auto overscroll-contain px-[18px] pb-2">
+          {reel.products.map((product) => {
+            const original = getOriginalPrice(product.details, product.price);
+            return (
+              <div key={product.id} className="bg-panel flex items-center gap-3 rounded-[18px] p-2">
+                <Link
+                  href={`/product/${product.id}`}
+                  aria-label={`View ${product.title}`}
+                  className="bg-tint-rose relative block h-20 w-16 shrink-0 overflow-hidden rounded-xl"
+                >
+                  {product.cover_image && (
+                    <FadeImage src={product.cover_image} alt="" className="object-cover" sizes="64px" />
+                  )}
+                </Link>
+                <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                  <Link href={`/product/${product.id}`} className="truncate text-sm font-bold">
+                    {product.title}
+                  </Link>
+                  <span className="text-muted truncate text-xs">{productMeta(product)}</span>
+                  <span className="text-sm">
+                    <b className={original ? 'text-deal' : ''}>
+                      {formatProductPrice(product.price, product.currency)}
+                    </b>{' '}
+                    {original && (
+                      <s className="text-deal-was text-xs">{original.toLocaleString('en-IN')}</s>
+                    )}
+                  </span>
+                </span>
+                <AddToCartButton
+                  product={product}
+                  className="bg-primary text-surface h-10 shrink-0 rounded-full px-3.5 text-[13px] font-bold"
+                />
+              </div>
+            );
+          })}
+        </div>
+        <div className="border-border flex items-center gap-2 border-t px-[18px] pt-2.5 pb-4">
+          <span className="text-muted flex-1 text-xs">
+            Guest checkout · Cash on delivery or eSewa · NCM delivery
+          </span>
+          <Link
+            href="/cart"
+            className="bg-secondary text-primary flex h-11 shrink-0 items-center rounded-full px-[18px] text-sm font-bold"
+          >
+            View cart ({cartCount})
+          </Link>
+        </div>
       </div>
     </>
   );

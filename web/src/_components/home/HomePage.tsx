@@ -5,18 +5,23 @@ import FaqAccordion from '@/_components/seo/FaqAccordion';
 import JsonLd from '@/_components/seo/JsonLd';
 import StoreCard from '@/_components/StoreCard';
 import { blogs } from '@/data/blogs';
-import { CATEGORY_ICONS } from '@/lib/category-icons';
 import type { CatalogueProduct, SeoCatalogue } from '@/lib/seo/catalogue-types';
 import { cityStats } from '@/lib/seo/landing';
 import { NEPAL_CITIES } from '@/lib/seo/locations';
 import { buildFaqSchema, buildProductItemListSchema } from '@/lib/seo/schemas';
-import { getOriginalPrice } from '@/utils/formatPrice';
-import { ArrowRight, BookOpen, MapPin, Tag } from 'lucide-react';
+import { SHOW_THRIFT_BUDDY } from '@/lib/thrift-buddy';
+import { ArrowRight, BookOpen, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import HomeReels from './HomeReels';
+import {
+  BudgetCards,
+  CategoryBento,
+  categoryInfo,
+  Highlights,
+  savingOf,
+} from './HomeShowcase';
 import RailCard from './RailCard';
 
-const SHOW_THRIFT_BUDDY = process.env.NEXT_PUBLIC_ENABLE_THRIFT_BUDDY === 'true';
 const BUDDY_HREF = '/thrift-buddy';
 const APP_STORE_URL = 'https://apps.apple.com/np/app/thriftverse/id6758267809';
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.thriftverse.app';
@@ -35,13 +40,6 @@ const TINTS = [
 // The categories a fashion-only shopper already expects; everything else goes
 // in the "Beyond fashion" rail.
 const FASHION = new Set(['Clothing', 'Shoes', 'Bags', 'Accessories & Jewelry']);
-
-const BUDGETS = [
-  { pre: 'Under', label: 'NPR 500', href: '/shop?max=500' },
-  { pre: 'Under', label: 'NPR 1,000', href: '/shop?max=1000' },
-  { pre: 'Under', label: 'NPR 2,500', href: '/shop?max=2500' },
-  { pre: 'Treat yourself', label: 'NPR 2,500+', href: '/shop?min=2500' },
-];
 
 const TRUST = [
   {
@@ -147,11 +145,6 @@ function SectionHead({
   );
 }
 
-const savingOf = (product: CatalogueProduct) => {
-  const original = getOriginalPrice(product.details, product.price);
-  return original ? 1 - product.price / original : 0;
-};
-
 const newestFirst = (a: CatalogueProduct, b: CatalogueProduct) =>
   b.created_at.localeCompare(a.created_at);
 
@@ -178,24 +171,6 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
   const cities = NEPAL_CITIES.map((city) => ({ ...city, count: stats[city.slug].productCount }))
     .filter((city) => city.count > 0)
     .sort((a, b) => b.count - a.count);
-
-  const countByCategory = new Map<string, number>();
-  for (const product of products) {
-    countByCategory.set(product.category, (countByCategory.get(product.category) ?? 0) + 1);
-  }
-  const categoryTiles = categories.map((name, i) => ({
-    name,
-    count: countByCategory.get(name) ?? 0,
-    Icon: CATEGORY_ICONS[name] ?? Tag,
-    tint: TINTS[i % TINTS.length],
-  }));
-  const stockedCategories = categoryTiles.filter((c) => c.count > 0).length;
-
-  // The headline figure ignores savings above 90%: those are almost always a
-  // mistyped original price, and "99% below original" reads as a scam.
-  const maxSaving = Math.round(
-    Math.max(0, ...products.map(savingOf).filter((saving) => saving <= 0.9)) * 100
-  );
 
   const newest = [...products].sort(newestFirst);
   const rails = [
@@ -233,33 +208,16 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
     if (product.cover_image && entry.covers.length < 3) entry.covers.push(product.cover_image);
     storeListings.set(product.store_id, entry);
   }
-  const featuredStores = stores
+  const storesByStock = [...stores].sort(
+    (a, b) =>
+      (storeListings.get(b.id)?.covers.length ?? 0) - (storeListings.get(a.id)?.covers.length ?? 0) ||
+      (storeListings.get(b.id)?.count ?? 0) - (storeListings.get(a.id)?.count ?? 0)
+  );
+  const featuredStores = storesByStock
     .filter((store) => (storeListings.get(store.id)?.covers.length ?? 0) > 0)
-    .sort(
-      (a, b) =>
-        (storeListings.get(b.id)?.covers.length ?? 0) - (storeListings.get(a.id)?.covers.length ?? 0) ||
-        (storeListings.get(b.id)?.count ?? 0) - (storeListings.get(a.id)?.count ?? 0)
-    )
     .slice(0, 3);
 
   const guides = blogs.filter((blog) => blog.category === 'Buyer Guide').slice(0, 4);
-
-  const statRow = [
-    { value: String(products.length), label: 'pieces live' },
-    { value: String(stores.length), label: 'verified stores' },
-    { value: String(cities.length), label: cities.length === 1 ? 'city' : 'cities' },
-    {
-      value: String(stockedCategories),
-      label: stockedCategories === 1 ? 'category' : 'categories',
-      wide: true,
-    },
-    ...(maxSaving >= 10 ? [{ value: `${maxSaving}%`, label: 'max saving vs original', wide: true }] : []),
-  ];
-
-  const tile =
-    'flex min-h-[132px] flex-col justify-between gap-4 rounded-[20px] p-4 hover:opacity-95 sm:min-h-[210px] sm:rounded-[28px] sm:p-6';
-  const tileEyebrow = 'text-[10px] font-extrabold tracking-[0.08em] uppercase sm:text-xs';
-  const tileTitle = 'block text-base leading-[1.15] font-bold tracking-[-0.03em] sm:text-[26px] sm:leading-[1.1]';
 
   return (
     <div className="bg-background text-primary min-h-screen pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-0">
@@ -275,190 +233,43 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
       <Header position="sticky" appNav />
 
       <main className="mx-auto max-w-[1280px] px-3 pt-2 sm:px-5">
-        {/* Highlights */}
-        <section aria-label="Highlights" className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4">
-          <div className="bg-tint-peach col-span-2 flex flex-col justify-between gap-4 rounded-[26px] p-5 sm:gap-5 sm:rounded-[32px] sm:p-10 lg:row-span-2">
-            <span className="bg-surface inline-flex h-7 items-center gap-2 self-start rounded-full px-2.5 text-xs font-bold sm:h-8 sm:px-3 sm:text-[13px]">
-              <span aria-hidden className="bg-deal h-2 w-2 rounded-full" />
-              {products.length} pieces live right now
-            </span>
-            <div>
-              <h1 className="text-[34px] leading-none font-extrabold tracking-[-0.045em] sm:text-[clamp(40px,4.6vw,64px)]">
-                Pre-loved.
-                <br className="hidden sm:block" /> One of one.
-                <br className="hidden sm:block" /> All of Nepal.
-              </h1>
-              <p className="mt-3 max-w-[440px] text-[15px] leading-[1.55] sm:mt-3.5 sm:text-base">
-                Nepal’s online thrift store: clothes, books, home, electronics and more from
-                verified independent sellers. Order as a guest, pay on delivery.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 sm:gap-2.5">
-              <Link
-                href="/shop"
-                className="bg-primary text-surface inline-flex h-[46px] flex-1 items-center justify-center rounded-full px-6 font-bold whitespace-nowrap sm:h-[52px] sm:flex-none"
-              >
-                <span className="sm:hidden">Explore</span>
-                <span className="hidden sm:inline">Start exploring</span>
-              </Link>
-              {SHOW_THRIFT_BUDDY && (
-                <Link
-                  href={BUDDY_HREF}
-                  className="bg-surface inline-flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full px-5 font-bold whitespace-nowrap sm:h-[52px] sm:flex-none"
-                >
-                  <Sparkle className="h-[18px] w-[18px]" />
-                  <span className="sm:hidden">Ask Buddy</span>
-                  <span className="hidden sm:inline">Ask Thrift Buddy</span>
-                </Link>
-              )}
-            </div>
-          </div>
-
-          <Link href="/shop" className={`bg-tint-sky ${tile}`}>
-            <span className={tileEyebrow}>Fresh drops</span>
-            <span>
-              <b className={tileTitle}>Just listed</b>
-              <span className="text-[13px] sm:text-sm">Newest pieces first →</span>
-            </span>
-          </Link>
-          {maxSaving >= 10 ? (
-            <Link href="/shop?sort=saving" className={`bg-tint-butter ${tile}`}>
-              <span className={tileEyebrow}>Price drops</span>
-              <span>
-                <b className={tileTitle}>Up to {maxSaving}% below original</b>
-                <span className="text-[13px] sm:text-sm">Biggest savings first →</span>
-              </span>
-            </Link>
-          ) : (
-            <Link href="/shop?max=1000" className={`bg-tint-butter ${tile}`}>
-              <span className={tileEyebrow}>Small budget</span>
-              <span>
-                <b className={tileTitle}>Under NPR 1,000</b>
-                <span className="text-[13px] sm:text-sm">Cheapest finds →</span>
-              </span>
-            </Link>
-          )}
-          <Link href="/shop?tab=stores" className={`bg-tint-sage hidden lg:flex ${tile}`}>
-            <span className="flex items-center justify-between">
-              <span className={tileEyebrow}>Verified stores</span>
-              <svg
-                width="26"
-                height="26"
-                viewBox="0 0 24 24"
-                fill="none"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-                className="stroke-deal"
-              >
-                <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />
-                <path d="M9 12l2 2 4-4" />
-              </svg>
-            </span>
-            <span>
-              <b className={tileTitle}>{stores.length} reviewed sellers</b>
-              <span className="text-sm">Every store checked →</span>
-            </span>
-          </Link>
-          <Link href="/watch" className={`bg-primary text-surface hidden lg:flex ${tile}`}>
-            <span className="flex items-center justify-between">
-              <span className={tileEyebrow}>Watch &amp; shop</span>
-              <span aria-hidden className="bg-surface flex h-10 w-10 items-center justify-center rounded-full">
-                <svg width="14" height="14" viewBox="0 0 24 24" className="fill-primary">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              </span>
-            </span>
-            <span>
-              <b className={tileTitle}>See it on video</b>
-              <span className="text-line text-sm">Real fit, real flaws →</span>
-            </span>
-          </Link>
-        </section>
-
-        {/* Numbers */}
-        <section
-          aria-label="Thriftverse in numbers"
-          className="border-border mt-2.5 grid grid-cols-3 rounded-[20px] border sm:mt-3.5 sm:flex sm:flex-wrap sm:items-center sm:gap-y-4 sm:rounded-[28px] sm:px-[26px] sm:py-[22px]"
-        >
-          <div className="hidden min-w-0 flex-[1_1_200px] sm:block">
-            <b className="text-base">Thriftverse today</b>
-            <div className="text-muted text-[13px]">Live marketplace numbers</div>
-          </div>
-          {statRow.map((stat, i) => (
-            <div
-              key={stat.label}
-              className={`border-border p-3 text-center sm:flex-[1_1_140px] sm:border-l sm:px-[18px] sm:py-1 sm:text-left ${
-                i > 0 ? 'border-l' : ''
-              } ${stat.wide ? 'hidden sm:block' : ''}`}
-            >
-              <b className="block text-[22px] leading-[1.1] tracking-[-0.04em] sm:text-[30px]">{stat.value}</b>
-              <span className="text-muted text-[11px] sm:text-[13px]">{stat.label}</span>
-            </div>
-          ))}
-        </section>
+        <Highlights
+          products={products}
+          newest={newest}
+          stores={storesByStock}
+          buddyHref={SHOW_THRIFT_BUDDY ? BUDDY_HREF : null}
+        />
 
         {/* Categories */}
-        <section aria-labelledby="cat-h" className={SECTION}>
-          <SectionHead
-            id="cat-h"
-            title="Shop every category"
-            sub="Not just clothes: books, home, electronics and more."
-            href="/shop"
-          />
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-3">
-            {categoryTiles.map(({ name, count, Icon, tint }) => {
-              const body = (
-                <>
-                  <span className="bg-surface flex h-9 w-9 items-center justify-center rounded-full sm:h-12 sm:w-12">
-                    <Icon className="h-[18px] w-[18px] sm:h-6 sm:w-6" strokeWidth={1.8} aria-hidden />
-                  </span>
-                  <span className="min-w-0">
-                    <b className="block text-xs leading-tight sm:text-[15px]">{name}</b>
-                    <span className="text-[11px] sm:text-[13px]">
-                      {count > 0 ? `${count} ${count === 1 ? 'piece' : 'pieces'}` : 'Coming soon'}
-                    </span>
-                  </span>
-                </>
-              );
-              const box = 'flex flex-col gap-2.5 rounded-[18px] px-2.5 py-3 sm:gap-[18px] sm:rounded-3xl sm:p-[18px]';
-              return count > 0 ? (
-                <Link key={name} href={`/shop?category=${encodeURIComponent(name)}`} className={`${tint} ${box} hover:opacity-90`}>
-                  {body}
-                </Link>
-              ) : (
-                // Phones list only what's in stock; the grid is too tight there.
-                <div key={name} className={`bg-panel text-muted hidden sm:flex ${box}`}>
-                  {body}
-                </div>
-              );
-            })}
+        <section aria-labelledby="cat-h" className="mt-10 sm:mt-14">
+          <div className="mb-4 flex items-end justify-between gap-3 sm:mb-[18px]">
+            <div className="min-w-0">
+              <h2 id="cat-h" className={H2}>
+                Shop every category
+              </h2>
+              <p className="text-muted mt-1 text-[13px] sm:text-sm">
+                Not just clothes: books, home, electronics and more. Every piece is one of a kind.
+              </p>
+            </div>
+            <Link href="/shop" className={`${QUIET_PILL} gap-1.5`}>
+              See all
+              <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
+            </Link>
           </div>
+          <CategoryBento info={categoryInfo(categories, products)} />
         </section>
 
         {/* Budget */}
-        <section aria-labelledby="budget-h" className={SECTION}>
-          <h2 id="budget-h" className={`${H2} mb-4 sm:mb-[18px]`}>
-            Shop by budget
-          </h2>
-          <div className="hide-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-3 sm:px-0">
-            {BUDGETS.map((budget) => (
-              <Link
-                key={budget.href}
-                href={budget.href}
-                className="border-border hover:bg-panel flex shrink-0 items-center justify-between gap-4 rounded-[18px] border px-4 py-3 sm:rounded-3xl sm:px-6 sm:py-[22px]"
-              >
-                <span>
-                  <span className="text-muted block text-[11px] sm:text-[13px]">{budget.pre}</span>
-                  <b className="text-lg tracking-[-0.04em] sm:text-[30px]">{budget.label}</b>
-                </span>
-                <span aria-hidden className="bg-fill hidden h-10 w-10 items-center justify-center rounded-full sm:flex">
-                  <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
-                </span>
-              </Link>
-            ))}
+        <section aria-labelledby="budget-h" className="mt-10 sm:mt-14">
+          <div className="mb-4 sm:mb-[18px]">
+            <h2 id="budget-h" className={H2}>
+              Shop by budget
+            </h2>
+            <p className="text-muted mt-1 hidden text-sm sm:block">
+              Set your number, we’ll show what it gets you.
+            </p>
           </div>
+          <BudgetCards products={products} newest={newest} />
         </section>
 
         {/* Product rails */}

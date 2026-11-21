@@ -6,7 +6,6 @@ import VerifiedBadge from '@/_components/common/VerifiedBadge'
 import ExploreNavbar from '@/_components/explore/ExploreNavbar'
 import FreeDeliveryBanner from '@/_components/FreeDeliveryBanner'
 import Footer from '@/_components/landing/Footer'
-import PriceTag from '@/_components/product/PriceTag'
 import MoreLikeThis from '@/_components/product/MoreLikeThis'
 import ProductGallery from '@/_components/product/ProductGallery'
 import ShareButtons from '@/_components/product/ShareButtons'
@@ -200,7 +199,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const brand = detailEntries.find((e) => e.key === 'brand')?.value
   const chips = detailEntries
     .filter((e) => CHIP_KEYS.includes(e.key))
-    .map((e) => (e.key === 'size' ? `Size ${e.value}` : e.value))
+    .map((e) => ({ label: e.key === 'size' ? `Size ${e.value}` : e.value, phoneOnly: false }))
   const detailTiles = detailEntries.filter(
     (e) => !CHIP_KEYS.includes(e.key) && !OWN_PLACE_KEYS.includes(e.key)
   )
@@ -214,6 +213,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
     : product.availability_count === 1
       ? 'Only one available'
       : `${product.availability_count} available`
+
+  // Phones fold condition, the return window and stock into the chip row; from
+  // md they have their own places (condition block, guarantee box, top row).
+  const returnDaysForChip = getReturnWindowDays(product.category)
+  chips.push(
+    ...[
+      product.condition,
+      returnDaysForChip ? `${returnDaysForChip}-day returns` : null,
+      isOutOfStock ? 'Sold' : product.availability_count === 1 ? 'Only 1' : null,
+    ]
+      .filter((label): label is string => Boolean(label))
+      .map((label) => ({ label, phoneOnly: true }))
+  )
 
   const originalPrice = getOriginalPrice(product.details, product.price)
   const discountPercent = originalPrice
@@ -296,7 +308,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
       <ExploreNavbar />
 
-      <div className="flex items-start justify-center gap-4 px-2.5 pt-1 md:px-5 md:pt-3">
+      <div className="flex items-start justify-center gap-4 px-2.5 pt-2.5 md:px-5 md:pt-3">
         <BackButton className="hover:bg-fill hidden md:flex" />
 
         <article className="flex min-w-0 flex-[0_1_1016px] flex-col md:overflow-hidden md:rounded-[32px] md:border md:border-border lg:flex-row">
@@ -311,14 +323,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </div>
 
           <div className="flex min-w-0 flex-col gap-[18px] px-2 pt-4 md:gap-[22px] md:px-8 md:pt-2 md:pb-8 lg:flex-[1_1_400px] lg:pt-7 lg:pr-8 lg:pl-5">
-            <div className="flex items-center justify-between gap-2">
+            {/* Phones have share on the photo and stock in the chips instead. */}
+            <div className="hidden items-center justify-between gap-2 md:flex">
+              <div className="-ml-3">
+                <ShareButtons url={productUrl} title={product.title} />
+              </div>
               <span className="text-muted text-[13px] font-semibold">
                 {availabilityText}
               </span>
-              {/* Phones have share on the photo instead. */}
-              <div className="-mr-3 hidden md:block">
-                <ShareButtons url={productUrl} title={product.title} />
-              </div>
             </div>
 
             <div>
@@ -335,34 +347,40 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </h1>
             </div>
 
-            <div className="flex flex-col gap-2.5">
-              <PriceTag
-                price={product.price}
-                currency={currency}
-                originalPrice={originalPrice}
-              />
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1.5">
+              <b
+                className={`text-2xl font-extrabold tracking-[-0.02em] tabular-nums md:text-[28px] ${
+                  originalPrice ? 'text-deal' : 'text-primary'
+                }`}
+              >
+                {formatProductPrice(product.price, currency)}
+              </b>
               {originalPrice && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <s className="text-deal-was text-sm font-semibold md:text-[15px]">
-                    {formatProductPrice(originalPrice, currency)} new
-                  </s>
-                  {discountPercent > 0 && (
-                    <span className="bg-deal text-surface rounded-full px-2.5 py-1 text-xs font-bold md:text-[13px]">
-                      Save {discountPercent}%
-                    </span>
-                  )}
-                </div>
+                <s className="text-deal-was text-[15px] md:text-base">
+                  {formatProductPrice(originalPrice, currency)} new
+                </s>
+              )}
+              {originalPrice && discountPercent > 0 && (
+                <span className="bg-tint-sage text-primary rounded-full px-2.5 py-1 text-xs font-bold md:text-[13px]">
+                  Save {discountPercent}%
+                </span>
               )}
             </div>
 
             {chips.length > 0 && (
-              <ul className="flex flex-wrap gap-1.5 md:gap-2">
+              <ul
+                className={`flex flex-wrap gap-1.5 md:gap-2 ${
+                  chips.every((chip) => chip.phoneOnly) ? 'md:hidden' : ''
+                }`}
+              >
                 {chips.map((chip) => (
                   <li
-                    key={chip}
-                    className="bg-fill inline-flex h-[34px] items-center rounded-full px-3 text-[13px] font-semibold md:h-9 md:px-3.5 md:text-sm"
+                    key={chip.label}
+                    className={`bg-fill h-[34px] items-center rounded-full px-3 text-[13px] font-semibold md:h-9 md:px-3.5 md:text-sm ${
+                      chip.phoneOnly ? 'inline-flex md:hidden' : 'inline-flex'
+                    }`}
                   >
-                    {chip}
+                    {chip.label}
                   </li>
                 ))}
               </ul>
@@ -370,7 +388,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
             {product.condition && (
               <div className="flex flex-col gap-2.5">
-                <b className="text-[15px]">Condition: {product.condition}</b>
+                <b className="hidden text-[15px] md:block">Condition: {product.condition}</b>
                 {conditionGrade >= 0 && (
                   <div
                     role="img"
@@ -451,7 +469,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
                     href={storeUrl}
                     className="bg-fill hover:bg-primary/10 inline-flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-semibold transition-colors md:h-11 md:px-[18px] md:text-sm"
                   >
-                    Visit store
+                    <span className="md:hidden">Visit</span>
+                    <span className="hidden md:inline">Visit store</span>
                   </a>
                 )}
               </div>
