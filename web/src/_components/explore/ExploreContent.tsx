@@ -24,7 +24,7 @@ import {
 } from '@/utils/exploreHelpers';
 import { ChevronDown, MapPin, Package, Search, Sparkles, Store } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { pinHeight, STORE_GRID } from '@/lib/card-layout';
 import AppNav from '../common/AppNav';
 import Masonry, { type MasonryItem } from '../common/Masonry';
@@ -32,7 +32,6 @@ import ProductCard from '../ProductCard';
 import { skeletonItems } from '../ProductCardSkeleton';
 import Footer from '../landing/Footer';
 import StoreCard, { StoreCardSkeleton } from '../StoreCard';
-import CategoryChips from './CategoryChips';
 import FeedPromoCard, { FEED_PROMO_HEIGHT, FEED_PROMOS } from './FeedPromoCard';
 import {
   DEMO_CAMPAIGN_HEIGHT,
@@ -66,9 +65,12 @@ import SearchFilters, {
   filtersApplied,
   type ProductFilters,
 } from './SearchFilters';
+import CategoryChips from './CategoryChips';
 import SellBanner from './SellBanner';
 
 const PAGE_SIZE = 12;
+// For useSyncExternalStore values that never change after load.
+const noSubscribe = () => () => {};
 const ALL_PIECES = 'All pieces';
 
 /** A store's district, from its onboarding answers; the only part shown. */
@@ -248,6 +250,74 @@ export default function ExploreContent({
     [categories]
   );
 
+  // Once the filter bar reaches the header, the header slides away and the
+  // bar takes the top of the screen with its own search (products only).
+  const toolbarAnchorRef = useRef<HTMLDivElement>(null);
+  const [pastToolbar, setPastToolbar] = useState(false);
+  useEffect(() => {
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const anchor = toolbarAnchorRef.current;
+      const headerHeight = window.innerWidth >= 768 ? 80 : 64;
+      setPastToolbar(anchor !== null && anchor.getBoundingClientRect().top <= headerHeight);
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [activeTab]);
+  const compact = activeTab === 'products' && pastToolbar;
+  // The bar's search box follows the URL's search like the header's does.
+  const [barQuery, setBarQuery] = useState('');
+  const [syncedQuery, setSyncedQuery] = useState('');
+  if (searchQuery !== syncedQuery) {
+    setSyncedQuery(searchQuery);
+    setBarQuery(searchQuery);
+  }
+
+  // Built here because it shows in two places: its own line on phones, and
+  // between the pills and Sort from md.
+  const barSearch = (
+    <form
+      role="search"
+      action="/shop"
+      method="get"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const q = barQuery.trim();
+        (document.activeElement as HTMLElement | null)?.blur();
+        setSearchQuery(q);
+        syncUrl({ query: q }, 'push');
+      }}
+      className="w-full"
+    >
+      <label className="bg-fill text-muted focus-within:ring-primary/20 flex h-11 items-center gap-3 rounded-full pr-1.5 pl-4 focus-within:ring-2 md:h-12 md:pl-5">
+        <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
+        <span className="sr-only">Search Thriftverse</span>
+        <input
+          type="search"
+          name="q"
+          value={barQuery}
+          onChange={(e) => setBarQuery(e.target.value)}
+          placeholder="Search for denim, kurtas, books…"
+          enterKeyHint="search"
+          autoComplete="off"
+          className="text-primary placeholder:text-muted min-w-0 flex-1 bg-transparent text-base outline-none"
+        />
+      </label>
+    </form>
+  );
+
   const productSentinelRef = useRef<HTMLDivElement>(null);
   const storeSentinelRef = useRef<HTMLDivElement>(null);
 
@@ -314,6 +384,58 @@ export default function ExploreContent({
   );
 
   const [storeCity, setStoreCity] = useState<string | null>(null);
+  const [storeTag, setStoreTag] = useState<string | null>(null);
+
+  // What each store mostly sells: its two biggest categories.
+  const storeTags = useMemo(() => {
+    const counts = new Map<string, Map<string, number>>();
+    for (const product of initialProducts) {
+      const byCategory = counts.get(product.store_id) ?? new Map<string, number>();
+      byCategory.set(product.category, (byCategory.get(product.category) ?? 0) + 1);
+      counts.set(product.store_id, byCategory);
+    }
+    const tags = new Map<string, string[]>();
+    for (const [storeId, byCategory] of counts) {
+      tags.set(
+        storeId,
+        Array.from(byCategory.entries())
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .slice(0, 2)
+          .map(([category]) => category)
+      );
+    }
+    return tags;
+  }, [initialProducts]);
+  // "Known for" chips: the categories stores lead with, most common first.
+  const knownFor = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const tags of storeTags.values()) {
+      for (const tag of tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 6)
+      .map(([tag]) => tag);
+  }, [storeTags]);
+  const videoStores = useMemo(
+    () => new Set(reels.map((reel) => reel.author.username).filter(Boolean)),
+    [reels]
+  );
+  // Read in the browser after load: the server's day (and timezone) is not
+  // the shopper's, and the page itself is cached for a day.
+  const today = useSyncExternalStore(
+    noSubscribe,
+    () => new Date().toDateString(),
+    () => null
+  );
+  const newTodayStores = useMemo(() => {
+    const ids = new Set<string>();
+    if (!today) return ids;
+    for (const product of initialProducts) {
+      if (new Date(product.created_at).toDateString() === today) ids.add(product.store_id);
+    }
+    return ids;
+  }, [initialProducts, today]);
   const [storeSort, setStoreSort] = useState<'items' | 'newest'>('items');
   const itemCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -336,15 +458,16 @@ export default function ExploreContent({
   const filteredStores = useMemo(() => {
     let filtered = filterStoresBySearch(initialStores, searchQuery);
     if (storeCity) filtered = filtered.filter((store) => districtOf(store) === storeCity);
+    if (storeTag) filtered = filtered.filter((store) => storeTags.get(store.id)?.includes(storeTag));
     return storeSort === 'newest'
       ? sortStores(filtered, 'newest')
       : [...filtered].sort(
           (a, b) => (itemCounts.get(b.id) ?? 0) - (itemCounts.get(a.id) ?? 0)
         );
-  }, [initialStores, searchQuery, storeCity, storeSort, itemCounts]);
+  }, [initialStores, searchQuery, storeCity, storeTag, storeTags, storeSort, itemCounts]);
 
   const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}|${JSON.stringify(filters)}`;
-  const storeFilterKey = `${searchQuery}|${storeCity}|${storeSort}`;
+  const storeFilterKey = `${searchQuery}|${storeCity}|${storeTag}|${storeSort}`;
   // Start from how far the shopper had scrolled last time, so going back
   // from a product lands on the same cards instead of the first page.
   const [productScroll, setProductScroll] = useState(
@@ -421,6 +544,7 @@ export default function ExploreContent({
   const resetFilters = () => {
     setFilters(NO_FILTERS);
     setStoreCity(null);
+    setStoreTag(null);
     setSearchQuery('');
     setSelectedCategories([]);
     syncUrl({ query: '', categories: [] });
@@ -545,7 +669,7 @@ export default function ExploreContent({
 
   return (
     <div className="bg-background min-h-screen pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-0">
-      <ExploreNavbar seamless appNav />
+      <ExploreNavbar seamless appNav hidden={compact} />
 
       {seoHeader}
 
@@ -626,18 +750,29 @@ export default function ExploreContent({
               </p>
             </div>
 
-            {/* Sticks under the site header. */}
-            <div className="bg-surface sticky top-16 z-30 -mx-3 mt-3 mb-5 px-3 py-2.5 shadow-[0_1px_0_#ECE7E2] sm:-mx-5 sm:mt-4 sm:px-5 md:top-20">
-              <SearchFilters
-                products={matchedProducts}
-                filters={filters}
-                onChange={setFilters}
-                context={filterContext}
-                resultCount={filteredProducts.length}
-                categories={categoryNames}
-                selectedCategories={selectedCategories}
-                onCategoriesChange={changeCategories}
-              />
+            {/* Sticks under the site header; once it gets there the header
+                slides away and the bar takes the top, with its own search. */}
+            <div ref={toolbarAnchorRef} aria-hidden />
+            <div
+              className={`bg-surface sticky z-30 -mx-3 mt-3 mb-5 flex flex-col gap-2 px-3 py-2.5 shadow-[0_1px_0_#ECE7E2] transition-[top] duration-300 sm:-mx-5 sm:mt-4 sm:px-5 md:flex-row md:items-center md:gap-3 ${
+                compact ? 'top-0' : 'top-16 md:top-20'
+              }`}
+            >
+              {/* Phones: the search gets its own line above the pills. */}
+              {compact && <div className="md:hidden">{barSearch}</div>}
+              <div className="min-w-0 flex-1">
+                <SearchFilters
+                  products={matchedProducts}
+                  filters={filters}
+                  onChange={setFilters}
+                  context={filterContext}
+                  resultCount={filteredProducts.length}
+                  categories={categoryNames}
+                  selectedCategories={selectedCategories}
+                  onCategoriesChange={changeCategories}
+                  middle={compact ? barSearch : null}
+                />
+              </div>
             </div>
 
             {filteredProducts.length === 0 ? (
@@ -684,7 +819,8 @@ export default function ExploreContent({
             <div className="flex flex-col items-center gap-2 px-2 pt-6 pb-2 text-center">
               <h2 className="text-[32px] font-extrabold tracking-[-0.035em] sm:text-[40px]">Stores</h2>
               <p className="text-muted max-w-[540px] text-base leading-[1.55]">
-                Independent thrift sellers across Nepal. Every store ships nationwide.
+                Independent thrift sellers across Nepal, each reviewed by Thriftverse before going
+                live. Every store ships nationwide.
               </p>
               <label className="bg-fill text-muted mt-3 flex h-[52px] w-full max-w-[520px] items-center gap-3 rounded-full px-5">
                 <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
@@ -724,24 +860,47 @@ export default function ExploreContent({
                   </button>
                 ))}
               </div>
-              <label className="text-muted flex items-center gap-2 text-[13px]">
-                Sort
-                <span className="relative inline-flex">
-                  <select
-                    value={storeSort}
-                    onChange={(e) => setStoreSort(e.target.value as 'items' | 'newest')}
-                    className="bg-fill text-primary h-[38px] cursor-pointer appearance-none rounded-full py-0 pr-9 pl-4 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                  >
-                    <option value="items">Most items</option>
-                    <option value="newest">Newest stores</option>
-                  </select>
-                  <ChevronDown
-                    className="text-primary pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2"
-                    strokeWidth={2.2}
-                    aria-hidden
-                  />
-                </span>
-              </label>
+              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[13px]">
+                {knownFor.length > 1 && (
+                  <>
+                    <span className="text-muted mr-1">Known for:</span>
+                    {knownFor.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        aria-pressed={storeTag === tag}
+                        onClick={() => setStoreTag(storeTag === tag ? null : tag)}
+                        className={`h-[34px] cursor-pointer rounded-full border px-3 text-[13px] font-semibold ${
+                          storeTag === tag
+                            ? 'bg-primary text-surface border-primary'
+                            : 'border-line bg-surface text-primary hover:bg-panel'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                    <span aria-hidden className="bg-border mx-1.5 h-[22px] w-px" />
+                  </>
+                )}
+                <label className="text-muted flex items-center gap-2 text-[13px]">
+                  Sort
+                  <span className="relative inline-flex">
+                    <select
+                      value={storeSort}
+                      onChange={(e) => setStoreSort(e.target.value as 'items' | 'newest')}
+                      className="bg-fill text-primary h-[38px] cursor-pointer appearance-none rounded-full py-0 pr-9 pl-4 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    >
+                      <option value="items">Most items</option>
+                      <option value="newest">Newest stores</option>
+                    </select>
+                    <ChevronDown
+                      className="text-primary pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2"
+                      strokeWidth={2.2}
+                      aria-hidden
+                    />
+                  </span>
+                </label>
+              </div>
             </div>
 
             <p className="text-muted mt-7 mb-[18px] text-center text-[13px]">
@@ -758,7 +917,7 @@ export default function ExploreContent({
                     ? 'Every store ships nationwide, so you can still order from any city.'
                     : 'Try a different name or handle. More makers are joining Thriftverse every week.'
                 }
-                onReset={hasActiveFilters || storeCity ? resetFilters : undefined}
+                onReset={hasActiveFilters || storeCity || storeTag ? resetFilters : undefined}
               />
             ) : (
               <>
@@ -770,6 +929,9 @@ export default function ExploreContent({
                       covers={storeListings.get(store.id)?.covers}
                       itemCount={storeListings.get(store.id)?.count ?? 0}
                       location={districtOf(store)}
+                      tags={storeTags.get(store.id)}
+                      hasVideos={Boolean(store.store_username && videoStores.has(store.store_username))}
+                      newToday={newTodayStores.has(store.id)}
                     />
                   ))}
                   {/* Store-shaped skeletons hold the end while the next batch

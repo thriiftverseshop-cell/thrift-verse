@@ -51,7 +51,7 @@ export default function Reveal({
       className={`${className} ${
         state === 'hidden'
           ? 'translate-y-5 opacity-0'
-          : 'translate-y-0 opacity-100 transition-[opacity,transform] duration-700 ease-out'
+          : 'translate-y-0 opacity-100 transition-[opacity,translate] duration-700 ease-out'
       }`}
     >
       {children}

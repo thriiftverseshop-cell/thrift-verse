@@ -1,4 +1,4 @@
-import { getAlsoFromStore, getWatchReel, getWatchReels } from '@/actions/reels';
+import { getWatchReel, getWatchReels } from '@/actions/reels';
 import WatchScreen from '@/_components/watch/WatchScreen';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
@@ -41,17 +41,12 @@ export default async function WatchVideoPage({ params }: WatchVideoPageProps) {
   const [reel, page] = await Promise.all([getWatchReel(id), getWatchReels()]);
   if (!reel) notFound();
 
-  const alsoFromStore = await getAlsoFromStore(
-    reel.author.id,
-    reel.products.map((product) => product.id)
-  );
   const inFeed = page.reels.some((other) => other.id === id);
 
   return (
     <WatchScreen
       key={id}
       reelId={id}
-      alsoFromStore={alsoFromStore}
       // In its place in the feed, so scrolling up reaches the newer videos. One
       // too old for the first page goes on top.
       page={{

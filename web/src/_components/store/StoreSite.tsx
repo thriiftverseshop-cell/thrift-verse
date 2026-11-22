@@ -363,7 +363,7 @@ export default function StoreSite({
 
       <section className={`${WIDTH} pt-2 lg:pt-6 lg:pb-12`}>
         <a
-          href={`${SITE_URL}/?tab=stores`}
+          href={`${SITE_URL}/shop?tab=stores`}
           className="bg-tint-lilac flex items-center justify-between gap-3 rounded-[20px] p-4 lg:hidden"
         >
           <span>
@@ -385,7 +385,7 @@ export default function StoreSite({
             </p>
           </div>
           <a
-            href={`${SITE_URL}/?tab=stores`}
+            href={`${SITE_URL}/shop?tab=stores`}
             className="bg-primary text-surface inline-flex h-[50px] items-center rounded-full px-6 font-bold"
           >
             Explore stores

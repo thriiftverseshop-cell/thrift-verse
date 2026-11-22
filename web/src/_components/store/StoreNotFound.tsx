@@ -1,6 +1,7 @@
 import { getSeoCatalogue } from '@/actions/catalogue';
 import StoreCard from '@/_components/StoreCard';
 import { STORE_GRID } from '@/lib/card-layout';
+import { NEPAL_CITIES } from '@/lib/seo/locations';
 import { SITE_URL } from '@/lib/seo/site';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
 import { formatStoreUrl } from '@/utils/storeHelpers';
@@ -30,7 +31,12 @@ const NAV = 'flex h-12 items-center rounded-full px-[18px] font-semibold';
  * the missing store itself, so every link to the marketplace is absolute.
  */
 export default async function StoreNotFound({ username }: { username: string }) {
-  const { products, stores } = await getSeoCatalogue().catch(() => ({ products: [], stores: [] }));
+  const { products, stores, storeCity } = await getSeoCatalogue().catch(() => ({
+    products: [],
+    stores: [],
+    storeCity: {} as Record<string, string>,
+  }));
+  const cityName = new Map(NEPAL_CITIES.map((city) => [city.slug, city.name]));
 
   const covers = new Map<string, string[]>();
   const counts = new Map<string, number>();
@@ -59,9 +65,9 @@ export default async function StoreNotFound({ username }: { username: string }) 
           <Image src="/images/horizontal-logo.png" alt="" width={159} height={44} className="h-11 w-auto" />
         </a>
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          <a href={SITE_URL} className={NAV}>Shop</a>
+          <a href={`${SITE_URL}/shop`} className={NAV}>Shop</a>
           <a href={`${SITE_URL}/watch`} className={NAV}>Watch</a>
-          <a href={`${SITE_URL}/?tab=stores`} className={NAV}>Stores</a>
+          <a href={`${SITE_URL}/shop?tab=stores`} className={NAV}>Stores</a>
         </nav>
         <span className="flex-1" />
         <Link href="/track-order" className={`${NAV} hidden sm:flex`}>Track order</Link>
@@ -90,7 +96,7 @@ export default async function StoreNotFound({ username }: { username: string }) 
           doesn’t exist. The link may have a typo, or the store may have changed its name or closed.
         </p>
 
-        <form role="search" action={`${SITE_URL}/`} method="get" className="mt-2 w-full max-w-[520px]">
+        <form role="search" action={`${SITE_URL}/shop`} method="get" className="mt-2 w-full max-w-[520px]">
           <input type="hidden" name="tab" value="stores" />
           <label className="bg-fill text-muted flex h-[52px] items-center gap-3 rounded-full pr-1.5 pl-5">
             <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
@@ -123,7 +129,7 @@ export default async function StoreNotFound({ username }: { username: string }) 
         )}
 
         <div className="mt-2 flex flex-wrap justify-center gap-2.5">
-          <a href={`${SITE_URL}/?tab=stores`} className="bg-primary text-surface inline-flex h-[50px] items-center rounded-full px-6 font-bold">
+          <a href={`${SITE_URL}/shop?tab=stores`} className="bg-primary text-surface inline-flex h-[50px] items-center rounded-full px-6 font-bold">
             Browse all stores
           </a>
           <a href={SITE_URL} className="bg-fill inline-flex h-[50px] items-center rounded-full px-6 font-bold">
@@ -152,6 +158,7 @@ export default async function StoreNotFound({ username }: { username: string }) 
                 profile={store}
                 covers={covers.get(store.id)}
                 itemCount={counts.get(store.id) ?? 0}
+                location={cityName.get(storeCity[store.id]) ?? null}
               />
             ))}
           </div>
