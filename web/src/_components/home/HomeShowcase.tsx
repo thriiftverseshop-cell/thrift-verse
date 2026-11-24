@@ -2,7 +2,7 @@ import FadeImage from '@/_components/common/FadeImage';
 import { CATEGORY_ICONS } from '@/lib/category-icons';
 import type { CatalogueProduct, CatalogueStore } from '@/lib/seo/catalogue-types';
 import { getOriginalPrice } from '@/utils/formatPrice';
-import { ArrowRight, ArrowUpRight, Tag } from 'lucide-react';
+import { ChevronRight, ArrowUpRight, Tag } from 'lucide-react';
 import Link from 'next/link';
 
 // The homepage's visual blocks from the canvas's updated "0 · Home": the top
@@ -437,7 +437,7 @@ export function CategoryBento({ info }: { info: CategoryInfo[] }) {
             <span className="relative z-[1] flex flex-wrap items-center gap-3">
               <span className="bg-primary text-surface flex h-12 items-center gap-2 rounded-full px-[22px] text-[15px] font-bold">
                 Shop {hero.name.toLowerCase()}
-                <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
+                <ChevronRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               </span>
               {hero.from !== null && (
                 <span className="text-sm">

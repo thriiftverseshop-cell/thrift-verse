@@ -1,4 +1,4 @@
-import { ArrowRight, Crown, Sparkles, Store } from 'lucide-react';
+import { ChevronRight, Crown, Sparkles, Store } from 'lucide-react';
 
 interface RoleSelectionStepProps {
   onSelect: (role: 'creator' | 'seller') => void;
@@ -85,7 +85,7 @@ export default function RoleSelectionStep({ onSelect }: RoleSelectionStepProps) 
             <p className="mb-7 text-sm leading-relaxed text-white/40">{card.desc}</p>
             <div className="mt-auto flex items-center gap-2 text-sm font-semibold text-fc-gold">
               <span>{card.cta}</span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+              <ChevronRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
             </div>
           </button>
         ))}

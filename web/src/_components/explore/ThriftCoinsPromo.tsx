@@ -1,7 +1,7 @@
 'use client'
 
 import { BLUR_DATA_URL } from '@/utils/imagePlaceholder'
-import { ArrowRight, BadgePercent, Coins, Smartphone } from 'lucide-react'
+import { ChevronRight, BadgePercent, Coins, Smartphone } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 
@@ -128,7 +128,7 @@ export default function ThriftCoinsPromo() {
                   <span className="absolute inset-y-0 left-0 w-1/3 bg-white/40 blur-md" />
                 </span>
                 <span className="relative">Get registered now</span>
-                <ArrowRight
+                <ChevronRight
                   className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
                   strokeWidth={2.5}
                 />
@@ -145,7 +145,7 @@ export default function ThriftCoinsPromo() {
                     className="via-secondary absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-linear-to-r from-transparent to-transparent transition-transform duration-300 group-hover:scale-x-100"
                   />
                 </span>
-                <ArrowRight
+                <ChevronRight
                   className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
                   strokeWidth={2.4}
                 />

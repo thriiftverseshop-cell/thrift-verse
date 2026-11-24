@@ -1,8 +1,8 @@
 'use client'
 
 import {
-  ArrowLeft,
-  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Check,
   Clock,
   Shuffle,
@@ -291,7 +291,7 @@ export default function DiscoverModal({
             disabled={step === 0}
             className="text-primary/70 hover:text-primary inline-flex cursor-pointer items-center gap-1.5 font-sans text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-0"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={2.4} />
+            <ChevronLeft className="h-4 w-4" strokeWidth={2.4} />
             Back
           </button>
 
@@ -317,7 +317,7 @@ export default function DiscoverModal({
               className="bg-primary text-surface hover:bg-primary/90 inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-2.5 font-sans text-sm font-bold tracking-wide shadow-sm transition-colors duration-200"
             >
               Next
-              <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
+              <ChevronRight className="h-4 w-4" strokeWidth={2.4} />
             </button>
           )}
         </div>

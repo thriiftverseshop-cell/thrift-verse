@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import {
-  ArrowLeft,
+  ChevronLeft,
   Clock,
   Calendar,
   User,
@@ -379,7 +379,7 @@ export default async function BlogDetailPage({ params }: Props) {
             href="/blogs"
             className="inline-flex items-center gap-2 text-sm font-medium text-secondary hover:gap-3 transition-all"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" />
             Back to all posts
           </Link>
         </div>

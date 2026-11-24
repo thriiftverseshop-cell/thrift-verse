@@ -1,4 +1,4 @@
-import { ArrowRight, Percent, Smartphone, Sparkles, Truck } from 'lucide-react';
+import { ChevronRight, Percent, Smartphone, Sparkles, Truck } from 'lucide-react';
 import Link from 'next/link';
 import StoreMinimalFooter from '../store/StoreMinimalFooter';
 
@@ -91,7 +91,7 @@ const ExploreSellerCTA = () => (
                   <span className="via-secondary/35 absolute inset-y-0 left-0 w-1/3 bg-linear-to-r from-transparent to-transparent blur-sm" />
                 </span>
                 <span className="relative">Start selling</span>
-                <ArrowRight
+                <ChevronRight
                   className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
                   strokeWidth={2.5}
                 />
@@ -108,7 +108,7 @@ const ExploreSellerCTA = () => (
                     className="via-secondary absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-linear-to-r from-transparent to-transparent transition-transform duration-300 group-hover:scale-x-100"
                   />
                 </span>
-                <ArrowRight
+                <ChevronRight
                   className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
                   strokeWidth={2.4}
                 />

@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 
 interface DiscoverBannerProps {
   onStart: () => void
@@ -54,7 +54,7 @@ export default function DiscoverBanner({ onStart }: DiscoverBannerProps) {
         <span className="bg-secondary text-primary relative inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 font-sans text-xs font-bold tracking-wide shadow-[0_12px_28px_-12px_rgba(212,163,115,0.8)] transition-transform duration-300 group-hover:translate-x-0.5 sm:px-6 sm:py-3 sm:text-sm">
           <span className="hidden sm:inline">Find my finds</span>
           <span className="sm:hidden">Match me</span>
-          <ArrowRight className="h-4 w-4" strokeWidth={2.5} />
+          <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
         </span>
       </button>
     </section>

@@ -13,7 +13,7 @@ import { pinTint } from '@/lib/card-layout';
 import type { StoreCart } from '@/types/cart';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
 import { formatAmount } from '@/utils/formatPrice';
-import { Minus, Plus, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, Minus, Plus, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -72,8 +72,9 @@ export default function CartPage() {
       <ExploreNavbar seamless />
 
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pt-7 pb-[72px] sm:px-6">
-        <Link href="/shop" className="text-muted text-sm font-semibold">
-          ← Keep shopping
+        <Link href="/shop" className="text-muted inline-flex items-center gap-1 text-sm font-semibold">
+          <ChevronLeft className="h-4 w-4" strokeWidth={2.4} aria-hidden />
+          Keep shopping
         </Link>
         <h1 className="mt-3 mb-1 text-4xl font-extrabold tracking-[-0.03em]">Your cart</h1>
 

@@ -1,6 +1,6 @@
 import {
-  ArrowLeft,
-  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   BadgeCheck,
   Crown,
   Sparkles,
@@ -40,7 +40,7 @@ export default function BenefitsStep({ role, onBack, onContinue }: BenefitsStepP
           onClick={onBack}
           className="mb-8 flex cursor-pointer items-center gap-2 text-sm text-white/30 transition-colors hover:text-white/60"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4" />
           Change role
         </button>
 
@@ -96,7 +96,7 @@ export default function BenefitsStep({ role, onBack, onContinue }: BenefitsStepP
           style={{ background: 'var(--fc-button-gradient)', boxShadow: 'var(--fc-gold-glow)' }}
         >
           <span className="relative z-10">Claim My Founding Spot</span>
-          <ArrowRight className="relative z-10 h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" />
+          <ChevronRight className="relative z-10 h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" />
           <div className="absolute inset-0 -translate-x-full skew-x-12 bg-white/20 transition-transform duration-500 group-hover:translate-x-full" />
         </button>
       </div>

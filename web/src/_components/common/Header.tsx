@@ -266,8 +266,24 @@ export default function Header({
                     name="category"
                     value={scope}
                     onChange={(e) => {
-                      setScope(e.target.value);
+                      const value = e.target.value;
+                      setScope(value);
                       setScopeTouched(true);
+                      // Picking a category applies it right away.
+                      const q = query.trim();
+                      if (onMarketplace) {
+                        writeExploreUrl(
+                          { ...readExploreUrl(), query: q, categories: value ? [value] : [] },
+                          'push'
+                        );
+                        window.scrollTo({ top: 0 });
+                      } else {
+                        const params = new URLSearchParams();
+                        if (q) params.set('q', q);
+                        if (value) params.set('category', value);
+                        const qs = params.toString();
+                        router.push(qs ? `${SHOP_PATH}?${qs}` : SHOP_PATH);
+                      }
                     }}
                     className="absolute inset-0 cursor-pointer appearance-none opacity-0"
                   >

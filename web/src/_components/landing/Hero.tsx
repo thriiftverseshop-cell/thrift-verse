@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Heart, Leaf, Star, Store } from 'lucide-react';
+import { ChevronRight, Heart, Leaf, Star, Store } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -113,7 +113,7 @@ export default function Hero() {
                 <span className="absolute inset-y-0 left-0 w-1/3 bg-white/30 blur-md" />
               </span>
               <span className="relative">Browse stores</span>
-              <ArrowRight
+              <ChevronRight
                 className="relative h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                 strokeWidth={2.4}
               />

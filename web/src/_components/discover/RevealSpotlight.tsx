@@ -2,7 +2,7 @@
 
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types'
 import { formatProductPrice } from '@/utils/formatPrice'
-import { ArrowRight, Crown } from 'lucide-react'
+import { ChevronRight, Crown } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import ProductCard from '../ProductCard'
@@ -67,7 +67,7 @@ export default function RevealSpotlight({ products }: RevealSpotlightProps) {
           </p>
           <span className="bg-primary text-surface group-hover:bg-primary/90 mt-6 inline-flex w-fit items-center gap-2 rounded-full px-6 py-3 font-sans text-sm font-bold tracking-wide shadow-sm transition-colors duration-200">
             View this find
-            <ArrowRight
+            <ChevronRight
               className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
               strokeWidth={2.5}
             />

@@ -7,7 +7,7 @@ import {
 } from '@/lib/validations/founder-circle';
 import { yupResolver } from '@hookform/resolvers/yup';
 import {
-  ArrowLeft,
+  ChevronLeft,
   Crown,
   Instagram,
   Link as LinkIcon,
@@ -94,7 +94,7 @@ export default function ApplicationFormStep({ role, onBack, onSuccess }: Applica
           onClick={onBack}
           className="mb-8 flex cursor-pointer items-center gap-2 text-sm text-white/30 transition-colors hover:text-white/60"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4" />
           Back to benefits
         </button>
 

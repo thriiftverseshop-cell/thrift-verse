@@ -10,7 +10,7 @@ import { cityStats } from '@/lib/seo/landing';
 import { NEPAL_CITIES } from '@/lib/seo/locations';
 import { buildFaqSchema, buildProductItemListSchema } from '@/lib/seo/schemas';
 import { SHOW_THRIFT_BUDDY } from '@/lib/thrift-buddy';
-import { ArrowRight, BookOpen, MapPin } from 'lucide-react';
+import { ChevronRight, BookOpen, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import HomeReels from './HomeReels';
 import LiveTicker from './LiveTicker';
@@ -264,7 +264,7 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
               </div>
               <Link href="/shop" className={`${QUIET_PILL} gap-1.5`}>
                 See all
-                <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
+                <ChevronRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               </Link>
             </div>
             <CategoryBento info={categoryInfo(categories, products)} />

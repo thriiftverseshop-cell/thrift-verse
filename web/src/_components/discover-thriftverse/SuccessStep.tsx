@@ -3,7 +3,7 @@
 import { DT_CAMPAIGN, type DtEntrySummary } from '@/lib/campaigns/discover-thriftverse';
 import { downloadEntryCard } from '@/lib/campaigns/entry-card';
 import { copyToClipboard } from '@/utils/clipboard';
-import { ArrowRight, Check, Copy, Download, Loader2, MessageCircle, PartyPopper } from 'lucide-react';
+import { ChevronRight, Check, Copy, Download, Loader2, MessageCircle, PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -190,7 +190,7 @@ export default function SuccessStep({ entry }: SuccessStepProps) {
           className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-[var(--dt-gold)]/60 transition-colors hover:text-[var(--dt-gold)]"
         >
           Start exploring Thriftverse
-          <ArrowRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4" />
         </Link>
       </div>
 

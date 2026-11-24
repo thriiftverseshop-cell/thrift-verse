@@ -7,7 +7,7 @@ import {
   sortProducts,
 } from '@/utils/exploreHelpers';
 import { DiscoverModal } from '@/_components/explore';
-import { ArrowLeft, SlidersHorizontal } from 'lucide-react';
+import { ChevronLeft, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -117,7 +117,7 @@ export default function DiscoverResults({
           href="/shop"
           className="text-primary/60 hover:text-primary mb-4 inline-flex items-center gap-1.5 font-sans text-sm font-semibold transition-colors"
         >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2.4} />
+          <ChevronLeft className="h-4 w-4" strokeWidth={2.4} />
           Back to explore
         </Link>
         <p className="text-secondary mb-1.5 font-sans text-[11px] font-semibold tracking-[0.2em] uppercase sm:text-xs">
