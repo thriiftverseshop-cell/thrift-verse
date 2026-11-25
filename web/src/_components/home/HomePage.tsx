@@ -10,7 +10,7 @@ import { cityStats } from '@/lib/seo/landing';
 import { NEPAL_CITIES } from '@/lib/seo/locations';
 import { buildFaqSchema, buildProductItemListSchema } from '@/lib/seo/schemas';
 import { SHOW_THRIFT_BUDDY } from '@/lib/thrift-buddy';
-import { ArrowRight, BookOpen, MapPin } from 'lucide-react';
+import { ChevronRight, BookOpen, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import HomeReels from './HomeReels';
 import LiveTicker from './LiveTicker';
@@ -139,7 +139,7 @@ function SectionHead({
         {sub && <p className="text-muted mt-1 text-[13px] sm:text-sm">{sub}</p>}
       </div>
       {href && (
-        <Link href={href} className={QUIET_PILL}>
+        <Link prefetch={false} href={href} className={QUIET_PILL}>
           {cta}
         </Link>
       )}
@@ -262,9 +262,9 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
                   Not just clothes: books, home, electronics and more. Every piece is one of a kind.
                 </p>
               </div>
-              <Link href="/shop" className={`${QUIET_PILL} gap-1.5`}>
+              <Link prefetch={false} href="/shop" className={`${QUIET_PILL} gap-1.5`}>
                 See all
-                <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
+                <ChevronRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
               </Link>
             </div>
             <CategoryBento info={categoryInfo(categories, products)} />
@@ -317,7 +317,7 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
               </div>
               <div className="flex min-w-0 flex-[2_1_520px] flex-wrap gap-1.5 sm:gap-2">
                 {cities.map((city) => (
-                  <Link
+                  <Link prefetch={false}
                     key={city.slug}
                     href={`/thrift-store/${city.slug}`}
                     className="bg-surface hover:bg-surface/80 inline-flex h-[38px] items-center gap-2 rounded-full pr-3 pl-3 text-[13px] font-semibold sm:h-[46px] sm:pr-4 sm:text-sm"
@@ -395,7 +395,7 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
                 </div>
               ))}
             </div>
-            <Link href="/return-refund-policy" className="mt-3 inline-block text-[13px] font-bold underline">
+            <Link prefetch={false} href="/return-refund-policy" className="mt-3 inline-block text-[13px] font-bold underline">
               How the guarantee works
             </Link>
           </section>
@@ -414,7 +414,7 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
               />
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))] sm:gap-4">
                 {guides.map((guide, i) => (
-                  <Link key={guide.slug} href={`/blogs/${guide.slug}`} className="group flex flex-col gap-2.5">
+                  <Link prefetch={false} key={guide.slug} href={`/blogs/${guide.slug}`} className="group flex flex-col gap-2.5">
                     <span
                       className={`${TINTS[(i * 3 + 2) % TINTS.length]} flex aspect-[16/10] items-center justify-center rounded-[18px] sm:rounded-[22px]`}
                     >
@@ -445,7 +445,7 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
               {SHOW_THRIFT_BUDDY ? (
                 <>
                   Or{' '}
-                  <Link href={BUDDY_HREF} className="text-primary font-semibold underline">
+                  <Link prefetch={false} href={BUDDY_HREF} className="text-primary font-semibold underline">
                     ask Thrift Buddy
                   </Link>{' '}
                   anything.
@@ -453,7 +453,7 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
               ) : (
                 <>
                   More in the{' '}
-                  <Link href="/faqs" className="text-primary font-semibold underline">
+                  <Link prefetch={false} href="/faqs" className="text-primary font-semibold underline">
                     full FAQ
                   </Link>
                   .
@@ -504,7 +504,7 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
       <Footer />
 
       {SHOW_THRIFT_BUDDY && (
-        <Link
+        <Link prefetch={false}
           href={BUDDY_HREF}
           className="bg-primary text-surface fixed right-3.5 bottom-[calc(86px+env(safe-area-inset-bottom))] z-40 inline-flex h-[52px] items-center gap-2 rounded-full pr-[18px] pl-3.5 text-sm font-bold shadow-[0_10px_30px_-10px_rgba(51,37,34,0.6)] lg:right-5 lg:bottom-5 lg:h-14 lg:gap-2.5 lg:pr-[22px] lg:pl-4 lg:text-[15px]"
         >

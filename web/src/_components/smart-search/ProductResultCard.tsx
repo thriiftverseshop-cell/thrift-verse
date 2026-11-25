@@ -4,7 +4,7 @@ import { ProductWithStore } from '@/types/database';
 import Image from 'next/image';
 import Link from 'next/link';
 import { formatProductPrice } from '@/utils/formatPrice';
-import { ArrowRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 interface ProductResultCardProps {
   product: ProductWithStore;
@@ -14,7 +14,7 @@ export default function ProductResultCard({ product }: ProductResultCardProps) {
   const currency = product.store?.currency || 'NPR';
 
   return (
-    <Link
+    <Link prefetch={false}
       href={`/product/${product.id}`}
       target="_blank"
       rel="noopener noreferrer"
@@ -64,7 +64,7 @@ export default function ProductResultCard({ product }: ProductResultCardProps) {
 
       {/* Arrow Icon */}
       <div className="flex items-center">
-        <ArrowRight className="w-5 h-5 text-neutral-400" />
+        <ChevronRight className="w-5 h-5 text-neutral-400" />
       </div>
     </Link>
   );

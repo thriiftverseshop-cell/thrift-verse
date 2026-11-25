@@ -1,6 +1,7 @@
 import ExploreContent from '@/_components/explore/ExploreContent';
 import JsonLd from '@/_components/seo/JsonLd';
 import { getSeoCatalogue } from '@/actions/catalogue';
+import { getCategories } from '@/actions/categories';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { buildProductItemListSchema } from '@/lib/seo/schemas';
 import { Metadata } from 'next';
@@ -26,7 +27,10 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function ShopPage() {
-  const catalogue = await getSeoCatalogue();
+  const [catalogue, categories] = await Promise.all([
+    getSeoCatalogue(),
+    getCategories(),
+  ]);
   return (
     <>
       <JsonLd
@@ -38,6 +42,11 @@ export default async function ShopPage() {
       <ExploreContent
         initialProducts={catalogue.products}
         initialStores={catalogue.stores}
+        initialCategories={categories.map((c) => ({
+          name: c.name,
+          image: c.image_url,
+          tagline: c.description,
+        }))}
       />
     </>
   );

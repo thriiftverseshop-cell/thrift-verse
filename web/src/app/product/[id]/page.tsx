@@ -357,7 +357,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </b>
               {originalPrice && (
                 <s className="text-deal-was text-[15px] md:text-base">
-                  {formatProductPrice(originalPrice, currency)} new
+                  {formatProductPrice(originalPrice, currency)}
                 </s>
               )}
               {originalPrice && discountPercent > 0 && (

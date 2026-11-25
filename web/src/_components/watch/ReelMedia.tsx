@@ -3,7 +3,7 @@
 import type { WatchReel } from '@/actions/reels';
 import FadeImage from '@/_components/common/FadeImage';
 import { useEffect, useRef, useState } from 'react';
-import { useVideoMuted } from './watch-utils';
+import { setVideoMuted, useVideoMuted } from './watch-utils';
 
 /** Play state for one video, shared with the controls drawn over it. */
 export function useReelPlayback() {
@@ -55,7 +55,17 @@ export default function ReelMedia({
     const video = videoRef.current;
     if (!video) return;
     if (active) {
-      video.play().catch(() => setPaused(true));
+      video.play().catch(() => {
+        // Browsers block autoplay with sound until the visitor has interacted
+        // with the page: retry muted so the video still plays.
+        if (!video.muted) {
+          setVideoMuted(true);
+          video.muted = true;
+          video.play().catch(() => setPaused(true));
+        } else {
+          setPaused(true);
+        }
+      });
     } else {
       video.pause();
       video.currentTime = 0;

@@ -25,7 +25,7 @@ export default function RailCard({ product, city }: RailCardProps) {
   return (
     <article className="group flex w-[148px] shrink-0 snap-start flex-col gap-2 sm:w-[210px] sm:gap-2.5">
       <div className="relative">
-        <Link
+        <Link prefetch={false}
           href={href}
           tabIndex={-1}
           aria-hidden
@@ -53,7 +53,7 @@ export default function RailCard({ product, city }: RailCardProps) {
         <span className="text-muted truncate text-[11px] sm:text-xs">
           {[product.category, city].filter(Boolean).join(' · ')}
         </span>
-        <Link href={href} className="truncate text-[13px] leading-[1.35] font-semibold sm:text-sm">
+        <Link prefetch={false} href={href} className="truncate text-[13px] leading-[1.35] font-semibold sm:text-sm">
           {product.title}
         </Link>
         <span className="mt-0.5 text-[13px] sm:text-[15px]">

@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import ChatInterface from '@/_components/smart-search/ChatInterface';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Smart Search - AI-Powered Product Discovery',
@@ -18,7 +18,7 @@ export default function SmartSearchPage() {
             href="/"
             className="flex items-center gap-2 text-neutral-600 hover:text-secondary transition-colors"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ChevronLeft className="w-5 h-5" />
             <span className="text-sm sm:text-base">Back to Explore</span>
           </Link>
 

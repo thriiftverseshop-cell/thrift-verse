@@ -53,9 +53,10 @@ export function useIsDesktop() {
   );
 }
 
-// Videos start muted, the only way a browser lets them autoplay. Unmuting holds
+// Videos start with sound on. If the browser blocks autoplay with sound (no
+// interaction yet), ReelMedia falls back to muted playback. The choice holds
 // for the rest of the visit, from one video to the next.
-let muted = true;
+let muted = false;
 const muteListeners = new Set<() => void>();
 
 export function setVideoMuted(next: boolean) {
@@ -70,6 +71,6 @@ export function useVideoMuted() {
       return () => muteListeners.delete(onChange);
     },
     () => muted,
-    () => true
+    () => false
   );
 }

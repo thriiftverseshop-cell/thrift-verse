@@ -17,6 +17,8 @@ import {
   Check,
   Crown,
   LayoutGrid,
+  ChevronDown,
+  ChevronRight,
   Link2,
   Lock,
   Mail,
@@ -150,7 +152,7 @@ export default function StoreSite({
             </a>{' '}
             · order as a guest, pay on delivery
           </span>
-          <Link href="/track-order" className="text-primary font-semibold">
+          <Link prefetch={false} href="/track-order" className="text-primary font-semibold">
             Track an order
           </Link>
         </div>
@@ -241,7 +243,7 @@ export default function StoreSite({
               {store.isVerified && (
                 <span className="bg-surface inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold">
                   <VerifiedBadge className="h-4 w-4" />
-                  Verified by Thriftverse
+                  Verified seller
                 </span>
               )}
               {store.isFounder && (
@@ -307,15 +309,24 @@ export default function StoreSite({
             </div>
             <label className="text-muted ml-1.5 hidden items-center gap-1.5 text-[13px] lg:flex">
               Sort
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortOption)}
-                className="bg-fill text-primary h-10 cursor-pointer rounded-full px-3 text-[13px] font-semibold outline-none"
-              >
-                <option value="newest">Newest</option>
-                <option value="price-low">Price: low to high</option>
-                <option value="price-high">Price: high to low</option>
-              </select>
+              <span className="relative flex items-center">
+                {/* field-sizing-content: the pill hugs the chosen label, so the
+                    chevron sits next to it instead of the longest option. */}
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as SortOption)}
+                  className="bg-fill text-primary h-10 cursor-pointer appearance-none rounded-full pr-9 pl-4 text-[13px] font-semibold outline-none [field-sizing:content]"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="price-low">Price: low to high</option>
+                  <option value="price-high">Price: high to low</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 h-4 w-4"
+                  strokeWidth={2.4}
+                  aria-hidden
+                />
+              </span>
             </label>
           </div>
         </div>
@@ -370,9 +381,7 @@ export default function StoreSite({
             <b className="block">Discover more stores</b>
             <span className="text-xs">Independent sellers across Nepal</span>
           </span>
-          <span aria-hidden className="text-xl">
-            →
-          </span>
+          <ChevronRight aria-hidden className="h-5 w-5" strokeWidth={2.4} />
         </a>
         <div className="bg-tint-lilac hidden flex-wrap items-center justify-between gap-5 rounded-[32px] px-10 py-9 lg:flex">
           <div className="min-w-0 flex-[1_1_420px]">
@@ -404,7 +413,7 @@ export default function StoreSite({
           </span>
           <span className="flex flex-wrap justify-center gap-4">
             <a href={`${SITE_URL}/return-refund-policy`}>Returns</a>
-            <Link href="/track-order">Track order</Link>
+            <Link prefetch={false} href="/track-order">Track order</Link>
             <a href={`${SITE_URL}/help`}>Help</a>
             <a href={`${SITE_URL}/privacy`}>Privacy</a>
           </span>
@@ -473,7 +482,7 @@ function StoreProductCard({
   return (
     <article className="flex flex-col gap-1.5 lg:gap-2.5">
       <div className={`${pinTint(product.id)} relative aspect-[4/5] overflow-hidden rounded-2xl lg:rounded-[20px]`}>
-        <Link href={href} aria-label={product.title} className="group absolute inset-0">
+        <Link prefetch={false} href={href} aria-label={product.title} className="group absolute inset-0">
           {product.cover_image && (
             <FadeImage
               src={product.cover_image}
@@ -504,22 +513,20 @@ function StoreProductCard({
             type="button"
             onClick={onAdd}
             aria-label={inCart ? `${product.title} is in your cart` : `Add ${product.title} to cart`}
-            className={`text-primary absolute right-2 bottom-2 inline-flex h-[34px] cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-bold lg:right-3 lg:bottom-3 lg:h-11 lg:px-4 lg:text-sm ${
+            className={`text-primary absolute right-2 bottom-2 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full lg:right-3 lg:bottom-3 lg:h-11 lg:w-11 ${
               inCart ? 'bg-tint-sage' : 'bg-surface'
             }`}
           >
             {inCart ? (
-              <>
-                In cart <Check className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden />
-              </>
+              <Check className="h-4 w-4 lg:h-5 lg:w-5" strokeWidth={2.6} aria-hidden />
             ) : (
-              '+ Add'
+              <ShoppingBag className="h-4 w-4 lg:h-5 lg:w-5" strokeWidth={2.2} aria-hidden />
             )}
           </button>
         )}
       </div>
       <div className="flex flex-col gap-[3px] lg:px-1">
-        <Link href={href} className="line-clamp-2 text-[13px] leading-[1.3] font-semibold lg:text-[15px] lg:leading-[1.35]">
+        <Link prefetch={false} href={href} className="line-clamp-2 text-[13px] leading-[1.3] font-semibold lg:text-[15px] lg:leading-[1.35]">
           {product.title}
         </Link>
         <span className="text-[13px] lg:text-[15px]">

@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Compass, Store } from 'lucide-react';
+import { ChevronRight, Compass, Store } from 'lucide-react';
 import Link from 'next/link';
 
 export default function CTA() {
@@ -71,7 +71,7 @@ export default function CTA() {
 
             <div className="relative mt-8 inline-flex items-center gap-2 font-sans text-sm font-semibold text-surface">
               <span>Explore stores</span>
-              <ArrowRight
+              <ChevronRight
                 className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                 strokeWidth={2.4}
               />
@@ -119,7 +119,7 @@ export default function CTA() {
 
             <div className="relative mt-8 inline-flex items-center gap-2 font-sans text-sm font-bold text-surface">
               <span>Start selling</span>
-              <ArrowRight
+              <ChevronRight
                 className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                 strokeWidth={2.4}
               />

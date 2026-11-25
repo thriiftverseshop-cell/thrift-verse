@@ -7,7 +7,7 @@ import {
   SITE_OG_IMAGE,
   SITE_URL,
 } from '@/lib/seo/site';
-import { ArrowRight, BookOpen, Clock } from 'lucide-react';
+import { ChevronRight, BookOpen, Clock } from 'lucide-react';
 import { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -101,7 +101,7 @@ export default function BlogsPage() {
                     <span>{blog.readTime}</span>
                   </div>
                   <span className="text-secondary flex items-center gap-1 text-sm font-medium transition-all group-hover:gap-2">
-                    Read more <ArrowRight className="h-4 w-4" />
+                    Read more <ChevronRight className="h-4 w-4" />
                   </span>
                 </div>
               </Link>

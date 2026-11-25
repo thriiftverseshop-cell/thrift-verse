@@ -1,7 +1,7 @@
 'use client'
 
 import { BLUR_DATA_URL } from '@/utils/imagePlaceholder'
-import { ArrowRight, ChevronLeft, ChevronRight, Coins } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Coins } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -178,13 +178,13 @@ export default function HeroCarousel({ onShopNow }: HeroCarouselProps) {
                       {slide.description}
                     </p>
                     {slide.href ? (
-                      <Link
+                      <Link prefetch={false}
                         href={slide.href}
                         className="group/cta bg-secondary text-primary hover:bg-secondary/90 relative mt-6 inline-flex cursor-pointer items-center gap-2 overflow-hidden rounded-full px-6 py-3 font-sans text-sm font-bold tracking-wide shadow-[0_12px_30px_-10px_rgba(212,163,115,0.8)] transition-colors duration-200 sm:mt-7"
                       >
                         <CtaSheen />
                         <span className="relative">{slide.cta}</span>
-                        <ArrowRight
+                        <ChevronRight
                           className="relative h-4 w-4 transition-transform duration-300 group-hover/cta:translate-x-0.5"
                           strokeWidth={2.5}
                         />
@@ -196,7 +196,7 @@ export default function HeroCarousel({ onShopNow }: HeroCarouselProps) {
                       >
                         <CtaSheen />
                         <span className="relative">{slide.cta}</span>
-                        <ArrowRight
+                        <ChevronRight
                           className="relative h-4 w-4 transition-transform duration-300 group-hover/cta:translate-x-0.5"
                           strokeWidth={2.5}
                         />

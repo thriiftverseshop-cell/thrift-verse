@@ -1,4 +1,4 @@
-import { ArrowRight, Crown, Sparkles } from 'lucide-react';
+import { ChevronRight, Crown, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
 const NEXT_STEPS = [
@@ -124,7 +124,7 @@ export default function SuccessStep() {
           className="inline-flex items-center gap-2 text-sm font-semibold text-fc-gold/60 transition-colors hover:text-fc-gold"
         >
           Back to Thriftverse
-          <ArrowRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4" />
         </Link>
       </div>
     </div>

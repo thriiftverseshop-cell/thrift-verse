@@ -4,6 +4,7 @@ import type { CatalogueStore } from '@/lib/seo/catalogue-types';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
 import FadeImage from '@/_components/common/FadeImage';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
+import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 
 /** Expected height in card widths, for the pin-board's column balancing. */
@@ -59,11 +60,14 @@ export default function FeedStoreCard({ store, covers, itemCount }: FeedStoreCar
           </div>
         </div>
       </div>
-      <Link
+      <Link prefetch={false}
         href={href}
-        className="bg-fill hover:bg-primary/10 flex h-10 items-center justify-center rounded-full text-sm font-semibold transition-colors"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="bg-fill hover:bg-primary/10 flex h-10 items-center justify-center gap-1 rounded-full text-sm font-semibold transition-colors"
       >
         Visit store
+        <ArrowUpRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
       </Link>
     </div>
   );

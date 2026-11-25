@@ -4,6 +4,7 @@ import type { CatalogueStore } from '@/lib/seo/catalogue-types'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
 import FadeImage from '@/_components/common/FadeImage'
 import VerifiedBadge from '@/_components/common/VerifiedBadge'
+import { ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
 
 // Shown behind the mosaic tiles, and in place of any the store has no photo for.
@@ -63,7 +64,7 @@ const StoreCard = ({
 
   const name = (
     <>
-      <Link href={storefrontUrl} className="text-primary font-extrabold">
+      <Link prefetch={false} href={storefrontUrl} className="text-primary font-extrabold">
         {profile.name}
       </Link>
       {profile.is_verified && <VerifiedBadge className="ml-1 h-4 w-4 align-[-3px]" />}
@@ -72,8 +73,10 @@ const StoreCard = ({
 
   return (
     <article>
-      <Link
+      <Link prefetch={false}
         href={storefrontUrl}
+        target="_blank"
+        rel="noopener noreferrer"
         className="border-border flex flex-col gap-2.5 rounded-[22px] border p-3 sm:hidden"
       >
         <span className="flex items-center gap-2.5">
@@ -83,8 +86,9 @@ const StoreCard = ({
             {profile.is_verified && <VerifiedBadge className="ml-1 h-3.5 w-3.5 align-[-2px]" />}
             {phoneMeta && <span className="text-muted block truncate text-xs">{phoneMeta}</span>}
           </span>
-          <span className="bg-fill flex h-9 shrink-0 items-center rounded-full px-3.5 text-xs font-bold">
+          <span className="bg-fill flex h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-xs font-bold">
             Visit
+            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
           </span>
         </span>
         <span className="grid grid-cols-3 gap-1">
@@ -104,7 +108,7 @@ const StoreCard = ({
       </Link>
 
       <div className="hidden flex-col gap-3 sm:flex">
-        <Link
+        <Link prefetch={false}
           href={storefrontUrl}
           tabIndex={-1}
           aria-hidden
@@ -152,12 +156,15 @@ const StoreCard = ({
               </div>
             )}
           </div>
-          <Link
+          <Link prefetch={false}
             href={storefrontUrl}
-            aria-label={`Visit ${profile.name}`}
-            className="bg-fill text-primary hover:bg-primary/10 flex h-10 shrink-0 items-center rounded-full px-4 text-[13px] font-bold transition-colors"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Visit ${profile.name} (opens in a new tab)`}
+            className="bg-fill text-primary hover:bg-primary/10 flex h-10 shrink-0 items-center gap-1 rounded-full px-4 text-[13px] font-bold transition-colors"
           >
             Visit
+            <ArrowUpRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
           </Link>
         </div>
       </div>

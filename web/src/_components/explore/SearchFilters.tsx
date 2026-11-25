@@ -233,13 +233,6 @@ export default function SearchFilters({
     ? `NPR ${npr(filters.min)}${filters.max === null ? '+' : `–${npr(filters.max)}`}`
     : 'Price';
   const anyActive = filtersApplied(filters);
-  const CategoryIcon = singleCategory ? (CATEGORY_ICONS[singleCategory] ?? Tag) : LayoutGrid;
-  const categoryLabel =
-    selectedCategories.length === 0
-      ? 'All categories'
-      : selectedCategories.length === 1
-        ? selectedCategories[0]
-        : `${selectedCategories.length} categories`;
 
   const pill = (key: Exclude<PopKey, 'category' | 'sort'>, label: string, active: boolean) => (
     <button
@@ -515,25 +508,6 @@ export default function SearchFilters({
   return (
     <div ref={boxRef} className="relative">
       <div role="toolbar" aria-label="Filters" className="hide-scrollbar flex items-center gap-2 overflow-x-auto">
-        <button
-          type="button"
-          onClick={toggleOpen('category')}
-          aria-expanded={open?.key === 'category'}
-          aria-haspopup="dialog"
-          aria-label={`Category: ${categoryLabel}`}
-          className="border-line bg-surface text-primary inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border pr-3.5 pl-1.5 text-sm font-bold whitespace-nowrap"
-        >
-          <span aria-hidden className="bg-primary text-surface flex h-8 w-8 items-center justify-center rounded-full">
-            <CategoryIcon className="h-4 w-4" strokeWidth={2} />
-          </span>
-          {categoryLabel}
-          <ChevronDown
-            className={`h-3.5 w-3.5 transition-transform ${open?.key === 'category' ? 'rotate-180' : ''}`}
-            strokeWidth={2.4}
-            aria-hidden
-          />
-        </button>
-        <span aria-hidden className="bg-border mx-1 h-[26px] w-px shrink-0" />
         {pill('price', priceLabel, priceSet)}
         {lists.city.length > 0 &&
           pill('city', filters.city.length ? more(filters.city) : 'City', filters.city.length > 0)}
