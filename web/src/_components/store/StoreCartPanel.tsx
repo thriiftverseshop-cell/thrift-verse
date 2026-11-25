@@ -202,7 +202,7 @@ export default function StoreCartPanel({
               <b className="text-[13px]">More from {store.name}</b>
               <div className="mt-2.5 grid grid-cols-3 gap-2">
                 {more.map((product) => (
-                  <Link key={product.id} href={`/product/${product.id}`} className="flex min-w-0 flex-col gap-1">
+                  <Link prefetch={false} key={product.id} href={`/product/${product.id}`} className="flex min-w-0 flex-col gap-1">
                     <span className={`${pinTint(product.id)} relative block aspect-square overflow-hidden rounded-xl`}>
                       {product.cover_image && (
                         <FadeImage src={product.cover_image} alt="" className="object-cover" sizes="120px" />
@@ -243,7 +243,7 @@ export default function StoreCartPanel({
                 </div>
               )}
             </dl>
-            <Link
+            <Link prefetch={false}
               href={`/checkout?storeId=${store.id}`}
               onClick={() => trackCheckoutStart(cart)}
               className="bg-primary text-surface flex h-[54px] items-center justify-center rounded-full text-base font-bold"

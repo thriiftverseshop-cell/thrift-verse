@@ -29,7 +29,7 @@ function AdLabel({ children, light = false }: { children: React.ReactNode; light
 /** Image ad from an outside advertiser (ads.kind = 'sponsored', style = 'image'). */
 export function DemoSponsoredCard() {
   return (
-    <Link href="/" className="group text-primary flex flex-col gap-1.5 sm:gap-2">
+    <Link prefetch={false} href="/" className="group text-primary flex flex-col gap-1.5 sm:gap-2">
       <span className="bg-tint-sand relative block aspect-[4/5] overflow-hidden rounded-2xl">
         <FadeImage
           src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=720&q=70&auto=format&fit=crop"
@@ -57,7 +57,7 @@ export function DemoSponsoredCard() {
 /** Offer ticket (ads.kind = 'offer', style = 'ticket'). */
 export function DemoOfferCard() {
   return (
-    <Link
+    <Link prefetch={false}
       href="/"
       className="bg-tint-butter text-primary relative flex flex-col gap-3 overflow-hidden rounded-2xl p-4 sm:p-[22px]"
     >
@@ -86,7 +86,7 @@ export function DemoOfferCard() {
 /** Campaign entry card (the campaigns table, e.g. Lucky Lakh). */
 export function DemoCampaignCard() {
   return (
-    <Link
+    <Link prefetch={false}
       href="/"
       className="bg-primary text-surface flex min-h-[180px] flex-col justify-between gap-6 rounded-2xl p-4 sm:min-h-[260px] sm:p-[22px]"
     >

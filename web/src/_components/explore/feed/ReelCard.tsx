@@ -14,7 +14,7 @@ export default function ReelCard({ reel }: { reel: HomeReel }) {
   const product = reel.products[0];
 
   return (
-    <Link
+    <Link prefetch={false}
       href={`/watch/${reel.id}`}
       aria-label={`Play video: ${product.title}`}
       className="group bg-primary text-surface relative block aspect-[9/15] w-full overflow-hidden rounded-2xl text-left"

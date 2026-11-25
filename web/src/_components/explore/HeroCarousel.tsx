@@ -178,7 +178,7 @@ export default function HeroCarousel({ onShopNow }: HeroCarouselProps) {
                       {slide.description}
                     </p>
                     {slide.href ? (
-                      <Link
+                      <Link prefetch={false}
                         href={slide.href}
                         className="group/cta bg-secondary text-primary hover:bg-secondary/90 relative mt-6 inline-flex cursor-pointer items-center gap-2 overflow-hidden rounded-full px-6 py-3 font-sans text-sm font-bold tracking-wide shadow-[0_12px_30px_-10px_rgba(212,163,115,0.8)] transition-colors duration-200 sm:mt-7"
                       >

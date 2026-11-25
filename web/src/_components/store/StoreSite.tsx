@@ -152,7 +152,7 @@ export default function StoreSite({
             </a>{' '}
             · order as a guest, pay on delivery
           </span>
-          <Link href="/track-order" className="text-primary font-semibold">
+          <Link prefetch={false} href="/track-order" className="text-primary font-semibold">
             Track an order
           </Link>
         </div>
@@ -413,7 +413,7 @@ export default function StoreSite({
           </span>
           <span className="flex flex-wrap justify-center gap-4">
             <a href={`${SITE_URL}/return-refund-policy`}>Returns</a>
-            <Link href="/track-order">Track order</Link>
+            <Link prefetch={false} href="/track-order">Track order</Link>
             <a href={`${SITE_URL}/help`}>Help</a>
             <a href={`${SITE_URL}/privacy`}>Privacy</a>
           </span>
@@ -482,7 +482,7 @@ function StoreProductCard({
   return (
     <article className="flex flex-col gap-1.5 lg:gap-2.5">
       <div className={`${pinTint(product.id)} relative aspect-[4/5] overflow-hidden rounded-2xl lg:rounded-[20px]`}>
-        <Link href={href} aria-label={product.title} className="group absolute inset-0">
+        <Link prefetch={false} href={href} aria-label={product.title} className="group absolute inset-0">
           {product.cover_image && (
             <FadeImage
               src={product.cover_image}
@@ -526,7 +526,7 @@ function StoreProductCard({
         )}
       </div>
       <div className="flex flex-col gap-[3px] lg:px-1">
-        <Link href={href} className="line-clamp-2 text-[13px] leading-[1.3] font-semibold lg:text-[15px] lg:leading-[1.35]">
+        <Link prefetch={false} href={href} className="line-clamp-2 text-[13px] leading-[1.3] font-semibold lg:text-[15px] lg:leading-[1.35]">
           {product.title}
         </Link>
         <span className="text-[13px] lg:text-[15px]">

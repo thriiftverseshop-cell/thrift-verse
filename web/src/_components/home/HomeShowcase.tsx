@@ -172,7 +172,7 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
           </p>
         </div>
         <div className="relative flex flex-wrap gap-2 sm:gap-2.5">
-          <Link
+          <Link prefetch={false}
             href="/shop"
             className="bg-primary text-surface inline-flex h-[46px] flex-1 items-center justify-center rounded-full px-6 font-bold whitespace-nowrap sm:h-[52px] sm:flex-none"
           >
@@ -180,7 +180,7 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
             <span className="hidden sm:inline">Start exploring</span>
           </Link>
           {buddyHref && (
-            <Link
+            <Link prefetch={false}
               href={buddyHref}
               className="bg-surface inline-flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full px-5 font-bold whitespace-nowrap sm:h-[52px] sm:flex-none"
             >
@@ -195,7 +195,7 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
       </div>
 
       {/* Fresh drops */}
-      <Link href="/shop" className={`bg-tint-sky ${TILE}`}>
+      <Link prefetch={false} href="/shop" className={`bg-tint-sky ${TILE}`}>
         <span aria-hidden className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(255,255,255,0.3)_0_2px,transparent_2px_18px)]" />
         <span className="relative flex items-start justify-between gap-2">
           <span className={`bg-surface/75 ${EYEBROW}`}>Fresh drops</span>
@@ -225,7 +225,7 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
       </Link>
 
       {/* Price drops, or the cheapest finds when nothing is discounted */}
-      <Link
+      <Link prefetch={false}
         href={topDeal && maxSaving >= 10 ? '/shop?sort=saving' : '/shop?sort=price-low'}
         className={`bg-tint-butter ${TILE}`}
       >
@@ -270,7 +270,7 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
       </Link>
 
       {/* Verified stores */}
-      <Link href="/shop?tab=stores" className={`bg-tint-sage hidden sm:flex ${TILE}`}>
+      <Link prefetch={false} href="/shop?tab=stores" className={`bg-tint-sage hidden sm:flex ${TILE}`}>
         <svg
           aria-hidden
           width="170"
@@ -319,7 +319,7 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
       </Link>
 
       {/* Watch & shop */}
-      <Link href="/watch" className={`bg-primary text-surface hidden sm:flex ${TILE}`}>
+      <Link prefetch={false} href="/watch" className={`bg-primary text-surface hidden sm:flex ${TILE}`}>
         <span aria-hidden className="absolute -bottom-[90px] -left-[60px] h-60 w-60 rounded-full bg-[radial-gradient(circle,rgba(201,143,78,0.35)_0%,rgba(201,143,78,0)_70%)]" />
         <span className="relative flex items-start justify-between gap-2">
           <span className={`bg-surface/15 ${EYEBROW}`}>Watch &amp; shop</span>
@@ -396,7 +396,7 @@ export function CategoryBento({ info }: { info: CategoryInfo[] }) {
         {live.map((category, i) => {
           const Icon = CATEGORY_ICONS[category.name] ?? Tag;
           return (
-            <Link
+            <Link prefetch={false}
               key={category.name}
               href={shopCategory(category.name)}
               className={`${CATEGORY_TINTS[i % CATEGORY_TINTS.length]} flex flex-col gap-2.5 rounded-[18px] px-2.5 py-3`}
@@ -411,7 +411,7 @@ export function CategoryBento({ info }: { info: CategoryInfo[] }) {
             </Link>
           );
         })}
-        <Link href="/shop" className="group bg-fill flex flex-col gap-2.5 rounded-[18px] px-2.5 py-3">
+        <Link prefetch={false} href="/shop" className="group bg-fill flex flex-col gap-2.5 rounded-[18px] px-2.5 py-3">
           <CornerArrow />
           <b className="text-xs leading-tight">All categories</b>
         </Link>
@@ -420,7 +420,7 @@ export function CategoryBento({ info }: { info: CategoryInfo[] }) {
       {/* sm and up */}
       <div className="hidden auto-rows-[210px] grid-flow-dense grid-cols-2 gap-3 sm:grid lg:grid-cols-4">
         {hero && (
-          <Link
+          <Link prefetch={false}
             href={shopCategory(hero.name)}
             className={`${card} bg-tint-rose col-span-2 row-span-2 flex flex-col justify-between rounded-[28px] p-7`}
           >
@@ -466,7 +466,7 @@ export function CategoryBento({ info }: { info: CategoryInfo[] }) {
           const Icon = CATEGORY_ICONS[category.name] ?? Tag;
           const [p1, p2] = category.photos;
           return (
-            <Link
+            <Link prefetch={false}
               key={category.name}
               href={shopCategory(category.name)}
               className={`${card} ${CATEGORY_TINTS[i % CATEGORY_TINTS.length]} flex flex-col justify-between rounded-3xl p-[18px]`}
@@ -515,7 +515,7 @@ export function CategoryBento({ info }: { info: CategoryInfo[] }) {
                 </span>
               )}
             </span>
-            <Link href="/start-selling" className="text-[13px] font-bold underline">
+            <Link prefetch={false} href="/start-selling" className="text-[13px] font-bold underline">
               Sell one of these? Open a store
             </Link>
           </div>
@@ -557,7 +557,7 @@ export function BudgetCards({ products, newest }: { products: CatalogueProduct[]
     <>
       <div className="hide-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 sm:hidden">
         {cards.map((budget) => (
-          <Link key={budget.href} href={budget.href} className="border-border shrink-0 rounded-[18px] border px-4 py-3">
+          <Link prefetch={false} key={budget.href} href={budget.href} className="border-border shrink-0 rounded-[18px] border px-4 py-3">
             <span className="text-muted block text-[11px]">{budget.pre}</span>
             <b className="text-lg tracking-[-0.04em]">{budget.label}</b>
           </Link>
@@ -565,7 +565,7 @@ export function BudgetCards({ products, newest }: { products: CatalogueProduct[]
       </div>
       <div className="hidden grid-cols-2 gap-3 sm:grid lg:grid-cols-4">
         {cards.map((budget) => (
-          <Link
+          <Link prefetch={false}
             key={budget.href}
             href={budget.href}
             className={`group ${budget.tint} flex flex-col gap-4 rounded-3xl p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(51,37,34,0.12)]`}

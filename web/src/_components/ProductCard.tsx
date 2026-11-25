@@ -66,7 +66,7 @@ const ProductCard = ({
     <article className="group flex flex-col gap-1.5 sm:gap-2">
       <div className="relative">
         {/* Out of the tab order: the title below is the same link. */}
-        <Link
+        <Link prefetch={false}
           href={href}
           tabIndex={-1}
           aria-hidden
@@ -141,7 +141,7 @@ const ProductCard = ({
       </div>
 
       <div className="flex flex-col gap-0.5 px-0.5 sm:gap-[3px] sm:px-1">
-        <Link
+        <Link prefetch={false}
           href={href}
           className="text-primary line-clamp-2 text-[13px] leading-[1.3] font-semibold sm:text-sm"
         >

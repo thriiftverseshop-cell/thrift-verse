@@ -96,5 +96,24 @@ export const config = {
   // Skip Next internals, the Sentry tunnel, and anything with a file extension
   // (favicon, images, fonts, robots.txt, sitemap.xml) so static assets are never
   // routed through a redirect.
-  matcher: ['/((?!_next/|monitoring|.*\\.[\\w]+$).*)'],
+  //
+  // The proxy runs on the Node runtime, so every invocation is billed as Fluid
+  // Active CPU. On the main site it has almost nothing to do - only the two
+  // cases below - so www/apex traffic (the vast majority, including every RSC
+  // prefetch) is excluded here instead of being run through the function just
+  // to be waved through. Storefront subdomains, previews and localhost still
+  // match the catch-all and get the full logic.
+  matcher: [
+    // Storefront subdomains, previews and local dev: everything.
+    {
+      source: '/((?!_next/|monitoring|.*\\.[\\w]+$).*)',
+      missing: [{ type: 'host', value: '(www\\.)?thriftverse\\.shop' }],
+    },
+    // Main site, case 1: /store/<username> is internal and must 308 away.
+    { source: '/store/:username' },
+    // Main site, case 2: legacy '/?q=' style links forward to /shop.
+    { source: '/', has: [{ type: 'query', key: 'q' }] },
+    { source: '/', has: [{ type: 'query', key: 'category' }] },
+    { source: '/', has: [{ type: 'query', key: 'tab' }] },
+  ],
 }
