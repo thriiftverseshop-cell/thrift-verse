@@ -64,7 +64,7 @@ const StoreCard = ({
 
   const name = (
     <>
-      <Link href={storefrontUrl} className="text-primary font-extrabold">
+      <Link prefetch={false} href={storefrontUrl} className="text-primary font-extrabold">
         {profile.name}
       </Link>
       {profile.is_verified && <VerifiedBadge className="ml-1 h-4 w-4 align-[-3px]" />}
@@ -73,7 +73,7 @@ const StoreCard = ({
 
   return (
     <article>
-      <Link
+      <Link prefetch={false}
         href={storefrontUrl}
         target="_blank"
         rel="noopener noreferrer"
@@ -108,7 +108,7 @@ const StoreCard = ({
       </Link>
 
       <div className="hidden flex-col gap-3 sm:flex">
-        <Link
+        <Link prefetch={false}
           href={storefrontUrl}
           tabIndex={-1}
           aria-hidden
@@ -156,7 +156,7 @@ const StoreCard = ({
               </div>
             )}
           </div>
-          <Link
+          <Link prefetch={false}
             href={storefrontUrl}
             target="_blank"
             rel="noopener noreferrer"

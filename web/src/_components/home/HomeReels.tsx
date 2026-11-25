@@ -1,6 +1,7 @@
 'use client';
 
-import { getHomeReels, type HomeReel } from '@/actions/reels';
+import type { HomeReel } from '@/actions/reels';
+import { fetchHomeReels } from '@/lib/home-reels';
 import ReelCard from '@/_components/explore/feed/ReelCard';
 import { loadCached, peekCached } from '@/lib/session-cache';
 import Link from 'next/link';
@@ -20,7 +21,7 @@ export default function HomeReels({ className = '' }: { className?: string }) {
   );
 
   useEffect(() => {
-    loadCached(REELS_CACHE_KEY, () => getHomeReels())
+    loadCached(REELS_CACHE_KEY, fetchHomeReels)
       .then(setReels)
       .catch(() => {
         /* no section */
@@ -39,7 +40,7 @@ export default function HomeReels({ className = '' }: { className?: string }) {
           </h2>
           <p className="text-muted mt-1 text-[13px] sm:text-sm">Sellers show the real piece on video.</p>
         </div>
-        <Link
+        <Link prefetch={false}
           href="/watch"
           className="bg-fill hover:bg-primary/10 inline-flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-bold"
         >

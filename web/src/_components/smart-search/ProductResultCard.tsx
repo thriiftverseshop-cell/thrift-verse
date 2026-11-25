@@ -14,7 +14,7 @@ export default function ProductResultCard({ product }: ProductResultCardProps) {
   const currency = product.store?.currency || 'NPR';
 
   return (
-    <Link
+    <Link prefetch={false}
       href={`/product/${product.id}`}
       target="_blank"
       rel="noopener noreferrer"

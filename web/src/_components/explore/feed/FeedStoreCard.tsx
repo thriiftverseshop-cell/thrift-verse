@@ -60,7 +60,7 @@ export default function FeedStoreCard({ store, covers, itemCount }: FeedStoreCar
           </div>
         </div>
       </div>
-      <Link
+      <Link prefetch={false}
         href={href}
         target="_blank"
         rel="noopener noreferrer"

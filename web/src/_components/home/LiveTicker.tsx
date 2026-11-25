@@ -17,7 +17,7 @@ export default function LiveTicker({ items, className = '' }: LiveTickerProps) {
     >
       {items.map(({ product, city }) => (
         <li key={product.id}>
-          <Link
+          <Link prefetch={false}
             href={`/product/${product.id}`}
             tabIndex={hidden ? -1 : undefined}
             className="bg-fill hover:bg-primary/10 flex items-center gap-2 rounded-full py-1 pr-4 pl-1 text-[13px] whitespace-nowrap transition-colors"

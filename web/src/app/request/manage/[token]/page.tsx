@@ -31,7 +31,7 @@ export default async function ManageRequestPage({
             <b className="text-lg">We couldn&apos;t find that request</b>
             <p className="text-muted mt-2 text-sm">
               The link may be wrong or the request was removed.{' '}
-              <Link href="/request" className="underline">
+              <Link prefetch={false} href="/requests" className="underline">
                 Post a new one
               </Link>
               .

@@ -78,7 +78,7 @@ export default function FeedPromoCard({ promo, onDiscover }: FeedPromoCardProps)
   );
 
   return promo.href ? (
-    <Link href={promo.href} className={className}>
+    <Link prefetch={false} href={promo.href} className={className}>
       {content}
     </Link>
   ) : (

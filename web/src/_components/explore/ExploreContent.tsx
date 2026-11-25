@@ -1,7 +1,7 @@
 'use client';
 
-import { getCategories } from '@/actions';
-import { getHomeReels, type HomeReel } from '@/actions/reels';
+import type { HomeReel } from '@/actions/reels';
+import { fetchHomeReels } from '@/lib/home-reels';
 import { loadCached, peekCached } from '@/lib/session-cache';
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
 import {
@@ -81,7 +81,6 @@ function districtOf(store: CatalogueStore) {
 }
 
 const REELS_CACHE_KEY = 'home-reels';
-const CATEGORIES_CACHE_KEY = 'showcase-categories';
 
 // How many products and stores the feed had shown, kept across remounts for
 // the visit. Empty on the first page load, so hydration starts at one page.
@@ -94,6 +93,8 @@ const feedMemory: { products?: ScrollDepth; stores?: ScrollDepth } = {};
 interface ExploreContentProps {
   initialProducts: CatalogueProduct[];
   initialStores: CatalogueStore[];
+  /** Admin-managed categories, rendered on the server and cached there. */
+  initialCategories?: ShowcaseCategory[];
   /**
    * Server-rendered SEO slots. The marketplace is an image grid built entirely
    * in client state, so the crawlable prose - heading, intro copy, city and
@@ -108,6 +109,7 @@ interface ExploreContentProps {
 export default function ExploreContent({
   initialProducts,
   initialStores,
+  initialCategories,
   seoHeader,
   seoFooter,
 }: ExploreContentProps) {
@@ -209,27 +211,13 @@ export default function ExploreContent({
   // Admin-managed categories (name + Supabase image/description), falling back
   // to the static list until loaded (or if the fetch fails) so the filter and
   // showcase are never empty.
-  const [categories, setCategories] = useState<ShowcaseCategory[]>(
+  const categories = useMemo<ShowcaseCategory[]>(
     () =>
-      peekCached<ShowcaseCategory[]>(CATEGORIES_CACHE_KEY) ??
-      PRODUCT_CATEGORIES.map((name) => ({ name }))
+      initialCategories && initialCategories.length > 0
+        ? initialCategories
+        : PRODUCT_CATEGORIES.map((name) => ({ name })),
+    [initialCategories]
   );
-
-  useEffect(() => {
-    loadCached(CATEGORIES_CACHE_KEY, async () =>
-      (await getCategories()).map((c) => ({
-        name: c.name,
-        image: c.image_url,
-        tagline: c.description,
-      }))
-    )
-      .then((cats) => {
-        if (cats.length > 0) setCategories(cats);
-      })
-      .catch(() => {
-        /* keep fallback list */
-      });
-  }, []);
 
   // Reels for the "Watch & shop" tiles. Fetched here rather than with the
   // catalogue, which is cached for a day. Kept for the visit, so coming back
@@ -239,7 +227,7 @@ export default function ExploreContent({
   );
 
   useEffect(() => {
-    loadCached(REELS_CACHE_KEY, () => getHomeReels())
+    loadCached(REELS_CACHE_KEY, fetchHomeReels)
       .then(setReels)
       .catch(() => {
         /* the feed simply has no reels */
