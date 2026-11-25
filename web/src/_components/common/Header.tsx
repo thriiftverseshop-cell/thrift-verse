@@ -238,6 +238,9 @@ export default function Header({
             >
               Stores
             </NavPill>
+            <NavPill href="/requests" active={pathname.startsWith('/requests') || pathname.startsWith('/request')}>
+              Requests
+            </NavPill>
           </nav>
 
           <form
@@ -432,6 +435,13 @@ export default function Header({
                 onClick={exploreLink({ tab: 'stores' })}
               >
                 Stores
+              </MenuLink>
+              <MenuLink
+                href="/requests"
+                active={pathname.startsWith('/request')}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Requests
               </MenuLink>
               <MenuLink
                 href="/track-order"
