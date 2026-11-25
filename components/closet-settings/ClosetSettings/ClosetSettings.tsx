@@ -101,6 +101,12 @@ export function ClosetSettings() {
               onPress={go("/performance")}
             />
             <ListRow
+              icon="search"
+              label="Buyer requests"
+              value="Items shoppers want"
+              onPress={go("/buyer-requests")}
+            />
+            <ListRow
               icon="card"
               label="Payment method"
               value={settings.paymentNote}

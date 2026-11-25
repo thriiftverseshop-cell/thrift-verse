@@ -29,6 +29,10 @@ describe("notificationLook — a new follower reads as good news", () => {
     expect(notificationLook("admin_announcement")).toEqual({ icon: "mail", tone: "neutral" });
   });
 
+  it("shows a buyer request alert as a search, good news for the seller", () => {
+    expect(notificationLook("buyer_request")).toEqual({ icon: "search", tone: "good" });
+  });
+
   it("falls back to a bell for a type this build doesn't know", () => {
     expect(notificationLook("something_new")).toEqual({ icon: "bell", tone: "neutral" });
   });

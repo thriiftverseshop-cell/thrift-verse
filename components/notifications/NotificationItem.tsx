@@ -5,6 +5,7 @@ import {
   CheckmarkSealFillIcon,
   CreditCardFillIcon,
   RefundIcon,
+  SearchIcon,
   WarningFillIcon,
   XCircleFillIcon,
   TrashIcon,
@@ -118,6 +119,11 @@ const ICON_MAP: Record<
     color: colors.inkSoft,
     bg: colors.canvasSunk,
     icon: <BellFillIcon width={20} height={20} color={colors.inkSoft} />,
+  },
+  buyer_request: {
+    color: colors.success,
+    bg: colors.successFill,
+    icon: <SearchIcon width={20} height={20} color={colors.success} />,
   },
 };
 
