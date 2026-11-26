@@ -29,7 +29,7 @@ export function BuyerRequestsScreen() {
   if (isGuest) {
     return (
       <GuestGate
-        title="Sign in to see requests"
+        title="Sign in to see what shoppers want"
         description="Shoppers post what they can't find. Sign in to offer your listings."
         icon="search"
         onBack={() => router.back()}
@@ -39,7 +39,7 @@ export function BuyerRequestsScreen() {
   }
 
   const tabs: SegmentedTab<BuyerRequestsTab>[] = [
-    { value: "open", label: "Requests", count: board.loading ? undefined : board.count },
+    { value: "open", label: "Looking for?", count: board.loading ? undefined : board.count },
     { value: "mine", label: "My responses", count: mine.loading ? undefined : mine.items.length },
   ];
 
@@ -58,10 +58,10 @@ export function BuyerRequestsScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar barStyle="dark-content" />
-      <BackTopBar title="Buyer requests" onBack={() => router.back()} />
+      <BackTopBar title="Looking for?" onBack={() => router.back()} />
 
       <View style={styles.tabs}>
-        <SegmentedTabs tabs={tabs} value={tab} onChange={setTab} accessibilityLabel="Requests or my responses" />
+        <SegmentedTabs tabs={tabs} value={tab} onChange={setTab} accessibilityLabel="Looking for or my responses" />
       </View>
 
       {tab === "open" ? (
@@ -89,8 +89,8 @@ export function BuyerRequestsScreen() {
             ListEmptyComponent={
               <EmptyState
                 icon="search"
-                title="No requests right now"
-                description="New requests from shoppers show up here. Check back soon."
+                title="Nothing here right now"
+                description="New posts from shoppers show up here. Check back soon."
               />
             }
             ListFooterComponent={board.loadingMore ? <ActivityIndicator style={styles.spinner} color={colors.ink} /> : null}
@@ -127,7 +127,7 @@ export function BuyerRequestsScreen() {
             <EmptyState
               icon="send"
               title="No responses yet"
-              description="Open a request and offer a listing. You'll follow it here."
+              description="Open a post and offer a listing. You'll follow it here."
             />
           }
         />

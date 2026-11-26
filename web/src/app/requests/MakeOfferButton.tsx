@@ -2,10 +2,41 @@
 
 import { submitOfferByLink } from '@/actions/buyer-requests'
 import { ArrowUpRight, Check, Download, Link2, ListPlus, Loader2, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 const APP_STORE_URL = 'https://apps.apple.com/np/app/thriftverse/id6758267809'
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.thriftverse.app'
+
+// Offers sent from this browser, so the card says so after a reload too. The
+// board is public and has no sign-in, so this is the only memory it has.
+const SENT_EVENT = 'offer-sent'
+const sentKey = (requestId: string) => `offer-sent:${requestId}`
+
+function readSent(requestId: string): boolean {
+  try {
+    return localStorage.getItem(sentKey(requestId)) === '1'
+  } catch {
+    return false
+  }
+}
+
+function rememberSent(requestId: string) {
+  try {
+    localStorage.setItem(sentKey(requestId), '1')
+  } catch {
+    // Private mode: the modal's own confirmation still shows.
+  }
+  window.dispatchEvent(new Event(SENT_EVENT))
+}
+
+function subscribeSent(onChange: () => void) {
+  window.addEventListener(SENT_EVENT, onChange)
+  window.addEventListener('storage', onChange)
+  return () => {
+    window.removeEventListener(SENT_EVENT, onChange)
+    window.removeEventListener('storage', onChange)
+  }
+}
 
 interface MakeOfferButtonProps {
   requestId: string
@@ -22,11 +53,27 @@ interface MakeOfferButtonProps {
  */
 export default function MakeOfferButton({ requestId, requestTitle, className }: MakeOfferButtonProps) {
   const [open, setOpen] = useState(false)
+  const sent = useSyncExternalStore(
+    subscribeSent,
+    () => readSent(requestId),
+    () => false
+  )
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={className}>
-        Make an offer
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`${className ?? ''} ${sent ? 'bg-fill! text-primary!' : ''}`}
+      >
+        {sent ? (
+          <span className="inline-flex items-center justify-center gap-1.5">
+            <Check className="h-4 w-4" strokeWidth={2.6} aria-hidden />
+            Offer sent
+          </span>
+        ) : (
+          'Make an offer'
+        )}
       </button>
       {open && <OfferModal requestId={requestId} requestTitle={requestTitle} onClose={() => setOpen(false)} />}
     </>
@@ -68,7 +115,10 @@ function OfferModal({
     setSending(true)
     const result = await submitOfferByLink({ requestId, link, website: honeypot.current?.value })
     setSending(false)
-    if (result.success) setSentTitle(result.productTitle ?? 'your listing')
+    if (result.success) {
+      setSentTitle(result.productTitle ?? 'your listing')
+      rememberSent(requestId)
+    }
     else setError(result.error ?? 'Something went wrong. Please try again.')
   }
 
@@ -110,7 +160,7 @@ function OfferModal({
             </span>
             <p className="text-primary text-[15px] leading-relaxed">
               We&apos;ve got <b>{sentTitle}</b>. Thriftverse checks every offer, then shares the good ones with the
-              buyer. You can follow it in the app under Buyer requests.
+              buyer. You can follow it in the app under &ldquo;Looking for?&rdquo;.
             </p>
             <button
               type="button"

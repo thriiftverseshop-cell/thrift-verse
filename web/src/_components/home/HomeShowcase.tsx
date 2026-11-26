@@ -1,4 +1,5 @@
 import FadeImage from '@/_components/common/FadeImage';
+import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import { CATEGORY_ICONS } from '@/lib/category-icons';
 import type { CatalogueProduct, CatalogueStore } from '@/lib/seo/catalogue-types';
 import { getOriginalPrice } from '@/utils/formatPrice';
@@ -221,11 +222,14 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
         </span>
       </Link>
 
-      {/* Can't find it: the buyer-request board, where the request form opens */}
+      {/* Can't find it: the Looking for board, where the form opens */}
       <Link prefetch={false} href="/requests" className={`bg-tint-butter ${TILE}`}>
         <span aria-hidden className="absolute -right-10 -bottom-10 h-[180px] w-[180px] rounded-full bg-[radial-gradient(circle,#FBF2DC_0%,rgba(251,242,220,0)_70%)]" />
         <span className="relative flex items-start justify-between gap-2">
-          <span className={`bg-surface/75 ${EYEBROW}`}>Can&apos;t find it?</span>
+          <span className={`bg-surface/75 whitespace-nowrap ${EYEBROW}`}>
+            <span className="sm:hidden">Can&apos;t find?</span>
+            <span className="hidden sm:inline">Can&apos;t find it?</span>
+          </span>
           <CornerArrow />
         </span>
         <span aria-hidden className={VISUAL}>
@@ -235,8 +239,8 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
           </span>
         </span>
         <span className="relative mt-auto">
-          <b className={TILE_TITLE}>Request an item</b>
-          <span className={TILE_SUB}>Tell us what you want and we&apos;ll find a seller</span>
+          <b className={TILE_TITLE}>Tell sellers what you want</b>
+          <span className={TILE_SUB}>Post it and sellers come to you</span>
         </span>
       </Link>
 
@@ -257,7 +261,10 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
           <path d="M8.5 12l2.5 2.5 4.5-5" />
         </svg>
         <span className="relative flex items-start justify-between gap-2">
-          <span className={`bg-surface/75 ${EYEBROW}`}>Verified stores</span>
+          <span className={`bg-surface/75 gap-1.5 ${EYEBROW}`}>
+            Verified stores
+            <VerifiedBadge className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+          </span>
           <CornerArrow />
         </span>
         <span aria-hidden className={VISUAL}>

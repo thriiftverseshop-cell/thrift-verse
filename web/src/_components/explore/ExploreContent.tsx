@@ -66,6 +66,7 @@ import SearchFilters, {
   type ProductFilters,
 } from './SearchFilters';
 import CategoryChips from './CategoryChips';
+import LookingForCard from '@/_components/looking-for/LookingForCard';
 import RequestModal from './RequestModal';
 import SellBanner from './SellBanner';
 
@@ -754,7 +755,7 @@ export default function ExploreContent({
             <div ref={toolbarAnchorRef} aria-hidden />
             <div
               className={`bg-surface sticky z-30 -mx-3 mt-3 mb-5 flex flex-col gap-2 px-3 py-2.5 shadow-[0_1px_0_#ECE7E2] transition-[top] duration-300 sm:-mx-5 sm:mt-4 sm:px-5 md:flex-row md:items-center md:gap-3 ${
-                compact ? 'top-0' : 'top-16 md:top-20'
+                compact ? 'top-0' : 'top-16 md:top-20 lg:top-[113px]'
               }`}
             >
               {/* Phones: the search gets its own line above the pills. */}
@@ -780,10 +781,21 @@ export default function ExploreContent({
                 title="No products match your filters"
                 description="Try clearing a filter, widening your search, or browsing a different category. There's more to find."
                 onReset={hasActiveFilters ? resetFilters : undefined}
-                action={{ label: "Can't find it? Request it", onClick: () => setRequestOpen(true) }}
+                action={{ label: "Can't find it? Tell sellers what you want", onClick: () => setRequestOpen(true) }}
               />
             ) : (
               <>
+                {/* A search that found only a few pieces: the shopper may want
+                    something we don't have, so offer to ask sellers right here. */}
+                {searchQuery.trim() && filteredProducts.length <= 8 && (
+                  <LookingForCard
+                    className="mb-5"
+                    title={`Not seeing the right ${searchQuery.trim()}?`}
+                    body="Tell sellers what you're after and they'll come to you."
+                    initialQuery={searchQuery}
+                    initialCategory={selectedCategories.length === 1 ? selectedCategories[0] : ''}
+                  />
+                )}
                 {/* Skeleton cards hold the end of the feed while the
                     infinite scroll adds the next batch. */}
                 <Masonry
@@ -823,7 +835,7 @@ export default function ExploreContent({
                       onClick={() => setRequestOpen(true)}
                       className="bg-primary text-surface h-11 cursor-pointer rounded-full px-6 text-sm font-bold"
                     >
-                      Request an item
+                      Post what you&apos;re looking for
                     </button>
                   </div>
                 )}

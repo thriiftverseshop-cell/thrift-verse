@@ -47,7 +47,7 @@ export function StoreSettings() {
         <ListGroup label="Sales" style={styles.group}>
           <ListRow icon="wallet" label="Earnings" value={settings.earningsNote} onPress={() => openTab("/(tabs)/earnings")} />
           <ListRow icon="chart" label="Performance" onPress={go("/performance")} />
-          <ListRow icon="search" label="Buyer requests" value="Items shoppers want" onPress={go("/buyer-requests")} />
+          <ListRow icon="search" label="Looking for?" value="Items shoppers want" onPress={go("/buyer-requests")} />
           {settings.reelsEnabled ? (
             <ListRow icon="video" label="Reel studio" value={settings.reelsNote} onPress={go("/reel/studio")} />
           ) : null}

@@ -6,6 +6,7 @@ import ChatMessage from './ChatMessage';
 import ChatInput from './ChatInput';
 import ExampleQueries from './ExampleQueries';
 import { Loader2 } from 'lucide-react';
+import LookingForCard from '@/_components/looking-for/LookingForCard';
 
 export default function ChatInterface() {
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
@@ -95,6 +96,15 @@ export default function ChatInterface() {
                     <p className="text-sm text-neutral-600">Thinking...</p>
                   </div>
                 </div>
+              )}
+
+              {/* Once the buddy has answered, a way out if the answer isn't it. */}
+              {!isLoading && messages[messages.length - 1]?.role === 'assistant' && (
+                <LookingForCard
+                  title="Not what you wanted?"
+                  body="Tell sellers exactly what you're after and they'll come to you."
+                  initialQuery={[...messages].reverse().find((m) => m.role === 'user')?.content ?? ''}
+                />
               )}
 
               <div ref={messagesEndRef} />

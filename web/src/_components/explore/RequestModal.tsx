@@ -211,7 +211,7 @@ function RequestForm({ onClose, categories, initialQuery = '', initialCategory =
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Request an item"
+      aria-label="Post what you're looking for"
       className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center"
     >
       <button
@@ -227,7 +227,7 @@ function RequestForm({ onClose, categories, initialQuery = '', initialCategory =
         <div className="border-border/50 flex items-start justify-between gap-3 border-b px-5 py-4 sm:px-6">
           <div>
             <h2 className="font-heading text-primary text-xl font-bold tracking-tight">
-              {done ? 'Request received' : 'Request an item'}
+              {done ? 'Posted' : "Post what you're looking for"}
             </h2>
             {!done && (
               <p className="text-muted mt-0.5 text-sm">
@@ -264,10 +264,10 @@ function RequestForm({ onClose, categories, initialQuery = '', initialCategory =
             </div>
             <p className="text-primary text-sm leading-relaxed">
               {done.onBoard
-                ? 'Your request is on the Requests board now, where sellers can see it. '
-                : "Your request is in. It'll appear on the Requests board once we've had a quick look. "}
+                ? 'Your post is live now, where sellers can see it. '
+                : "It's in. It'll go live once we've had a quick look. "}
               We&apos;ll message you on WhatsApp as soon as we find a seller with a match. Keep this link
-              to extend or close your request any time.
+              to extend or close your post any time.
             </p>
             <div className="bg-fill flex items-center gap-2 rounded-2xl p-2 pl-4">
               <span className="text-muted min-w-0 flex-1 truncate text-sm">{manageUrl}</span>
@@ -284,7 +284,7 @@ function RequestForm({ onClose, categories, initialQuery = '', initialCategory =
               href="/requests"
               className="bg-primary text-surface flex h-12 w-full items-center justify-center rounded-full text-sm font-bold"
             >
-              {done.onBoard ? 'See it on the Requests board' : 'See what others are looking for'}
+              {done.onBoard ? 'See it on the board' : 'See what others are looking for'}
             </a>
             <button
               type="button"

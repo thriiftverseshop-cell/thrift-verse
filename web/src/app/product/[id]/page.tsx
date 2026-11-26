@@ -1,4 +1,5 @@
 import { getCategories, getProductById } from '@/actions'
+import LookingForCard from '@/_components/looking-for/LookingForCard'
 import { getMoreLikeThis } from '@/actions/more-like-this'
 import BackButton from '@/_components/BackButton'
 import FadeImage from '@/_components/common/FadeImage'
@@ -432,6 +433,15 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 coverImage={product.cover_image}
               />
             </div>
+
+            {isOutOfStock && (
+              <LookingForCard
+                title="Sold, but want one like it?"
+                body="Every piece here is one of a kind. Tell sellers what you're after and they'll come to you."
+                initialQuery={product.title}
+                initialCategory={product.category}
+              />
+            )}
 
             <div className="bg-tint-sage flex flex-col gap-2.5 rounded-[20px] px-4 py-3.5 text-[13px] leading-[1.55] md:px-[18px] md:py-4 md:text-sm">
               <span>

@@ -5,13 +5,15 @@ import { PRODUCT_CATEGORIES } from '@/lib/constants/categories'
 import { formatNpr, URGENCIES } from '@/lib/buyer-requests'
 import { getPublicBuyerRequests, type PublicBuyerRequest } from '@/lib/buyer-requests-board'
 import { Search } from 'lucide-react'
+import { Suspense } from 'react'
 import MakeOfferButton from './MakeOfferButton'
 import RequestButton from './RequestButton'
+import RequestsInfo from './RequestsInfo'
 
 // What shoppers wrote is user content: keep it out of search results.
 export const metadata = {
-  title: 'Buyer requests',
-  description: "See what other shoppers can't find on Thriftverse, or ask for something yourself.",
+  title: 'Looking for?',
+  description: "See what shoppers are looking for on Thriftverse, or post something you want.",
   robots: { index: false, follow: true },
 }
 
@@ -48,16 +50,24 @@ export default async function RequestsPage() {
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pt-8 pb-[72px] sm:px-6">
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="text-4xl font-extrabold tracking-[-0.03em]">Buyer requests</h1>
+            <h1 className="text-4xl font-extrabold tracking-[-0.03em]">Looking for?</h1>
             <p className="text-muted mt-1.5 max-w-xl text-[15px]">
-              What other shoppers are looking for. Sell something here? Open the Thriftverse app to
-              offer your listing.
+              Shoppers post what they&apos;re after, and sellers offer what they have. Got the item? Make an
+              offer. Can&apos;t find something yourself? Post it here.
             </p>
           </div>
-          <RequestButton
-            categories={PRODUCT_CATEGORIES}
-            className="bg-primary text-surface flex h-12 shrink-0 cursor-pointer items-center rounded-full px-6 text-[15px] font-bold"
-          />
+          <Suspense
+            fallback={
+              <span className="bg-primary text-surface flex h-12 shrink-0 items-center rounded-full px-6 text-[15px] font-bold">
+                Post what you&apos;re looking for
+              </span>
+            }
+          >
+            <RequestButton
+              categories={PRODUCT_CATEGORIES}
+              className="bg-primary text-surface flex h-12 shrink-0 cursor-pointer items-center rounded-full px-6 text-[15px] font-bold"
+            />
+          </Suspense>
         </div>
 
         {requests.length === 0 ? (
@@ -122,6 +132,22 @@ export default async function RequestsPage() {
                     </p>
                   </div>
 
+                  {r.offersCount !== null && (
+                    <p
+                      className={`-mb-1 flex items-center gap-1.5 text-xs font-semibold ${
+                        r.offersCount === 0 ? 'text-deal' : 'text-muted'
+                      }`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`size-1.5 rounded-full ${r.offersCount === 0 ? 'bg-deal' : 'bg-muted/60'}`}
+                      />
+                      {r.offersCount === 0
+                        ? 'No offers yet. Be the first'
+                        : `${r.offersCount} ${r.offersCount === 1 ? 'offer' : 'offers'} so far`}
+                    </p>
+                  )}
+
                   <MakeOfferButton
                     requestId={r.id}
                     requestTitle={r.title}
@@ -132,6 +158,8 @@ export default async function RequestsPage() {
             })}
           </ul>
         )}
+
+        <RequestsInfo />
       </main>
 
       <Footer />

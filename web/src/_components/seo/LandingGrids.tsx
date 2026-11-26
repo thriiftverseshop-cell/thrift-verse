@@ -6,6 +6,7 @@ import type {
   CatalogueProduct,
   CatalogueStore,
 } from '@/lib/seo/catalogue-types'
+import LookingForCard from '@/_components/looking-for/LookingForCard'
 import Link from 'next/link'
 
 /**
@@ -51,6 +52,8 @@ interface LandingProductGridProps {
   emptyMessage: string
   moreHref?: string
   moreLabel?: string
+  /** Category the shopper is browsing, to start the Looking for form with it. */
+  lookingForCategory?: string
 }
 
 /**
@@ -66,6 +69,7 @@ export function LandingProductGrid({
   emptyMessage,
   moreHref,
   moreLabel = 'Browse everything',
+  lookingForCategory,
 }: LandingProductGridProps) {
   const shown = products.slice(0, MAX_CARDS)
 
@@ -99,6 +103,12 @@ export function LandingProductGrid({
           </Link>
         </div>
       )}
+
+      <LookingForCard
+        className="mx-auto mt-8 max-w-3xl"
+        title={products.length <= 8 ? 'Not finding what you want?' : "Can't find it?"}
+        initialCategory={lookingForCategory}
+      />
     </LandingSection>
   )
 }

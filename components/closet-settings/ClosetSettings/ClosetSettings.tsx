@@ -102,7 +102,7 @@ export function ClosetSettings() {
             />
             <ListRow
               icon="search"
-              label="Buyer requests"
+              label="Looking for?"
               value="Items shoppers want"
               onPress={go("/buyer-requests")}
             />

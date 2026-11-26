@@ -30,11 +30,11 @@ export function BuyerRequestDetail({ id }: BuyerRequestDetailProps) {
   if (!request) {
     return (
       <SafeAreaView style={styles.screen} edges={["top"]}>
-        <BackTopBar title="Buyer request" onBack={() => router.back()} />
+        <BackTopBar title="Looking for?" onBack={() => router.back()} />
         <View style={styles.missing}>
           <EmptyState
             icon="search"
-            title="This request isn't available"
+            title="This post isn't available"
             description="It may have ended, or it's not open to your store yet."
           />
         </View>
@@ -49,7 +49,7 @@ export function BuyerRequestDetail({ id }: BuyerRequestDetailProps) {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar barStyle="dark-content" />
-      <BackTopBar title="Buyer request" onBack={() => router.back()} />
+      <BackTopBar title="Looking for?" onBack={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {request.image_urls.length > 0 ? (
@@ -95,7 +95,7 @@ export function BuyerRequestDetail({ id }: BuyerRequestDetailProps) {
         {answered ? (
           <NoticeCard tone={answered.tone === "neutral" ? "neutral" : answered.tone === "deal" ? "info" : answered.tone} title={`Your response: ${answered.label}`} lines={[answered.note]} />
         ) : !request.is_live ? (
-          <NoticeCard tone="neutral" title="This request has ended" lines={["The buyer isn't looking any more, so it can't be answered."]} />
+          <NoticeCard tone="neutral" title="This post has ended" lines={["The buyer isn't looking any more, so it can't be answered."]} />
         ) : (
           <NoticeCard
             tone="info"

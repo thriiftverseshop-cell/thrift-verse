@@ -5,6 +5,7 @@ import FadeImage from '@/_components/common/FadeImage';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import ExploreNavbar from '@/_components/explore/ExploreNavbar';
 import Footer from '@/_components/landing/Footer';
+import LookingForCard from '@/_components/looking-for/LookingForCard';
 import { getShippingFee } from '@/_components/ShippingOptionSelector';
 import { useCart } from '@/contexts/CartContext';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
@@ -100,6 +101,9 @@ export default function CartPage() {
             >
               Start shopping
             </Link>
+            <p className="mt-5">
+              <LookingForCard variant="link" cta="Still looking for something? Tell sellers" />
+            </p>
           </div>
         ) : (
           <>

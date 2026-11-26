@@ -56,7 +56,7 @@ export default function DeleteAccountPage() {
     return (
       <div className="bg-background min-h-screen">
         <Header />
-        <div className="flex min-h-[calc(100vh-200px)] items-center justify-center px-4 pt-20">
+        <div className="flex min-h-[calc(100vh-200px)] items-center justify-center px-4 pt-20 lg:pt-[113px]">
           <div className="max-w-md text-center">
             <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
               <CheckCircle className="h-8 w-8 text-green-600" />
@@ -95,7 +95,7 @@ export default function DeleteAccountPage() {
       <Header />
 
       {/* Page Header */}
-      <div className="border-border from-surface to-secondary/5 border-b bg-linear-to-br pt-20">
+      <div className="border-border from-surface to-secondary/5 border-b bg-linear-to-br pt-20 lg:pt-[113px]">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <h1 className="font-heading text-primary mb-4 text-4xl font-bold sm:text-5xl">
             Delete Account

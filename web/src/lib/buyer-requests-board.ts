@@ -30,6 +30,12 @@ export interface PublicBuyerRequest {
   daysLeft: number;
   /** Whole days since it was posted; 0 is today. */
   postedDaysAgo: number;
+  /**
+   * How many offers sellers have made so far (withdrawn and rejected ones don't
+   * count), so a seller can see whether the buyer already has choices. Just the
+   * number: never who offered or what. null when it couldn't be read.
+   */
+  offersCount: number | null;
   createdAt: string;
 }
 
@@ -62,6 +68,27 @@ export async function getPublicBuyerRequests(limit = 60): Promise<PublicBuyerReq
       return [];
     }
 
+    // One query for every card's offer count.
+    const offerCounts = new Map<string, number>();
+    let offersKnown = false;
+    const ids = (data ?? []).map((row) => row.id as string);
+    if (ids.length > 0) {
+      const { data: offers, error: offersError } = await supabase
+        .from('buyer_request_responses')
+        .select('request_id')
+        .in('request_id', ids)
+        .not('status', 'in', '(withdrawn,rejected)');
+      if (offersError) {
+        console.error('Error counting offers for the board:', offersError);
+      } else {
+        offersKnown = true;
+        for (const offer of offers ?? []) {
+          const id = offer.request_id as string;
+          offerCounts.set(id, (offerCounts.get(id) ?? 0) + 1);
+        }
+      }
+    }
+
     const now = Date.now();
     return (data ?? [])
       .map((row) => ({
@@ -78,6 +105,7 @@ export async function getPublicBuyerRequests(limit = 60): Promise<PublicBuyerReq
         city: row.city as string | null,
         daysLeft: Math.max(1, Math.ceil((new Date(row.expires_at as string).getTime() - now) / DAY_MS)),
         postedDaysAgo: Math.max(0, Math.floor((now - new Date(row.created_at as string).getTime()) / DAY_MS)),
+        offersCount: offersKnown ? (offerCounts.get(row.id as string) ?? 0) : null,
         createdAt: row.created_at as string,
       }))
       // Most urgent first, newest within each urgency.
