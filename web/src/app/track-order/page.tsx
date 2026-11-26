@@ -1,5 +1,6 @@
 import ExploreNavbar from '@/_components/explore/ExploreNavbar'
 import Footer from '@/_components/landing/Footer'
+import LookingForCard from '@/_components/looking-for/LookingForCard'
 import Link from 'next/link'
 import TrackOrderForm from './TrackOrderForm'
 
@@ -29,6 +30,10 @@ export default function TrackOrderPage() {
             contact support
           </Link>{' '}
           with your phone number.
+        </p>
+
+        <p className="text-center">
+          <LookingForCard variant="link" cta="Looking for something else? Tell sellers what you want" />
         </p>
       </main>
 

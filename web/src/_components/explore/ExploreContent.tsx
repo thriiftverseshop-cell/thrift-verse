@@ -66,6 +66,8 @@ import SearchFilters, {
   type ProductFilters,
 } from './SearchFilters';
 import CategoryChips from './CategoryChips';
+import LookingForCard from '@/_components/looking-for/LookingForCard';
+import RequestModal from './RequestModal';
 import SellBanner from './SellBanner';
 
 const PAGE_SIZE = 12;
@@ -311,6 +313,8 @@ export default function ExploreContent({
 
   // Personalized "find my match" flow (FeedPromoCard → DiscoverModal → /discover).
   const [discoverOpen, setDiscoverOpen] = useState(false);
+  // "Can't find it?" request form, opened from the empty state and the feed's end.
+  const [requestOpen, setRequestOpen] = useState(false);
 
   // Distinct, non-empty product conditions to offer in the discover quiz.
   const availableConditions = useMemo(
@@ -661,6 +665,14 @@ export default function ExploreContent({
 
       {seoHeader}
 
+      <RequestModal
+        open={requestOpen}
+        onClose={() => setRequestOpen(false)}
+        categories={categoryNames}
+        initialQuery={searchQuery}
+        initialCategory={selectedCategories.length === 1 ? selectedCategories[0] : ''}
+      />
+
       <DiscoverModal
         key={discoverOpen ? 'discover-open' : 'discover-closed'}
         open={discoverOpen}
@@ -743,7 +755,7 @@ export default function ExploreContent({
             <div ref={toolbarAnchorRef} aria-hidden />
             <div
               className={`bg-surface sticky z-30 -mx-3 mt-3 mb-5 flex flex-col gap-2 px-3 py-2.5 shadow-[0_1px_0_#ECE7E2] transition-[top] duration-300 sm:-mx-5 sm:mt-4 sm:px-5 md:flex-row md:items-center md:gap-3 ${
-                compact ? 'top-0' : 'top-16 md:top-20'
+                compact ? 'top-0' : 'top-16 md:top-20 lg:top-[113px]'
               }`}
             >
               {/* Phones: the search gets its own line above the pills. */}
@@ -769,9 +781,21 @@ export default function ExploreContent({
                 title="No products match your filters"
                 description="Try clearing a filter, widening your search, or browsing a different category. There's more to find."
                 onReset={hasActiveFilters ? resetFilters : undefined}
+                action={{ label: "Can't find it? Tell sellers what you want", onClick: () => setRequestOpen(true) }}
               />
             ) : (
               <>
+                {/* A search that found only a few pieces: the shopper may want
+                    something we don't have, so offer to ask sellers right here. */}
+                {searchQuery.trim() && filteredProducts.length <= 8 && (
+                  <LookingForCard
+                    className="mb-5"
+                    title={`Not seeing the right ${searchQuery.trim()}?`}
+                    body="Tell sellers what you're after and they'll come to you."
+                    initialQuery={searchQuery}
+                    initialCategory={selectedCategories.length === 1 ? selectedCategories[0] : ''}
+                  />
+                )}
                 {/* Skeleton cards hold the end of the feed while the
                     infinite scroll adds the next batch. */}
                 <Masonry
@@ -797,6 +821,22 @@ export default function ExploreContent({
                         }}
                       />
                     </span>
+                  </div>
+                )}
+                {visibleProductCount >= filteredProducts.length && (
+                  <div className="bg-fill mx-auto mt-10 flex max-w-xl flex-col items-center gap-3 rounded-3xl px-6 py-8 text-center">
+                    <b className="text-lg">Didn&apos;t find your piece?</b>
+                    <p className="text-muted text-sm">
+                      Tell us what you&apos;re after and we&apos;ll look for a seller. We&apos;ll message you on
+                      WhatsApp when we find it.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setRequestOpen(true)}
+                      className="bg-primary text-surface h-11 cursor-pointer rounded-full px-6 text-sm font-bold"
+                    >
+                      Post what you&apos;re looking for
+                    </button>
                   </div>
                 )}
               </>
@@ -970,9 +1010,10 @@ interface EmptyStateProps {
   title: string;
   description: string;
   onReset?: () => void;
+  action?: { label: string; onClick: () => void };
 }
 
-function EmptyState({ icon, title, description, onReset }: EmptyStateProps) {
+function EmptyState({ icon, title, description, onReset, action }: EmptyStateProps) {
   return (
     <div className="border-border/60 bg-surface animate-fade-up mx-auto flex max-w-xl flex-col items-center rounded-3xl border border-dashed px-6 py-14 text-center sm:px-10 sm:py-20">
       <span className="border-secondary/40 bg-secondary/10 text-secondary animate-soft-pulse mb-5 inline-flex h-14 w-14 items-center justify-center rounded-full border sm:mb-6 sm:h-16 sm:w-16">
@@ -1003,6 +1044,17 @@ function EmptyState({ icon, title, description, onReset }: EmptyStateProps) {
           </span>
           <Sparkles className="relative h-3.5 w-3.5" strokeWidth={2.4} />
           <span className="relative">Reset filters</span>
+        </button>
+      )}
+      {action && (
+        <button
+          type="button"
+          onClick={action.onClick}
+          className={`bg-fill text-primary hover:bg-primary/10 inline-flex h-11 cursor-pointer items-center rounded-full px-6 text-sm font-bold ${
+            onReset ? 'mt-3' : ''
+          }`}
+        >
+          {action.label}
         </button>
       )}
     </div>

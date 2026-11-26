@@ -23,6 +23,7 @@ const DISALLOW = [
   '/smart-search',
   '/thrift-buddy',
   '/founder-circle',
+  '/request/manage',
   '/delete-account',
   '/qr-redirect',
   '/_next/',

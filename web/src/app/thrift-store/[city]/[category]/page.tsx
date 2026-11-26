@@ -222,6 +222,7 @@ export default async function CityCategoryPage({ params }: ComboPageProps) {
         emptyMessage="Nothing listed right now."
         moreHref={`/thrift-store/${city.slug}`}
         moreLabel={`Everything in ${city.name}`}
+        lookingForCategory={category.dbNames[0]}
       />
 
       <LandingLinks

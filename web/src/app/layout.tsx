@@ -14,18 +14,25 @@ import {
 } from "@/lib/seo/site";
 import { CartProvider } from "@/contexts/CartContext";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 import Script from "next/script";
 import { Suspense } from "react";
 import { Toaster } from 'react-hot-toast';
 import "./globals.css";
 
-// One family for body and headings: headings get their weight and tight
-// tracking from globals.css rather than a second display face.
-const inter = Inter({
-  variable: "--font-inter",
+// Same pairing as the admin dashboard: Plus Jakarta Sans for body text,
+// Bricolage Grotesque for headings (the font-heading utility).
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
+  display: "swap",
+});
+
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -113,7 +120,7 @@ export default function RootLayout({
         <JsonLd data={[buildOrganizationSchema(), buildWebsiteSchema()]} />
       </head>
       <body
-        className={`${inter.variable} antialiased`}
+        className={`${jakarta.variable} ${bricolage.variable} antialiased`}
       >
         {/* GTM loads its own script with the correct dataLayer bootstrap. */}
         <GoogleTagManager gtmId="GTM-KDTXQ79N" />

@@ -121,7 +121,7 @@ export default async function BlogDetailPage({ params }: Props) {
       <Header />
 
       {/* Hero */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-background via-surface to-secondary/10 border-b border-border/50 pt-16 md:pt-20">
+      <div className="relative overflow-hidden bg-gradient-to-br from-background via-surface to-secondary/10 border-b border-border/50 pt-16 md:pt-20 lg:pt-[113px]">
         <div className="absolute inset-0 opacity-20">
           <div className="absolute top-10 right-10 w-72 h-72 bg-secondary/30 rounded-full blur-3xl" />
           <div className="absolute bottom-0 left-10 w-64 h-64 bg-accent-1/20 rounded-full blur-3xl" />

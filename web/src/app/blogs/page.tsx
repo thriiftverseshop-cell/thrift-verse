@@ -34,7 +34,7 @@ export default function BlogsPage() {
       <Header />
 
       {/* Hero */}
-      <div className="from-background via-surface to-secondary/10 relative overflow-hidden bg-linear-to-br pt-16 md:pt-20">
+      <div className="from-background via-surface to-secondary/10 relative overflow-hidden bg-linear-to-br pt-16 md:pt-20 lg:pt-[113px]">
         <div className="absolute inset-0 opacity-20">
           <div className="bg-secondary/30 absolute top-20 right-10 h-72 w-72 rounded-full blur-3xl" />
           <div className="bg-accent-1/20 absolute bottom-10 left-10 h-96 w-96 rounded-full blur-3xl" />

@@ -151,6 +151,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         emptyMessage={`No ${category.label.toLowerCase()} listed at the moment. New stock goes up daily. Browse the full marketplace in the meantime.`}
         moreHref="/"
         moreLabel="Browse the whole marketplace"
+        lookingForCategory={category.dbNames[0]}
       />
 
       <LandingLinks
