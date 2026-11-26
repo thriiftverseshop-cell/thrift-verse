@@ -21,6 +21,10 @@ export const AnalyticsEvents = {
   PAYMENT_METHOD_SELECT: "payment_method_select",
   PLACE_ORDER: "place_order",
 
+  // Buyer requests (custom): the "can't find it" funnel
+  REQUEST_STARTED: "request_started",
+  REQUEST_SUBMITTED: "request_submitted",
+
   // GA4 recommended ecommerce events - reserved names, do not rename
   VIEW_ITEM: "view_item",
   ADD_TO_CART: "add_to_cart",
@@ -74,6 +78,12 @@ type EventParams = {
   };
   [AnalyticsEvents.SEARCH]: {
     search_term: string;
+  };
+  [AnalyticsEvents.REQUEST_STARTED]: {
+    search_term: string;
+  };
+  [AnalyticsEvents.REQUEST_SUBMITTED]: {
+    category: string;
   };
 };
 

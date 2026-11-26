@@ -2,6 +2,7 @@ import { getSeoCatalogue } from '@/actions/catalogue';
 import { CATEGORY_ICONS } from '@/lib/category-icons';
 import ExploreNavbar from '@/_components/explore/ExploreNavbar';
 import Footer from '@/_components/landing/Footer';
+import LookingForCard from '@/_components/looking-for/LookingForCard';
 import ProductCard from '@/_components/ProductCard';
 import { SEO_CATEGORIES } from '@/lib/seo/categories-seo';
 import { Search, Tag } from 'lucide-react';
@@ -54,6 +55,12 @@ export default async function NotFoundView() {
             />
           </label>
         </form>
+
+        <LookingForCard
+          className="w-full max-w-[520px]"
+          title="Wanted this item?"
+          body="If a piece you liked is gone, tell sellers what you're after and they'll come to you."
+        />
 
         <div className="flex flex-wrap justify-center gap-2.5">
           <Link href="/" className="bg-primary text-surface inline-flex h-[50px] items-center rounded-full px-6 font-bold">

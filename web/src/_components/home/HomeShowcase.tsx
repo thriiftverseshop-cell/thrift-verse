@@ -1,4 +1,5 @@
 import FadeImage from '@/_components/common/FadeImage';
+import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import { CATEGORY_ICONS } from '@/lib/category-icons';
 import type { CatalogueProduct, CatalogueStore } from '@/lib/seo/catalogue-types';
 import { getOriginalPrice } from '@/utils/formatPrice';
@@ -95,15 +96,12 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
   const bySaving = products
     .filter((p) => savingOf(p) > 0 && savingOf(p) <= MAX_BELIEVABLE_SAVING)
     .sort((a, b) => savingOf(b) - savingOf(a));
-  const topDeal = bySaving[0] ?? null;
-  const maxSaving = topDeal ? Math.round(savingOf(topDeal) * 100) : 0;
 
   // The hero collage: the best deals with photos, topped up with the newest.
   const collage = withPhoto([...bySaving, ...newest])
     .filter((p, i, all) => all.findIndex((q) => q.id === p.id) === i)
     .slice(0, 3);
   const fresh = withPhoto(newest).slice(0, 3);
-  const cheapest = [...products].sort((a, b) => a.price - b.price)[0] ?? null;
 
   const avatarStores = stores.slice(0, 4);
   const moreStores = stores.length - avatarStores.length;
@@ -224,48 +222,25 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
         </span>
       </Link>
 
-      {/* Price drops, or the cheapest finds when nothing is discounted */}
-      <Link prefetch={false}
-        href={topDeal && maxSaving >= 10 ? '/shop?sort=saving' : '/shop?sort=price-low'}
-        className={`bg-tint-butter ${TILE}`}
-      >
+      {/* Can't find it: the Looking for board, where the form opens */}
+      <Link prefetch={false} href="/requests" className={`bg-tint-butter ${TILE}`}>
         <span aria-hidden className="absolute -right-10 -bottom-10 h-[180px] w-[180px] rounded-full bg-[radial-gradient(circle,#FBF2DC_0%,rgba(251,242,220,0)_70%)]" />
         <span className="relative flex items-start justify-between gap-2">
-          <span className={`bg-surface/75 ${EYEBROW}`}>
-            {topDeal && maxSaving >= 10 ? 'Price drops' : 'Small budget'}
+          <span className={`bg-surface/75 whitespace-nowrap ${EYEBROW}`}>
+            <span className="sm:hidden">Can&apos;t find?</span>
+            <span className="hidden sm:inline">Can&apos;t find it?</span>
           </span>
           <CornerArrow />
         </span>
-        {topDeal && maxSaving >= 10 ? (
-          <span aria-hidden className={VISUAL}>
-            <span className="bg-surface relative flex -rotate-[5deg] flex-col gap-0.5 rounded-[10px_16px_16px_10px] py-2.5 pr-[18px] pl-7 shadow-[0_8px_20px_rgba(51,37,34,0.12)] transition-transform duration-[250ms] group-hover:-translate-y-1 group-hover:rotate-0">
-              <span className="bg-tint-butter absolute top-1/2 left-2.5 -mt-1 h-2 w-2 rounded-full" />
-              <s className="text-deal-was text-xs">
-                NPR {npr(getOriginalPrice(topDeal.details, topDeal.price) ?? topDeal.price)}
-              </s>
-              <b className="text-deal text-lg">NPR {npr(topDeal.price)}</b>
-            </span>
-            <span className="bg-deal-was text-surface relative -mt-10 -ml-3 flex h-12 w-12 shrink-0 rotate-[10deg] items-center justify-center rounded-full text-xs font-extrabold">
-              −{maxSaving}%
-            </span>
+        <span aria-hidden className={VISUAL}>
+          <span className="bg-surface flex -rotate-[5deg] flex-col rounded-2xl px-4 py-2.5 shadow-[0_8px_20px_rgba(51,37,34,0.12)] transition-transform duration-[250ms] group-hover:-translate-y-1 group-hover:rotate-0">
+            <span className="text-muted text-xs">looking for</span>
+            <b className="text-primary text-lg">your perfect piece</b>
           </span>
-        ) : (
-          cheapest && (
-            <span aria-hidden className={VISUAL}>
-              <span className="bg-surface flex -rotate-[5deg] flex-col rounded-2xl px-4 py-2.5 shadow-[0_8px_20px_rgba(51,37,34,0.12)]">
-                <span className="text-muted text-xs">from</span>
-                <b className="text-deal text-lg">NPR {npr(cheapest.price)}</b>
-              </span>
-            </span>
-          )
-        )}
+        </span>
         <span className="relative mt-auto">
-          <b className={TILE_TITLE}>
-            {topDeal && maxSaving >= 10 ? `Up to ${maxSaving}% off original` : 'Cheapest finds first'}
-          </b>
-          <span className={TILE_SUB}>
-            {topDeal && maxSaving >= 10 ? 'Biggest savings first' : 'Sorted by price'}
-          </span>
+          <b className={TILE_TITLE}>Tell sellers what you want</b>
+          <span className={TILE_SUB}>Post it and sellers come to you</span>
         </span>
       </Link>
 
@@ -286,7 +261,10 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
           <path d="M8.5 12l2.5 2.5 4.5-5" />
         </svg>
         <span className="relative flex items-start justify-between gap-2">
-          <span className={`bg-surface/75 ${EYEBROW}`}>Verified stores</span>
+          <span className={`bg-surface/75 gap-1.5 ${EYEBROW}`}>
+            Verified stores
+            <VerifiedBadge className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+          </span>
           <CornerArrow />
         </span>
         <span aria-hidden className={VISUAL}>

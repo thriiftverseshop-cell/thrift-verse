@@ -13,6 +13,7 @@ const helpLinks: FooterLink[] = [
   { label: 'Help', href: '/help' },
   { label: 'FAQs', href: '/faqs' },
   { label: 'Contact', href: '/contact' },
+  { label: 'Looking for?', href: '/requests' },
   { label: 'Start selling', href: '/start-selling' },
   { label: 'Seller guide', href: '/seller-guide' },
   ...(appConfig.showPricing ? [{ label: 'Pricing', href: '/pricing' }] : []),
