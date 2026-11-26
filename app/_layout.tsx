@@ -388,10 +388,6 @@ function RootLayout() {
                           options={{ headerShown: false }}
                         />
                         <Stack.Screen
-                          name="buyer-requests"
-                          options={{ headerShown: false }}
-                        />
-                        <Stack.Screen
                           name="purchase/[id]"
                           options={{ headerShown: false }}
                         />

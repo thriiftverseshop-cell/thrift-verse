@@ -36,10 +36,7 @@ export type NotificationType =
   | "store_verification_rejected"
   // Custom message sent from the admin panel's Notifications page. Carries
   // data.broadcast_id (and data.href when the admin picked a screen to open).
-  | "admin_announcement"
-  // A buyer request reached the seller board in a category you sell in. Carries
-  // data.request_id and data.href (/buyer-requests/<id>).
-  | "buyer_request";
+  | "admin_announcement";
 
 // Store verification request state. `unverified` = never submitted,
 // `pending` = awaiting admin review, `approved`/`rejected` = admin decision.

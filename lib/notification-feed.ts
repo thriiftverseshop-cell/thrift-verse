@@ -36,8 +36,6 @@ const LOOK: Record<NotificationType, NotificationLook> = {
   store_verification_rejected: { icon: "shield", tone: "bad" },
   // A message from the ThriftVerse team — news, not a verdict on anything yours.
   admin_announcement: { icon: "mail", tone: "neutral" },
-  // A shopper is looking for something you sell — an opportunity, so it reads as good news.
-  buyer_request: { icon: "search", tone: "good" },
 };
 
 const DEFAULT_LOOK: NotificationLook = { icon: "bell", tone: "neutral" };
