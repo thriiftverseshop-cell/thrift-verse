@@ -1,4 +1,5 @@
 import type { AppliedCheckoutOffer, FreeDeliveryCampaign } from "@/lib/database-helpers";
+import { formatRupees } from "@/lib/format-currency";
 import { quoteDelivery } from "@/lib/free-delivery";
 import type { PaymentMethod, ShippingOption } from "@/lib/validations/checkout";
 
@@ -60,6 +61,29 @@ export function checkoutTotals(input: CheckoutTotalsInput): CheckoutTotals {
     coinCost: Math.round((subtotal + delivery.payableShippingFee) * coinsPerNpr),
     coinsEarned: payingWithCoins ? 0 : Math.floor((total * earnPercent) / 100),
   };
+}
+
+/**
+ * What the item costs in this checkout. Normally the list price × the chosen
+ * quantity with any discount code. Buying with an accepted offer (Make an
+ * offer) it's the offer's unit price, always one piece, and never a discount
+ * code on top — the server enforces the same (068).
+ */
+export function checkoutPricing(input: {
+  listPrice: number;
+  quantity: number;
+  appliedOffer: AppliedCheckoutOffer | null;
+  priceOffer: { unitPrice: number } | null;
+}): { unitPrice: number; quantity: number; appliedOffer: AppliedCheckoutOffer | null } {
+  const { listPrice, quantity, appliedOffer, priceOffer } = input;
+  if (priceOffer) return { unitPrice: priceOffer.unitPrice, quantity: 1, appliedOffer: null };
+  return { unitPrice: listPrice, quantity, appliedOffer };
+}
+
+/** "Offer price Rs 90 (list Rs 100)" — the list part only when it differs. */
+export function offerPriceLine(unitPrice: number, listPrice: number): string {
+  const offer = `Offer price ${formatRupees(unitPrice)}`;
+  return listPrice > unitPrice ? `${offer} (list ${formatRupees(listPrice)})` : offer;
 }
 
 /** Step 3's pay button speaks the method's language. */

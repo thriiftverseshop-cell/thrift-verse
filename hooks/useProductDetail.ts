@@ -1,5 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
+import { useMakeOfferEnabled, useMyProductOffer } from "@/hooks/usePriceOffers";
 import { fetchSellerSummary, fetchSimilarProducts, type SellerSummary } from "@/lib/product-detail";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -13,6 +15,12 @@ import { Alert, Linking, Share } from "react-native";
  * `products.selectedProduct` — checkout reads it from there — so a product
  * page refetches whenever it regains focus holding someone else's listing
  * (e.g. back from a "You may also like" product), and only renders its own.
+ *
+ * Make an offer: on an available listing that's open to offers, a buyer who
+ * isn't its seller gets `offer` — their live negotiation, if any, and `send`.
+ * An accepted offer locks the quantity to 1 and Buy now carries it to checkout.
+ * Store accounts have no buyer view, so they never get it; guests do, and are
+ * asked to sign in when they tap.
  */
 export function useProductDetail(id: string | undefined) {
   const router = useRouter();
@@ -28,6 +36,22 @@ export function useProductDetail(id: string | undefined) {
   const [similar, setSimilar] = useState<{ productId: string; items: ProductWithStore[] } | null>(null);
 
   const product = selectedProduct && selectedProduct.id === id ? selectedProduct : null;
+  const isOwner = !!product && user?.id === product.store_id;
+  const available = !!product && product.status === "available" && product.availability_count > 0;
+
+  const offersOn = useMakeOfferEnabled();
+  const buyerAccount = useIsClosetLayout();
+  // Look up my negotiation on any available listing, not only ones open to
+  // offers: a deal accepted before the seller switched to Fixed price stays
+  // honoured for its 48 hours (067 only closes the pending ones).
+  const canHaveOffer = offersOn && buyerAccount && !isOwner && available;
+  const offerable = canHaveOffer && product?.accepts_offers === true;
+  const myOffer = useMyProductOffer(product?.id, { skip: !canHaveOffer });
+  const acceptedOffer =
+    canHaveOffer && myOffer.offer?.status === "accepted" && myOffer.offer.acceptedAmount != null
+      ? myOffer.offer
+      : null;
+  const liveOffer = offerable ? myOffer.offer : acceptedOffer;
 
   useFocusEffect(
     useCallback(() => {
@@ -69,13 +93,24 @@ export function useProductDetail(id: string | undefined) {
     error: !product && selectedProductError !== PRODUCT_UNAVAILABLE ? selectedProductError : null,
     /** The store isn't verified yet, so buyers can't see or buy this piece. */
     unavailable: !product && selectedProductError === PRODUCT_UNAVAILABLE,
-    isOwner: !!product && user?.id === product.store_id,
+    isOwner,
     category: categories.find((c) => c.name === product?.category),
     seller: seller && seller.storeId === storeId ? seller.summary : null,
     similar: similar && similar.productId === product?.id ? similar.items : [],
     similarLoading: !!product && similar?.productId !== product.id,
-    quantity,
+    // An accepted offer is for one piece.
+    quantity: acceptedOffer ? 1 : quantity,
     setQuantity,
+    offer: {
+      /** Show "Open to offers" and the offer button / state. */
+      enabled: offerable,
+      /** My live negotiation on this listing (pending or accepted), or null. */
+      current: liveOffer,
+      /** The accepted one, when there is one — its price is what Buy now charges. */
+      accepted: acceptedOffer,
+      /** Sends a new offer; resolves to its id, throws a friendly Error. */
+      send: myOffer.send,
+    },
     deleting,
     refreshing,
     refresh: async () => {
@@ -99,7 +134,13 @@ export function useProductDetail(id: string | undefined) {
     },
     edit: () => product && router.push(`/edit-product/${product.id}` as never),
     viewStore: () => product && router.push(`/store/${product.store_id}` as never),
-    buyNow: () => product && router.push(`/checkout?productId=${product.id}&quantity=${quantity}` as never),
+    buyNow: () => {
+      if (!product) return;
+      const href = acceptedOffer
+        ? `/checkout?productId=${product.id}&quantity=1&priceOfferId=${acceptedOffer.id}`
+        : `/checkout?productId=${product.id}&quantity=${quantity}`;
+      router.push(href as never);
+    },
     remove: async () => {
       if (!product || !user) return false;
       try {

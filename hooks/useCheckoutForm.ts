@@ -22,6 +22,8 @@ export function useCheckoutForm() {
     quantity: 1,
     offerInput: "",
     appliedOffer: null,
+    priceOfferId: null,
+    priceOffer: null,
   };
   const product = useAppSelector((s) => s.products.selectedProduct);
 

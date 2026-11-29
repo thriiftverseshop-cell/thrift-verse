@@ -9,8 +9,22 @@ import type { ProductHeadlineProps } from "./ProductHeadline.types";
 // Scarcity shows once stock is this low — a thrifter's nudge, not noise.
 const LOW_STOCK = 3;
 
-/** Status row (AVAILABLE · ONLY 2 LEFT · category), then title and price (with the "was" price and % off when discounted). */
-export function ProductHeadline({ title, price, discount, available, stock, category }: ProductHeadlineProps) {
+/**
+ * Status row (AVAILABLE · ONLY 2 LEFT · OPEN TO OFFERS · category), then title
+ * and price (with the "was" price and % off when discounted). A buyer with an
+ * accepted offer sees their price instead, the list price struck through, and
+ * how long it lasts.
+ */
+export function ProductHeadline({
+  title,
+  price,
+  discount,
+  available,
+  stock,
+  category,
+  openToOffers = false,
+  offerPrice,
+}: ProductHeadlineProps) {
   return (
     <View>
       <View style={styles.statusRow}>
@@ -23,6 +37,7 @@ export function ProductHeadline({ title, price, discount, available, stock, cate
             </Typography>
           </View>
         ) : null}
+        {openToOffers ? <StatusBadge label="Open to offers" tone="info" /> : null}
         <Typography variation="label" style={styles.category} numberOfLines={1}>
           {category}
         </Typography>
@@ -31,19 +46,36 @@ export function ProductHeadline({ title, price, discount, available, stock, cate
       <Typography variation="h2" style={styles.title} accessibilityRole="header">
         {title}
       </Typography>
-      <View style={styles.priceRow}>
-        <Typography variation="h1" style={[styles.price, discount && styles.dealPrice]}>
-          {formatRupees(price)}
-        </Typography>
-        {discount ? (
-          <>
-            <Typography variation="body-sm" style={styles.was}>
-              {formatRupees(discount.originalPrice)}
+      {offerPrice ? (
+        <>
+          <View style={styles.priceRow}>
+            <Typography variation="h1" style={[styles.price, styles.dealPrice]}>
+              {formatRupees(offerPrice.amount)}
             </Typography>
-            <StatusBadge label={`-${discount.percent}%`} tone="deal" style={styles.discount} />
-          </>
-        ) : null}
-      </View>
+            <Typography variation="body-sm" style={styles.was}>
+              {formatRupees(price)}
+            </Typography>
+          </View>
+          {/* label = 13/18 */}
+          <Typography variation="label" style={styles.offerNote}>
+            {offerPrice.timeLeft ? `Your price · ${offerPrice.timeLeft} left` : "Your price"}
+          </Typography>
+        </>
+      ) : (
+        <View style={styles.priceRow}>
+          <Typography variation="h1" style={[styles.price, discount && styles.dealPrice]}>
+            {formatRupees(price)}
+          </Typography>
+          {discount ? (
+            <>
+              <Typography variation="body-sm" style={styles.was}>
+                {formatRupees(discount.originalPrice)}
+              </Typography>
+              <StatusBadge label={`-${discount.percent}%`} tone="deal" style={styles.discount} />
+            </>
+          ) : null}
+        </View>
+      )}
     </View>
   );
 }
@@ -59,4 +91,5 @@ const styles = StyleSheet.create({
   dealPrice: { color: colors.deal },
   was: { color: colors.dealWas, textDecorationLine: "line-through", fontVariant: ["tabular-nums"] },
   discount: { alignSelf: "center" },
+  offerNote: { marginTop: 2, fontFamily: fonts.bold, color: colors.deal },
 });

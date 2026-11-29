@@ -1,2 +1,2 @@
 export { BuyDockBar } from "./BuyDockBar";
-export type { BuyDockBarProps } from "./BuyDockBar.types";
+export type { BuyDockBarProps, BuyDockOffer } from "./BuyDockBar.types";

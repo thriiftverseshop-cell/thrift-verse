@@ -13,14 +13,24 @@ const PAYMENT_NOTE = { cod: "Pay when it arrives", esewa: "Redirects to the app"
 /**
  * Checkout step 3 body (Flow 03 D): who it's going to (Edit jumps back),
  * delivery and payment tiles, the offer ticket, the totals, and the item.
+ * An accepted offer replaces the subtotal line and takes the ticket's place.
  */
-export function ReviewSummary({ values, totals, item, offer, onEditShipping }: ReviewSummaryProps) {
+export function ReviewSummary({ values, totals, item, offer, priceOffer, onEditShipping }: ReviewSummaryProps) {
   const shipping = values.shipping as keyof typeof DELIVERY_LABEL;
   const payment = values.payment as keyof typeof PAYMENT_LABEL;
   const coins = payment === "thriftcoin";
   const deliveryFree = totals.deliveryDiscount > 0;
 
-  const rows: TotalsRow[] = [{ label: `Subtotal · ${item.quantity} × ${formatRupees(item.unitPrice)}`, value: formatRupees(totals.subtotal) }];
+  const rows: TotalsRow[] = [
+    priceOffer
+      ? {
+          label: "Your offer price",
+          value: formatRupees(totals.subtotal),
+          tone: "success",
+          struck: priceOffer.listPrice > priceOffer.unitPrice ? formatRupees(priceOffer.listPrice) : undefined,
+        }
+      : { label: `Subtotal · ${item.quantity} × ${formatRupees(item.unitPrice)}`, value: formatRupees(totals.subtotal) },
+  ];
   if (totals.discount > 0 && offer.applied) {
     rows.push({ label: `Discount · ${offer.applied.code}`, value: `− ${formatRupees(totals.discount)}`, tone: "success" });
   }
@@ -54,7 +64,7 @@ export function ReviewSummary({ values, totals, item, offer, onEditShipping }: R
           lines={[coins ? `${totals.coinCost.toLocaleString()} coins` : (PAYMENT_NOTE[payment] ?? "")]}
         />
       </View>
-      {coins ? null : <OfferCodeTicket {...offer} />}
+      {coins || priceOffer ? null : <OfferCodeTicket {...offer} />}
       <TotalsCard
         rows={rows}
         note={deliveryFree ? `Delivery covered by Thriftverse — you save ${formatRupees(totals.deliveryDiscount)}` : undefined}

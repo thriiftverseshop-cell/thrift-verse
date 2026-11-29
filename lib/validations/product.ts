@@ -105,6 +105,11 @@ export const productSchema = yup.object().shape({
       }),
     )
     .default([]),
+
+  // Make an offer (067): Fixed price (false) or Open to offers (true).
+  accepts_offers: yup
+    .boolean()
+    .default(false),
 });
 
 export type ProductFormData = yup.InferType<typeof productSchema>;

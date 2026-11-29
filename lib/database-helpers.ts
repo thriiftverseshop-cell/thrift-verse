@@ -1,4 +1,5 @@
 import { isNetworkError } from "./fetch-with-retry";
+import { offerErrorMessage } from "./price-offer-rules";
 import type { ShoppingPreferences } from "./shopping-preferences";
 import { supabase } from "./supabase";
 import {
@@ -3415,6 +3416,21 @@ export const createCustomOrder = async (params: CreateCustomOrderParams) => {
 
 // ─── Buyer-initiated COD order ────────────────────────────────────────────────
 
+/**
+ * Make an offer (068): with p_price_offer_id the order RPCs raise stable
+ * tokens (OFFER_EXPIRED, PRODUCT_UNAVAILABLE, …). Turn one into a friendly
+ * line and keep the token so checkout can tell a deal that's gone. Anything
+ * else is left to the caller's usual handling.
+ */
+function priceOfferOrderError(
+  priceOfferId: string | null | undefined,
+  raw: string | undefined,
+): { error: string; errorCode: string } | null {
+  const token = (raw ?? "").trim();
+  if (!priceOfferId || !/^[A-Z_]+$/.test(token)) return null;
+  return { error: offerErrorMessage(token), errorCode: token };
+}
+
 export interface CreateBuyerCodOrderParams {
   productId: string;
   sellerId: string;
@@ -3432,11 +3448,16 @@ export interface CreateBuyerCodOrderParams {
   buyerNotes?: string;
   /** Optional offer code resolved via validateCheckoutOfferCode. */
   offer?: AppliedCheckoutOffer | null;
+  /**
+   * Make an offer: buy at this accepted offer's price (server-priced,
+   * quantity 1, no offer code). Left out of the RPC call when unset.
+   */
+  priceOfferId?: string | null;
 }
 
 export const createBuyerCodOrder = async (
   params: CreateBuyerCodOrderParams,
-): Promise<{ success: boolean; orderId?: string; orderCode?: string; error?: string }> => {
+): Promise<{ success: boolean; orderId?: string; orderCode?: string; error?: string; errorCode?: string }> => {
   try {
     // Generate order code
     const now = new Date();
@@ -3485,6 +3506,7 @@ export const createBuyerCodOrder = async (
           params.offer?.source === "admin" ? null : params.offer?.code ?? null,
         p_admin_offer_code:
           params.offer?.source === "admin" ? params.offer.code : null,
+        ...(params.priceOfferId ? { p_price_offer_id: params.priceOfferId } : {}),
       },
     );
 
@@ -3501,6 +3523,8 @@ export const createBuyerCodOrder = async (
         hint: (rpcError as any)?.hint,
         raw: JSON.stringify(rpcError),
       });
+      const offerError = priceOfferOrderError(params.priceOfferId, rpcError?.message);
+      if (offerError) return { success: false, ...offerError };
       return {
         success: false,
         error:
@@ -3531,6 +3555,8 @@ export interface CreateBuyerCoinOrderParams {
   shippingOption: "home" | "branch";
   shippingFee: number;
   buyerNotes?: string;
+  /** Make an offer: as on CreateBuyerCodOrderParams. */
+  priceOfferId?: string | null;
 }
 
 /**
@@ -3544,7 +3570,7 @@ export interface CreateBuyerCoinOrderParams {
  */
 export const createBuyerCoinOrder = async (
   params: CreateBuyerCoinOrderParams,
-): Promise<{ success: boolean; orderId?: string; orderCode?: string; error?: string }> => {
+): Promise<{ success: boolean; orderId?: string; orderCode?: string; error?: string; errorCode?: string }> => {
   try {
     const now = new Date();
     const timestamp = Date.now();
@@ -3579,6 +3605,7 @@ export const createBuyerCoinOrder = async (
         p_shipping_fee: params.shippingFee,
         p_order_code: orderCode,
         p_buyer_notes: params.buyerNotes ?? null,
+        ...(params.priceOfferId ? { p_price_offer_id: params.priceOfferId } : {}),
       },
     );
 
@@ -3595,6 +3622,8 @@ export const createBuyerCoinOrder = async (
         details: (rpcError as any)?.details,
         hint: (rpcError as any)?.hint,
       });
+      const offerError = priceOfferOrderError(params.priceOfferId, raw);
+      if (offerError) return { success: false, ...offerError };
       return { success: false, error: friendly };
     }
 

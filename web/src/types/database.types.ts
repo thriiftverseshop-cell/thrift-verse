@@ -458,6 +458,7 @@ export type Database = {
           paid_with_thriftcoin: boolean
           payment_method: string
           platform_earnings: number
+          price_offer_id: string | null
           product_id: string | null
           quantity: number
           seller_id: string
@@ -506,6 +507,7 @@ export type Database = {
           paid_with_thriftcoin?: boolean
           payment_method?: string
           platform_earnings?: number
+          price_offer_id?: string | null
           product_id?: string | null
           quantity?: number
           seller_id: string
@@ -554,6 +556,7 @@ export type Database = {
           paid_with_thriftcoin?: boolean
           payment_method?: string
           platform_earnings?: number
+          price_offer_id?: string | null
           product_id?: string | null
           quantity?: number
           seller_id?: string
@@ -581,6 +584,13 @@ export type Database = {
             columns: ["offer_code_id"]
             isOneToOne: false
             referencedRelation: "offer_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_price_offer_id_fkey"
+            columns: ["price_offer_id"]
+            isOneToOne: false
+            referencedRelation: "price_offers"
             referencedColumns: ["id"]
           },
           {
@@ -624,6 +634,7 @@ export type Database = {
           offer_discount_amount: number | null
           offer_discount_percent: number | null
           payment_method: string | null
+          price_offer_id: string | null
           product_id: string | null
           quantity: number
           seller_id: string
@@ -648,6 +659,7 @@ export type Database = {
           offer_discount_amount?: number | null
           offer_discount_percent?: number | null
           payment_method?: string | null
+          price_offer_id?: string | null
           product_id?: string | null
           quantity?: number
           seller_id: string
@@ -672,6 +684,7 @@ export type Database = {
           offer_discount_amount?: number | null
           offer_discount_percent?: number | null
           payment_method?: string | null
+          price_offer_id?: string | null
           product_id?: string | null
           quantity?: number
           seller_id?: string
@@ -685,6 +698,13 @@ export type Database = {
             columns: ["offer_code_id"]
             isOneToOne: false
             referencedRelation: "offer_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_metadata_price_offer_id_fkey"
+            columns: ["price_offer_id"]
+            isOneToOne: false
+            referencedRelation: "price_offers"
             referencedColumns: ["id"]
           },
           {
@@ -775,8 +795,136 @@ export type Database = {
           },
         ]
       }
+      price_offer_events: {
+        Row: {
+          actor: string
+          amount: number | null
+          created_at: string
+          id: string
+          kind: string
+          note: string | null
+          offer_id: string
+        }
+        Insert: {
+          actor: string
+          amount?: number | null
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string | null
+          offer_id: string
+        }
+        Update: {
+          actor?: string
+          amount?: number | null
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          offer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_offer_events_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "price_offers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      price_offers: {
+        Row: {
+          accept_expires_at: string | null
+          accepted_amount: number | null
+          accepted_at: string | null
+          buyer_countered: boolean
+          buyer_id: string
+          closed_reason: string | null
+          created_at: string
+          current_amount: number
+          id: string
+          list_price: number
+          product_id: string
+          seller_countered: boolean
+          seller_id: string
+          status: string
+          turn_expires_at: string | null
+          updated_at: string
+          used_order_id: string | null
+        }
+        Insert: {
+          accept_expires_at?: string | null
+          accepted_amount?: number | null
+          accepted_at?: string | null
+          buyer_countered?: boolean
+          buyer_id: string
+          closed_reason?: string | null
+          created_at?: string
+          current_amount: number
+          id?: string
+          list_price: number
+          product_id: string
+          seller_countered?: boolean
+          seller_id: string
+          status?: string
+          turn_expires_at?: string | null
+          updated_at?: string
+          used_order_id?: string | null
+        }
+        Update: {
+          accept_expires_at?: string | null
+          accepted_amount?: number | null
+          accepted_at?: string | null
+          buyer_countered?: boolean
+          buyer_id?: string
+          closed_reason?: string | null
+          created_at?: string
+          current_amount?: number
+          id?: string
+          list_price?: number
+          product_id?: string
+          seller_countered?: boolean
+          seller_id?: string
+          status?: string
+          turn_expires_at?: string | null
+          updated_at?: string
+          used_order_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_offers_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_offers_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_offers_used_order_id_fkey"
+            columns: ["used_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
+          accepts_offers: boolean
           availability_count: number
           category: string
           checklist_confirmations: Json
@@ -804,6 +952,7 @@ export type Database = {
           verified_by: string | null
         }
         Insert: {
+          accepts_offers?: boolean
           availability_count?: number
           category: string
           checklist_confirmations?: Json
@@ -831,6 +980,7 @@ export type Database = {
           verified_by?: string | null
         }
         Update: {
+          accepts_offers?: boolean
           availability_count?: number
           category?: string
           checklist_confirmations?: Json
@@ -1301,6 +1451,11 @@ export type Database = {
         Args: { p_reference_code?: string; p_transaction_uuid: string }
         Returns: number
       }
+      expire_price_offers: { Args: never; Returns: number }
+      get_price_offer_for_checkout: {
+        Args: { p_offer_id: string; p_product_id: string; p_quantity?: number }
+        Returns: Json
+      }
       get_order_receipt: { Args: { p_order_id: string }; Returns: Json }
       get_thriftcoin_settings: {
         Args: never
@@ -1381,6 +1536,10 @@ export type Database = {
           title: string
           updated_at: string
         }[]
+      }
+      settle_price_offer_payment: {
+        Args: { p_offer_id: string; p_order_id: string; p_unit_price: number }
+        Returns: boolean
       }
       toggle_referral_code_atomic: {
         Args: { p_user_id: string }

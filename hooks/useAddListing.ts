@@ -1,6 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 import { useTabBack } from "@/hooks/useTabBack";
+import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { uploadImageToStorage } from "@/lib/upload-helpers";
 import { PRODUCT_CONDITIONS, type ProductFormData, productSchema } from "@/lib/validations/product";
@@ -118,8 +119,14 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
       availability_count: undefined,
       cover_image: "",
       other_images: [],
+      accepts_offers: false,
     },
   });
+  // Make an offer: the Fixed price / Open to offers choice. Off = no control
+  // and no accepts_offers in the insert (the column may not exist yet).
+  const offersEnabled = useFeatureFlag(FeatureFlags.MAKE_OFFER);
+  const acceptsOffers = watch("accepts_offers") ?? false;
+  const price = watch("price");
 
   const categoryName = watch("category");
   const category = categories.find((c) => c.name === categoryName);
@@ -145,30 +152,37 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
   const photoCount = (coverUri ? 1 : 0) + extraUris.length;
   const minPhotos = category?.min_photos ?? 1;
 
-  const pickPhotos = async () => {
+  const canUseLibrary = async (): Promise<boolean> => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
       Alert.alert("Photo access needed", "Allow access to your photo library to add photos.");
-      return;
+      return false;
     }
-    // The first photo is the cover, so it's picked one at a time and croppable.
-    if (!coverUri) {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsEditing: true,
-        quality: 0.8,
-      });
-      if (!result.canceled && result.assets[0]) {
-        setCoverUri(result.assets[0].uri);
-        setValue("cover_image", result.assets[0].uri, { shouldValidate: true });
-      }
-      return;
+    return true;
+  };
+
+  /** The cover is picked one at a time and croppable. Picking again replaces it. */
+  const pickCover = async () => {
+    if (!(await canUseLibrary())) return;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setCoverUri(result.assets[0].uri);
+      setValue("cover_image", result.assets[0].uri, { shouldValidate: true });
     }
+  };
+
+  /** The other photos, several at once, up to the limit. */
+  const pickMorePhotos = async () => {
     const remaining = MAX_EXTRA_PHOTOS - extraUris.length;
     if (remaining <= 0) {
       Alert.alert("That's the limit", `A listing can have a cover and ${MAX_EXTRA_PHOTOS} more photos.`);
       return;
     }
+    if (!(await canUseLibrary())) return;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsMultipleSelection: true,
@@ -176,11 +190,14 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
       quality: 0.8,
     });
     if (!result.canceled && result.assets.length > 0) {
-      const merged = [...extraUris, ...result.assets.map((a) => a.uri)];
+      const merged = [...extraUris, ...result.assets.map((a) => a.uri)].slice(0, MAX_EXTRA_PHOTOS);
       setExtraUris(merged);
       setValue("other_images", merged);
     }
   };
+
+  /** Whatever's missing next: the cover first, then more photos. */
+  const pickPhotos = () => (coverUri ? pickMorePhotos() : pickCover());
 
   /**
    * Photos read as one strip, cover first. Removing the cover promotes the
@@ -286,6 +303,7 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
           cover_image: cover.url,
           other_images: extras.filter((r) => r.success && r.url).map((r) => r.url!),
           details: cleanDetails,
+          ...(offersEnabled ? { accepts_offers: data.accepts_offers ?? false } : {}),
         }),
       ).unwrap();
 
@@ -326,12 +344,18 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
     goBack,
     setAnchor,
 
-    /** Cover first, then the extras — what the photo strip shows. */
-    photos: [...(coverUri ? [coverUri] : []), ...extraUris].map(displayUri),
+    /** The cover, ready to display, or null. */
+    coverPhoto: coverUri ? displayUri(coverUri) : null,
+    /** The other photos, ready to display. */
+    extraPhotos: extraUris.map(displayUri),
     maxPhotos: MAX_EXTRA_PHOTOS + 1,
+    maxExtraPhotos: MAX_EXTRA_PHOTOS,
     minPhotos,
     photoCount,
     pickPhotos,
+    pickCover,
+    pickMorePhotos,
+    /** 0 is the cover; 1… are the other photos in order. */
     removePhoto,
     /** Set once a submit has been blocked for want of a cover. */
     photoError: errors.cover_image ? "Cover photo needed" : undefined,
@@ -354,6 +378,11 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
         return next;
       });
     },
+
+    offersEnabled,
+    acceptsOffers,
+    setAcceptsOffers: (value: boolean) => setValue("accepts_offers", value, { shouldDirty: true }),
+    price,
 
     acceptedTerms,
     termsError,
