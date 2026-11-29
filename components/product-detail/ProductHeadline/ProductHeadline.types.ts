@@ -9,4 +9,8 @@ export interface ProductHeadlineProps {
   /** products.availability_count. */
   stock: number;
   category: string;
+  /** The listing takes offers — an "Open to offers" pill in the status row. */
+  openToOffers?: boolean;
+  /** The buyer's accepted offer: their price leads, the list price struck through. */
+  offerPrice?: { amount: number; timeLeft: string | null } | null;
 }

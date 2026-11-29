@@ -57,10 +57,7 @@ export function Textarea({
     // v2.1: textareas take the 18px content corner, not the control pill.
     const baseClasses = `rounded-card px-4 ${Platform.OS === "ios" ? "py-4" : ""} bg-white`;
     if (variant === "disabled") {
-      return (
-        baseClasses +
-        " border-[1.5px] border-line bg-canvas opacity-50"
-      );
+      return baseClasses + " border-[1.5px] border-line bg-canvas opacity-50";
     }
     if (errorMessage) {
       return baseClasses + " border-[1.5px] border-status-error";
@@ -152,7 +149,10 @@ export function Textarea({
           variation="caption"
           className="mt-2 ml-1"
           style={{
-            color: infoMessageType === "secondary" ? colors.inkFaint : colors.inkSoft,
+            color:
+              infoMessageType === "secondary"
+                ? colors.inkFaint
+                : colors.inkSoft,
           }}
         >
           {informationMessage}

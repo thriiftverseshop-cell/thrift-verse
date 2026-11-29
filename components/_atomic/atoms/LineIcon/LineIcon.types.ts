@@ -17,6 +17,7 @@ export type LineIconName =
   | "coins"
   | "pin"
   | "help"
+  | "info"
   | "refer"
   | "logout"
   | "user"

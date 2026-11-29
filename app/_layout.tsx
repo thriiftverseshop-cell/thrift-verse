@@ -388,15 +388,20 @@ function RootLayout() {
                           options={{ headerShown: false }}
                         />
                         <Stack.Screen
-                          name="buyer-requests"
-                          options={{ headerShown: false }}
-                        />
-                        <Stack.Screen
                           name="purchase/[id]"
                           options={{ headerShown: false }}
                         />
                         <Stack.Screen
                           name="refund/[id]"
+                          options={{ headerShown: false }}
+                        />
+                        {/* Make an offer: the inbox and one negotiation. */}
+                        <Stack.Screen
+                          name="offers/index"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="offers/[id]"
                           options={{ headerShown: false }}
                         />
                         <Stack.Screen

@@ -36,8 +36,14 @@ const LOOK: Record<NotificationType, NotificationLook> = {
   store_verification_rejected: { icon: "shield", tone: "bad" },
   // A message from the ThriftVerse team — news, not a verdict on anything yours.
   admin_announcement: { icon: "mail", tone: "neutral" },
-  // A shopper is looking for something you sell — an opportunity, so it reads as good news.
-  buyer_request: { icon: "search", tone: "good" },
+  // Make an offer — every step opens the offer thread (data.href).
+  price_offer_received: { icon: "tag", tone: "neutral" },
+  price_offer_countered: { icon: "tag", tone: "neutral" },
+  price_offer_accepted: { icon: "check", tone: "good" },
+  price_offer_rejected: { icon: "close", tone: "bad" },
+  price_offer_expired: { icon: "clock", tone: "neutral" },
+  price_offer_closed: { icon: "tag", tone: "neutral" },
+  price_offer_purchased: { icon: "bag", tone: "money" },
 };
 
 const DEFAULT_LOOK: NotificationLook = { icon: "bell", tone: "neutral" };
@@ -52,6 +58,16 @@ export function notificationAmount(item: AppNotification): string | null {
   const amount = Number(item.data?.amount);
   if (!item.data?.amount || Number.isNaN(amount)) return null;
   return `Rs. ${amount.toLocaleString()}`;
+}
+
+/**
+ * The listing a notification is about, when the server sent its name and
+ * cover (offer notifications, 069) — the row shows the photo and the name.
+ */
+export function notificationProduct(item: AppNotification): { title: string; image: string | null } | null {
+  const title = item.data?.product_title;
+  if (!title) return null;
+  return { title, image: item.data?.product_image || null };
 }
 
 /**

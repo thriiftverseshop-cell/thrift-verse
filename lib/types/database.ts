@@ -37,9 +37,14 @@ export type NotificationType =
   // Custom message sent from the admin panel's Notifications page. Carries
   // data.broadcast_id (and data.href when the admin picked a screen to open).
   | "admin_announcement"
-  // A buyer request reached the seller board in a category you sell in. Carries
-  // data.request_id and data.href (/buyer-requests/<id>).
-  | "buyer_request";
+  // Make an offer (migration 067/068). data.href = /offers/<id>.
+  | "price_offer_received"
+  | "price_offer_countered"
+  | "price_offer_accepted"
+  | "price_offer_rejected"
+  | "price_offer_expired"
+  | "price_offer_closed"
+  | "price_offer_purchased";
 
 // Store verification request state. `unverified` = never submitted,
 // `pending` = awaiting admin review, `approved`/`rejected` = admin decision.
@@ -334,6 +339,9 @@ export interface Product {
   checklist_confirmations: ChecklistConfirmation[];
   // Snapshot of the category's structured-field values, keyed by field key.
   details: Record<string, string | number | null>;
+  // Seller lets buyers make price offers (migration 067). false = fixed price.
+  // Optional: rows read before 067 is applied don't have it.
+  accepts_offers?: boolean;
   created_at: string;
   updated_at: string;
   // AI semantic search fields

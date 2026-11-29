@@ -1,4 +1,5 @@
 import type { AppliedCheckoutOffer } from "@/lib/database-helpers";
+import type { PriceOfferCheckout } from "@/lib/price-offers";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 /**
@@ -27,6 +28,13 @@ interface CheckoutState {
   quantity: number;
   offerInput: string;
   appliedOffer: AppliedCheckoutOffer | null;
+  /**
+   * Make an offer: the accepted offer being bought (from the URL on step 1).
+   * When set the item is charged at `priceOffer.unitPrice`, quantity is 1 and
+   * discount codes are off. `priceOffer` is null until the server confirms it.
+   */
+  priceOfferId: string | null;
+  priceOffer: PriceOfferCheckout | null;
 }
 
 const initialFormData: CheckoutFormData = {
@@ -47,6 +55,8 @@ const initialState: CheckoutState = {
   quantity: 1,
   offerInput: "",
   appliedOffer: null,
+  priceOfferId: null,
+  priceOffer: null,
 };
 
 const checkoutSlice = createSlice({
@@ -71,6 +81,16 @@ const checkoutSlice = createSlice({
     ) => {
       state.appliedOffer = action.payload;
     },
+    setCheckoutPriceOfferId: (state, action: PayloadAction<string | null>) => {
+      state.priceOfferId = action.payload;
+      state.priceOffer = null;
+    },
+    setCheckoutPriceOffer: (
+      state,
+      action: PayloadAction<PriceOfferCheckout | null>,
+    ) => {
+      state.priceOffer = action.payload;
+    },
     resetCheckout: () => initialState,
   },
 });
@@ -80,6 +100,8 @@ export const {
   setCheckoutQuantity,
   setCheckoutOfferInput,
   setAppliedOffer,
+  setCheckoutPriceOfferId,
+  setCheckoutPriceOffer,
   resetCheckout,
 } = checkoutSlice.actions;
 export default checkoutSlice.reducer;

@@ -11,11 +11,23 @@ const TILE_W = 96;
 const TILE_H = 128;
 
 /**
- * The listing's photos as one strip, cover first. The seller adds to the end
- * and removes with the corner X; the first tile is badged, because which photo
- * buyers see in the grid is the one thing this control has to make obvious.
+ * The listing's photos as one strip: the cover slot first, then the other
+ * photos, then an "Add photos" tile. The cover and the other photos each have
+ * their own add tile, both there from the start, so it's clear which photo
+ * buyers see in the grid and that more can go in beside it.
  */
-export function ListingPhotos({ uris, max, min, onAdd, onRemove, error }: ListingPhotosProps) {
+export function ListingPhotos({
+  cover,
+  extras,
+  maxExtras,
+  min,
+  onAddCover,
+  onAddMore,
+  onRemove,
+  error,
+}: ListingPhotosProps) {
+  const count = (cover ? 1 : 0) + extras.length;
+
   return (
     <View style={styles.block}>
       <View style={styles.labelRow}>
@@ -24,61 +36,85 @@ export function ListingPhotos({ uris, max, min, onAdd, onRemove, error }: Listin
           Photos
         </Typography>
         <Typography variation="caption" style={error ? styles.countError : styles.count}>
-          {error ?? `${uris.length} of ${max} · ${min} needed`}
+          {error ?? `${count} of ${maxExtras + 1} · ${min} needed`}
         </Typography>
       </View>
 
       <View style={styles.row}>
-        {uris.map((uri, index) => (
-          <View key={`${uri}-${index}`} style={styles.tile}>
-            <Image source={{ uri }} style={styles.photo} contentFit="cover" />
-            {index === 0 ? (
-              <View style={styles.cover}>
-                <Typography variation="caption" style={styles.coverText}>
-                  Cover
-                </Typography>
-              </View>
-            ) : null}
-            <Pressable
-              onPress={() => onRemove(index)}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={index === 0 ? "Remove cover photo" : `Remove photo ${index + 1}`}
-              style={styles.remove}
-            >
-              <LineIcon name="close" size={12} color={colors.white} strokeWidth={2.5} />
-            </Pressable>
-          </View>
+        {cover ? (
+          <PhotoTile uri={cover} cover onRemove={() => onRemove(0)} label="Remove cover photo" />
+        ) : (
+          <AddTile label="Cover" accessibilityLabel="Add the cover photo" onPress={onAddCover} error={!!error} />
+        )}
+
+        {extras.map((uri, index) => (
+          <PhotoTile
+            key={`${uri}-${index}`}
+            uri={uri}
+            onRemove={() => onRemove(index + 1)}
+            label={`Remove photo ${index + 2}`}
+          />
         ))}
 
-        {uris.length < max ? (
-          <Pressable
-            onPress={onAdd}
-            accessibilityRole="button"
-            accessibilityLabel={uris.length === 0 ? "Add the cover photo" : "Add a photo"}
-          >
-            {({ pressed }) => (
-              <View style={[styles.tile, styles.add, error && styles.addError, pressed && styles.pressed]}>
-                <LineIcon name="plus" size={iconSizes.md} color={colors.inkFaint} strokeWidth={2} />
-                <Typography variation="caption" style={styles.addLabel}>
-                  {uris.length === 0 ? "Cover" : "Add"}
-                </Typography>
-              </View>
-            )}
-          </Pressable>
+        {extras.length < maxExtras ? (
+          <AddTile label="Add photos" accessibilityLabel="Add more photos" onPress={onAddMore} />
         ) : null}
       </View>
 
       <Typography variation="caption" style={styles.hint}>
-        Daylight, plain background, and a shot of any flaw — those sell fastest.
+        Cover is what buyers see first. Add more angles, labels and any flaw — daylight and a plain background sell
+        fastest.
       </Typography>
     </View>
   );
 }
 
+function PhotoTile({ uri, cover = false, onRemove, label }: { uri: string; cover?: boolean; onRemove: () => void; label: string }) {
+  return (
+    <View style={styles.tile}>
+      <Image source={{ uri }} style={styles.photo} contentFit="cover" />
+      {cover ? (
+        <View style={styles.cover}>
+          <Typography variation="caption" style={styles.coverText}>
+            Cover
+          </Typography>
+        </View>
+      ) : null}
+      <Pressable onPress={onRemove} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} style={styles.remove}>
+        <LineIcon name="close" size={12} color={colors.white} strokeWidth={2.5} />
+      </Pressable>
+    </View>
+  );
+}
+
+function AddTile({
+  label,
+  accessibilityLabel,
+  onPress,
+  error = false,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  error?: boolean;
+}) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
+      {({ pressed }) => (
+        <View style={[styles.tile, styles.add, error && styles.addError, pressed && styles.pressed]}>
+          <LineIcon name="plus" size={iconSizes.md} color={colors.inkFaint} strokeWidth={2} />
+          <Typography variation="caption" style={styles.addLabel}>
+            {label}
+          </Typography>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   block: { gap: 8, marginTop: spacing.xs },
-  labelRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 6 },
+  labelRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
   label: { color: colors.inkFaint },
   count: { color: colors.inkSoft, fontFamily: fonts.medium },
   countError: { color: colors.error, fontFamily: fonts.bold },
@@ -124,5 +160,5 @@ const styles = StyleSheet.create({
   addError: { borderColor: colors.error },
   pressed: { backgroundColor: colors.canvasSunk },
   addLabel: { fontFamily: fonts.bold, color: colors.inkFaint },
-  hint: { color: colors.inkFaint, paddingHorizontal: 6, lineHeight: 16 },
+  hint: { color: colors.inkFaint, lineHeight: 16 },
 });

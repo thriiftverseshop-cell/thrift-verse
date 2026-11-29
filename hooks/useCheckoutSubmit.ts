@@ -2,6 +2,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { createBuyerCodOrder, createBuyerCoinOrder, validateCheckoutOfferCode } from "@/lib/database-helpers";
 import type { CheckoutTotals } from "@/lib/checkout-totals";
+import { isOfferGoneError } from "@/lib/price-offer-rules";
+import type { PriceOfferCheckout } from "@/lib/price-offers";
 import { type CheckoutForm, type PaymentMethod, SHIPPING_FEES, type ShippingOption } from "@/lib/validations/checkout";
 import { cleanNepaliPhone } from "@/lib/validations/create-order";
 import { resetCheckout, setAppliedOffer, setCheckoutOfferInput } from "@/store";
@@ -15,8 +17,18 @@ import { useEffect, useState } from "react";
  * COD and Thrift Coins create the order here; eSewa hands off to the app-to-app
  * payment screen. Offer codes and coins never combine — picking coins clears
  * the code in state, not just on screen.
+ *
+ * With an accepted offer (Make an offer, `priceOffer`) every method sends its
+ * id instead of a code and the server charges the offer price. If the server
+ * says the deal is gone, the buyer goes back to the product page.
  */
-export function useCheckoutSubmit(product: ProductWithStore | null, quantity: number, payment: PaymentMethod | undefined, totals: CheckoutTotals) {
+export function useCheckoutSubmit(
+  product: ProductWithStore | null,
+  quantity: number,
+  payment: PaymentMethod | undefined,
+  totals: CheckoutTotals,
+  priceOffer: PriceOfferCheckout | null = null,
+) {
   const router = useRouter();
   const toast = useToast();
   const dispatch = useAppDispatch();
@@ -35,7 +47,7 @@ export function useCheckoutSubmit(product: ProductWithStore | null, quantity: nu
 
   const applyOffer = async () => {
     const code = offerInput.trim();
-    if (!product || !code) return;
+    if (!product || !code || priceOffer) return;
     setOfferLoading(true);
     setOfferError(null);
     try {
@@ -80,7 +92,11 @@ export function useCheckoutSubmit(product: ProductWithStore | null, quantity: nu
           shippingOption: shipping,
           amount: String(totals.total),
           ...(data.buyerNotes ? { buyerNotes: data.buyerNotes } : {}),
-          ...(totals.discount > 0 && appliedOffer?.code ? { offerCode: appliedOffer.code } : {}),
+          ...(priceOffer
+            ? { priceOfferId: priceOffer.offerId }
+            : totals.discount > 0 && appliedOffer?.code
+              ? { offerCode: appliedOffer.code }
+              : {}),
         },
       });
       return;
@@ -98,14 +114,23 @@ export function useCheckoutSubmit(product: ProductWithStore | null, quantity: nu
         // Always the full list fee — the server decides whether a campaign waives it.
         shippingFee: SHIPPING_FEES[shipping],
         buyerNotes: data.buyerNotes ?? "",
+        ...(priceOffer ? { priceOfferId: priceOffer.offerId } : {}),
       };
       const result =
         method === "thriftcoin"
           ? await createBuyerCoinOrder(params)
-          : await createBuyerCodOrder({ ...params, offer: totals.discount > 0 ? appliedOffer : null });
+          : await createBuyerCodOrder({
+              ...params,
+              offer: !priceOffer && totals.discount > 0 ? appliedOffer : null,
+            });
 
       if (!result.success || !result.orderId) {
         toast.error(result.error ?? "Couldn't place your order");
+        if (priceOffer && isOfferGoneError(result.errorCode)) {
+          // The deal can't be bought any more; full price is their choice from the product page.
+          dispatch(resetCheckout());
+          router.dismissTo(`/product/${product.id}` as never);
+        }
         return;
       }
       dispatch(resetCheckout());
@@ -123,7 +148,7 @@ export function useCheckoutSubmit(product: ProductWithStore | null, quantity: nu
   return {
     offerInput,
     setOfferInput: (value: string) => dispatch(setCheckoutOfferInput(value)),
-    appliedOffer: totals.discount > 0 ? appliedOffer : null,
+    appliedOffer: !priceOffer && totals.discount > 0 ? appliedOffer : null,
     offerError,
     offerLoading,
     applyOffer,

@@ -24,6 +24,12 @@ export const MENU_SHAPES = {
       <Path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2-2.4 3.3M12 17h.01" />
     </G>
   ),
+  info: (
+    <G>
+      <Circle cx={12} cy={12} r={8.5} />
+      <Path d="M12 11v5.5M12 7.8h.01" />
+    </G>
+  ),
   truck: (
     <G>
       <Path d="M3 7.5h11v9H3zM14 10.5h4l3 3v3h-7z" />

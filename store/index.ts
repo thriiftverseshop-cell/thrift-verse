@@ -46,6 +46,8 @@ export {
   setAppliedOffer,
   setCheckoutData,
   setCheckoutOfferInput,
+  setCheckoutPriceOffer,
+  setCheckoutPriceOfferId,
   setCheckoutQuantity,
 } from "./checkoutSlice";
 

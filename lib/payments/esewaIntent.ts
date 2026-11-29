@@ -1,3 +1,5 @@
+import { offerErrorMessage } from "@/lib/price-offer-rules";
+import { supabase } from "@/lib/supabase";
 import { ShippingOption } from "@/lib/validations/checkout";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -25,6 +27,12 @@ export interface EsewaIntentBookParams {
   buyerNotes?: string;
   offerCode?: string | null;
   /**
+   * Make an offer: pay the accepted offer's price. Sent with the buyer's
+   * Supabase access token so the server can check the deal is theirs; the
+   * server prices it and refuses (4xx) a deal that can't be used.
+   */
+  priceOfferId?: string | null;
+  /**
    * The app's own deeplink (from Linking.createURL) eSewa redirects back to
    * after payment, so the user returns to Thriftverse instead of a web page.
    */
@@ -40,6 +48,27 @@ export interface EsewaIntentBooking {
 }
 
 const enc = encodeURIComponent;
+
+/**
+ * A booking the server refused. `code` is the Make an offer token
+ * (OFFER_EXPIRED, …) when there is one, so the screen can tell a deal that's gone.
+ */
+export class EsewaBookingError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = "EsewaBookingError";
+    this.code = code;
+  }
+}
+
+/** The route's `{ error, code? }`: a bare token becomes a friendly line. */
+function bookingError(json: any, fallback: string): EsewaBookingError {
+  const raw = typeof json?.error === "string" ? json.error.trim() : "";
+  const token = typeof json?.code === "string" ? json.code : /^[A-Z_]+$/.test(raw) ? raw : undefined;
+  if (token && (!raw || raw === token)) return new EsewaBookingError(offerErrorMessage(token), token);
+  return new EsewaBookingError(raw || fallback, token);
+}
 
 /**
  * Ask our backend to sign + book an eSewa Intent payment. The Access Key stays
@@ -61,12 +90,24 @@ export async function bookEsewaIntent(
   ];
   if (p.buyerNotes) parts.push(`buyerNotes=${enc(p.buyerNotes)}`);
   if (p.offerCode) parts.push(`offerCode=${enc(p.offerCode)}`);
+  if (p.priceOfferId) parts.push(`priceOfferId=${enc(p.priceOfferId)}`);
   if (p.redirectUrl) parts.push(`redirectUrl=${enc(p.redirectUrl)}`);
 
-  const res = await fetch(`${WEB_URL}/api/esewa/intent/book?${parts.join("&")}`);
+  const url = `${WEB_URL}/api/esewa/intent/book?${parts.join("&")}`;
+  let res: Response;
+  if (p.priceOfferId) {
+    // The offer price is only for its buyer: prove who's paying.
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) throw new EsewaBookingError("Please sign in to buy at your offer price.", "NOT_AUTHENTICATED");
+    res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  } else {
+    res = await fetch(url);
+  }
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.deeplink) {
-    throw new Error(json?.error ?? "Failed to start eSewa payment");
+    if (!p.priceOfferId) throw new Error(json?.error ?? "Failed to start eSewa payment");
+    throw bookingError(json, "Failed to start eSewa payment");
   }
   return json as EsewaIntentBooking;
 }
