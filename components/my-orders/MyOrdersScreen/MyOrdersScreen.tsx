@@ -2,10 +2,12 @@ import { BackTopBar, CircleIconButton, UnderlineTabs, type UnderlineTab } from "
 import { InfoBox } from "@/components/atoms/InfoBox";
 import { SkeletonLoader } from "@/components/atoms/SkeletonLoader";
 import { GuestGate } from "@/components/guest/GuestGate";
+import { OffersInbox } from "@/components/price-offers";
 import { colors, radius, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMyOrders } from "@/hooks/useMyOrders";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
+import { useMakeOfferEnabled, useOffersAwaitingMe } from "@/hooks/usePriceOffers";
 import { useStartStore } from "@/hooks/useStartStore";
 import { formatRupees } from "@/lib/format-currency";
 import { useRouter } from "expo-router";
@@ -26,12 +28,22 @@ const TABS: UnderlineTab<MyOrdersTab>[] = [
  * what you bought; Selling is the casual seller's queue, with the earnings
  * card on top. Sellers get the sales report (Performance) from the chart icon
  * top right. Detail and actions stay on the existing purchase and order screens.
+ * With Make an offer on, a third tab holds the offers inbox — Received and
+ * Sent, since closets both buy and sell.
  */
 export function MyOrdersScreen({ initialTab }: MyOrdersScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isGuest } = useAuth();
-  const [tab, setTab] = useState<MyOrdersTab>(initialTab);
+  const offersOn = useMakeOfferEnabled();
+  const awaiting = useOffersAwaitingMe();
+  const [chosenTab, setTab] = useState<MyOrdersTab>(initialTab);
+  // The flag can be off (or turn off) while ?tab=offers asks for it.
+  const tab = chosenTab === "offers" && !offersOn ? "buying" : chosenTab;
+  const waiting = awaiting.asSeller + awaiting.asBuyer;
+  const tabs: UnderlineTab<MyOrdersTab>[] = offersOn
+    ? [...TABS, { value: "offers", label: waiting > 0 ? `Offers (${waiting})` : "Offers", icon: "comment" }]
+    : TABS;
   const orders = useMyOrders();
   const openExplore = useOpenExplore();
   const startStore = useStartStore();
@@ -64,46 +76,50 @@ export function MyOrdersScreen({ initialTab }: MyOrdersScreenProps) {
           ) : null
         }
       />
-      <UnderlineTabs tabs={TABS} value={tab} onChange={setTab} fill />
+      <UnderlineTabs tabs={tabs} value={tab} onChange={setTab} fill />
 
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={orders.refreshing} onRefresh={orders.refresh} tintColor={colors.ink} />}
-      >
-        {orders.failed ? (
-          <InfoBox type="error" message="Some orders couldn't load. Pull down to try again." style={styles.error} />
-        ) : null}
+      {tab === "offers" ? (
+        <OffersInbox showSent initialRole="seller" bottomPadding={insets.bottom + spacing.lg} />
+      ) : (
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={orders.refreshing} onRefresh={orders.refresh} tintColor={colors.ink} />}
+        >
+          {orders.failed ? (
+            <InfoBox type="error" message="Some orders couldn't load. Pull down to try again." style={styles.error} />
+          ) : null}
 
-        {orders.loading ? (
-          <View style={styles.skeletons}>
-            <SkeletonLoader width="100%" height={236} borderRadius={radius.card} />
-            <SkeletonLoader width="100%" height={236} borderRadius={radius.card} />
-          </View>
-        ) : tab === "buying" ? (
-          <BuyingTab
-            ongoing={orders.buying.ongoing}
-            past={orders.buying.past}
-            onOpenOrder={(order) => router.push(`/purchase/${order.id}` as never)}
-            onHelp={() => router.push("/settings/help-support" as never)}
-            onExplore={() => openExplore()}
-          />
-        ) : (
-          <SellingTab
-            ongoing={orders.selling.ongoing}
-            past={orders.selling.past}
-            onOpenSale={(order) => router.push(`/order/${order.id}` as never)}
-            onCallBuyer={(phone) => Linking.openURL(`tel:${phone}`).catch(() => {})}
-            onAddItem={() => router.push("/(tabs)/product" as never)}
-            onStartStore={startStore}
-            earnings={{
-              available: formatRupees(Math.floor(orders.earnings.available)),
-              pending: orders.earnings.pending > 0 ? formatRupees(Math.floor(orders.earnings.pending)) : undefined,
-            }}
-            onOpenEarnings={() => router.push("/(tabs)/earnings" as never)}
-          />
-        )}
-      </ScrollView>
+          {orders.loading ? (
+            <View style={styles.skeletons}>
+              <SkeletonLoader width="100%" height={236} borderRadius={radius.card} />
+              <SkeletonLoader width="100%" height={236} borderRadius={radius.card} />
+            </View>
+          ) : tab === "buying" ? (
+            <BuyingTab
+              ongoing={orders.buying.ongoing}
+              past={orders.buying.past}
+              onOpenOrder={(order) => router.push(`/purchase/${order.id}` as never)}
+              onHelp={() => router.push("/settings/help-support" as never)}
+              onExplore={() => openExplore()}
+            />
+          ) : (
+            <SellingTab
+              ongoing={orders.selling.ongoing}
+              past={orders.selling.past}
+              onOpenSale={(order) => router.push(`/order/${order.id}` as never)}
+              onCallBuyer={(phone) => Linking.openURL(`tel:${phone}`).catch(() => {})}
+              onAddItem={() => router.push("/(tabs)/product" as never)}
+              onStartStore={startStore}
+              earnings={{
+                available: formatRupees(Math.floor(orders.earnings.available)),
+                pending: orders.earnings.pending > 0 ? formatRupees(Math.floor(orders.earnings.pending)) : undefined,
+              }}
+              onOpenEarnings={() => router.push("/(tabs)/earnings" as never)}
+            />
+          )}
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 }

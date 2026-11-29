@@ -2,8 +2,12 @@
 // API Documentation: https://demo.nepalcanmove.com/api/v2/
 //
 // AUTH PATTERNS:
-// - ALL v1 endpoints (GET and POST) → Token auth
+// - ALL v1 endpoints (GET and POST) → "Authorization: Token <token>"
 // - v2 endpoints (branches) → Bearer auth
+// shipping-rate and v2/branches are public: they answer without a token, so
+// they can't tell you whether the token is good. A "401 Invalid token." from
+// any v1 call means NCM no longer accepts EXPO_PUBLIC_NCM_API_TOKEN — get a
+// new one from the NCM portal (the demo and live portals have separate tokens).
 
 import axios, { AxiosError } from "axios";
 
@@ -17,6 +21,16 @@ const getNCMToken = () => {
     console.warn("⚠️ NCM API Token not found in environment variables");
   }
   return token;
+};
+
+/** Headers safe to log: the token is cut to its first and last 4 characters. */
+const maskHeaders = (headers: unknown) => {
+  const copy = { ...(headers as Record<string, unknown>) };
+  const auth = copy.Authorization;
+  if (typeof auth === "string") {
+    copy.Authorization = auth.replace(/(\S+ )(\S{4})\S*(\S{4})$/, "$1$2…$3");
+  }
+  return copy;
 };
 
 // ============================================
@@ -186,7 +200,7 @@ export const fetchNCMBranches = async () => {
 export const createNCMOrder = async (params: NCMCreateOrderParams) => {
   try {
     const token = getNCMToken();
-    console.log("🔑 NCM Token (first 10 chars):", token?.slice(0, 10) || "NOT SET");
+    console.log("🔑 NCM Token:", token ? `${token.slice(0, 4)}…` : "NOT SET");
     console.log("📦 NCM Order Params:", JSON.stringify(params, null, 2));
 
     const { data } = await ncmApiWithToken.post<NCMOrderResponse>(
@@ -201,7 +215,7 @@ export const createNCMOrder = async (params: NCMCreateOrderParams) => {
     // Log detailed error info
     if (error instanceof AxiosError) {
       console.error("📍 Request URL:", error.config?.url);
-      console.error("📍 Request Headers:", JSON.stringify(error.config?.headers, null, 2));
+      console.error("📍 Request Headers:", JSON.stringify(maskHeaders(error.config?.headers), null, 2));
       console.error("📍 Response Status:", error.response?.status);
       console.error("📍 Response Data:", JSON.stringify(error.response?.data, null, 2));
     }

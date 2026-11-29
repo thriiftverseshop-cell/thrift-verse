@@ -81,6 +81,10 @@ interface CreateOrderParams {
   // covered order stores 0 there and the waived amount here.
   free_delivery_campaign_id?: string | null;
   delivery_discount_amount?: number | null;
+  // Make an offer (mobile migration 068): the accepted offer this order was
+  // priced at. `items_subtotal` is then the negotiated price, and the caller
+  // settles the offer (settle_price_offer_payment) once the order exists.
+  price_offer_id?: string | null;
 }
 
 interface OrderItemInput {
@@ -117,6 +121,39 @@ interface CreateMultiProductOrderParams {
 
 function roundCurrency(value: number) {
   return Math.round(value * 100) / 100;
+}
+
+/**
+ * Make an offer (mobile migration 068): mark the accepted offer an eSewa
+ * payment was booked at as used and link it to the order. The buyer has
+ * ALREADY PAID, so this never fails the order: an error or a `false` result
+ * (offer already used by another order, withdrawn, ...) is logged for admin
+ * and the order stands at what was paid.
+ */
+async function settlePriceOfferPayment(
+  supabase: ReturnType<typeof createServiceRoleClient>,
+  params: { offerId: string; orderId: string; unitPrice: number }
+): Promise<void> {
+  try {
+    const { data, error } = await supabase.rpc('settle_price_offer_payment', {
+      p_offer_id: params.offerId,
+      p_order_id: params.orderId,
+      p_unit_price: params.unitPrice,
+    });
+    if (error) {
+      console.error('Failed to settle price offer for paid order', {
+        ...params,
+        error,
+      });
+    } else if (data !== true) {
+      console.error(
+        'Price offer not settled (already used or no longer accepted); order kept at the paid price',
+        params
+      );
+    }
+  } catch (error) {
+    console.error('Settling price offer threw', { ...params, error });
+  }
 }
 
 interface GetOrdersParams {
@@ -211,6 +248,11 @@ export async function createOrder(
         offer_source: params.offer_source ?? null,
         free_delivery_campaign_id: params.free_delivery_campaign_id || null,
         delivery_discount_amount: deliveryDiscount > 0 ? deliveryDiscount : null,
+        // Only written for offer orders, so a database without migration 068
+        // keeps accepting every other order.
+        ...(params.price_offer_id
+          ? { price_offer_id: params.price_offer_id }
+          : {}),
       })
       .select()
       .single();
@@ -221,6 +263,18 @@ export async function createOrder(
         success: false,
         error: error.message,
       };
+    }
+
+    // Settle a make-an-offer price BEFORE the stock decrement below. Taking
+    // the last unit fires the products trigger (migration 067) that closes
+    // every live negotiation on the item as "sold out", which would close the
+    // very offer this buyer just paid at and tell them the item sold.
+    if (params.price_offer_id) {
+      await settlePriceOfferPayment(supabase, {
+        offerId: params.price_offer_id,
+        orderId: data.id,
+        unitPrice: roundCurrency(itemsSubtotal / Math.max(params.quantity, 1)),
+      });
     }
 
     // Decrement product availability after successful order creation

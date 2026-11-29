@@ -14,8 +14,13 @@ export interface ReviewSummaryProps {
     unitPrice: number;
     quantity: number;
   };
-  /** Offer ticket state — hidden for coin payments. */
+  /** Offer ticket state — hidden for coin payments and accepted offers. */
   offer: OfferCodeTicketProps;
+  /**
+   * Buying with an accepted offer (Make an offer): the subtotal reads as the
+   * offer price against the struck list price, and discount codes are hidden.
+   */
+  priceOffer?: { unitPrice: number; listPrice: number } | null;
   /** Back to step 1. */
   onEditShipping: () => void;
 }

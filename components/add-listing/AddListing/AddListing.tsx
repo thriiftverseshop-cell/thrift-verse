@@ -1,6 +1,10 @@
-import { ActionDock, BackTopBar, FormSection } from "@/components/_atomic/molecules";
+import { BackTopBar, FormSection } from "@/components/_atomic/molecules";
 import { MorePhotosModal } from "@/components/add-product/MorePhotosModal";
-import { RHFInput, RHFSelect, RHFTextarea } from "@/components/forms/ReactHookForm";
+import {
+  RHFInput,
+  RHFSelect,
+  RHFTextarea,
+} from "@/components/forms/ReactHookForm";
 import { LineIcon } from "@/components/_atomic/atoms";
 import { useStoreTabBarClearance } from "@/components/navigation/StoreTabBar";
 import { ActionModal } from "@/components/ui/ActionModal";
@@ -12,6 +16,7 @@ import { Textarea } from "@/components/ui/TextareaInput/TextareaInput";
 import { Typography } from "@/components/ui/Typography";
 import { colors, spacing } from "@/constants/tokens";
 import { useAddListing } from "@/hooks/useAddListing";
+import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
 import React, { useRef } from "react";
 import {
   KeyboardAvoidingView,
@@ -22,9 +27,13 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { ListingPhotos } from "../ListingPhotos";
 import { ListingPostedModal } from "../ListingPostedModal";
+import { OfferChoice } from "../OfferChoice";
 
 const RUPEES = (
   <Typography variation="body-sm" style={{ color: colors.inkFaint }}>
@@ -34,16 +43,17 @@ const RUPEES = (
 
 /**
  * List an item (Flow 01) — photos first, then the few things a buyer decides
- * on, then the category's own questions, then the one action. The closet
- * layout opens it full-screen and pins that action to the bottom; Seller view
- * keeps the floating tab bar, so there the action scrolls with the form
- * instead of fighting the bar for the same strip of screen.
+ * on, then the category's own questions, then the one action. Post listing
+ * always ends the form and scrolls with it — in the full-screen closet layout
+ * and in Seller view (where the floating tab bar stays) alike.
  */
 export function AddListing() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const listing = useAddListing(scrollRef);
   const tabClearance = useStoreTabBarClearance();
   const fields = listing.category?.fields ?? [];
+  const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardVisible();
 
   const content = (
     <>
@@ -54,23 +64,36 @@ export function AddListing() {
         <ScrollView
           ref={scrollRef}
           style={styles.fill}
-          contentContainerStyle={[styles.content, !listing.isClosetLayout && { paddingBottom: tabClearance }]}
+          contentContainerStyle={[
+            styles.content,
+            // Full screen: clear the home indicator. Seller view: clear the tab
+            // bar. While typing the keyboard covers both, so keep a small gap.
+            {
+              paddingBottom: keyboardOpen
+                ? spacing.md
+                : listing.isClosetLayout
+                  ? spacing.lg + insets.bottom
+                  : tabClearance,
+            },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View onLayout={listing.setAnchor("photos")}>
             <ListingPhotos
-              uris={listing.photos}
-              max={listing.maxPhotos}
+              cover={listing.coverPhoto}
+              extras={listing.extraPhotos}
+              maxExtras={listing.maxExtraPhotos}
               min={listing.minPhotos}
-              onAdd={listing.pickPhotos}
+              onAddCover={listing.pickCover}
+              onAddMore={listing.pickMorePhotos}
               onRemove={listing.removePhoto}
               error={listing.photoError}
             />
           </View>
 
           <View onLayout={listing.setAnchor("basics")}>
-            <FormSection label="The basics">
+            <FormSection>
               <RHFInput
                 control={listing.control}
                 name="title"
@@ -99,7 +122,10 @@ export function AddListing() {
           </View>
 
           <View onLayout={listing.setAnchor("price")}>
-            <FormSection label="Price & stock" hint="Quantity is how many of this piece you have — one for most closet finds.">
+            <FormSection
+              label="Price & stock"
+              hint="Quantity is how many of this piece you have — one for most closet finds."
+            >
               <View style={styles.row}>
                 <View style={styles.half}>
                   <RHFInput
@@ -121,6 +147,13 @@ export function AddListing() {
                   />
                 </View>
               </View>
+              {listing.offersEnabled ? (
+                <OfferChoice
+                  value={listing.acceptsOffers}
+                  onChange={listing.setAcceptsOffers}
+                  price={listing.price}
+                />
+              ) : null}
             </FormSection>
           </View>
 
@@ -133,7 +166,8 @@ export function AddListing() {
                 {fields.map((field) => {
                   const value = listing.details[field.key] ?? "";
                   const error = listing.detailErrors[field.key];
-                  const onChangeText = (text: string) => listing.setDetail(field.key, text);
+                  const onChangeText = (text: string) =>
+                    listing.setDetail(field.key, text);
                   return field.type === "textarea" ? (
                     <Textarea
                       key={field.id}
@@ -151,7 +185,9 @@ export function AddListing() {
                       value={value}
                       onChangeText={onChangeText}
                       placeholder={field.label}
-                      keyboardType={field.type === "number" ? "decimal-pad" : "default"}
+                      keyboardType={
+                        field.type === "number" ? "decimal-pad" : "default"
+                      }
                       errorMessage={error}
                       variant={error ? "error" : "default"}
                     />
@@ -162,7 +198,7 @@ export function AddListing() {
           ) : null}
 
           <View onLayout={listing.setAnchor("description")}>
-            <FormSection label="Description">
+            <FormSection>
               <RHFTextarea
                 control={listing.control}
                 name="description"
@@ -220,23 +256,13 @@ export function AddListing() {
             }
           />
 
-          {/* Seller view: the action ends the form rather than covering it. */}
-          {listing.isClosetLayout ? null : (
-            <Button
-              label={listing.posting ? "Posting…" : "Post listing"}
-              onPress={listing.submit}
-              isLoading={listing.posting}
-            />
-          )}
-        </ScrollView>
-
-        {listing.isClosetLayout ? (
-          <ActionDock
+          {/* The action ends the form and scrolls with it — never pinned. */}
+          <Button
             label={listing.posting ? "Posting…" : "Post listing"}
             onPress={listing.submit}
-            loading={listing.posting}
+            isLoading={listing.posting}
           />
-        ) : null}
+        </ScrollView>
       </KeyboardAvoidingView>
 
       <ListingPostedModal
@@ -273,7 +299,10 @@ export function AddListing() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar barStyle="dark-content" />
-      <BackTopBar title="List an item" onBack={listing.isClosetLayout ? listing.goBack : undefined} />
+      <BackTopBar
+        title="List an item"
+        onBack={listing.isClosetLayout ? listing.goBack : undefined}
+      />
       {content}
     </SafeAreaView>
   );
@@ -291,7 +320,17 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: "row", gap: 12 },
   half: { flex: 1 },
-  terms: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginTop: spacing.xs },
-  termsLabel: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 },
+  terms: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    marginTop: spacing.xs,
+  },
+  termsLabel: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 4,
+  },
   termsText: { color: colors.inkSoft },
 });

@@ -1,3 +1,4 @@
+import { logOAuthResult, logOAuthStart, probeOAuthUrl } from "@/lib/auth/oauthDebug";
 import { setRememberMe } from "@/lib/auth/rememberMe";
 import { clearSignupDraft } from "@/lib/auth/signupDraft";
 import {
@@ -12,6 +13,7 @@ import {
   fetchCurrentSession,
   fetchUnreadCount,
   fetchUserProfile,
+  resetCheckout,
   resetSignup,
   setSession,
   setUser,
@@ -85,7 +87,10 @@ async function openOAuthSession(
   });
 
   try {
+    // Dev only: what Cloudflare says to the app's own request (see oauthDebug).
+    probeOAuthUrl(authUrl);
     const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectTo);
+    logOAuthResult(result as { type: string; url?: string });
     if (result.type === "success") return result.url;
     if (Platform.OS !== "android") return null;
 
@@ -161,6 +166,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         dispatch(clearProfile());
         dispatch(clearNotifications());
         dispatch(resetSignup());
+        // The checkout form remembers name, email and address between visits;
+        // the next account must not inherit them (its orders would be filed
+        // under this account's email).
+        dispatch(resetCheckout());
       }
     });
 
@@ -207,11 +216,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       });
 
-      if (error) return { error };
+      if (error) {
+        if (__DEV__) console.warn("🔐 [oauth] signInWithOAuth failed:", error);
+        return { error };
+      }
       if (!data.url) {
         return { error: { message: "Failed to get Google sign-in URL" } };
       }
 
+      logOAuthStart("google", data.url, redirectTo);
       const redirectUrl = await openOAuthSession(data.url, redirectTo);
 
       if (!redirectUrl) {
@@ -385,11 +398,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       });
 
-      if (error) return { error };
+      if (error) {
+        if (__DEV__) console.warn("🔐 [oauth] signInWithOAuth failed:", error);
+        return { error };
+      }
       if (!data.url) {
         return { error: { message: "Failed to get Apple sign-in URL" } };
       }
 
+      logOAuthStart("apple", data.url, redirectTo);
       const redirectUrl = await openOAuthSession(data.url, redirectTo);
 
       if (!redirectUrl) {
@@ -481,6 +498,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     dispatch(clearProfile());
     dispatch(clearNotifications());
     dispatch(resetSignup());
+    dispatch(resetCheckout());
 
     console.log("✅ Sign out complete");
   };

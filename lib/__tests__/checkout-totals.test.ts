@@ -1,4 +1,4 @@
-import { checkoutTotals, payButtonLabel } from "../checkout-totals";
+import { checkoutPricing, checkoutTotals, offerPriceLine, payButtonLabel } from "../checkout-totals";
 
 // Step 2, step 3 and the eSewa hand-off all show these numbers. They must
 // match what the server charges and awards: create_buyer_cod_order re-prices,
@@ -67,5 +67,43 @@ describe("payButtonLabel", () => {
     expect(payButtonLabel("esewa", "Rs 2,870")).toBe("Pay Rs 2,870");
     expect(payButtonLabel("cod", "Rs 3,170")).toBe("Place order · Rs 3,170");
     expect(payButtonLabel("thriftcoin", "Rs 3,170")).toBe("Place order with Thrift Coins");
+  });
+});
+
+describe("checkoutPricing", () => {
+  it("is the list price, quantity and code as chosen without an accepted offer", () => {
+    const code = offer();
+    expect(checkoutPricing({ listPrice: 1500, quantity: 2, appliedOffer: code, priceOffer: null })).toEqual({
+      unitPrice: 1500,
+      quantity: 2,
+      appliedOffer: code,
+    });
+  });
+
+  it("charges the offer price for one piece and drops any discount code", () => {
+    expect(checkoutPricing({ listPrice: 100, quantity: 3, appliedOffer: offer(), priceOffer: { unitPrice: 90 } })).toEqual({
+      unitPrice: 90,
+      quantity: 1,
+      appliedOffer: null,
+    });
+  });
+
+  it("feeds checkoutTotals so the total uses the offer price", () => {
+    const pricing = checkoutPricing({ listPrice: 100, quantity: 1, appliedOffer: offer(), priceOffer: { unitPrice: 90 } });
+    const totals = checkoutTotals({ ...base, ...pricing, shipping: "home", payment: "esewa" });
+    expect(totals.subtotal).toBe(90);
+    expect(totals.discount).toBe(0);
+    expect(totals.total).toBe(260);
+  });
+});
+
+describe("offerPriceLine", () => {
+  it("shows the list price next to a lower offer price", () => {
+    expect(offerPriceLine(90, 100)).toBe("Offer price Rs 90 (list Rs 100)");
+    expect(offerPriceLine(1200, 1500)).toBe("Offer price Rs 1,200 (list Rs 1,500)");
+  });
+
+  it("leaves the list price out when it isn't higher", () => {
+    expect(offerPriceLine(90, 90)).toBe("Offer price Rs 90");
   });
 });

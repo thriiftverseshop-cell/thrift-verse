@@ -3,22 +3,26 @@ import { EmptyState, IconNote, OutlinePillButton, QuantityRow, SellerSummaryCard
 import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
 import { ProductRailSection } from "@/components/buyer-home/ProductRailSection";
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
+import { MakeOfferSheet, OFFER_AUTH_PROMPT, OFFER_NOTE } from "@/components/price-offers";
 import { ProductComments, ProductDescription, ProductDetails, ProductStats } from "@/components/product";
 import { ActionModal } from "@/components/ui/ActionModal";
 import { colors, spacing } from "@/constants/tokens";
+import { useAuth } from "@/contexts/AuthContext";
 import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
 import { useListingSaveCount } from "@/hooks/useListingSaveCount";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useProductDetail } from "@/hooks/useProductDetail";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
+import { formatRupees } from "@/lib/format-currency";
 import { freeDeliveryAvailable } from "@/lib/free-delivery";
+import { timeLeftLabel } from "@/lib/price-offer-rules";
 import { productDiscount } from "@/lib/product-discount";
 import { getProductImageUrl, getProfileImageUrl } from "@/lib/storage-helpers";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { RefreshControl, ScrollView, StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { BuyDockBar } from "../BuyDockBar";
+import { BuyDockBar, type BuyDockOffer } from "../BuyDockBar";
 import { OwnerListingPanel } from "../OwnerListingPanel";
 import { ProductGallery } from "../ProductGallery";
 import { ProductHeadline } from "../ProductHeadline";
@@ -26,6 +30,8 @@ import type { ProductDetailScreenProps } from "./ProductDetailScreen.types";
 
 // Room under the content for the docked buy bar.
 const DOCK_SPACE = 120;
+// …and for its second row: the offer buttons, or a pending offer's line.
+const DOCK_OFFER_ROW = 56;
 
 /**
  * Product detail (Flow 03 A): gallery, status and price, stock and category,
@@ -33,6 +39,11 @@ const DOCK_SPACE = 120;
  * comments and similar finds, with a docked buy bar. Sellers get no bar: their
  * listing tools sit in the gallery's three-dot menu, and the listing status
  * sits under the details.
+ *
+ * Make an offer (listings open to offers): an "Open to offers" pill, and a
+ * "Make an offer" button beside Buy now that opens the amount sheet — guests
+ * are asked to sign in first. A pending offer shows as a line on the bar that
+ * opens its thread; an accepted one sets the price, one piece, until it ends.
  */
 export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
   const router = useRouter();
@@ -42,7 +53,10 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
   const openExplore = useOpenExplore();
   const { campaign } = useFreeDeliveryCampaign();
   const saveCount = useListingSaveCount(detail.product?.id, detail.isOwner);
+  const { isGuest } = useAuth();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [offerSheetOpen, setOfferSheetOpen] = useState(false);
+  const [offerPromptOpen, setOfferPromptOpen] = useState(false);
   const { product, isOwner, seller } = detail;
 
   if (detail.loading) {
@@ -82,13 +96,40 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
   const handle = product.store?.store_username;
   const sellerMeta = [handle ? `@${handle}` : null, seller ? `${seller.listingCount} listings` : null].filter(Boolean).join(" · ");
 
+  const { offer } = detail;
+  const accepted = offer.accepted;
+  const acceptedTimeLeft = accepted ? timeLeftLabel(accepted.acceptExpiresAt) : null;
+  // Checkout charges the lower of the deal and today's price (068), so show that.
+  const dealPrice = accepted?.acceptedAmount != null ? Math.min(accepted.acceptedAmount, product.price) : null;
+  const openOffer = (offerId: string) => router.push(`/offers/${offerId}` as never);
+  const current = offer.current;
+  // An accepted deal shows even if the seller has since switched to Fixed price.
+  const dockOffer: BuyDockOffer | undefined = dealPrice != null
+    ? { accepted: { amount: dealPrice, listPrice: product.price, timeLeft: acceptedTimeLeft } }
+    : !offer.enabled
+      ? undefined
+      : current?.status === "pending_seller" || current?.status === "pending_buyer"
+        ? {
+            pending: {
+              label:
+                current.status === "pending_seller"
+                  ? `Offer sent · ${formatRupees(current.currentAmount)} · waiting for seller`
+                  : `Seller countered ${formatRupees(current.currentAmount)}`,
+              yourTurn: current.status === "pending_buyer",
+              onPress: () => openOffer(current.id),
+            },
+          }
+        : { onMakeOffer: () => (isGuest ? setOfferPromptOpen(true) : setOfferSheetOpen(true)) };
+  const unitPrice = dealPrice ?? product.price;
+  const dockSpace = DOCK_SPACE + (dockOffer && !dockOffer.accepted ? DOCK_OFFER_ROW : 0);
+
   return (
     <View style={styles.screen}>
       <SafeAreaView style={styles.screen} edges={["top"]}>
         <StatusBar barStyle="dark-content" />
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: (isOwner ? spacing.lg : DOCK_SPACE) + insets.bottom }}
+          contentContainerStyle={{ paddingBottom: (isOwner ? spacing.lg : dockSpace) + insets.bottom }}
           refreshControl={<RefreshControl refreshing={detail.refreshing} onRefresh={detail.refresh} tintColor={colors.ink} />}
         >
           <ProductGallery
@@ -116,6 +157,8 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
               available={available}
               stock={product.availability_count}
               category={product.category}
+              openToOffers={offer.enabled}
+              offerPrice={dealPrice != null ? { amount: dealPrice, timeLeft: acceptedTimeLeft } : null}
             />
             <ProductStats availabilityCount={product.availability_count} category={product.category} />
             {product.description ? <ProductDescription description={product.description} /> : null}
@@ -142,7 +185,8 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
                   meta={sellerMeta}
                   onViewStore={detail.viewStore}
                 />
-                {available && product.availability_count > 1 ? (
+                {/* An accepted offer is for one piece, so there's nothing to pick. */}
+                {available && product.availability_count > 1 && !accepted ? (
                   <QuantityRow value={detail.quantity} max={product.availability_count} onChange={detail.setQuantity} />
                 ) : null}
               </>
@@ -164,11 +208,12 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
 
       {isOwner ? null : (
         <BuyDockBar
-          unitPrice={product.price}
+          unitPrice={unitPrice}
           quantity={detail.quantity}
           available={available}
-          freeDelivery={freeDeliveryAvailable(campaign, product.price * detail.quantity)}
+          freeDelivery={freeDeliveryAvailable(campaign, unitPrice * detail.quantity)}
           onBuy={detail.buyNow}
+          offer={dockOffer}
         />
       )}
 
@@ -191,6 +236,26 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
         returnTo={`/product/${product.id}`}
         onClose={hearts.closeSavePrompt}
       />
+      {offer.enabled ? (
+        <>
+          <MakeOfferSheet
+            visible={offerSheetOpen}
+            onClose={() => setOfferSheetOpen(false)}
+            title="Make an offer"
+            listPrice={product.price}
+            submitLabel="Send offer"
+            note={OFFER_NOTE}
+            onSubmit={offer.send}
+            onDone={(offerId) => offerId && openOffer(offerId)}
+          />
+          <AuthPromptModal
+            visible={offerPromptOpen}
+            {...OFFER_AUTH_PROMPT}
+            returnTo={`/product/${product.id}`}
+            onClose={() => setOfferPromptOpen(false)}
+          />
+        </>
+      ) : null}
     </View>
   );
 }

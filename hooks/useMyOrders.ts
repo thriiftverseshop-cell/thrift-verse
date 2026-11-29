@@ -36,7 +36,7 @@ export function useMyOrders() {
   const load = useCallback(async () => {
     if (!userId) return;
     const [buying, selling] = await Promise.all([
-      email ? fetchBuyingOrders(email) : Promise.resolve([]),
+      fetchBuyingOrders(userId, email),
       fetchSellingOrders(userId),
       // The balance lives on the profile.
       dispatch(fetchUserProfile(userId)),
