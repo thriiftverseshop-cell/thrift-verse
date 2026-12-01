@@ -42,7 +42,7 @@
         "EXPO_PUBLIC_SUPABASE_URL": "https://rsaqwegftpoqqtosgrbx.supabase.co",
         "EXPO_PUBLIC_SUPABASE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzYXF3ZWdmdHBvcXF0b3NncmJ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA5MzczMDQsImV4cCI6MjA3NjUxMzMwNH0.r5E8WnUwGKcKgD7JbyEy7vV6PXHMfSZGjyZ0McIf9zw",
         "EXPO_PUBLIC_NCM_API_BASE_URL": "https://demo.nepalcanmove.com/api",
-        "EXPO_PUBLIC_NCM_API_TOKEN": "0c593255a1805c938fd006ab01db5465fa680d8c",
+        "EXPO_PUBLIC_NCM_API_TOKEN": "51d315a8af6591ea470bdc09ca794b37b486222b",
         "EXPO_PUBLIC_CLOUDFRONT_DOMAIN": "d17gag7ihjnyia.cloudfront.net",
         "EXPO_PUBLIC_POSTHOG_API_KEY": "phc_DggTxnnaByosn6JPLDaNHPWto55bjvXEFjm5gQceipj6",
         "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",

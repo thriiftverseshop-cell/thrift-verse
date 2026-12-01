@@ -5,8 +5,11 @@ import {
   notificationAge,
   notificationAmount,
   notificationLook,
+  notificationProduct,
   type NotificationTone,
 } from "@/lib/notification-feed";
+import { getProductImageUrl } from "@/lib/storage-helpers";
+import { Image } from "expo-image";
 import React, { useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Swipeable, {
@@ -21,6 +24,7 @@ import Animated, {
 import type { NotificationRowProps } from "./NotificationRow.types";
 
 const DISC = 44;
+const BADGE = 20;
 const DELETE_WIDTH = 92;
 
 const TONE: Record<NotificationTone, { disc: string; icon: string }> = {
@@ -31,8 +35,9 @@ const TONE: Record<NotificationTone, { disc: string; icon: string }> = {
 };
 
 /**
- * One notification (Flow 01): a toned disc for what happened, the line itself,
- * and how long ago. Unread sits on the canvas wash with an amber dot; read
+ * One notification (Flow 01): a toned disc for what happened — or, when it's
+ * about a listing (offers), the listing's photo with that disc as a badge and
+ * its name under the title — the line itself, and how long ago. Unread sits on the canvas wash with an amber dot; read
  * drops back to white and softer type. Swipe left to delete, long-press for
  * the rest.
  */
@@ -41,6 +46,7 @@ export function NotificationRow({ item, onPress, onLongPress, onDelete, onSwipeO
   const look = notificationLook(item.type);
   const tone = TONE[look.tone];
   const amount = notificationAmount(item);
+  const product = notificationProduct(item);
   const unread = !item.is_read;
 
   const deleteAction = (_progress: SharedValue<number>, drag: SharedValue<number>) => (
@@ -76,9 +82,19 @@ export function NotificationRow({ item, onPress, onLongPress, onDelete, onSwipeO
       >
         {({ pressed }) => (
           <View style={[styles.row, unread && styles.rowUnread, pressed && styles.pressed]}>
-            <View style={[styles.disc, { backgroundColor: tone.disc }]}>
-              <LineIcon name={look.icon} size={iconSizes.md} color={tone.icon} strokeWidth={1.8} />
-            </View>
+            {product?.image ? (
+              // The listing's photo, with what happened as a small badge on it.
+              <View style={styles.thumbWrap}>
+                <Image source={{ uri: getProductImageUrl(product.image) }} style={styles.thumb} contentFit="cover" />
+                <View style={[styles.badge, { backgroundColor: tone.disc }]}>
+                  <LineIcon name={look.icon} size={12} color={tone.icon} strokeWidth={2.2} />
+                </View>
+              </View>
+            ) : (
+              <View style={[styles.disc, { backgroundColor: tone.disc }]}>
+                <LineIcon name={look.icon} size={iconSizes.md} color={tone.icon} strokeWidth={1.8} />
+              </View>
+            )}
 
             <View style={styles.text}>
               <View style={styles.titleRow}>
@@ -95,6 +111,12 @@ export function NotificationRow({ item, onPress, onLongPress, onDelete, onSwipeO
                 </Typography>
                 {unread ? <View style={styles.dot} /> : null}
               </View>
+
+              {product ? (
+                <Typography variation="caption" style={styles.product} numberOfLines={1}>
+                  {product.title}
+                </Typography>
+              ) : null}
 
               <Typography variation="caption" style={styles.body} numberOfLines={2}>
                 {item.body}
@@ -152,6 +174,21 @@ const styles = StyleSheet.create({
   rowUnread: { backgroundColor: colors.canvas },
   pressed: { backgroundColor: colors.canvasSunk },
   disc: { width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: "center", justifyContent: "center" },
+  thumbWrap: { width: DISC, height: DISC },
+  thumb: { width: DISC, height: DISC, borderRadius: 12, backgroundColor: colors.canvasSunk },
+  badge: {
+    position: "absolute",
+    right: -4,
+    bottom: -4,
+    width: BADGE,
+    height: BADGE,
+    borderRadius: BADGE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: colors.white,
+  },
+  product: { fontFamily: fonts.bold, color: colors.ink },
   text: { flex: 1, minWidth: 0, gap: 2 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   title: { flex: 1 },

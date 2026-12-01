@@ -190,6 +190,9 @@ export const createProduct = createAsyncThunk(
       other_images: string[];
       details?: Record<string, string | number | null>;
       checklist_confirmations?: ChecklistConfirmation[];
+      // Make an offer (067). Only sent while the make-offer flag is on — the
+      // column may not exist yet, and PostgREST rejects unknown columns.
+      accepts_offers?: boolean;
     },
     { rejectWithValue },
   ) => {

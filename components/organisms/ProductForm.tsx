@@ -4,12 +4,14 @@ import {
   RHFSelect,
   RHFTextarea,
 } from "@/components/forms/ReactHookForm";
+import { OfferChoice } from "@/components/add-listing/OfferChoice";
 import { MorePhotosModal } from "@/components/add-product/MorePhotosModal";
 import { ConfirmModal } from "@/components/molecules/ConfirmModal";
 import { ProductPhotoPicker } from "@/components/product";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { Input } from "@/components/ui/Input/Input";
 import { Textarea } from "@/components/ui/TextareaInput/TextareaInput";
@@ -51,6 +53,9 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user } = useAuth();
+  // Make an offer: off = no Fixed price / Open to offers control and no
+  // accepts_offers in the update (the column may not exist yet).
+  const offersEnabled = useFeatureFlag(FeatureFlags.MAKE_OFFER);
   const toast = useToast();
   const categories = useAppSelector((state) => state.categories.categories);
   const [loading, setLoading] = useState(false);
@@ -125,6 +130,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
       availability_count: undefined,
       cover_image: "",
       other_images: [] as string[],
+      accepts_offers: false,
     },
   });
 
@@ -152,6 +158,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
       availability_count: product.availability_count,
       cover_image: product.cover_image,
       other_images: product.other_images || [],
+      accepts_offers: product.accepts_offers ?? false,
     });
     setCoverImageUri(product.cover_image);
     setOtherImageUris(product.other_images || []);
@@ -376,6 +383,9 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
             cover_image: finalCoverImage,
             other_images: finalOtherImages,
             details: selectedCategory ? cleanDetails : savedDetails,
+            ...(offersEnabled && {
+              accepts_offers: pendingData.accepts_offers ?? false,
+            }),
             status:
               pendingData.availability_count > 0 ? "available" : "out_of_stock",
             // Re-enter review only if the product was previously rejected
@@ -475,6 +485,15 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
                 />
               </View>
             </View>
+            {offersEnabled ? (
+              <OfferChoice
+                value={watch("accepts_offers") ?? false}
+                onChange={(value) =>
+                  setValue("accepts_offers", value, { shouldDirty: true })
+                }
+                price={watch("price")}
+              />
+            ) : null}
             <RHFTextarea
               control={control}
               name="description"

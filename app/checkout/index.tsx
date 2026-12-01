@@ -2,10 +2,19 @@ import { LineItemRow } from "@/components/_atomic/molecules";
 import { CheckoutDock, CheckoutFrame, DetailsForm } from "@/components/checkout-flow";
 import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
+import { checkoutPricing, offerPriceLine } from "@/lib/checkout-totals";
 import { formatRupees } from "@/lib/format-currency";
+import { offerErrorMessage } from "@/lib/price-offer-rules";
+import { fetchOfferCheckout } from "@/lib/price-offers";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { STEP_FIELDS } from "@/lib/validations/checkout";
-import { resetCheckout, setCheckoutData, setCheckoutQuantity } from "@/store";
+import {
+  resetCheckout,
+  setCheckoutData,
+  setCheckoutPriceOffer,
+  setCheckoutPriceOfferId,
+  setCheckoutQuantity,
+} from "@/store";
 import { useAppDispatch } from "@/store/hooks";
 import { fetchProductById } from "@/store/productsSlice";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -21,24 +30,61 @@ import React, { useEffect } from "react";
  * (a stored returnTo, a deep link) — so it's loaded for `productId` if it
  * doesn't match, and nothing renders until it does. Later steps then read
  * the right one.
+ *
+ * `priceOfferId` (Make an offer) buys at an accepted offer's price: the
+ * server confirms the deal and its price first, quantity is 1, and nothing
+ * renders until it has. A deal that can't be used sends the buyer back to
+ * the product page with the reason — buying at full price is their call.
  */
 export default function CheckoutDetailsStep() {
   const router = useRouter();
   const toast = useToast();
   const dispatch = useAppDispatch();
-  const { productId, quantity: quantityParam } = useLocalSearchParams<{ productId?: string; quantity?: string }>();
-  const quantity = parseInt(quantityParam ?? "1", 10) || 1;
+  const {
+    productId,
+    quantity: quantityParam,
+    priceOfferId,
+  } = useLocalSearchParams<{ productId?: string; quantity?: string; priceOfferId?: string }>();
+  const quantity = priceOfferId ? 1 : parseInt(quantityParam ?? "1", 10) || 1;
 
-  const { form, product: selected } = useCheckoutForm();
+  const { form, product: selected, checkout } = useCheckoutForm();
   const product = !productId || selected?.id === productId ? selected : null;
+  // The slice can still hold a deal from an earlier checkout until the reset lands.
+  const priceOffer = priceOfferId && checkout.priceOffer?.offerId === priceOfferId ? checkout.priceOffer : null;
 
   useEffect(() => {
     dispatch(resetCheckout());
     dispatch(setCheckoutQuantity(quantity));
+    if (priceOfferId) dispatch(setCheckoutPriceOfferId(priceOfferId));
     if (productId && selected?.id !== productId) dispatch(fetchProductById(productId));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!product) return null;
+  useEffect(() => {
+    if (!priceOfferId) return;
+    let active = true;
+    const leave = (error: unknown) => {
+      if (!active) return;
+      toast.error(offerErrorMessage(error));
+      dispatch(resetCheckout());
+      if (productId) router.dismissTo(`/product/${productId}` as never);
+      else router.back();
+    };
+    if (!productId) {
+      leave("OFFER_WRONG_PRODUCT");
+      return;
+    }
+    fetchOfferCheckout(priceOfferId, productId).then(
+      (deal) => active && dispatch(setCheckoutPriceOffer(deal)),
+      leave,
+    );
+    return () => {
+      active = false;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!product || (priceOfferId && !priceOffer)) return null;
+
+  const pricing = checkoutPricing({ listPrice: product.price, quantity, appliedOffer: null, priceOffer });
 
   const handleNext = async () => {
     const ok = await form.trigger(STEP_FIELDS[1]);
@@ -75,8 +121,12 @@ export default function CheckoutDetailsStep() {
         variant="summary"
         thumb={product.cover_image ? getProductImageUrl(product.cover_image) : undefined}
         title={product.title}
-        meta={[`Qty ${quantity}`, handle ? `@${handle}` : null].filter(Boolean).join(" · ")}
-        amount={formatRupees(product.price * quantity)}
+        meta={[
+          `Qty ${pricing.quantity}`,
+          priceOffer ? offerPriceLine(priceOffer.unitPrice, priceOffer.listPrice) : null,
+          handle ? `@${handle}` : null,
+        ].filter(Boolean).join(" · ")}
+        amount={formatRupees(pricing.unitPrice * pricing.quantity)}
       />
       <DetailsForm control={form.control} sellerName={product.store?.name?.split(" ")[0]} />
     </CheckoutFrame>

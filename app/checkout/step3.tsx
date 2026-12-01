@@ -3,7 +3,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
 import { useCheckoutSubmit } from "@/hooks/useCheckoutSubmit";
 import { useCheckoutTotals } from "@/hooks/useCheckoutTotals";
-import { payButtonLabel } from "@/lib/checkout-totals";
+import { checkoutPricing, payButtonLabel } from "@/lib/checkout-totals";
 import { formatRupees } from "@/lib/format-currency";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import type { PaymentMethod, ShippingOption } from "@/lib/validations/checkout";
@@ -20,16 +20,24 @@ export default function CheckoutReviewStep() {
   const { form, product, quantity, checkout } = useCheckoutForm();
   const shipping = form.watch("shipping") as ShippingOption | undefined;
   const payment = form.watch("payment") as PaymentMethod | undefined;
-  const { totals } = useCheckoutTotals({
-    unitPrice: product?.price ?? 0,
+  // An accepted offer (Make an offer) prices the item; step 1 loaded it.
+  const priceOffer = checkout.priceOfferId ? checkout.priceOffer : null;
+  const pricing = checkoutPricing({
+    listPrice: product?.price ?? 0,
     quantity,
+    appliedOffer: checkout.appliedOffer,
+    priceOffer,
+  });
+  const { totals } = useCheckoutTotals({
+    unitPrice: pricing.unitPrice,
+    quantity: pricing.quantity,
     shipping,
     payment,
-    appliedOffer: checkout.appliedOffer,
+    appliedOffer: pricing.appliedOffer,
   });
-  const submit = useCheckoutSubmit(product, quantity, payment, totals);
+  const submit = useCheckoutSubmit(product, pricing.quantity, payment, totals, priceOffer);
 
-  if (!product) return null;
+  if (!product || (checkout.priceOfferId && !priceOffer)) return null;
 
   const size = product.details?.size;
   const placeOrder = form.handleSubmit(submit.placeOrder, () =>
@@ -55,10 +63,11 @@ export default function CheckoutReviewStep() {
         item={{
           thumb: product.cover_image ? getProductImageUrl(product.cover_image) : undefined,
           title: product.title,
-          meta: [`Qty ${quantity}`, size ? `Size ${size}` : null, product.condition].filter(Boolean).join(" · "),
-          unitPrice: product.price,
-          quantity,
+          meta: [`Qty ${pricing.quantity}`, size ? `Size ${size}` : null, product.condition].filter(Boolean).join(" · "),
+          unitPrice: pricing.unitPrice,
+          quantity: pricing.quantity,
         }}
+        priceOffer={priceOffer}
         offer={{
           applied: submit.appliedOffer,
           input: submit.offerInput,

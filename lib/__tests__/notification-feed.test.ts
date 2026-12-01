@@ -3,6 +3,7 @@ import {
   notificationAmount,
   notificationHref,
   notificationLook,
+  notificationProduct,
 } from "@/lib/notification-feed";
 import type { AppNotification } from "@/lib/types/database";
 
@@ -75,5 +76,24 @@ describe("the row's look and amount", () => {
     expect(notificationAmount(at(hoursAgo(1), { data: { amount: "1500" } }))).toBe("Rs. 1,500");
     expect(notificationAmount(at(hoursAgo(1), { data: { amount: "" } }))).toBeNull();
     expect(notificationAmount(at(hoursAgo(1), { data: { amount: "abc" } }))).toBeNull();
+  });
+});
+
+describe("notificationProduct — offers show the listing", () => {
+  it("returns the name and photo the server sent", () => {
+    const item = at(hoursAgo(1), {
+      type: "price_offer_received",
+      data: { product_title: "Denim Jacket", product_image: "products/a.jpg" },
+    });
+    expect(notificationProduct(item)).toEqual({ title: "Denim Jacket", image: "products/a.jpg" });
+  });
+
+  it("keeps the name when there is no photo", () => {
+    const item = at(hoursAgo(1), { data: { product_title: "Denim Jacket" } });
+    expect(notificationProduct(item)).toEqual({ title: "Denim Jacket", image: null });
+  });
+
+  it("is null for notifications without a product", () => {
+    expect(notificationProduct(at(hoursAgo(1)))).toBeNull();
   });
 });

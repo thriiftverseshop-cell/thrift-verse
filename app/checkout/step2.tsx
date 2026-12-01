@@ -4,6 +4,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
 import { useCheckoutTotals } from "@/hooks/useCheckoutTotals";
 import { setReturnTo } from "@/lib/auth-return";
+import { checkoutPricing } from "@/lib/checkout-totals";
 import { formatRupees } from "@/lib/format-currency";
 import { amountToUnlockFreeDelivery } from "@/lib/free-delivery";
 import { type PaymentMethod, type ShippingOption, STEP_FIELDS } from "@/lib/validations/checkout";
@@ -26,15 +27,23 @@ export default function CheckoutDeliveryStep() {
   const { form, product, quantity, checkout } = useCheckoutForm();
   const shipping = form.watch("shipping") as ShippingOption | undefined;
   const payment = form.watch("payment") as PaymentMethod | undefined;
-  const { totals, campaign, ratesLoaded } = useCheckoutTotals({
-    unitPrice: product?.price ?? 0,
+  // An accepted offer (Make an offer) prices the item; step 1 loaded it.
+  const priceOffer = checkout.priceOfferId ? checkout.priceOffer : null;
+  const pricing = checkoutPricing({
+    listPrice: product?.price ?? 0,
     quantity,
+    appliedOffer: checkout.appliedOffer,
+    priceOffer,
+  });
+  const { totals, campaign, ratesLoaded } = useCheckoutTotals({
+    unitPrice: pricing.unitPrice,
+    quantity: pricing.quantity,
     shipping,
     payment,
-    appliedOffer: checkout.appliedOffer,
+    appliedOffer: pricing.appliedOffer,
   });
 
-  if (!product) return null;
+  if (!product || (checkout.priceOfferId && !priceOffer)) return null;
 
   const handleNext = async () => {
     const ok = await form.trigger(STEP_FIELDS[2]);

@@ -1,7 +1,9 @@
 import { CircleIconButton, TabTitleBar } from "@/components/_atomic/molecules";
 import { InfoBox } from "@/components/atoms/InfoBox";
 import { useStoreTabBarClearance } from "@/components/navigation/StoreTabBar";
+import { OffersEntryRow } from "@/components/price-offers";
 import { colors, spacing } from "@/constants/tokens";
+import { useMakeOfferEnabled, useOffersAwaitingMe } from "@/hooks/usePriceOffers";
 import { useStoreOrders } from "@/hooks/useStoreOrders";
 import { useTourTarget } from "@/hooks/useTourTarget";
 import { useAppSelector } from "@/store/hooks";
@@ -16,7 +18,7 @@ import { StoreOrderList } from "../StoreOrderList";
  * Store Orders (Seller view): status chips with counts, then the orders under
  * the chosen status — in progress as cards, finished as rows. Opening one goes
  * to the order screen (Send to NCM, tracking, refunds). Data lives in
- * useStoreOrders.
+ * useStoreOrders. With Make an offer on, a row above the chips opens Offers.
  */
 export function StoreOrdersScreen() {
   const router = useRouter();
@@ -24,6 +26,8 @@ export function StoreOrdersScreen() {
   const hasUnread = useAppSelector((state) => state.notifications.unreadCount) > 0;
   const bottomPadding = useStoreTabBarClearance();
   const listRef = useTourTarget("orders_list", !orders.loading);
+  const offersOn = useMakeOfferEnabled();
+  const offersWaiting = useOffersAwaitingMe().asSeller;
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -48,6 +52,7 @@ export function StoreOrdersScreen() {
           </>
         }
       />
+      {offersOn ? <OffersEntryRow waiting={offersWaiting} onPress={() => router.push("/offers" as never)} /> : null}
       <StoreOrderFilters value={orders.filter} counts={orders.counts} onChange={orders.setFilter} />
 
       <ScrollView

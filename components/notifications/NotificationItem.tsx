@@ -119,6 +119,42 @@ const ICON_MAP: Record<
     bg: colors.canvasSunk,
     icon: <BellFillIcon width={20} height={20} color={colors.inkSoft} />,
   },
+  // Make an offer.
+  price_offer_received: {
+    color: colors.info,
+    bg: colors.infoFill,
+    icon: <BellFillIcon width={20} height={20} color={colors.info} />,
+  },
+  price_offer_countered: {
+    color: colors.info,
+    bg: colors.infoFill,
+    icon: <BellFillIcon width={20} height={20} color={colors.info} />,
+  },
+  price_offer_accepted: {
+    color: colors.successText,
+    bg: colors.successFill,
+    icon: <CheckmarkSealFillIcon width={20} height={20} color={colors.successText} />,
+  },
+  price_offer_rejected: {
+    color: colors.error,
+    bg: colors.errorFill,
+    icon: <XCircleFillIcon width={20} height={20} color={colors.error} />,
+  },
+  price_offer_expired: {
+    color: colors.inkSoft,
+    bg: colors.canvasSunk,
+    icon: <BellFillIcon width={20} height={20} color={colors.inkSoft} />,
+  },
+  price_offer_closed: {
+    color: colors.inkSoft,
+    bg: colors.canvasSunk,
+    icon: <BellFillIcon width={20} height={20} color={colors.inkSoft} />,
+  },
+  price_offer_purchased: {
+    color: colors.success,
+    bg: colors.successFill,
+    icon: <BagIcon width={20} height={20} color={colors.success} />,
+  },
 };
 
 const DEFAULT_ICON = {

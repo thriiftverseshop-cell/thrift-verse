@@ -787,6 +787,11 @@ export async function createOrderFromPayment(
         admin_offer_code_id: appliedAdminSnapshot?.admin_offer_code_id ?? null,
         free_delivery_campaign_id: freeDeliveryCampaignId,
         delivery_discount_amount: deliveryDiscount || null,
+        // Make an offer (mobile migration 068): the app booked this payment at
+        // an accepted offer price, so items_subtotal above IS that price (no
+        // code discount; the book route refuses one). createOrder links the
+        // offer and marks it used, and never fails the paid order over it.
+        price_offer_id: metadata.price_offer_id ?? null,
       });
     }
 

@@ -47,23 +47,53 @@ function literalLike(text: string): string {
 }
 
 /**
- * Orders the signed-in buyer placed. Buyers are matched by email; ilike makes
- * it case-insensitive like the RLS policy (011). That policy isn't enough on
- * its own — a seller can also read their own sales — so the email is escaped
- * to match only itself (john_doe@ must not match johnXdoe@).
+ * Orders the signed-in buyer placed — matched by account and by email, newest
+ * first, each order once.
+ *
+ * - Account: app orders record `buyer_user_id`, so a purchase shows up even
+ *   when the checkout email differs from the login email (069 lets a buyer
+ *   read those rows).
+ * - Email: older orders and guest checkouts only have `buyer_email`. ilike
+ *   makes it case-insensitive like the RLS policy (011); the email is escaped
+ *   to match only itself (john_doe@ must not match johnXdoe@).
+ *
+ * Both filters are needed: RLS alone would also return the seller's own sales.
+ * Null when neither list could be loaded.
  */
-export async function fetchBuyingOrders(email: string): Promise<MyOrder[] | null> {
-  const { data, error } = await supabase
+export async function fetchBuyingOrders(userId: string, email: string | null | undefined): Promise<MyOrder[] | null> {
+  const byAccount = supabase
     .from("orders")
     .select(MY_ORDER_FIELDS)
-    .ilike("buyer_email", literalLike(email))
+    .eq("buyer_user_id", userId)
     .order("created_at", { ascending: false })
     .limit(LIMIT);
-  if (error) {
-    console.error("My Orders buying load failed:", error);
-    return null;
-  }
-  return data as unknown as MyOrder[];
+  const byEmail = email
+    ? supabase
+        .from("orders")
+        .select(MY_ORDER_FIELDS)
+        .ilike("buyer_email", literalLike(email))
+        .order("created_at", { ascending: false })
+        .limit(LIMIT)
+    : null;
+
+  const [account, mail] = await Promise.all([byAccount, byEmail ?? Promise.resolve(null)]);
+  if (account.error) console.error("My Orders buying (account) load failed:", account.error);
+  if (mail?.error) console.error("My Orders buying (email) load failed:", mail.error);
+  if (account.error && (mail === null || mail.error)) return null;
+
+  return mergeOrders([
+    ...((account.error ? [] : account.data) as unknown as MyOrder[]),
+    ...((mail && !mail.error ? mail.data : []) as unknown as MyOrder[]),
+  ]);
+}
+
+/** Each order once, newest first, at most LIMIT. */
+export function mergeOrders(orders: MyOrder[]): MyOrder[] {
+  const seen = new Set<string>();
+  return orders
+    .filter((order) => (seen.has(order.id) ? false : (seen.add(order.id), true)))
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
+    .slice(0, LIMIT);
 }
 
 /** Orders for the signed-in seller's listings. */

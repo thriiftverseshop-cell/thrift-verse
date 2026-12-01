@@ -1,4 +1,5 @@
 import { EsewaHandoff, type EsewaPhase } from "@/components/checkout-flow";
+import { useToast } from "@/contexts/ToastContext";
 import {
   bookEsewaIntent,
   clearPendingEsewaIntent,
@@ -6,7 +7,10 @@ import {
   isEsewaConfirmActive,
   setPendingEsewaIntent,
 } from "@/lib/payments/esewaIntent";
+import { isOfferGoneError } from "@/lib/price-offer-rules";
 import type { ShippingOption } from "@/lib/validations/checkout";
+import { resetCheckout } from "@/store";
+import { useAppDispatch } from "@/store/hooks";
 import * as ExpoLinking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -20,9 +24,14 @@ import { AppState, Linking } from "react-native";
  * payment/callback, which confirms and routes to the receipt. Returning to
  * the app also goes there — whichever fires first, guarded against double
  * pushes — and "I've completed payment" is the manual fallback.
+ *
+ * `priceOfferId` (Make an offer) books at the accepted offer's price; if the
+ * server says the deal is gone, the buyer goes back to the product page.
  */
 export default function EsewaPaymentScreen() {
   const router = useRouter();
+  const toast = useToast();
+  const dispatch = useAppDispatch();
   const params = useLocalSearchParams<{
     productId: string;
     quantity: string;
@@ -35,6 +44,7 @@ export default function EsewaPaymentScreen() {
     district: string;
     buyerNotes?: string;
     offerCode?: string;
+    priceOfferId?: string;
     amount?: string;
   }>();
 
@@ -58,6 +68,7 @@ export default function EsewaPaymentScreen() {
       district: params.district,
       buyerNotes: params.buyerNotes,
       offerCode: params.offerCode ?? null,
+      priceOfferId: params.priceOfferId ?? null,
       // exp://… in Expo Go, thriftverse://… in a dev or store build.
       redirectUrl: ExpoLinking.createURL("payment/callback"),
     });
@@ -83,6 +94,14 @@ export default function EsewaPaymentScreen() {
       () => active && setPhase("waiting"),
       (e: any) => {
         if (!active) return;
+        if (params.priceOfferId && isOfferGoneError(e?.code)) {
+          // The deal can't be bought any more; full price is their choice from the product page.
+          toast.error(e.message);
+          clearPendingEsewaIntent();
+          dispatch(resetCheckout());
+          router.dismissTo(`/product/${params.productId}` as never);
+          return;
+        }
         setErrorMessage(e?.message ?? "Couldn't start the eSewa payment.");
         setPhase("error");
       },
@@ -90,6 +109,8 @@ export default function EsewaPaymentScreen() {
     return () => {
       active = false;
     };
+    // params, toast and router are stable for the life of this screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookAndOpen, attempt]);
 
   // Back from eSewa → confirm, unless the redirect deeplink already opened the callback.

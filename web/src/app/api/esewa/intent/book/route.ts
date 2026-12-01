@@ -2,7 +2,10 @@ import { resolveCheckoutOfferForPayment } from '@/actions/admin-offer-codes';
 import { resolveFreeDeliveryForCheckout } from '@/actions/free-delivery';
 import { getProductById } from '@/actions/products';
 import { bookIntentPayment } from '@/lib/esewa/intent';
-import { createServiceRoleClient } from '@/lib/supabase/server';
+import {
+  createServiceRoleClient,
+  createUserTokenClient,
+} from '@/lib/supabase/server';
 import { NextRequest, NextResponse } from 'next/server';
 
 // ============================================================
@@ -15,6 +18,137 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const SHIPPING_FEES = { home: 170, branch: 120 } as const;
 type ShippingOption = keyof typeof SHIPPING_FEES;
+
+// ── Make an offer (mobile migration 068) ───────────────────────────────────
+// With `priceOfferId` the buyer is checking out at a price they negotiated in
+// the app. The price comes ONLY from get_price_offer_for_checkout(), run as
+// the buyer (their own access token), never from the request; and any failure
+// is a refusal, never a silent fallback to the list price. The website itself
+// has no offer UI, so only the app sends this.
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Stable tokens raised by the RPC -> what the app shows, and the HTTP status.
+const PRICE_OFFER_ERRORS: Record<string, { status: number; error: string }> = {
+  NOT_AUTHENTICATED: {
+    status: 401,
+    error: 'Please sign in again to buy at your offer price.',
+  },
+  OFFER_NOT_FOUND: { status: 404, error: 'We couldn’t find this offer.' },
+  NOT_YOUR_OFFER: {
+    status: 403,
+    error: 'This offer belongs to a different account.',
+  },
+  OFFER_WRONG_PRODUCT: {
+    status: 400,
+    error: 'This offer is for a different item.',
+  },
+  OFFER_NOT_ACCEPTED: {
+    status: 409,
+    error: 'This offer hasn’t been accepted, so it can’t be used to buy.',
+  },
+  OFFER_EXPIRED: {
+    status: 409,
+    error:
+      'Your offer price has expired. You can still buy at the listed price or make a new offer.',
+  },
+  OFFER_QUANTITY: {
+    status: 400,
+    error: 'An offer price covers one item only.',
+  },
+  PRODUCT_UNAVAILABLE: {
+    status: 409,
+    error: 'Sorry, this item is no longer available.',
+  },
+  OFFER_CODE_NOT_ALLOWED: {
+    status: 400,
+    error: 'Discount codes can’t be combined with an offer price.',
+  },
+  OFFER_CHECK_FAILED: {
+    status: 400,
+    error: 'We couldn’t confirm your offer price. Please try again.',
+  },
+};
+
+function priceOfferError(token: string) {
+  const code = Object.hasOwn(PRICE_OFFER_ERRORS, token)
+    ? token
+    : 'OFFER_CHECK_FAILED';
+  const { status, error } = PRICE_OFFER_ERRORS[code];
+  return NextResponse.json({ error, code }, { status });
+}
+
+interface CheckoutPriceOffer {
+  offer_id: string;
+  unit_price: number;
+  list_price: number;
+  seller_id: string;
+  accept_expires_at: string;
+}
+
+/**
+ * Validates the offer as the signed-in buyer and returns its unit price, or the
+ * error token to refuse with.
+ */
+async function resolvePriceOffer(params: {
+  accessToken: string;
+  offerId: string;
+  productId: string;
+  quantity: number;
+  sellerId: string;
+}): Promise<
+  { ok: true; offer: CheckoutPriceOffer } | { ok: false; code: string }
+> {
+  try {
+    const supabase = createUserTokenClient(params.accessToken);
+    const { data, error } = await supabase.rpc('get_price_offer_for_checkout', {
+      p_offer_id: params.offerId,
+      p_product_id: params.productId,
+      p_quantity: params.quantity,
+    });
+
+    if (error) {
+      const message = error.message ?? '';
+      // The RPC raises bare tokens; PostgREST passes them through as message.
+      const token = Object.keys(PRICE_OFFER_ERRORS).find(
+        (key) => message === key || message.includes(key)
+      );
+      if (token) return { ok: false, code: token };
+      // A bad or expired access token never reaches the function.
+      if (error.code === 'PGRST301' || /jwt/i.test(message)) {
+        return { ok: false, code: 'NOT_AUTHENTICATED' };
+      }
+      console.error('Intent: price offer check failed', {
+        offerId: params.offerId,
+        code: error.code,
+        message,
+      });
+      return { ok: false, code: 'OFFER_CHECK_FAILED' };
+    }
+
+    const offer = data as CheckoutPriceOffer | null;
+    const unitPrice = Number(offer?.unit_price);
+    if (
+      !offer ||
+      offer.offer_id !== params.offerId ||
+      offer.seller_id !== params.sellerId ||
+      !Number.isFinite(unitPrice) ||
+      unitPrice <= 0
+    ) {
+      console.error('Intent: unexpected price offer response', {
+        offerId: params.offerId,
+        offer,
+      });
+      return { ok: false, code: 'OFFER_CHECK_FAILED' };
+    }
+
+    return { ok: true, offer: { ...offer, unit_price: unitPrice } };
+  } catch (error) {
+    console.error('Intent: price offer check threw', error);
+    return { ok: false, code: 'OFFER_CHECK_FAILED' };
+  }
+}
 
 function makeTransactionUuid(): string {
   // eSewa requires alphanumeric + hyphens only.
@@ -35,6 +169,7 @@ export async function GET(request: NextRequest) {
   const district = sp.get('district') ?? '';
   const buyerNotes = sp.get('buyerNotes') ?? null;
   const offerCode = sp.get('offerCode') ?? null;
+  const priceOfferId = sp.get('priceOfferId') || null;
   const appRedirectUrl = sp.get('redirectUrl');
 
   if (!productId || !shippingOption || !SHIPPING_FEES[shippingOption]) {
@@ -44,6 +179,11 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  if (priceOfferId) {
+    if (offerCode) return priceOfferError('OFFER_CODE_NOT_ALLOWED');
+    if (!UUID_RE.test(priceOfferId)) return priceOfferError('OFFER_NOT_FOUND');
+  }
+
   // Recompute amount server-side from the product.
   const product = await getProductById({ id: productId });
   if (!product) {
@@ -51,7 +191,27 @@ export async function GET(request: NextRequest) {
   }
 
   const qty = Number.isFinite(quantity) && quantity > 0 ? quantity : 1;
-  const itemsSubtotal = product.price * qty;
+  let itemsSubtotal = product.price * qty;
+
+  if (priceOfferId) {
+    const accessToken = request.headers
+      .get('authorization')
+      ?.match(/^Bearer\s+(\S+)$/i)?.[1];
+    if (!accessToken) return priceOfferError('NOT_AUTHENTICATED');
+
+    const priceOffer = await resolvePriceOffer({
+      accessToken,
+      offerId: priceOfferId,
+      productId,
+      quantity: qty,
+      sellerId: product.store_id,
+    });
+    if (!priceOffer.ok) return priceOfferError(priceOffer.code);
+
+    // Quantity is always 1 here (the RPC refuses anything else).
+    itemsSubtotal = Math.round(priceOffer.offer.unit_price * 100) / 100;
+  }
+
   const deliveryCharge = SHIPPING_FEES[shippingOption];
 
   // Resolve an offer code if supplied — seller-first, then platform-wide admin.
@@ -115,6 +275,9 @@ export async function GET(request: NextRequest) {
       admin_offer_code_id: offerResult.offer?.adminOfferCodeId ?? null,
       free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
       delivery_discount_amount: deliveryDiscount || null,
+      // Only sent for offer checkouts, so this insert keeps working unchanged
+      // on a database without migration 068.
+      ...(priceOfferId ? { price_offer_id: priceOfferId } : {}),
     });
 
   if (metadataError) {

@@ -160,6 +160,9 @@ export interface Product {
   condition: string | null;
   checklist_confirmations: ChecklistConfirmation[];
   details: Record<string, string | number | null>;
+  // Mobile migration 067: the seller takes make-an-offer bids in the app. The
+  // website shows no offer UI and always sells at `price`.
+  accepts_offers?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -214,6 +217,11 @@ export interface Order {
   // rather than just showing no delivery line at all.
   free_delivery_campaign_id: string | null;
   delivery_discount_amount: number | null;
+  // Signed-in buyer (app orders; NULL for guests and web checkouts).
+  buyer_user_id?: string | null;
+  // Make an offer (mobile migrations 067/068): set when the order was bought
+  // at a negotiated price; `items_subtotal` is then that price.
+  price_offer_id?: string | null;
   created_at: string;
   updated_at: string;
   // Cancellation (migration 031)

@@ -8,6 +8,10 @@ export const FeatureFlags = {
   // Reels (Flow 04). OFF keeps the "coming soon" placeholders, so the feature
   // can ship dark and be switched on once 044_reels.sql is applied.
   REELS: 'reels',
+  // Make an offer / counter offer. OFF hides every offer surface (product page
+  // button, seller toggle, inbox), so the app can ship before 067 + 068 are
+  // applied. Checkout still honours an accepted offer either way.
+  MAKE_OFFER: 'make-offer',
 } as const;
 
 export type FeatureFlagKey = (typeof FeatureFlags)[keyof typeof FeatureFlags];
@@ -33,6 +37,7 @@ function envOverride(flag: FeatureFlagKey): boolean | undefined {
     "founder-circle": process.env.EXPO_PUBLIC_FF_FOUNDER_CIRCLE,
     "referral-code": process.env.EXPO_PUBLIC_FF_REFERRAL_CODE,
     "reels": process.env.EXPO_PUBLIC_FF_REELS,
+    "make-offer": process.env.EXPO_PUBLIC_FF_MAKE_OFFER,
   };
   const v = raw[flag]?.toLowerCase();
   if (v === "true") return true;
