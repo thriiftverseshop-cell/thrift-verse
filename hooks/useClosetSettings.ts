@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { Events, track } from "@/lib/analytics/events";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { useShoppingPreferences } from "@/hooks/useShoppingPreferences";
 import { formatRupees } from "@/lib/format-currency";
@@ -71,6 +72,7 @@ export function useClosetSettings() {
     confirmSignOut: async () => {
       setSigningOut(true);
       await signOut();
+      track(Events.LOGOUT);
       setSigningOut(false);
       setSignOutOpen(false);
       if (router.canDismiss()) router.dismissAll();

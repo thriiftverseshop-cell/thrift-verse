@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts } from "@/constants/tokens";
 import { useShoppingPreferences } from "@/hooks/useShoppingPreferences";
+import { Events, track } from "@/lib/analytics/events";
 import { effectivePicks, NO_PICKS, type ShoppingPicks } from "@/lib/shopping-preferences";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -24,6 +25,8 @@ export function ShoppingPicksSheet({ first, onClose }: ShoppingPicksSheetProps) 
     setSaving(true);
     setError(false);
     const saved = await save(effectivePicks(draft));
+    // Not on skip (close), which saves the old picks only to stop asking.
+    if (saved) track(Events.PICKED_FOR_YOU_SET);
     setSaving(false);
     if (saved) onClose();
     else setError(true);

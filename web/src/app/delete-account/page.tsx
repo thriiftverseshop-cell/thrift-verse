@@ -5,6 +5,7 @@ import Header from '@/_components/common/Header';
 import { FormInput, FormTextarea } from '@/_components/forms';
 import Footer from '@/_components/landing/Footer';
 import { requestAccountDeletion } from '@/actions/account-deletion';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import {
     AccountDeletionFormData,
     accountDeletionSchema,
@@ -40,14 +41,17 @@ export default function DeleteAccountPage() {
       });
 
       if (result.success) {
+        trackClarity(ClarityEvents.ACCOUNT_DELETE_REQUESTED);
         setIsSubmitted(true);
         reset();
         toast.success(result.message, { duration: 5000 });
       } else {
+        trackClarity(ClarityEvents.ERROR_SHOWN);
         toast.error(result.message);
       }
     } catch (error) {
       console.error('Error submitting deletion request:', error);
+      trackClarity(ClarityEvents.ERROR_SHOWN);
       toast.error('Something went wrong. Please try again.');
     }
   };

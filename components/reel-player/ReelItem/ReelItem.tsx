@@ -13,6 +13,7 @@ import { ReelMeta } from "../ReelMeta";
 import { ReelProductStrip } from "../ReelProductStrip";
 import { LIKE_HEART_MS, LikeHeart, PausedOverlay } from "../ReelTapFeedback";
 import type { ReelItemProps } from "./ReelItem.types";
+import { Events, track } from "@/lib/analytics/events";
 import { authorNoun } from "@/lib/reel-copy";
 import { reelVideoFit } from "@/lib/reel-rules";
 
@@ -124,6 +125,19 @@ export function ReelItem({
     const timer = setTimeout(onWatched, 2000);
     return () => clearTimeout(timer);
   }, [playing, onWatched]);
+
+  // Reels loop, so playToEnd fires on every lap (iOS and Android); only the
+  // first one counts as watched in full.
+  const watchedFull = useRef(false);
+  useEffect(() => {
+    if (!mounted) return;
+    const subscription = player.addListener("playToEnd", () => {
+      if (watchedFull.current) return;
+      watchedFull.current = true;
+      track(Events.REEL_WATCHED_FULL);
+    });
+    return () => subscription.remove();
+  }, [mounted, player]);
 
   useEffect(() => {
     if (!mounted) return;

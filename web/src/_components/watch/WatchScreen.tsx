@@ -1,11 +1,13 @@
 'use client';
 
 import type { WatchPage, WatchProduct, WatchReel } from '@/actions/reels';
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import FadeImage from '@/_components/common/FadeImage';
 import Header from '@/_components/common/Header';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import { copyLink, shareProduct } from '@/_components/product/share';
 import { useCart } from '@/contexts/CartContext';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { writeWatchQuery } from '@/lib/watch-url';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
 import { formatProductPrice, getOriginalPrice } from '@/utils/formatPrice';
@@ -176,7 +178,11 @@ function DesktopFeed({ feed, enabled, startId, onActive }: DesktopFeedProps) {
   // The shop sheet belongs to one video: it closes when the next one lands.
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const sheetOpen = Boolean(reel && sheetFor === reel.id);
-  const openSheet = () => reel && setSheetFor(reel.id);
+  const openSheet = () => {
+    if (!reel) return;
+    trackClarity(ClarityEvents.REEL_SHOP_OPENED);
+    setSheetFor(reel.id);
+  };
   useEffect(() => {
     if (!sheetOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -214,6 +220,9 @@ function DesktopFeed({ feed, enabled, startId, onActive }: DesktopFeedProps) {
             >
               {!loading && !hasMore && (
                 <>
+                  {/* Both layouts are in the page; only the one in use counts. */}
+                  {enabled && <TrackOnView event={ClarityEvents.EMPTY_STATE_SEEN} />}
+                  {enabled && query && <TrackOnView event={ClarityEvents.SEARCH_NO_RESULTS} />}
                   <b className="text-lg">No videos here yet</b>
                   <p className="mt-2 text-sm opacity-80">
                     {query
@@ -277,7 +286,7 @@ function DesktopFeed({ feed, enabled, startId, onActive }: DesktopFeedProps) {
             <button
               type="button"
               onClick={() =>
-                shareProduct(`${window.location.origin}/watch/${reel.id}`, reel.products[0].title)
+                shareProduct(`${window.location.origin}/watch/${reel.id}`, reel.products[0].title, 'reel')
               }
               className={SIDE_ACTION}
             >
@@ -288,7 +297,7 @@ function DesktopFeed({ feed, enabled, startId, onActive }: DesktopFeedProps) {
             </button>
             <button
               type="button"
-              onClick={() => copyLink(`${window.location.origin}/watch/${reel.id}`)}
+              onClick={() => copyLink(`${window.location.origin}/watch/${reel.id}`, 'reel')}
               className={SIDE_ACTION}
             >
               <span className={`${SIDE_BUTTON} bg-fill`}>
@@ -493,6 +502,7 @@ function ShopPanel({ reel, onSeeAll }: { reel: WatchReel; onSeeAll: () => void }
       <Link
         href={`/product/${first.id}`}
         aria-label={`View ${first.title}`}
+        onClick={() => trackClarity(ClarityEvents.REEL_PRODUCT_TAPPED)}
         className="bg-tint-rose relative block aspect-square w-full shrink-0 overflow-hidden rounded-3xl"
       >
         {first.cover_image && (
@@ -505,7 +515,11 @@ function ShopPanel({ reel, onSeeAll }: { reel: WatchReel; onSeeAll: () => void }
         )}
       </Link>
       <div className="flex flex-col gap-1">
-        <Link href={`/product/${first.id}`} className="text-xl font-bold tracking-[-0.02em]">
+        <Link
+          href={`/product/${first.id}`}
+          onClick={() => trackClarity(ClarityEvents.REEL_PRODUCT_TAPPED)}
+          className="text-xl font-bold tracking-[-0.02em]"
+        >
           {first.title}
         </Link>
         <span className="text-muted text-[13px]">{productMeta(first, reel.author.district)}</span>
@@ -584,6 +598,7 @@ function ShopSheet({ reel, onClose }: { reel: WatchReel; onClose: () => void }) 
                 <Link
                   href={`/product/${product.id}`}
                   aria-label={`View ${product.title}`}
+                  onClick={() => trackClarity(ClarityEvents.REEL_PRODUCT_TAPPED)}
                   className="bg-tint-rose relative block h-20 w-16 shrink-0 overflow-hidden rounded-xl"
                 >
                   {product.cover_image && (
@@ -591,7 +606,11 @@ function ShopSheet({ reel, onClose }: { reel: WatchReel; onClose: () => void }) 
                   )}
                 </Link>
                 <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                  <Link href={`/product/${product.id}`} className="truncate text-sm font-bold">
+                  <Link
+                    href={`/product/${product.id}`}
+                    onClick={() => trackClarity(ClarityEvents.REEL_PRODUCT_TAPPED)}
+                    className="truncate text-sm font-bold"
+                  >
                     {product.title}
                   </Link>
                   <span className="text-muted truncate text-xs">{productMeta(product)}</span>

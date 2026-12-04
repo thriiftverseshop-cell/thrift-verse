@@ -1,6 +1,8 @@
 'use client';
 
 import type { HomeReel } from '@/actions/reels';
+import TrackOnView from '@/_components/analytics/TrackOnView';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { fetchHomeReels } from '@/lib/home-reels';
 import { loadCached, peekCached } from '@/lib/session-cache';
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
@@ -169,6 +171,9 @@ export default function ExploreContent({
   };
 
   const changeCategories = (categories: string[]) => {
+    if (categories.some((category) => !selectedCategories.includes(category))) {
+      trackClarity(ClarityEvents.CATEGORY_SELECTED);
+    }
     setSelectedCategories(categories);
     // Sizes belong to a category: a shoe size means nothing under Books.
     setFilters((current) => ({ ...current, size: [] }));
@@ -345,6 +350,25 @@ export default function ExploreContent({
   useEffect(() => {
     if (filtersLoaded.current) writeFilterUrl(filters);
   }, [filters]);
+
+  // The shopper's own filter changes. Counted once they settle, since typing a
+  // price changes the filters on every keystroke; clearing them isn't counted.
+  const filterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (filterTimer.current) clearTimeout(filterTimer.current);
+  }, []);
+  const changeFilters = (next: ProductFilters) => {
+    if (next.city.some((city) => !filters.city.includes(city))) {
+      trackClarity(ClarityEvents.DISTRICT_SELECTED);
+    }
+    if (filterTimer.current) clearTimeout(filterTimer.current);
+    filterTimer.current = setTimeout(() => {
+      if (filtersApplied(next) || next.sort !== NO_FILTERS.sort) {
+        trackClarity(ClarityEvents.FILTER_APPLIED);
+      }
+    }, 1000);
+    setFilters(next);
+  };
   const storeDistrict = useMemo(
     () => new Map(initialStores.map((store) => [store.id, districtOf(store)])),
     [initialStores]
@@ -776,7 +800,7 @@ export default function ExploreContent({
                 <SearchFilters
                   products={matchedProducts}
                   filters={filters}
-                  onChange={setFilters}
+                  onChange={changeFilters}
                   context={filterContext}
                   resultCount={filteredProducts.length}
                   categories={categoryNames}
@@ -788,13 +812,20 @@ export default function ExploreContent({
             </div>
 
             {filteredProducts.length === 0 ? (
-              <EmptyState
-                icon={<Package className="h-8 w-8" strokeWidth={1.6} />}
-                title="No products match your filters"
-                description="Try clearing a filter, widening your search, or browsing a different category. There's more to find."
-                onReset={hasActiveFilters ? resetFilters : undefined}
-                action={{ label: "Can't find it? Tell sellers what you want", onClick: () => setRequestOpen(true) }}
-              />
+              <>
+                {/* Keyed so each search or filter that comes up empty counts. */}
+                <TrackOnView key={productFilterKey} event={ClarityEvents.EMPTY_STATE_SEEN} />
+                {searchQuery && (
+                  <TrackOnView key={searchQuery} event={ClarityEvents.SEARCH_NO_RESULTS} />
+                )}
+                <EmptyState
+                  icon={<Package className="h-8 w-8" strokeWidth={1.6} />}
+                  title="No products match your filters"
+                  description="Try clearing a filter, widening your search, or browsing a different category. There's more to find."
+                  onReset={hasActiveFilters ? resetFilters : undefined}
+                  action={{ label: "Can't find it? Tell sellers what you want", onClick: () => setRequestOpen(true) }}
+                />
+              </>
             ) : (
               <>
                 {/* A search that found only a few pieces: the shopper may want
@@ -892,12 +923,21 @@ export default function ExploreContent({
               totalCount={initialStores.length}
               cities={storeCities}
               city={storeCity}
-              onCityChange={setStoreCity}
+              onCityChange={(city) => {
+                if (city) trackClarity(ClarityEvents.DISTRICT_SELECTED);
+                setStoreCity(city);
+              }}
               tags={knownFor}
               tag={storeTag}
-              onTagChange={setStoreTag}
+              onTagChange={(tag) => {
+                if (tag) trackClarity(ClarityEvents.FILTER_APPLIED);
+                setStoreTag(tag);
+              }}
               sort={storeSort}
-              onSortChange={setStoreSort}
+              onSortChange={(sort) => {
+                trackClarity(ClarityEvents.FILTER_APPLIED);
+                setStoreSort(sort);
+              }}
             />
 
             <div className="mt-5 mb-[22px] flex flex-wrap items-center gap-2 text-[13px]">
@@ -924,16 +964,22 @@ export default function ExploreContent({
             </div>
 
             {filteredStores.length === 0 ? (
-              <EmptyState
-                icon={<Store className="h-8 w-8" strokeWidth={1.6} />}
-                title={storeCity ? `No stores in ${storeCity} yet` : 'No stores match your search'}
-                description={
-                  storeCity
-                    ? 'Every store ships nationwide, so you can still order from any city.'
-                    : 'Try a different name or handle. More makers are joining Thriftverse every week.'
-                }
-                onReset={hasActiveFilters || storeCity || storeTag ? resetFilters : undefined}
-              />
+              <>
+                {/* Not keyed: the store search filters as you type, so this
+                    counts the empty state once while it stays on screen. */}
+                <TrackOnView event={ClarityEvents.EMPTY_STATE_SEEN} />
+                {searchQuery && <TrackOnView event={ClarityEvents.SEARCH_NO_RESULTS} />}
+                <EmptyState
+                  icon={<Store className="h-8 w-8" strokeWidth={1.6} />}
+                  title={storeCity ? `No stores in ${storeCity} yet` : 'No stores match your search'}
+                  description={
+                    storeCity
+                      ? 'Every store ships nationwide, so you can still order from any city.'
+                      : 'Try a different name or handle. More makers are joining Thriftverse every week.'
+                  }
+                  onReset={hasActiveFilters || storeCity || storeTag ? resetFilters : undefined}
+                />
+              </>
             ) : (
               <>
                 <div key={storeFilterKey} className={STORE_GRID}>

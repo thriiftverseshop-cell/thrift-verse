@@ -7,8 +7,14 @@ import ChatInput from './ChatInput';
 import ExampleQueries from './ExampleQueries';
 import { Loader2 } from 'lucide-react';
 import LookingForCard from '@/_components/looking-for/LookingForCard';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 
-export default function ChatInterface() {
+interface ChatInterfaceProps {
+  /** Which page this chat is, for analytics: Thrift Buddy or Smart Search / Ask AI. */
+  assistant?: 'smart-search' | 'thrift-buddy';
+}
+
+export default function ChatInterface({ assistant = 'smart-search' }: ChatInterfaceProps) {
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -55,9 +61,15 @@ export default function ChatInterface() {
       };
 
       setMessages(prev => [...prev, assistantMessage]);
+      trackClarity(
+        assistant === 'thrift-buddy'
+          ? ClarityEvents.THRIFT_BUDDY_USED
+          : ClarityEvents.SMART_SEARCH_USED
+      );
 
     } catch (error) {
       console.error('Search error:', error);
+      trackClarity(ClarityEvents.ERROR_SHOWN);
 
       // Add error message
       const errorMessage: ChatMessageType = {

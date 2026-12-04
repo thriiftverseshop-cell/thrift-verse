@@ -5,6 +5,7 @@ import { SITE_PHONES } from '@/lib/seo/site'
 import PageLayout from '@/_components/common/PageLayout';
 import { FormInput, FormTextarea } from '@/_components/forms';
 import { createTicket } from '@/actions/tickets';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { uploadTicketAttachments } from '@/lib/storage/tickets';
 import { ContactFormData, contactSchema } from '@/lib/validations/contact';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -86,6 +87,7 @@ export default function ContactPage() {
 
         // If all uploads failed, don't proceed with ticket creation
         if (attachments.length > 0 && uploadResult.urls.length === 0) {
+          trackClarity(ClarityEvents.ERROR_SHOWN);
           toast.error(
             'All attachment uploads failed. Please try again or submit without attachments.'
           );
@@ -115,6 +117,7 @@ export default function ContactPage() {
       });
 
       if (result.success) {
+        trackClarity(ClarityEvents.CONTACT_FORM_SENT);
         toast.success(
           'We received your concern and will reach out to you soon!',
           {
@@ -124,10 +127,12 @@ export default function ContactPage() {
         reset();
         setAttachments([]);
       } else {
+        trackClarity(ClarityEvents.ERROR_SHOWN);
         toast.error(result.error || 'Failed to submit your request.');
       }
     } catch (error) {
       console.error('Error submitting form:', error);
+      trackClarity(ClarityEvents.ERROR_SHOWN);
       toast.error('Something went wrong. Please try again.');
     } finally {
       setIsUploading(false);

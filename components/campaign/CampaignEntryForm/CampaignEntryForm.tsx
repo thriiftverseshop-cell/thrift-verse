@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { colors, radius, spacing } from "@/constants/tokens";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { clearCampaignDraft, getCampaignDraft, saveCampaignDraft } from "@/lib/campaign-draft";
 import {
   CAMPAIGN_MENTION_POSTS,
@@ -183,6 +184,18 @@ export function CampaignEntryForm({
     };
   }, [hydrated, draftKey, watch]);
 
+  // Started = the entrant's first edit. Restoring a draft or prefilling goes
+  // through setValue, which watch reports without type "change".
+  const entryStarted = useRef(false);
+  useEffect(() => {
+    const subscription = watch((_, { type }) => {
+      if (type !== "change" || entryStarted.current) return;
+      entryStarted.current = true;
+      track(Events.CAMPAIGN_ENTRY_STARTED);
+    });
+    return () => subscription.unsubscribe();
+  }, [watch]);
+
   // Progress: "You" is done by being signed in; the rest tick as they're filled.
   const detailsDone =
     values.fullName.trim().length >= 2 && normalizeNepaliMobile(values.whatsapp) !== null;
@@ -281,6 +294,7 @@ export function CampaignEntryForm({
       });
 
       if (result.ok) {
+        track(Events.CAMPAIGN_ENTRY_SUBMITTED);
         // Sent: nothing left to restore. Stop a pending autosave re-writing it.
         if (draftKey !== null) {
           if (saveTimer.current) clearTimeout(saveTimer.current);

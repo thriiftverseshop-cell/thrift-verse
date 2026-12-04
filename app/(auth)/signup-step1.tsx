@@ -7,6 +7,7 @@ import { PasswordField } from "@/components/ui/PasswordField";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
+import { Events, track } from "@/lib/analytics/events";
 import { isEmailTaken } from "@/lib/auth/emailAvailability";
 import { getSignupDraft, saveSignupDraft } from "@/lib/auth/signupDraft";
 import { checkUsernameExists } from "@/lib/database-helpers";
@@ -88,6 +89,13 @@ export default function SignupStep1Screen() {
       cancelled = true;
     };
   }, [isFocused, authUser, profile, router]);
+
+  // Once per visit, and only for a fresh signup — a signed-in user landing here
+  // is a resume that the effect above bounces forward.
+  useEffect(() => {
+    if (!authUser) track(Events.SIGNUP_STARTED);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleBack = () => {
     // Resume-safe: route explicitly to sign-in rather than router.back(), which is
@@ -231,6 +239,7 @@ export default function SignupStep1Screen() {
       };
       dispatch(setFormData(formData));
 
+      track("signup_step_1");
       router.push("/(auth)/signup-step2");
     } catch (error) {
       console.error("Unexpected signup error:", error);

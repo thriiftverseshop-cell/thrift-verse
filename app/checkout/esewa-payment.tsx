@@ -1,5 +1,6 @@
 import { EsewaHandoff, type EsewaPhase } from "@/components/checkout-flow";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import {
   bookEsewaIntent,
   clearPendingEsewaIntent,
@@ -91,9 +92,15 @@ export default function EsewaPaymentScreen() {
   useEffect(() => {
     let active = true;
     bookAndOpen(() => active).then(
-      () => active && setPhase("waiting"),
+      () => {
+        if (!active) return;
+        // Booked server-side and the eSewa app opened; payment/callback reports the outcome.
+        track(Events.PAYMENT_STARTED, { payment_method: "esewa" });
+        setPhase("waiting");
+      },
       (e: any) => {
         if (!active) return;
+        track(Events.PAYMENT_FAILED, { payment_method: "esewa" });
         if (params.priceOfferId && isOfferGoneError(e?.code)) {
           // The deal can't be bought any more; full price is their choice from the product page.
           toast.error(e.message);
@@ -129,6 +136,8 @@ export default function EsewaPaymentScreen() {
       amount={Number(params.amount ?? 0)}
       errorMessage={errorMessage}
       onClose={() => {
+        // Closing while eSewa is open abandons that payment.
+        if (phase === "waiting") track(Events.PAYMENT_CANCELLED, { payment_method: "esewa" });
         clearPendingEsewaIntent();
         if (router.canGoBack()) router.back();
         else router.replace("/(tabs)/home" as never);

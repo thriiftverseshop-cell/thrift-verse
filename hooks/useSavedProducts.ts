@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { Events, track } from "@/lib/analytics/events";
 import { loadSavedProducts, toggleSavedProduct } from "@/store/savedProductsSlice";
 import * as Haptics from "expo-haptics";
 import { useCallback, useEffect, useState } from "react";
@@ -42,7 +43,11 @@ export function useSavedProducts() {
       }
       const save = !savedIds.includes(productId);
       if (save) Haptics.selectionAsync().catch(() => {});
-      dispatch(toggleSavedProduct({ userId, productId, save }));
+      // Counted once the write lands; the heart flips optimistically before it.
+      dispatch(toggleSavedProduct({ userId, productId, save }))
+        .unwrap()
+        .then(() => track(save ? Events.PRODUCT_SAVED : Events.PRODUCT_UNSAVED))
+        .catch(() => {});
     },
     [userId, savedIds, dispatch],
   );

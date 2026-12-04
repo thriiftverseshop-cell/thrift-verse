@@ -11,6 +11,7 @@ import { ProductPhotoPicker } from "@/components/product";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { Input } from "@/components/ui/Input/Input";
@@ -336,6 +337,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
         if (uploadResult.success && uploadResult.url) {
           finalCoverImage = uploadResult.url;
         } else {
+          track(Events.UPLOAD_FAILED);
           Alert.alert("Upload Error", "Failed to upload cover image.");
           setShowConfirmModal(false);
           setLoading(false);
@@ -355,6 +357,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
           );
           if (uploadResult.success && uploadResult.url) {
             finalOtherImages.push(uploadResult.url);
+          } else {
+            track(Events.UPLOAD_FAILED);
           }
         } else {
           finalOtherImages.push(uri);
@@ -397,6 +401,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
         }),
       ).unwrap();
 
+      track(Events.LISTING_EDITED);
       setShowConfirmModal(false);
       toast.success(
         isResubmit

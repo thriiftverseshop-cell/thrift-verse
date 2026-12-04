@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { Events, track } from "@/lib/analytics/events";
 import { periodRange } from "@/lib/earnings-period";
 import { fetchSellingOrders, type MyOrder } from "@/lib/my-orders";
 import { isOngoing } from "@/lib/order-progress";
@@ -73,6 +74,7 @@ export function useSellerEarnings() {
     async (amount: number, note: string): Promise<WithdrawResult> => {
       const result = await requestWithdrawal(amount, note);
       if (result.ok) {
+        track(Events.PAYOUT_REQUESTED);
         if (profile) dispatch(setProfile({ ...profile, revenue: result.revenue }));
         await load();
       }

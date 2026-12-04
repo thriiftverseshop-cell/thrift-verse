@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { syncNCMOrderStatus, updateOrderWithNCM } from "@/lib/database-helpers";
 import { createNCMComment } from "@/lib/ncm-helpers";
 import { pickImage, takePhoto } from "@/lib/image-picker-helpers";
@@ -43,7 +44,7 @@ export function useSaleActions(order: OrderDetail | null, loadOrder: () => void)
     setUploadingBill(true);
     try {
       const upload = await uploadImageToStorage(billImageUri, "bill", "shipping-bills");
-      if (!upload.success) { Alert.alert("Error", upload.error || "Failed to upload bill image."); return; }
+      if (!upload.success) { track(Events.UPLOAD_FAILED); Alert.alert("Error", upload.error || "Failed to upload bill image."); return; }
       // Conditional on status: the buyer can cancel a pending order at any
       // moment, and a blind update here would resurrect it to "processing".
       const { data: updatedRows, error } = await supabase.from("orders")
@@ -58,6 +59,7 @@ export function useSaleActions(order: OrderDetail | null, loadOrder: () => void)
         loadOrder();
         return;
       }
+      track(Events.SELLER_ORDER_SHIPPED);
       // The net moves into the pending balance in the database, once per order
       // (seller_revenue_add_pending, migration 046) — never read-modify-write here.
       await addPendingRevenue(order.id);
@@ -73,6 +75,7 @@ export function useSaleActions(order: OrderDetail | null, loadOrder: () => void)
     if (!order) return;
     const result = await updateOrderWithNCM(order.id, incomingNcmOrderId, deliveryType);
     if (result.success) {
+      track(Events.SELLER_ORDER_SHIPPED);
       setShowNCMModal(false);
       setNcmOrderId(incomingNcmOrderId);
       setShowSuccessModal(true);

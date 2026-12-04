@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
 import { useCheckoutTotals } from "@/hooks/useCheckoutTotals";
+import { Events, track } from "@/lib/analytics/events";
 import { setReturnTo } from "@/lib/auth-return";
 import { checkoutPricing } from "@/lib/checkout-totals";
 import { formatRupees } from "@/lib/format-currency";
@@ -51,6 +52,7 @@ export default function CheckoutDeliveryStep() {
       toast.error("Please choose delivery and payment");
       return;
     }
+    track(Events.CHECKOUT_STEP_2);
     const v = form.getValues();
     dispatch(setCheckoutData({ shipping: v.shipping as ShippingOption, payment: v.payment as PaymentMethod }));
     router.push("/checkout/step3");

@@ -4,6 +4,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { colors, radius, spacing } from "@/constants/tokens";
+import { Events, track } from "@/lib/analytics/events";
 import React from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { CampaignHowItWorks } from "../CampaignHowItWorks";
@@ -20,7 +21,11 @@ export function CampaignWelcomeSheet({ visible, campaign, entry, onClose }: Camp
 
   const join = () => {
     onClose();
-    if (channelUrl) Linking.openURL(channelUrl).catch(() => {});
+    if (channelUrl) {
+      Linking.openURL(channelUrl)
+        .then(() => track(Events.CAMPAIGN_WHATSAPP_JOINED))
+        .catch(() => {});
+    }
   };
 
   return (

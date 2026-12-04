@@ -1,6 +1,7 @@
 'use client';
 
 import { getCartDetails, type CartDetails } from '@/actions/cart';
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import FadeImage from '@/_components/common/FadeImage';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import ExploreNavbar from '@/_components/explore/ExploreNavbar';
@@ -9,6 +10,7 @@ import LookingForCard from '@/_components/looking-for/LookingForCard';
 import { getShippingFee } from '@/_components/ShippingOptionSelector';
 import { useCart } from '@/contexts/CartContext';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
+import { ClarityEvents } from '@/lib/analytics/clarity';
 import { trackCheckoutStart } from '@/lib/cart/track-checkout';
 import { pinTint } from '@/lib/card-layout';
 import type { StoreCart } from '@/types/cart';
@@ -93,6 +95,7 @@ export default function CartPage() {
           </div>
         ) : stores.length === 0 ? (
           <div className="bg-panel mt-7 rounded-[28px] px-6 py-14 text-center">
+            <TrackOnView event={ClarityEvents.EMPTY_STATE_SEEN} />
             <b className="text-lg">Nothing in your cart yet</b>
             <p className="text-muted mt-2 text-sm">Every piece is one of a kind, so don’t wait long.</p>
             <Link

@@ -4,6 +4,7 @@ import { useCourierComments } from "@/hooks/useCourierComments";
 import { useCourierTimeline } from "@/hooks/useCourierTimeline";
 import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 import { useSaleActions } from "@/hooks/useSaleActions";
+import { Events, track } from "@/lib/analytics/events";
 import { formatRupees } from "@/lib/format-currency";
 import { shortDate } from "@/lib/my-orders";
 import {
@@ -17,7 +18,7 @@ import {
 } from "@/lib/order-detail-view";
 import { SELLING_STEPS } from "@/lib/order-progress";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { RefreshControl, ScrollView, StatusBar, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CourierCommentsCard } from "../CourierCommentsCard";
@@ -46,6 +47,15 @@ export function SaleDetailView({ detail }: SaleDetailViewProps) {
   const tracking = useCourierTimeline(order?.ncm?.orderId, detail.refreshTrigger + syncs);
   const [messagesOpen, setMessagesOpen] = useState(false);
   const messages = useCourierComments(order?.ncm?.orderId, messagesOpen, detail.refreshTrigger);
+
+  // Once per order per visit; the order reloads on focus and after each action.
+  const openedId = useRef<string | null>(null);
+  const orderId = order?.id;
+  useEffect(() => {
+    if (!orderId || openedId.current === orderId) return;
+    openedId.current = orderId;
+    track(Events.SELLER_ORDER_OPENED);
+  }, [orderId]);
 
   const pending = !!order && order.type === "order" && order.status === "pending";
   const canEdit = pending && !order?.ncm?.orderId;

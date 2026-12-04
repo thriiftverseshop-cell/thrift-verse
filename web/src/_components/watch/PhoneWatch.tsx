@@ -1,10 +1,12 @@
 'use client';
 
 import type { WatchProduct, WatchReel } from '@/actions/reels';
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import AppNav from '@/_components/common/AppNav';
 import FadeImage from '@/_components/common/FadeImage';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import { shareProduct } from '@/_components/product/share';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
 import { formatProductPrice, getOriginalPrice } from '@/utils/formatPrice';
 import { Play, Share, Volume2, VolumeX } from 'lucide-react';
@@ -175,6 +177,9 @@ function Slides({
         >
           {!loading && !hasMore && (
             <>
+              {/* Both layouts are in the page; only the one in use counts. */}
+              {enabled && <TrackOnView event={ClarityEvents.EMPTY_STATE_SEEN} />}
+              {enabled && query && <TrackOnView event={ClarityEvents.SEARCH_NO_RESULTS} />}
               <b className="text-lg">No videos here yet</b>
               <p className="mt-2 text-sm opacity-80">
                 {query
@@ -225,7 +230,8 @@ function Slide({
   const share = () =>
     shareProduct(
       `${window.location.origin}/watch/${reel.id}`,
-      reel.products[0].title
+      reel.products[0].title,
+      'reel'
     );
 
   return (
@@ -333,6 +339,7 @@ function ProductCard({ product, many }: { product: WatchProduct; many: boolean }
       <div className="grid grid-cols-2 gap-2">
         <Link
           href={`/product/${product.id}`}
+          onClick={() => trackClarity(ClarityEvents.REEL_PRODUCT_TAPPED)}
           className="bg-fill flex h-11 items-center justify-center rounded-full text-sm font-bold"
         >
           Details

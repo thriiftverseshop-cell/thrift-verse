@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
+import { track } from "@/lib/analytics/events";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { previousOnboardingRoute } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
@@ -105,6 +106,7 @@ export default function SignupStep3Screen() {
       }
 
       dispatch(setFormData({ sellerType: selectedType }));
+      track("signup_step_3");
 
       if (isCloset) {
         // Refresh the profile so routing + home view reflect the new state.

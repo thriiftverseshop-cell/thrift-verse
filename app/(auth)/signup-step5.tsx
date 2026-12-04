@@ -7,6 +7,7 @@ import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
+import { Events, track } from "@/lib/analytics/events";
 import { previousOnboardingRoute } from "@/lib/onboarding";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { uploadPaymentQRImage } from "@/lib/storage-helpers";
@@ -116,6 +117,7 @@ export default function SignupStep5Screen() {
           qrImagePath = url;
         } else {
           console.error("Failed to upload QR image:", uploadError);
+          track(Events.UPLOAD_FAILED);
           setGeneralError("Failed to upload QR code image. Please try again.");
           setLoading(false);
           return;
@@ -175,7 +177,11 @@ export default function SignupStep5Screen() {
         }),
       );
 
+      track(Events.PAYMENT_METHOD_SAVED);
+      // Seller setup reuses this screen after signup; only signup counts.
+      if (!isSellerSetup) track("signup_step_5");
       if (isSellerSetup) {
+        track(Events.SELLER_SETUP_COMPLETED);
         // Refresh so the Add Product gate sees seller_onboarding_completed=true.
         await dispatch(fetchUserProfile(user.id));
         router.replace("/(tabs)/product");
@@ -237,6 +243,7 @@ export default function SignupStep5Screen() {
         })
         .eq("id", user.id);
 
+      track("signup_step_5");
       if (referralStepEnabled) {
         router.push("/(auth)/signup-step6");
       } else {

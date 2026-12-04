@@ -1,6 +1,7 @@
 'use client';
 
 import { unlockOrder } from '@/actions/order-access';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -31,6 +32,7 @@ export default function OrderAccessGate({
     setError(null);
     const result = await unlockOrder(orderId, mobile);
     if (result.key) {
+      trackClarity(ClarityEvents.ORDER_UNLOCKED);
       router.replace(`/order/${orderId}?view=${view === 'seller' ? 'seller' : 'buyer'}&k=${result.key}`);
     } else {
       setChecking(false);

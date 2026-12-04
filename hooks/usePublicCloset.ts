@@ -1,6 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useFollows } from "@/hooks/useFollows";
 import { useFollowStats } from "@/hooks/useFollowStats";
+import { Events, track } from "@/lib/analytics/events";
 import { getProductsByStoreId, getUserProfile } from "@/lib/database-helpers";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { listingStatus } from "@/lib/listing-status";
@@ -9,7 +10,7 @@ import { fetchReels } from "@/lib/reels";
 import type { Product, Profile } from "@/lib/types/database";
 import type { Reel } from "@/lib/types/reels";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Share } from "react-native";
 
 /** Not found is permanent; a network miss is worth a retry. */
@@ -105,6 +106,17 @@ export function usePublicCloset(closetId: string | undefined) {
   // Anything held for a different closet is somebody else's — ignore it.
   const current = state?.id === closetId ? state : null;
   const profile = current?.profile ?? null;
+
+  // Once per closet per visit; every focus reloads the profile. Closets and
+  // stores share this screen, so both count as store_viewed.
+  const viewedId = useRef<string | null>(null);
+  const loadedId = profile ? closetId : undefined;
+  const isOwnCloset = Boolean(user?.id && user.id === closetId);
+  useEffect(() => {
+    if (!loadedId || isOwnCloset || viewedId.current === loadedId) return;
+    viewedId.current = loadedId;
+    track(Events.STORE_VIEWED);
+  }, [loadedId, isOwnCloset]);
   const listings = current?.listings ?? [];
   const sold = listings.filter((product) => listingStatus(product) === "sold").length;
 
@@ -154,9 +166,10 @@ export function usePublicCloset(closetId: string | undefined) {
     share: async () => {
       if (!profile?.store_username) return;
       const noun = profile.seller_type === "store" ? "store" : "closet";
-      await Share.share({
+      const result = await Share.share({
         message: `Check out ${profile.name}'s ${noun} on Thriftverse: ${storeUrlFor(profile.store_username)}`,
       });
+      if (result.action === Share.sharedAction) track(Events.STORE_SHARED, { share_target: "store" });
     },
   };
 }

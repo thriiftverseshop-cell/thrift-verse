@@ -6,6 +6,7 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useOtpVerification } from "@/hooks/useOtpVerification";
+import { Events, track } from "@/lib/analytics/events";
 import { clearSignupDraft, getSignupDraft } from "@/lib/auth/signupDraft";
 import { checkUsernameExists } from "@/lib/database-helpers";
 import { maskEmail } from "@/lib/mask-email";
@@ -258,6 +259,7 @@ export default function SignupStep2Screen() {
         profileImageUrl = upload.success ? (upload.url ?? null) : null;
         if (!upload.success) {
           console.error("Profile image upload failed:", upload.error);
+          track(Events.UPLOAD_FAILED);
         }
       } else {
         profileImageUrl = localPhoto || null;
@@ -313,6 +315,7 @@ export default function SignupStep2Screen() {
       dispatch(setFormData({ password: "" }));
       await dispatch(fetchUserProfile(data.user.id));
 
+      track("signup_step_2");
       // Replace (not push): the email is now confirmed, so the OTP screen must not
       // remain in the back stack. Replacing also means a re-entrant call can't
       // stack a second copy of the success screen.

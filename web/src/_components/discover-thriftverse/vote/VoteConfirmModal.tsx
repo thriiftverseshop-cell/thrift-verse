@@ -1,6 +1,7 @@
 'use client';
 
 import { castDigitVote } from '@/actions/lucky-lakh-vote';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import {
   DIGIT_VOTE_PATTERN,
   normalizeParticipationCode,
@@ -63,12 +64,15 @@ export default function VoteConfirmModal({
         digit,
       });
       if (result.success) {
+        trackClarity(ClarityEvents.VOTE_CAST);
         setCode('');
         onVoted(digit);
       } else {
+        trackClarity(ClarityEvents.ERROR_SHOWN);
         setError(result.error ?? 'Could not record your vote.');
       }
     } catch {
+      trackClarity(ClarityEvents.ERROR_SHOWN);
       setError('Could not reach the server. Please try again.');
     } finally {
       setSubmitting(false);

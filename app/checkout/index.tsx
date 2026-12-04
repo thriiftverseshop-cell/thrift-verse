@@ -2,6 +2,7 @@ import { LineItemRow } from "@/components/_atomic/molecules";
 import { CheckoutDock, CheckoutFrame, DetailsForm } from "@/components/checkout-flow";
 import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
+import { Events, track } from "@/lib/analytics/events";
 import { checkoutPricing, offerPriceLine } from "@/lib/checkout-totals";
 import { formatRupees } from "@/lib/format-currency";
 import { offerErrorMessage } from "@/lib/price-offer-rules";
@@ -53,6 +54,7 @@ export default function CheckoutDetailsStep() {
   const priceOffer = priceOfferId && checkout.priceOffer?.offerId === priceOfferId ? checkout.priceOffer : null;
 
   useEffect(() => {
+    track(Events.CHECKOUT_STARTED);
     dispatch(resetCheckout());
     dispatch(setCheckoutQuantity(quantity));
     if (priceOfferId) dispatch(setCheckoutPriceOfferId(priceOfferId));
@@ -74,7 +76,12 @@ export default function CheckoutDetailsStep() {
       return;
     }
     fetchOfferCheckout(priceOfferId, productId).then(
-      (deal) => active && dispatch(setCheckoutPriceOffer(deal)),
+      (deal) => {
+        if (!active) return;
+        dispatch(setCheckoutPriceOffer(deal));
+        // The server confirmed the accepted offer can still be bought.
+        track(Events.OFFER_CHECKOUT);
+      },
       leave,
     );
     return () => {
@@ -92,6 +99,7 @@ export default function CheckoutDetailsStep() {
       toast.error("Please fix the highlighted fields");
       return;
     }
+    track(Events.CHECKOUT_STEP_1);
     const v = form.getValues();
     dispatch(
       setCheckoutData({
