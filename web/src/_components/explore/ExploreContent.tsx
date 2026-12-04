@@ -22,7 +22,7 @@ import {
   sortProducts,
   sortStores,
 } from '@/utils/exploreHelpers';
-import { ChevronDown, MapPin, Package, Search, Sparkles, Store } from 'lucide-react';
+import { Package, Search, Sparkles, Store, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { pinHeight, STORE_GRID } from '@/lib/card-layout';
@@ -33,6 +33,8 @@ import { skeletonItems } from '../ProductCardSkeleton';
 import Footer from '../landing/Footer';
 import StoreCard, { StoreCardSkeleton } from '../StoreCard';
 import FeedPromoCard, { FEED_PROMO_HEIGHT, FEED_PROMOS } from './FeedPromoCard';
+import StoreFilterBar from './StoreFilterBar';
+import StoresHeroArt from './StoresHeroArt';
 import {
   DEMO_CAMPAIGN_HEIGHT,
   DEMO_OFFER_HEIGHT,
@@ -241,7 +243,7 @@ export default function ExploreContent({
   );
 
   // Once the filter bar reaches the header, the header slides away and the
-  // bar takes the top of the screen with its own search (products only).
+  // bar takes the top of the screen (on products, with its own search).
   const toolbarAnchorRef = useRef<HTMLDivElement>(null);
   const [pastToolbar, setPastToolbar] = useState(false);
   useEffect(() => {
@@ -443,8 +445,7 @@ export default function ExploreContent({
       if (city) counts.set(city, (counts.get(city) ?? 0) + 1);
     }
     return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, 8);
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [initialStores]);
 
   const filteredStores = useMemo(() => {
@@ -583,6 +584,17 @@ export default function ExploreContent({
         .slice(0, 4),
     [initialStores, storeListings]
   );
+  // The Stores hero shows a photo from each of the three fullest stores.
+  const heroStores = useMemo(
+    () =>
+      featuredStores.slice(0, 3).map((store) => ({
+        id: store.id,
+        name: store.name,
+        avatar: /^https?:\/\//.test(store.profile_image ?? '') ? store.profile_image : null,
+        cover: storeListings.get(store.id)?.covers[0],
+      })),
+    [featuredStores, storeListings]
+  );
 
   const heading = searchQuery
     ? `“${searchQuery}”`
@@ -661,7 +673,7 @@ export default function ExploreContent({
 
   return (
     <div className="bg-background min-h-screen pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-0">
-      <ExploreNavbar seamless appNav hidden={compact} />
+      <ExploreNavbar seamless appNav hidden={pastToolbar} />
 
       {seoHeader}
 
@@ -844,97 +856,72 @@ export default function ExploreContent({
           </>
         ) : (
           <>
-            <div className="flex flex-col items-center gap-2 px-2 pt-6 pb-2 text-center">
-              <h2 className="text-[32px] font-extrabold tracking-[-0.035em] sm:text-[40px]">Stores</h2>
-              <p className="text-muted max-w-[540px] text-base leading-[1.55]">
-                Independent thrift sellers across Nepal, each reviewed by Thriftverse before going
-                live. Every store ships nationwide.
-              </p>
-              <label className="bg-fill text-muted mt-3 flex h-[52px] w-full max-w-[520px] items-center gap-3 rounded-full px-5">
-                <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
-                <span className="sr-only">Search stores</span>
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    syncUrl({ query: e.target.value });
-                  }}
-                  placeholder="Search stores by name"
-                  autoComplete="off"
-                  className="text-primary min-w-0 flex-1 bg-transparent text-base outline-none"
-                />
-              </label>
-            </div>
-
-            <div className="bg-surface border-border -mx-3 flex flex-col items-center gap-2.5 border-b px-3 py-4 sm:-mx-5 sm:px-5 lg:sticky lg:top-20 lg:z-30">
-              <div
-                role="group"
-                aria-label="City"
-                className="hide-scrollbar flex w-full gap-1.5 overflow-x-auto sm:flex-wrap sm:justify-center"
-              >
-                {[[null, initialStores.length] as const, ...storeCities].map(([city, count]) => (
-                  <button
-                    key={city ?? 'all'}
-                    type="button"
-                    aria-pressed={storeCity === city}
-                    onClick={() => setStoreCity(city)}
-                    className={`inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full pr-4 pl-3 text-[13px] font-semibold sm:h-[42px] sm:text-sm ${
-                      storeCity === city ? 'bg-primary text-surface' : 'bg-fill text-primary'
-                    }`}
-                  >
-                    <MapPin className="h-[15px] w-[15px]" strokeWidth={2} aria-hidden />
-                    {city ?? 'All cities'} <span className="font-medium opacity-70">{count}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[13px]">
-                {knownFor.length > 1 && (
-                  <>
-                    <span className="text-muted mr-1">Known for:</span>
-                    {knownFor.map((tag) => (
-                      <button
-                        key={tag}
-                        type="button"
-                        aria-pressed={storeTag === tag}
-                        onClick={() => setStoreTag(storeTag === tag ? null : tag)}
-                        className={`h-[34px] cursor-pointer rounded-full border px-3 text-[13px] font-semibold ${
-                          storeTag === tag
-                            ? 'bg-primary text-surface border-primary'
-                            : 'border-line bg-surface text-primary hover:bg-panel'
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                    <span aria-hidden className="bg-border mx-1.5 h-[22px] w-px" />
-                  </>
-                )}
-                <label className="text-muted flex items-center gap-2 text-[13px]">
-                  Sort
-                  <span className="relative inline-flex">
-                    <select
-                      value={storeSort}
-                      onChange={(e) => setStoreSort(e.target.value as 'items' | 'newest')}
-                      className="bg-fill text-primary h-[38px] cursor-pointer appearance-none rounded-full py-0 pr-9 pl-4 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                    >
-                      <option value="items">Most items</option>
-                      <option value="newest">Newest stores</option>
-                    </select>
-                    <ChevronDown
-                      className="text-primary pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2"
-                      strokeWidth={2.2}
-                      aria-hidden
-                    />
-                  </span>
+            <section className="bg-tint-sand mt-4 flex flex-col rounded-3xl px-5 py-6 sm:mt-6 sm:rounded-[32px] sm:p-8 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:py-8 lg:pr-14 lg:pl-10">
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5 lg:max-w-[560px]">
+                <h2 className="font-heading text-[34px] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[40px] lg:text-[44px]">
+                  Stores
+                </h2>
+                <p className="max-w-[500px] text-[15px] leading-[1.55] text-[#5E4F4C] sm:text-base">
+                  Independent thrift sellers across Nepal, each reviewed by Thriftverse before going
+                  live. Every store ships nationwide.
+                </p>
+                <label className="bg-surface text-muted mt-2.5 flex h-[52px] w-full items-center gap-3 rounded-full px-[18px] shadow-[0_6px_20px_-12px_rgba(51,37,34,0.35)] sm:h-14 sm:px-5 lg:max-w-[460px]">
+                  <Search className="h-[19px] w-[19px] shrink-0" strokeWidth={2.2} aria-hidden />
+                  <span className="sr-only">Search stores</span>
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      syncUrl({ query: e.target.value });
+                    }}
+                    placeholder="Search stores by name"
+                    autoComplete="off"
+                    className="text-primary min-w-0 flex-1 bg-transparent text-base outline-none"
+                  />
                 </label>
               </div>
-            </div>
+              <StoresHeroArt stores={heroStores} />
+            </section>
 
-            <p className="text-muted mt-7 mb-[18px] text-center text-[13px]">
-              {filteredStores.length} {filteredStores.length === 1 ? 'store' : 'stores'} ·{' '}
-              {storeCity ?? 'All cities'}
-            </p>
+            {/* Same hand-off as the products bar: it sticks under the header,
+                then the header slides away and the bar takes the top. */}
+            <div ref={toolbarAnchorRef} aria-hidden />
+            <StoreFilterBar
+              className={pastToolbar ? 'top-0' : 'top-16 md:top-20 lg:top-[113px]'}
+              totalCount={initialStores.length}
+              cities={storeCities}
+              city={storeCity}
+              onCityChange={setStoreCity}
+              tags={knownFor}
+              tag={storeTag}
+              onTagChange={setStoreTag}
+              sort={storeSort}
+              onSortChange={setStoreSort}
+            />
+
+            <div className="mt-5 mb-[22px] flex flex-wrap items-center gap-2 text-[13px]">
+              <span className="text-muted">
+                <b className="text-primary">{filteredStores.length}</b>{' '}
+                {filteredStores.length === 1 ? 'store' : 'stores'}
+              </span>
+              {storeCity && (
+                <ActiveFilter label={storeCity} onRemove={() => setStoreCity(null)} />
+              )}
+              {storeTag && <ActiveFilter label={storeTag} onRemove={() => setStoreTag(null)} />}
+              {storeCity && storeTag && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStoreCity(null);
+                    setStoreTag(null);
+                  }}
+                  className="text-primary relative cursor-pointer rounded-full px-1 font-semibold underline underline-offset-2 outline-none before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
 
             {filteredStores.length === 0 ? (
               <EmptyState
@@ -973,8 +960,8 @@ export default function ExploreContent({
               </>
             )}
 
-            <section className="bg-tint-butter mt-12 flex flex-col items-center gap-3 rounded-[32px] px-6 py-11 text-center sm:px-8">
-              <h2 className="text-[28px] font-extrabold tracking-[-0.03em] sm:text-[32px]">
+            <section className="bg-tint-butter mt-12 flex flex-col items-center gap-3 rounded-3xl px-5 py-8 text-center sm:mt-16 sm:rounded-[32px] sm:px-8 sm:py-11">
+              <h2 className="text-[26px] font-extrabold tracking-[-0.03em] sm:text-[32px]">
                 Open your own store
               </h2>
               <p className="max-w-[520px] text-[15px] leading-[1.6]">
@@ -1002,6 +989,20 @@ export default function ExploreContent({
         className="fixed inset-x-0 bottom-0 z-40 lg:hidden"
       />
     </div>
+  );
+}
+
+function ActiveFilter({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onRemove}
+      aria-label={`Remove ${label} filter`}
+      className="bg-tint-butter text-primary relative inline-flex h-8 cursor-pointer items-center gap-1 rounded-full pr-2.5 pl-3 font-semibold outline-none before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-primary/40"
+    >
+      {label}
+      <X className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
+    </button>
   );
 }
 

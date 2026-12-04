@@ -29,6 +29,6 @@ export const pinRatio = (id: string) =>
 /** A pin's expected height in card widths: the photo plus its two text lines. */
 export const pinHeight = (id: string) => 1 / pinRatio(id) + 0.22;
 
-/** Store cards sit at least 300px wide, one column on a phone. */
+/** Store cards: one column on a phone, two on a tablet, 340px+ columns from lg. */
 export const STORE_GRID =
-  'grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-x-5 gap-y-7';
+  'grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-9 lg:grid-cols-[repeat(auto-fill,minmax(340px,1fr))] lg:gap-x-7 lg:gap-y-10';
