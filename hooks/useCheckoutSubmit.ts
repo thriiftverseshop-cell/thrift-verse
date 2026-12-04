@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { createBuyerCodOrder, createBuyerCoinOrder, validateCheckoutOfferCode } from "@/lib/database-helpers";
 import type { CheckoutTotals } from "@/lib/checkout-totals";
 import { isOfferGoneError } from "@/lib/price-offer-rules";
@@ -53,12 +54,15 @@ export function useCheckoutSubmit(
     try {
       const result = await validateCheckoutOfferCode({ sellerId: product.store_id, code, itemsSubtotal: totals.subtotal });
       if (!result.success || !result.offer) {
+        track(Events.OFFER_CODE_FAILED);
         setOfferError(result.error ?? "That code isn't valid.");
         dispatch(setAppliedOffer(null));
         return;
       }
       dispatch(setAppliedOffer(result.offer));
+      track(Events.OFFER_CODE_APPLIED);
     } catch {
+      track(Events.OFFER_CODE_FAILED);
       setOfferError("Couldn't check that code. Try again.");
     } finally {
       setOfferLoading(false);
@@ -70,6 +74,8 @@ export function useCheckoutSubmit(
     const shipping = data.shipping as ShippingOption;
     const method = (data.payment as PaymentMethod) ?? "cod";
     if (method === "thriftcoin" && !user) return;
+    // Step 3 done: the review form passed validation and the buyer chose to pay.
+    track(Events.CHECKOUT_STEP_3);
     const buyer = {
       quantity,
       buyerName: data.buyerName,
@@ -125,6 +131,8 @@ export function useCheckoutSubmit(
             });
 
       if (!result.success || !result.orderId) {
+        // Coins are debited by the order RPC, so its failure is the payment's failure.
+        if (method === "thriftcoin") track(Events.PAYMENT_FAILED, { payment_method: "thriftcoin" });
         toast.error(result.error ?? "Couldn't place your order");
         if (priceOffer && isOfferGoneError(result.errorCode)) {
           // The deal can't be bought any more; full price is their choice from the product page.
@@ -133,12 +141,17 @@ export function useCheckoutSubmit(
         }
         return;
       }
+      // COD and coin orders exist once the RPC returns an id; eSewa orders are
+      // tracked in payment/callback, where the server confirms the payment.
+      if (method === "thriftcoin") track(Events.PAYMENT_SUCCESS, { payment_method: "thriftcoin" });
+      track(Events.ORDER_PLACED, { payment_method: method === "thriftcoin" ? "thriftcoin" : "cod" });
       dispatch(resetCheckout());
       // Wipe the funnel (step 3 → 2 → 1) so Back from the receipt lands on the product.
       router.dismissTo(`/product/${product.id}` as never);
       router.push(`/purchase/${result.orderId}?from=checkout` as never);
     } catch (e: any) {
       console.error("Place order failed", e);
+      if (method === "thriftcoin") track(Events.PAYMENT_FAILED, { payment_method: "thriftcoin" });
       toast.error(e?.message ?? "Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);

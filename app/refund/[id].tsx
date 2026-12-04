@@ -3,6 +3,7 @@ import { ScreenHeader } from "@/components/navigation/ScreenHeader";
 import { Textarea } from "@/components/ui/TextareaInput";
 import Typography from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { requestRefundByBuyer } from "@/lib/database-helpers";
 import { uploadMultipleImages } from "@/lib/upload-helpers";
 import * as ImagePicker from "expo-image-picker";
@@ -134,6 +135,7 @@ export default function RefundRequestScreen() {
 
       const result = await requestRefundByBuyer(id, reason, photoUrls);
       if (result.success) {
+        track(Events.REFUND_REQUESTED);
         toast.success("Refund requested — our team will review it shortly");
         router.back();
       } else {

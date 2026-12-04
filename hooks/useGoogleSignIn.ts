@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { Events, track } from "@/lib/analytics/events";
 import { router } from "expo-router";
 import { useState } from "react";
 
@@ -30,6 +31,7 @@ export const useGoogleSignIn = (): UseGoogleSignInReturn => {
           setIsLoading(false);
           return;
         }
+        track(Events.LOGIN_FAILED);
         setError(
           authError.message || "Google sign in failed. Please try again.",
         );
@@ -42,6 +44,7 @@ export const useGoogleSignIn = (): UseGoogleSignInReturn => {
       router.replace("/");
     } catch (error) {
       console.error("Unexpected Google sign in error:", error);
+      track(Events.LOGIN_FAILED);
       setError("An unexpected error occurred. Please try again.");
       setIsLoading(false);
     }

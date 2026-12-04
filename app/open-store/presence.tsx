@@ -10,6 +10,7 @@ import { SelectOption } from "@/components/ui/Select/Select";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { openStoreRoute, OPEN_STORE_COMPLETE_MODE } from "@/constants/open-store";
 import { INPUT_COLORS } from "@/constants/theme";
+import { track } from "@/lib/analytics/events";
 import { districtsOfNepal } from "@/lib/constants/districts";
 import { mergeSellerData, saveOpenStoreStep } from "@/lib/open-store";
 import type { Profile } from "@/lib/types/database";
@@ -119,6 +120,8 @@ export default function OpenStorePresenceScreen() {
       }
 
       await dispatch(fetchUserProfile(profile.id));
+      // An existing store finishing its setup isn't opening a store.
+      if (!completing) track("store_open_step_presence");
       // Old stores were often marked sellable before this step existed; they
       // already have a payout, so skip straight past it.
       router.push(

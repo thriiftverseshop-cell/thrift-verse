@@ -6,6 +6,7 @@ import {
   type WatchPage,
   type WatchReel,
 } from '@/actions/reels';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { EXPLORE_URL_EVENT } from '@/lib/explore-url';
 import { readWatchQuery } from '@/lib/watch-url';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -140,8 +141,14 @@ export function useWatchFeed(initial: WatchPage, persist = false) {
   };
 
   const selectDistrict = (next: string | null) => {
+    if (next && next !== district) trackClarity(ClarityEvents.DISTRICT_SELECTED);
     setDistrict(next);
     saveDistrict(next);
+  };
+
+  const selectCategory = (next: string | null) => {
+    if (next && next !== category) trackClarity(ClarityEvents.CATEGORY_SELECTED);
+    setCategory(next);
   };
 
   const categories = useMemo(
@@ -183,7 +190,7 @@ export function useWatchFeed(initial: WatchPage, persist = false) {
     tab,
     selectTab,
     category,
-    selectCategory: setCategory,
+    selectCategory,
     categories,
     district,
     selectDistrict,

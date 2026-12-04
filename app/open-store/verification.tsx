@@ -8,6 +8,7 @@ import { OpenStoreStepLayout, OpenStoreUploadRow } from "@/components/open-store
 import { Typography } from "@/components/ui/Typography/Typography";
 import { OPEN_STORE_COMPLETE_MODE } from "@/constants/open-store";
 import { alpha, colors } from "@/constants/tokens";
+import { Events, track } from "@/lib/analytics/events";
 import { submitStoreVerification } from "@/lib/database-helpers";
 import { pickImage, takePhoto } from "@/lib/image-picker-helpers";
 import { uploadVerificationDocument } from "@/lib/storage-helpers";
@@ -122,11 +123,13 @@ export default function OpenStoreVerificationScreen() {
       ]);
 
       if (!certUpload.success || !certUpload.url) {
+        track(Events.UPLOAD_FAILED);
         setError("We couldn't upload your certificate. Please try again.");
         setLoading(false);
         return;
       }
       if (!idUpload.success || !idUpload.url) {
+        track(Events.UPLOAD_FAILED);
         setError("We couldn't upload your ID photo. Please try again.");
         setLoading(false);
         return;
@@ -151,6 +154,9 @@ export default function OpenStoreVerificationScreen() {
         return;
       }
 
+      track(Events.VERIFY_STORE_SUBMITTED);
+      // "Skip for now" calls finish() directly, so this step only counts a submit.
+      if (!completing) track("store_open_step_verification");
       await dispatch(fetchUserProfile(profile.id));
       finish();
     } catch (err) {

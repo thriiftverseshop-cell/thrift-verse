@@ -12,6 +12,7 @@ import {
   URGENCIES,
   type Urgency,
 } from '@/lib/buyer-requests';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { createClient } from '@/lib/supabase/client';
 import { Check, Copy, ImagePlus, Loader2, X } from 'lucide-react';
@@ -188,6 +189,7 @@ function RequestForm({ onClose, categories, initialQuery = '', initialCategory =
       trackEvent(AnalyticsEvents.REQUEST_SUBMITTED, { category: fields.category });
       setDone(result);
     } else {
+      trackClarity(ClarityEvents.ERROR_SHOWN);
       setError(result.error ?? 'Something went wrong. Please try again.');
     }
   };

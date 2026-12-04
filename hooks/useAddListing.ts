@@ -1,6 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 import { useTabBack } from "@/hooks/useTabBack";
+import { Events, track } from "@/lib/analytics/events";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { uploadImageToStorage } from "@/lib/upload-helpers";
@@ -79,6 +80,9 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
   const categories = useAppSelector((state) => state.categories.categories);
 
   const anchors = useRef<Partial<Record<Anchor, number>>>({});
+  // This tab stays mounted with its input, so a "start" is the first focus of
+  // a fresh form — not every return from a detour. clearForm re-arms it.
+  const startedRef = useRef(false);
 
   const [posting, setPosting] = useState(false);
   const [coverUri, setCoverUri] = useState<string | null>(null);
@@ -99,6 +103,14 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
       // appear immediately the next time the seller opens this screen.
       dispatch(fetchCategories());
     }, [user?.id, dispatch]),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (startedRef.current) return;
+      startedRef.current = true;
+      track(Events.LISTING_STARTED);
+    }, []),
   );
 
   const {
@@ -170,6 +182,7 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
       quality: 0.8,
     });
     if (!result.canceled && result.assets[0]) {
+      track(Events.LISTING_PHOTO_ADDED);
       setCoverUri(result.assets[0].uri);
       setValue("cover_image", result.assets[0].uri, { shouldValidate: true });
     }
@@ -190,6 +203,7 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
       quality: 0.8,
     });
     if (!result.canceled && result.assets.length > 0) {
+      track(Events.LISTING_PHOTO_ADDED);
       const merged = [...extraUris, ...result.assets.map((a) => a.uri)].slice(0, MAX_EXTRA_PHOTOS);
       setExtraUris(merged);
       setValue("other_images", merged);
@@ -281,9 +295,12 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
         ...(data.other_images ?? []).map((uri) => uploadImageToStorage(uri, "products", "products")),
       ]);
       if (!cover.success || !cover.url) {
+        track(Events.UPLOAD_FAILED);
         Alert.alert("Upload failed", "The cover photo didn't upload. Please try again.");
         return;
       }
+      // A failed extra photo is dropped from the listing without a word.
+      if (extras.some((r) => !r.success)) track(Events.UPLOAD_FAILED);
       // Only keep values for fields this category actually defines.
       const cleanDetails: Record<string, string> = {};
       for (const field of category?.fields ?? []) {
@@ -307,6 +324,7 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
         }),
       ).unwrap();
 
+      track(Events.LISTING_PUBLISHED);
       setPosted({
         id: result.id,
         title: data.title,
@@ -322,6 +340,7 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
   };
 
   const clearForm = () => {
+    startedRef.current = false;
     reset();
     setCoverUri(null);
     setExtraUris([]);

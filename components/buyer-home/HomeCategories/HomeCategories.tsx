@@ -1,5 +1,6 @@
 import { CategoryCircle } from "@/components/_atomic/molecules";
 import { spacing } from "@/constants/tokens";
+import { Events, track } from "@/lib/analytics/events";
 import React from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import type { HomeCategoriesProps } from "./HomeCategories.types";
@@ -18,7 +19,11 @@ export function HomeCategories({ onSelect }: HomeCategoriesProps) {
           label={label}
           icon={icon}
           highlighted={category === undefined}
-          onPress={() => onSelect(category)}
+          onPress={() => {
+            // "All" isn't a category pick, just a way into Explore.
+            if (category) track(Events.CATEGORY_SELECTED);
+            onSelect(category);
+          }}
           accessibilityLabel={category ? `Browse ${category}` : "Browse all"}
         />
       ))}

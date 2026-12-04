@@ -13,6 +13,7 @@ import {
   removeItemFromCart as removeItemFromStorage,
   updateItemQuantity as updateItemQuantityStorage,
 } from '@/lib/cart/storage'
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity'
 import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events'
 import React, { createContext, useContext, useEffect, useState } from 'react'
 
@@ -83,6 +84,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const removeItem = (storeId: string, productId: string) => {
     removeItemFromStorage(storeId, productId)
     setCarts(getCartsFromStorage())
+    trackClarity(ClarityEvents.REMOVE_FROM_CART)
   }
 
   const updateQuantity = (storeId: string, productId: string, quantity: number) => {

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { AlertTriangle, Clock, CheckCircle, Shield } from 'lucide-react'
 import { reportProductNotReceived } from '@/actions/orders'
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity'
 import { hasDaysPassed, getDaysPassed } from '@/lib/utils/date'
 
 interface ReportProductButtonProps {
@@ -38,11 +39,14 @@ export default function ReportProductButton({
       const result = await reportProductNotReceived(orderId)
 
       if (result.success) {
+        trackClarity(ClarityEvents.REPORT_ISSUE_SUBMITTED)
         setIsReported(true)
       } else {
+        trackClarity(ClarityEvents.ERROR_SHOWN)
         setError(result.error || 'Failed to send alert. Please try again.')
       }
     } catch (err) {
+      trackClarity(ClarityEvents.ERROR_SHOWN)
       setError('An unexpected error occurred. Please try again.')
       console.error('Error reporting product not received:', err)
     } finally {

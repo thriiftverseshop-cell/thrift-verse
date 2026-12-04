@@ -1,4 +1,5 @@
 import { trackAdClick } from "@/lib/ad-tracking";
+import { Events, track } from "@/lib/analytics/events";
 import { adTarget, type AdPlacement, type LiveAd } from "@/lib/ads";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -22,6 +23,7 @@ export function useAdPress(placement: AdPlacement) {
 
       return () => {
         trackAdClick(ad.id, placement);
+        track(Events.AD_CLICKED, { ad_placement: placement });
         if (target.kind === "route") {
           // Campaign entries record which banner brought the entrant in.
           const href =

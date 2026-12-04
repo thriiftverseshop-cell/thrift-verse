@@ -1,6 +1,7 @@
 import { CoinsIcon, XIcon } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { getCurrentSession, getThriftcoinSettings } from "@/lib/database-helpers";
 import {
   bookEsewaCoinTopup,
@@ -107,8 +108,10 @@ export default function BuyThriftCoinScreen() {
         returnTo: safeCoinReturnTo(returnTo),
       });
       setPhase("waiting");
+      track(Events.PAYMENT_STARTED, { payment_method: "esewa" });
       await Linking.openURL(booking.deeplink);
     } catch (e: any) {
+      track(Events.PAYMENT_FAILED, { payment_method: "esewa" });
       setErrorMsg(e?.message ?? "Couldn’t start Thrift Coin purchase.");
       setPhase("error");
     }
@@ -132,7 +135,10 @@ export default function BuyThriftCoinScreen() {
   const cancel = () => {
     // Closing while eSewa is open abandons that payment: the campaign card
     // shows "Payment not complete" rather than a fresh Load button.
-    if (phase === "waiting") setCoinTopupUnpaid(true);
+    if (phase === "waiting") {
+      setCoinTopupUnpaid(true);
+      track(Events.PAYMENT_CANCELLED, { payment_method: "esewa" });
+    }
     clearPendingEsewaIntent();
     if (router.canGoBack()) router.back();
     else router.replace("/(tabs)/earnings" as any);

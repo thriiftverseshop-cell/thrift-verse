@@ -2,12 +2,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 import { useMakeOfferEnabled, useMyProductOffer } from "@/hooks/usePriceOffers";
+import { Events, track } from "@/lib/analytics/events";
 import { fetchSellerSummary, fetchSimilarProducts, type SellerSummary } from "@/lib/product-detail";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { deleteProduct, fetchProductById, PRODUCT_UNAVAILABLE } from "@/store/productsSlice";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Linking, Share } from "react-native";
 
 /**
@@ -58,6 +59,14 @@ export function useProductDetail(id: string | undefined) {
       if (id && selectedProduct?.id !== id) dispatch(fetchProductById(id));
     }, [id, selectedProduct?.id, dispatch]),
   );
+
+  // Once per listing per visit: the product object is replaced on every refetch.
+  const viewedId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!product?.id || isOwner || viewedId.current === product.id) return;
+    viewedId.current = product.id;
+    track(Events.PRODUCT_VIEWED);
+  }, [product?.id, isOwner]);
 
   const storeId = product?.store_id;
   useEffect(() => {
@@ -125,7 +134,11 @@ export function useProductDetail(id: string | undefined) {
         message: `Check out "${product.title}" on Thriftverse!\n\n${productUrl}`,
         url: productUrl,
         title: product.title,
-      }).catch(() => {});
+      })
+        .then((result) => {
+          if (result.action === Share.sharedAction) track(Events.PRODUCT_SHARED, { share_target: "product" });
+        })
+        .catch(() => {});
     },
     openWebsite: () => {
       if (!product) return;
@@ -136,6 +149,7 @@ export function useProductDetail(id: string | undefined) {
     viewStore: () => product && router.push(`/store/${product.store_id}` as never),
     buyNow: () => {
       if (!product) return;
+      track(Events.BUY_NOW);
       const href = acceptedOffer
         ? `/checkout?productId=${product.id}&quantity=1&priceOfferId=${acceptedOffer.id}`
         : `/checkout?productId=${product.id}&quantity=${quantity}`;
@@ -145,6 +159,7 @@ export function useProductDetail(id: string | undefined) {
       if (!product || !user) return false;
       try {
         await dispatch(deleteProduct({ productId: product.id, storeId: user.id })).unwrap();
+        track(Events.LISTING_DELETED);
         toast.success("Listing deleted");
         router.back();
         return true;

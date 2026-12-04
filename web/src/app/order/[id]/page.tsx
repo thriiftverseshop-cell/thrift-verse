@@ -1,3 +1,4 @@
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import FlowHeader from '@/_components/checkout/FlowHeader';
 import OrderAccessGate from '@/_components/checkout/OrderAccessGate';
 import PaidCartCleanup from '@/_components/checkout/PaidCartCleanup';
@@ -11,6 +12,7 @@ import ReportProductButton from '@/_components/ReportProductButton';
 import { getProfileById } from '@/actions';
 import { getOrderWithItems } from '@/actions/orders';
 import { getProductById } from '@/actions/products';
+import { ClarityEvents } from '@/lib/analytics/clarity';
 import { pinTint } from '@/lib/card-layout';
 import { isOrderAccessKey } from '@/lib/order-access';
 import {
@@ -111,8 +113,16 @@ export default async function OrderDetailsPage({
     Math.max(0, itemsSubtotal - discountedItemsTotal);
   const hasOffer = Boolean(order.offer_code_text) && offerDiscountAmount > 0;
   // Canonical check — matches 'COD', legacy 'Cash on Delivery', 'cod', etc.
-  const isCodOrder =
-    normalizePaymentMethod(order.payment_method) === PAYMENT_METHOD.COD;
+  const paymentMethod = normalizePaymentMethod(order.payment_method);
+  const isCodOrder = paymentMethod === PAYMENT_METHOD.COD;
+  // A COD order is counted at checkout, when it's created. An online one is
+  // counted here: this page is where the gateway's confirmed payment lands.
+  const onlinePaymentTag =
+    paymentMethod === PAYMENT_METHOD.ESEWA
+      ? 'esewa'
+      : paymentMethod === PAYMENT_METHOD.FONEPAY
+        ? 'fonepay'
+        : undefined;
   const isBranchPickup = order.shipping_option === 'branch';
   const address = order.shipping_address;
 
@@ -197,6 +207,24 @@ export default async function OrderDetailsPage({
             <RemainingCartNotice />
           </>
         )}
+
+        {justPlaced && onlinePaymentTag && (
+          <>
+            <TrackOnView
+              key={`paid-${order.id}`}
+              event={ClarityEvents.PAYMENT_SUCCESS}
+              tags={{ payment_method: onlinePaymentTag }}
+              onceKey={`payment_success:${order.id}`}
+            />
+            <TrackOnView
+              key={`placed-${order.id}`}
+              event={ClarityEvents.ORDER_PLACED}
+              tags={{ payment_method: onlinePaymentTag }}
+              onceKey={`order_placed:${order.id}`}
+            />
+          </>
+        )}
+        {!justPlaced && <TrackOnView key={order.id} event={ClarityEvents.ORDER_VIEWED} />}
 
         <section aria-label="Your parcel" className="border-border flex flex-col gap-3.5 rounded-[28px] border p-5">
           <div className="flex items-center justify-between gap-2.5">

@@ -15,13 +15,14 @@ import {
   createUserProfile,
   verifyProfileExists,
 } from "@/lib/database-helpers";
+import { Events, track } from "@/lib/analytics/events";
 import { supabase } from "@/lib/supabase";
 import { NEPAL_PHONE_REGEX } from "@/lib/validations/signup-step4";
 import { fetchUserProfile, setFormData } from "@/store";
 import { useAppDispatch } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { ScrollView, View } from "react-native";
 import * as yup from "yup";
@@ -69,6 +70,11 @@ export default function GoogleProfileSetupScreen() {
       acceptedTerms: false,
     },
   });
+
+  // A first Google sign-in with no profile yet lands here, not on step 1.
+  useEffect(() => {
+    track(Events.SIGNUP_STARTED);
+  }, []);
 
   if (!user) return null;
 

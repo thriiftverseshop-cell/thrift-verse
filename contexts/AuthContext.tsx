@@ -1,3 +1,4 @@
+import { Events, track } from "@/lib/analytics/events";
 import { logOAuthResult, logOAuthStart, probeOAuthUrl } from "@/lib/auth/oauthDebug";
 import { setRememberMe } from "@/lib/auth/rememberMe";
 import { clearSignupDraft } from "@/lib/auth/signupDraft";
@@ -193,12 +194,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       dispatch(setSession(data.session));
       dispatch(setUser(data.user));
+      track(Events.LOGIN_SUCCESS);
 
       if (data.user) {
         await dispatch(fetchUserProfile(data.user.id));
         dispatch(fetchUnreadCount(data.user.id));
         await savePushTokenToProfile(data.user.id);
       }
+    } else {
+      track(Events.LOGIN_FAILED);
     }
 
     return { error };
@@ -282,6 +286,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await setRememberMe(true);
 
+      // google_login says which door; login_success counts every sign-in.
+      track(Events.GOOGLE_LOGIN);
+      track(Events.LOGIN_SUCCESS);
       return { error: null };
     } catch (error) {
       console.error("Unexpected Google sign in error:", error);
@@ -372,6 +379,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await setRememberMe(true);
 
+      track(Events.LOGIN_SUCCESS);
       return { error: null };
     } catch (error: any) {
       if (error.code === "ERR_REQUEST_CANCELED") {
@@ -459,6 +467,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await setRememberMe(true);
 
+      track(Events.LOGIN_SUCCESS);
       return { error: null };
     } catch (error) {
       console.error("Unexpected Apple OAuth error:", error);

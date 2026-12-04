@@ -1,11 +1,13 @@
 'use client';
 
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import FadeImage from '@/_components/common/FadeImage';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import { CATEGORY_ICONS } from '@/lib/category-icons';
 import { copyLink, shareProduct } from '@/_components/product/share';
 import { useCart } from '@/contexts/CartContext';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { pinTint } from '@/lib/card-layout';
 import { freeDeliveryBadge } from '@/lib/free-delivery';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
@@ -257,7 +259,7 @@ export default function StoreSite({
           <div className="mt-2 flex shrink-0 gap-2 lg:mt-0 lg:flex-col">
             <button
               type="button"
-              onClick={() => copyLink(storeUrl)}
+              onClick={() => copyLink(storeUrl, 'store')}
               className="bg-surface inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 text-[13px] font-bold lg:h-[46px] lg:px-5 lg:text-sm"
             >
               <Link2 className="hidden h-[17px] w-[17px] lg:block" strokeWidth={2} aria-hidden />
@@ -266,7 +268,7 @@ export default function StoreSite({
             </button>
             <button
               type="button"
-              onClick={() => shareProduct(storeUrl, store.name)}
+              onClick={() => shareProduct(storeUrl, store.name, 'store')}
               className="bg-primary text-surface inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 text-[13px] font-bold lg:h-[46px] lg:px-5 lg:text-sm"
             >
               <Share className="hidden h-[17px] w-[17px] lg:block" strokeWidth={2} aria-hidden />
@@ -303,7 +305,10 @@ export default function StoreSite({
                   count={matching.filter((p) => p.category === name).length}
                   icon={CATEGORY_ICONS[name] ?? Tag}
                   on={category === name}
-                  onClick={() => setCategory(name)}
+                  onClick={() => {
+                    if (category !== name) trackClarity(ClarityEvents.CATEGORY_SELECTED);
+                    setCategory(name);
+                  }}
                 />
               ))}
             </div>
@@ -314,7 +319,10 @@ export default function StoreSite({
                     chevron sits next to it instead of the longest option. */}
                 <select
                   value={sort}
-                  onChange={(e) => setSort(e.target.value as SortOption)}
+                  onChange={(e) => {
+                    trackClarity(ClarityEvents.FILTER_APPLIED);
+                    setSort(e.target.value as SortOption);
+                  }}
                   className="bg-fill text-primary h-10 cursor-pointer appearance-none rounded-full pr-9 pl-4 text-[13px] font-semibold outline-none [field-sizing:content]"
                 >
                   <option value="newest">Newest</option>
@@ -333,6 +341,9 @@ export default function StoreSite({
 
         {shown.length === 0 ? (
           <div className="bg-panel rounded-[28px] px-6 py-14 text-center">
+            {/* Once while it stays on screen: the search filters as you type. */}
+            <TrackOnView event={ClarityEvents.EMPTY_STATE_SEEN} />
+            {query.trim() && <TrackOnView event={ClarityEvents.SEARCH_NO_RESULTS} />}
             <b className="text-lg">{products.length === 0 ? 'No pieces here yet' : 'Nothing matches that'}</b>
             <p className="text-muted mt-2 text-sm">
               {products.length === 0

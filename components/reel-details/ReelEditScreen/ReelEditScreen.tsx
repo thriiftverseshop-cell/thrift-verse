@@ -6,6 +6,7 @@ import { colors, fonts, spacing } from "@/constants/tokens";
 import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useTaggableListings } from "@/hooks/useTaggableListings";
 import { useTagSelection } from "@/hooks/useTagSelection";
+import { Events, track } from "@/lib/analytics/events";
 import { fetchListingsByIds, withTaggedFirst } from "@/lib/reel-tagging";
 import { fetchReel, updateReel } from "@/lib/reels";
 import type { Product } from "@/lib/types/database";
@@ -63,6 +64,7 @@ export function ReelEditScreen({ reelId }: ReelEditScreenProps) {
     setSaving(true);
     try {
       await updateReel(reel.id, { caption: caption.trim(), productIds: selectedIds });
+      track(Events.REEL_EDITED);
       router.back();
     } catch {
       // updateReel already logged it; stay on the screen so nothing is lost.

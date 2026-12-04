@@ -1,4 +1,5 @@
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { paymentMethodLabel } from "@/lib/payment-method";
 import { downloadReceipt, type ReceiptData, shareReceipt } from "@/lib/receipt";
 import type { OrderDetail } from "@/lib/types/order";
@@ -34,7 +35,10 @@ export function useReceiptActions(order: OrderDetail) {
     setBusy("download");
     try {
       const result = await downloadReceipt(toReceiptData(order));
-      if (result.status === "saved") toast.success(`Receipt saved to ${result.location}`);
+      if (result.status === "saved") {
+        track(Events.RECEIPT_DOWNLOADED);
+        toast.success(`Receipt saved to ${result.location}`);
+      }
       else if (result.status === "denied") toast.error("Pick a folder to save the receipt");
       else toast.error("Saving isn't available on this device");
     } catch (e) {
@@ -49,7 +53,8 @@ export function useReceiptActions(order: OrderDetail) {
     if (busy) return;
     setBusy("share");
     try {
-      if (!(await shareReceipt(toReceiptData(order)))) toast.error("Sharing isn't available on this device");
+      if (await shareReceipt(toReceiptData(order))) track(Events.RECEIPT_SHARED);
+      else toast.error("Sharing isn't available on this device");
     } catch (e) {
       console.error("Receipt share failed:", e);
       toast.error("Couldn't generate the receipt");

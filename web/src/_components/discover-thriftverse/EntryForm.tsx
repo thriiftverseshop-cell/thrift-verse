@@ -1,6 +1,7 @@
 'use client';
 
 import { checkWhatsappAvailable, submitDiscoverEntry } from '@/actions/discover-thriftverse';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import {
   DT_PLATFORMS,
   type DtActivity,
@@ -30,6 +31,13 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
   const mountedAtRef = useRef<number | null>(null);
   const elapsedRef = useRef<number | undefined>(undefined);
   const sourceRef = useRef<string | null>(null);
+  // The first field the visitor touches starts the entry, once per form.
+  const startedRef = useRef(false);
+  const noteStarted = () => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    trackClarity(ClarityEvents.CAMPAIGN_ENTRY_STARTED);
+  };
 
   const {
     register,
@@ -165,6 +173,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
     });
 
     if (result.success && result.code) {
+      trackClarity(ClarityEvents.CAMPAIGN_ENTRY_SUBMITTED);
       reset();
       onSuccess({
         code: result.code,
@@ -174,6 +183,7 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
         submittedAt: Date.now(),
       });
     } else {
+      trackClarity(ClarityEvents.ERROR_SHOWN);
       toast.error(result.error || 'Something went wrong. Please try again.');
     }
   };
@@ -221,7 +231,12 @@ export default function EntryForm({ onSuccess }: EntryFormProps) {
             </button>
           </div>
 
-          <form onSubmit={handleFormSubmit} className="relative space-y-5" noValidate>
+          <form
+            onSubmit={handleFormSubmit}
+            onFocus={noteStarted}
+            className="relative space-y-5"
+            noValidate
+          >
             {/* Honeypot - off-screen rather than display:none, which some bots skip. */}
             <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
               <label htmlFor="dt-website">Website</label>

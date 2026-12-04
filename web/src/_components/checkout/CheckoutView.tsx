@@ -8,6 +8,7 @@ import type { PaymentMethod } from '@/_components/PaymentMethodSelector';
 import PolicyAcceptance from '@/_components/PolicyAcceptance';
 import { getShippingFee } from '@/_components/ShippingOptionSelector';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { AnalyticsEvents, trackEvent } from '@/lib/analytics/events';
 import { pinTint } from '@/lib/card-layout';
 import { districtsOfNepal } from '@/lib/constants/districts';
@@ -250,15 +251,18 @@ export default function CheckoutView({
         itemsSubtotal: itemsTotal,
       });
       if (!result.success || !result.offer) {
+        trackClarity(ClarityEvents.OFFER_CODE_FAILED);
         setOfferError(result.error || 'Invalid offer code');
         setAppliedOffer(null);
         return;
       }
       setAppliedOffer(result.offer);
       setOfferCode(result.offer.code);
+      trackClarity(ClarityEvents.OFFER_CODE_APPLIED);
       toast.success(`Offer applied: ${result.offer.discountPercent}% off`);
     } catch (error) {
       console.error('Failed to apply offer code:', error);
+      trackClarity(ClarityEvents.OFFER_CODE_FAILED);
       setOfferError('Could not apply offer code right now.');
       setAppliedOffer(null);
     } finally {
@@ -275,9 +279,11 @@ export default function CheckoutView({
   const fail = (message?: string, prefix = '') => {
     setProcessing(false);
     if (isOfferFailure(message)) {
+      trackClarity(ClarityEvents.OFFER_CODE_FAILED);
       setOfferError(message || 'Invalid offer code');
       setAppliedOffer(null);
     }
+    trackClarity(ClarityEvents.ERROR_SHOWN);
     toast.error(message ? `${prefix}${message}` : `${prefix}Something went wrong`);
   };
 
@@ -286,6 +292,7 @@ export default function CheckoutView({
 
     const valid = await trigger();
     if (!valid) {
+      trackClarity(ClarityEvents.ERROR_SHOWN);
       toast.error('Please fill in all required fields');
       const firstInvalid = (
         ['buyer_name', 'phone', 'buyer_email', 'district', 'city', 'street'] as const
@@ -302,6 +309,7 @@ export default function CheckoutView({
       setPolicyError(
         'Please accept the Terms of Service and Return & Refund Policy to continue.'
       );
+      trackClarity(ClarityEvents.ERROR_SHOWN);
       toast.error('Please accept the terms and return & refund policy');
       return;
     }
@@ -345,6 +353,8 @@ export default function CheckoutView({
 
       if (method === 'cod') {
         if (result.success && result.orderId) {
+          // Online orders count on the order page, once the payment is confirmed.
+          trackClarity(ClarityEvents.ORDER_PLACED, { payment_method: 'cod' });
           onOrderPlaced?.(method);
           toast.success('Order placed successfully!');
           router.push(
@@ -354,6 +364,7 @@ export default function CheckoutView({
           fail(result.error || 'Failed to place order');
         }
       } else if (result.success && result.formHtml) {
+        trackClarity(ClarityEvents.PAYMENT_STARTED, { payment_method: method });
         onOrderPlaced?.(method);
         const paymentWindow = window.open('', '_self');
         if (paymentWindow) {
@@ -365,6 +376,7 @@ export default function CheckoutView({
       }
     } catch (error) {
       console.error('Error processing order:', error);
+      trackClarity(ClarityEvents.ERROR_SHOWN);
       toast.error('Failed to process order. Please try again.');
       setProcessing(false);
     }

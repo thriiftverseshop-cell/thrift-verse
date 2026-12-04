@@ -1,6 +1,7 @@
 import { SelectableChip } from "@/components/_atomic/molecules";
 import { PRODUCT_CATEGORIES } from "@/constants/categories";
 import { spacing } from "@/constants/tokens";
+import { Events, track } from "@/lib/analytics/events";
 import React from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import type { CategoryChipRowProps } from "./CategoryChipRow.types";
@@ -22,7 +23,10 @@ export function CategoryChipRow({ selected, onSelect }: CategoryChipRowProps) {
           size="sm"
           label={category}
           selected={selected === category}
-          onPress={() => onSelect(category)}
+          onPress={() => {
+            track(Events.CATEGORY_SELECTED);
+            onSelect(category);
+          }}
         />
       ))}
     </ScrollView>

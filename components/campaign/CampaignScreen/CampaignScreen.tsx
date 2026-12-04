@@ -5,12 +5,13 @@ import { colors, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useCampaign } from "@/hooks/useCampaign";
+import { Events, track } from "@/lib/analytics/events";
 import { campaignDraftKey } from "@/lib/campaign-draft";
 import { campaignOpensLabel, campaignPhase, type CampaignEntry, type CampaignState } from "@/lib/campaigns";
 import { getPendingEsewaIntent, isCoinTopupUnpaid } from "@/lib/payments/esewaIntent";
 import { useAppSelector } from "@/store/hooks";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CampaignEntered } from "../CampaignEntered";
@@ -37,6 +38,15 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
   const { state, status, refreshing, refresh, markEntered } = useCampaign(slug);
   const [authOpen, setAuthOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
+
+  // Once per campaign per visit, when it has loaded; every focus refetches it.
+  const viewedSlug = useRef<string | null>(null);
+  const loadedSlug = state?.campaign.slug ?? null;
+  useEffect(() => {
+    if (!loadedSlug || viewedSlug.current === loadedSlug) return;
+    viewedSlug.current = loadedSlug;
+    track(Events.CAMPAIGN_VIEWED);
+  }, [loadedSlug]);
 
   const loadCoins = () =>
     router.push({ pathname: "/thriftcoin/buy", params: { returnTo: `/campaign/${slug}` } } as never);
@@ -198,7 +208,11 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
             label={ended ? "Follow on WhatsApp" : "Join our WhatsApp channel"}
             size="hero"
             fullWidth
-            onPress={() => Linking.openURL(campaign.whatsappChannelUrl!).catch(() => {})}
+            onPress={() =>
+              Linking.openURL(campaign.whatsappChannelUrl!)
+                .then(() => track(Events.CAMPAIGN_WHATSAPP_JOINED))
+                .catch(() => {})
+            }
           />
         ) : undefined,
       );

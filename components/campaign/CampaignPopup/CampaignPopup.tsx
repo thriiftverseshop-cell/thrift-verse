@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { radius } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTour } from "@/contexts/TourContext";
+import { Events, track } from "@/lib/analytics/events";
 import { setReturnTo } from "@/lib/auth-return";
 import { holdHomeOverlayWhenFree, releaseHomeOverlay } from "@/lib/home-overlay";
 import { supabase } from "@/lib/supabase";
@@ -43,6 +44,7 @@ export function CampaignPopup() {
       cancelWait = holdHomeOverlayWhenFree(() => {
         shownThisLaunch = true;
         setPopup({ slug: row.slug, imageUrl: row.popup_image_url });
+        track(Events.CAMPAIGN_POPUP_SHOWN);
       });
     });
     return () => {
@@ -59,6 +61,7 @@ export function CampaignPopup() {
   const open = () => {
     if (!popup) return;
     const path = `/campaign/${popup.slug}?src=popup`;
+    track(Events.CAMPAIGN_POPUP_CLICKED);
     close();
     if (user) {
       router.push(path as never);
