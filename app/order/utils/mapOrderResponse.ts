@@ -11,9 +11,11 @@ export function mapOrderResponse(o: any, orderItems: any[]): OrderDetail {
   const productPrice = (o.amount || 0) - shippingFee;
   const itemsSubtotal = o.items_subtotal ?? productPrice;
   const discountedItemsTotal = o.discounted_items_total ?? itemsSubtotal;
+  // A Thriftverse offer (072) is its own discount, never a code's.
+  const platformOfferDiscount = Number(o.platform_offer_discount) || 0;
   const offerDiscountAmount =
     o.offer_discount_amount ??
-    Math.max(0, Math.round((itemsSubtotal - discountedItemsTotal) * 100) / 100);
+    Math.max(0, Math.round((itemsSubtotal - discountedItemsTotal - platformOfferDiscount) * 100) / 100);
   const hasOfferMetadata =
     o.offer_code_id != null || o.offer_code_text != null ||
     o.offer_discount_percent != null || offerDiscountAmount > 0;
@@ -89,6 +91,8 @@ export function mapOrderResponse(o: any, orderItems: any[]): OrderDetail {
       offerCode: hasOfferMetadata ? derivedOfferCode : null,
       offerDiscountPercent: o.offer_discount_percent || null,
       offerDiscountAmount,
+      offerSource: o.offer_source === "admin" || o.offer_source === "seller" ? o.offer_source : null,
+      platformOfferDiscount,
       total: o.amount,
       sellersEarning: o.sellers_earning || productPrice,
     },

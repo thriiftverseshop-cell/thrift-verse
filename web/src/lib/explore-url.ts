@@ -109,3 +109,27 @@ export function writeFilterUrl(filters: ProductFilters) {
     `${window.location.pathname}${search ? `?${search}` : ''}`
   );
 }
+
+/** The ?brand=<slug> filter (app migration 075), from the URL. */
+export function readBrandUrl(): string | null {
+  return new URLSearchParams(window.location.search).get('brand') || null;
+}
+
+/**
+ * Mirrors the brand pick into the URL, so the product page's brand link
+ * (/shop?brand=nike) and coming back from a product both keep it. Replaces
+ * the entry and fires no event, like writeFilterUrl.
+ */
+export function writeBrandUrl(slug: string | null) {
+  const params = new URLSearchParams(window.location.search);
+  if (slug) params.set('brand', slug);
+  else params.delete('brand');
+
+  const search = params.toString();
+  if (search === window.location.search.replace(/^\?/, '')) return;
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${window.location.pathname}${search ? `?${search}` : ''}`
+  );
+}

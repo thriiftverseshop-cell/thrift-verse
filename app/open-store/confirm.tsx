@@ -11,6 +11,7 @@ import { openStoreRoute } from "@/constants/open-store";
 import { alpha, colors, fonts } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSwitchToCloset } from "@/hooks/useSwitchToCloset";
+import { Events, track } from "@/lib/analytics/events";
 import { confirmStoreAccount, resumeOpenStoreRoute } from "@/lib/open-store";
 import { fetchUserProfile } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -95,6 +96,7 @@ export default function OpenStoreConfirmScreen() {
 
   const handleSignOut = async () => {
     await signOut();
+    track(Events.LOGOUT);
     router.replace("/(auth)/welcome");
   };
 

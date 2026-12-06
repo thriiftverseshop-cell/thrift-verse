@@ -1,7 +1,7 @@
 import { isNetworkError } from './fetch-with-retry';
 import { onlyVisibleSellers, VISIBLE_SELLER_EMBED, withoutSellerGate } from './product-stores';
 import { supabase } from './supabase';
-import { Category, PaginatedResponse, ProductWithStore, Profile } from './types/database';
+import { Category, PaginatedResponse, ProductWithStore, Profile, Subcategory } from './types/database';
 
 /**
  * Get all active categories (with their quality checklists), ordered the same
@@ -26,10 +26,47 @@ export const getCategories = async (): Promise<Category[]> => {
       return [];
     }
 
-    return (data as Category[]) || [];
+    const categories = (data as Category[]) || [];
+    const subcategories = await getSubcategories();
+    // undefined = the 071 table isn't there yet, so the forms don't send its columns.
+    if (!subcategories) return categories;
+    return categories.map((category) => ({
+      ...category,
+      subcategories: subcategories.filter((sub) => sub.category_id === category.id),
+    }));
   } catch (error) {
     console.error('Failed to fetch categories:', error);
     return [];
+  }
+};
+
+const SUBCATEGORY_FIELDS = 'id, category_id, name, slug, icon, sort_order, is_active';
+
+/**
+ * Every sub-category (migration 071), hidden ones included so an old listing
+ * can still name its own; pickers show only active ones. After 075 this also
+ * holds the seller's own suggestions waiting for approval (status 'pending').
+ * null when the table isn't there yet or the fetch failed.
+ */
+const getSubcategories = async (): Promise<Subcategory[] | null> => {
+  try {
+    const fetchRows = (fields: string) =>
+      supabase
+        .from('subcategories')
+        .select(fields)
+        .order('sort_order', { ascending: true })
+        .order('name', { ascending: true });
+    let { data, error } = await fetchRows(`${SUBCATEGORY_FIELDS}, status`);
+    // 42703: no status column — 075 isn't applied yet.
+    if (error?.code === '42703') ({ data, error } = await fetchRows(SUBCATEGORY_FIELDS));
+    if (error) {
+      if (error.code !== 'PGRST205' && !isNetworkError(error)) console.error('Error fetching subcategories:', error);
+      return null;
+    }
+    return (data as unknown as Subcategory[]) ?? [];
+  } catch (error) {
+    console.error('Failed to fetch subcategories:', error);
+    return null;
   }
 };
 

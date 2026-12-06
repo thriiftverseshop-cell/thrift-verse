@@ -1,4 +1,5 @@
 import { isNetworkError } from "./fetch-with-retry";
+import { platformCodeError, validatePlatformOfferCode, type PlatformOfferItemInput } from "./platform-offers-api";
 import { offerErrorMessage } from "./price-offer-rules";
 import type { ShoppingPreferences } from "./shopping-preferences";
 import { supabase } from "./supabase";
@@ -739,9 +740,10 @@ export interface AppliedCheckoutOffer {
   expiresAt: string | null;
   /**
    * Which system the code belongs to. Seller codes are scoped to one store;
-   * admin codes are platform-wide and funded by the platform.
+   * admin codes are platform-wide and funded by the platform; "platform" is
+   * a Thriftverse code offer (072), also platform-funded, for some categories.
    */
-  source: "seller" | "admin";
+  source: "seller" | "admin" | "platform";
 }
 
 /**
@@ -749,11 +751,18 @@ export interface AppliedCheckoutOffer {
  * Mirrors the web's resolveAppliedOfferForCheckout, but goes through the
  * SECURITY DEFINER RPC (008 migration) since RLS won't let a buyer read a
  * seller's offer_codes row directly.
+ *
+ * Lookup order: the seller's code → a Thriftverse code offer (072, needs
+ * `items`) → a platform-wide admin promo code. `offer.source` says which.
  */
 export const validateCheckoutOfferCode = async (params: {
   sellerId: string;
   code: string;
   itemsSubtotal: number;
+  /** The order's items — needed to check a Thriftverse code offer. */
+  items?: PlatformOfferItemInput[];
+  /** For a Thriftverse code's once-per-buyer limit. */
+  buyerEmail?: string | null;
 }): Promise<{
   success: boolean;
   offer?: AppliedCheckoutOffer;
@@ -803,14 +812,37 @@ export const validateCheckoutOfferCode = async (params: {
 
     const row = Array.isArray(data) ? data[0] : data;
     if (!row) {
-      // No seller code matched — fall back to a platform-wide admin code.
-      // One code per order: we only reach here when the seller path is empty.
+      // No seller code matched — try a Thriftverse code offer, then a
+      // platform-wide admin code. One code per order: we only reach here
+      // when the seller path is empty.
+      const platform = params.items?.length
+        ? await validatePlatformOfferCode({ code: normalized, items: params.items, buyerEmail: params.buyerEmail })
+        : null;
+      if (platform?.valid && platform.offerId && platform.totalDiscount > 0) {
+        return {
+          success: true,
+          offer: {
+            offerCodeId: platform.offerId,
+            code: normalized,
+            discountPercent: platform.discountType === "percent" ? platform.value : null,
+            itemsSubtotal: platform.itemsSubtotal,
+            discountAmount: platform.totalDiscount,
+            discountedItemsTotal: platform.itemsSubtotal - platform.totalDiscount,
+            expiresAt: null,
+            source: "platform",
+          },
+        };
+      }
       const adminResult = await validateAdminCheckoutOfferCode({
         code: normalized,
         itemsSubtotal: params.itemsSubtotal,
       });
       if (adminResult.success && adminResult.offer) {
         return adminResult;
+      }
+      // A Thriftverse code that exists but doesn't fit this order says why.
+      if (platform && platform.reason && platform.reason !== "NOT_FOUND") {
+        return { success: false, error: platformCodeError(platform) };
       }
       return { success: false, error: "Invalid or expired offer code." };
     }
@@ -3500,12 +3532,15 @@ export const createBuyerCodOrder = async (
         p_shipping_fee: params.shippingFee,
         p_order_code: orderCode,
         p_buyer_notes: params.buyerNotes ?? null,
-        // Seller and admin codes travel in separate params — only one is ever
-        // set (one code per order). The RPC re-resolves whichever is present.
+        // Seller, admin and Thriftverse codes travel in separate params — only
+        // one is ever set (one code per order). The RPC re-resolves whichever
+        // is present, and weighs it against the automatic Thriftverse offer.
         p_offer_code:
-          params.offer?.source === "admin" ? null : params.offer?.code ?? null,
+          params.offer?.source === "seller" ? params.offer.code : null,
         p_admin_offer_code:
           params.offer?.source === "admin" ? params.offer.code : null,
+        // Only sent when set, so the call still matches a database without 072.
+        ...(params.offer?.source === "platform" ? { p_platform_offer_code: params.offer.code } : {}),
         ...(params.priceOfferId ? { p_price_offer_id: params.priceOfferId } : {}),
       },
     );

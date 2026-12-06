@@ -9,13 +9,13 @@ export interface MasonryItem {
   node: React.ReactNode;
 }
 
-// Columns hold at least 220px plus the 16px gutter, capped at six.
+// Columns hold at least 220px plus the 16px gutter, capped at `maxColumns` (six by default).
 const MIN_COLUMN = 220;
 const GUTTER = 16;
 
-function columnsFor(width: number) {
+function columnsFor(width: number, maxColumns: number) {
   if (width < 600) return 2;
-  return Math.max(2, Math.min(6, Math.floor((width + GUTTER) / (MIN_COLUMN + GUTTER))));
+  return Math.max(2, Math.min(maxColumns, Math.floor((width + GUTTER) / (MIN_COLUMN + GUTTER))));
 }
 
 /**
@@ -28,7 +28,13 @@ function columnsFor(width: number) {
  * switches to the stable layout once measured. Only a full page load shows
  * that switch.
  */
-export default function Masonry({ items }: { items: MasonryItem[] }) {
+export default function Masonry({
+  items,
+  maxColumns = 6,
+}: {
+  items: MasonryItem[];
+  maxColumns?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [columnCount, setColumnCount] = useState<number | null>(null);
 
@@ -37,12 +43,12 @@ export default function Masonry({ items }: { items: MasonryItem[] }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setColumnCount(columnsFor(el.clientWidth));
+    const measure = () => setColumnCount(columnsFor(el.clientWidth, maxColumns));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [maxColumns]);
 
   const columns = useMemo(() => {
     if (!columnCount) return null;
@@ -71,7 +77,10 @@ export default function Masonry({ items }: { items: MasonryItem[] }) {
           ))}
         </div>
       ) : (
-        <div className="columns-2 gap-x-2.5 sm:columns-[6_220px] sm:gap-x-4">
+        <div
+          className="columns-2 gap-x-2.5 sm:[columns:var(--mc)_220px] sm:gap-x-4"
+          style={{ '--mc': maxColumns } as React.CSSProperties}
+        >
           {items.map((item) => (
             <div key={item.key} className="mb-4 break-inside-avoid sm:mb-6">
               {item.node}

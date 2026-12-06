@@ -20,6 +20,8 @@ export interface CampaignEntryFormProps {
   source: string | null;
   /** Drawn above the form inside the scroll — the hero. */
   header: ReactNode;
+  /** Drawn below the form inside the scroll — the campaign's products (073). */
+  footer?: ReactNode;
   refreshing: boolean;
   onRefresh: () => void;
   onLoadCoins: () => void;

@@ -10,7 +10,7 @@ import type { OfferCodeTicketProps } from "./OfferCodeTicket.types";
  * The offer code as a dashed ticket (Flow 03 D): type a code and Apply, or
  * see "RIMA20 applied · 20% off · − Rs 300" with Remove.
  */
-export function OfferCodeTicket({ applied, input, onInputChange, onApply, onRemove, loading, error }: OfferCodeTicketProps) {
+export function OfferCodeTicket({ applied, input, onInputChange, onApply, onRemove, loading, error, notice }: OfferCodeTicketProps) {
   if (applied) {
     const percent = applied.discountPercent != null ? `${applied.discountPercent}% off · ` : "";
     return (
@@ -62,6 +62,10 @@ export function OfferCodeTicket({ applied, input, onInputChange, onApply, onRemo
         <Typography variation="caption" style={styles.error}>
           {error}
         </Typography>
+      ) : notice ? (
+        <Typography variation="caption" style={styles.notice}>
+          {notice}
+        </Typography>
       ) : null}
     </View>
   );
@@ -98,4 +102,5 @@ const styles = StyleSheet.create({
   applyOff: { opacity: 0.35 },
   applyText: { fontFamily: fonts.bold, color: colors.white },
   error: { color: colors.error, marginTop: 6, paddingHorizontal: 18 },
+  notice: { color: colors.inkSoft, marginTop: 6, paddingHorizontal: 18 },
 });

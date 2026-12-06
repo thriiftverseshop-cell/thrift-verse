@@ -1,6 +1,9 @@
-import { EmptyState, ProductGridCard, ProductGridCardSkeleton, ResultSummary } from "@/components/_atomic/molecules";
+import { ProductGridCard, ProductGridCardSkeleton, ResultSummary } from "@/components/_atomic/molecules";
+import { RequestEmptyState } from "@/components/buyer-requests/RequestEmptyState";
 import { colors, spacing } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
+import { cardBrandName } from "@/lib/brands";
+import { Events, track } from "@/lib/analytics/events";
 import { searchProducts } from "@/lib/explore-search";
 import { productImageUri } from "@/lib/home-feed";
 import { productDiscount } from "@/lib/product-discount";
@@ -8,7 +11,7 @@ import { isNearEnd } from "@/lib/scroll-helpers";
 import { rankBySize } from "@/lib/size-preference";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { FilterChipRow } from "../FilterChipRow";
 import type { ProductResultsProps } from "./ProductResults.types";
@@ -16,7 +19,11 @@ import type { ProductResultsProps } from "./ProductResults.types";
 const PAGE_SIZE = 20;
 const GAP = 12;
 
-/** Products tab: filters, result count with Save search, and a 2-column grid. Stores have their own tab. */
+/**
+ * Products tab: filters, result count with Save search, and a 2-column grid.
+ * Stores have their own tab. No finds offers to make a request for what they
+ * searched.
+ */
 export function ProductResults(props: ProductResultsProps) {
   const { search, size, bottomPadding } = props;
   const router = useRouter();
@@ -28,6 +35,12 @@ export function ProductResults(props: ProductResultsProps) {
   const products = usePagedList<ProductWithStore>(`products:${key}`, fetchProducts, PAGE_SIZE);
 
   const ranked = search.filters.sizeFirst && size ? rankBySize(products.items, size) : products.items;
+  const nothingFound = !products.loading && ranked.length === 0;
+
+  // Once per query + filter set that finds nothing.
+  useEffect(() => {
+    if (nothingFound) track(Events.SEARCH_NO_RESULTS);
+  }, [nothingFound, key]);
 
   return (
     <>
@@ -46,10 +59,14 @@ export function ProductResults(props: ProductResultsProps) {
           actionIcon={props.isSearchSaved ? "check" : "bell"}
           onAction={props.onToggleSaveSearch}
         />
-        {!products.loading && ranked.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <EmptyState title={`No finds for "${search.query}"`} description="Try another word or fewer filters." />
-          </View>
+        {nothingFound ? (
+          <RequestEmptyState
+            source="app_explore_empty"
+            title={`No finds for "${search.query}"`}
+            description="Try another word or fewer filters."
+            query={search.query}
+            category={search.category}
+          />
         ) : (
           <View style={styles.grid}>
             {products.loading
@@ -59,8 +76,10 @@ export function ProductResults(props: ProductResultsProps) {
                     key={product.id}
                     width={cardWidth}
                     title={product.title}
+                    brand={cardBrandName(product)}
                     price={product.price}
                     discount={productDiscount(product.details, product.price)}
+                    offerProduct={product}
                     imageUri={productImageUri(product)}
                     condition={product.condition}
                     sellerHandle={product.store?.store_username}
@@ -80,7 +99,6 @@ export function ProductResults(props: ProductResultsProps) {
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { flexGrow: 1 },
-  emptyWrap: { flexGrow: 1, justifyContent: "center" },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",

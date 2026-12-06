@@ -1,6 +1,8 @@
+import TrackOnView from '@/_components/analytics/TrackOnView'
 import FlowHeader from '@/_components/checkout/FlowHeader'
 import RetryCheckoutLink from '@/_components/checkout/RetryCheckoutLink'
 import { handlePaymentFailure } from '@/actions/payment'
+import { ClarityEvents } from '@/lib/analytics/clarity'
 import { X } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -40,8 +42,17 @@ export default async function PaymentFailedPage({
 
   const message = reasonMessages[reason] || reasonMessages.unknown_error
 
+  // The gateway's own failure redirect carries no reason, and it is almost
+  // always a shopper backing out of the payment page, so it counts as
+  // cancelled. Every reason given is our own verification failing.
+  const cancelled = !params.reason || reason === 'user_cancelled'
+
   return (
     <div className="bg-background text-primary flex min-h-screen flex-col">
+      <TrackOnView
+        event={cancelled ? ClarityEvents.PAYMENT_CANCELLED : ClarityEvents.PAYMENT_FAILED}
+        onceKey={transactionUuid ? `payment_failed:${transactionUuid}` : undefined}
+      />
       <FlowHeader action={{ href: '/cart', label: 'Back to cart' }} />
       <main className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">

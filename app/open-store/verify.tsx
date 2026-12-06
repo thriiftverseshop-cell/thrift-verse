@@ -12,6 +12,7 @@ import {
   getStoreSignupDraft,
   type StoreSignupDraft,
 } from "@/lib/open-store-draft";
+import { Events, track } from "@/lib/analytics/events";
 import { uploadProfileImage } from "@/lib/storage-helpers";
 import { supabase } from "@/lib/supabase";
 import { fetchUserProfile } from "@/store";
@@ -152,6 +153,7 @@ export default function OpenStoreVerifyScreen() {
         logoUrl = upload.success ? (upload.url ?? null) : null;
         if (!upload.success) {
           console.error("Store logo upload failed:", upload.error);
+          track(Events.UPLOAD_FAILED);
         }
       } else {
         logoUrl = draft.storeLogo || null;
@@ -198,6 +200,7 @@ export default function OpenStoreVerifyScreen() {
       await clearStoreSignupDraft();
       await dispatch(fetchUserProfile(data.user.id));
 
+      track("store_open_step_verify");
       // Replace, not push: the email is confirmed, so the OTP screen must not
       // stay in the back stack.
       router.replace("/open-store/presence");

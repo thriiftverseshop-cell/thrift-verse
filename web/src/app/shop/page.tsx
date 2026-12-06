@@ -1,7 +1,13 @@
 import ExploreContent from '@/_components/explore/ExploreContent';
 import JsonLd from '@/_components/seo/JsonLd';
 import { getSeoCatalogue } from '@/actions/catalogue';
-import { getCategories } from '@/actions/categories';
+import {
+  getBrands,
+  getCategories,
+  getProductSubcategories,
+  getSubcategories,
+} from '@/actions/categories';
+import { activeSubcategoriesOf } from '@/lib/subcategories';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { buildProductItemListSchema } from '@/lib/seo/schemas';
 import { Metadata } from 'next';
@@ -27,10 +33,18 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function ShopPage() {
-  const [catalogue, categories] = await Promise.all([
-    getSeoCatalogue(),
-    getCategories(),
-  ]);
+  const [catalogue, categories, subcategories, productSubcategories, brands] =
+    await Promise.all([
+      getSeoCatalogue(),
+      getCategories(),
+      getSubcategories(),
+      getProductSubcategories(),
+      getBrands(),
+    ]);
+  // Sub-category pills (app migration 071), by category name like the chips.
+  const subcategoriesByCategory = Object.fromEntries(
+    categories.map((c) => [c.name, activeSubcategoriesOf(subcategories, c.id)])
+  );
   return (
     <>
       <JsonLd
@@ -47,6 +61,9 @@ export default async function ShopPage() {
           image: c.image_url,
           tagline: c.description,
         }))}
+        subcategoriesByCategory={subcategoriesByCategory}
+        productSubcategories={productSubcategories}
+        brands={brands}
       />
     </>
   );

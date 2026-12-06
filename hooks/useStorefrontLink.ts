@@ -1,4 +1,5 @@
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import * as Clipboard from "expo-clipboard";
 import * as Sharing from "expo-sharing";
 import * as WebBrowser from "expo-web-browser";
@@ -18,6 +19,7 @@ export function useStorefrontLink(username: string, storeName: string) {
   const copy = async () => {
     try {
       await Clipboard.setStringAsync(url);
+      track(Events.STORE_LINK_COPIED);
       toast.success("Store link copied");
     } catch {
       toast.error("Couldn't copy the link");
@@ -41,6 +43,8 @@ export function useStorefrontLink(username: string, storeName: string) {
       }
       const uri = await captureRef(ref, { format: "png", quality: 1, result: "tmpfile" });
       await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: `${storeName} on Thriftverse`, UTI: "public.png" });
+      // expo-sharing can't say whether a target was picked, only that the sheet closed.
+      track(Events.STORE_SHARED, { share_target: "store" });
     } catch (error) {
       console.error("Sharing the store QR failed:", error);
       toast.error("Couldn't share the QR code");

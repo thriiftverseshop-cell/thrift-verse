@@ -4,6 +4,7 @@ import { SuccessModal } from "@/components/molecules/SuccessModal";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { uploadMultipleImages } from "@/lib/upload-helpers";
 import { ISSUE_CATEGORIES, type ReportIssueFormData, reportIssueSchema } from "@/lib/validations/report-issue";
 import { clearReportIssueError, submitReportIssue } from "@/store/reportIssueSlice";
@@ -64,6 +65,7 @@ export function ReportIssueScreen() {
       if (screenshots.length > 0) {
         const uploads = await uploadMultipleImages(screenshots, "issue-reports", "screenshots");
         urls = uploads.filter((r) => r.success && r.url).map((r) => r.url!);
+        if (urls.length < screenshots.length) track(Events.UPLOAD_FAILED);
         if (urls.length < screenshots.length) toast.warning("Some screenshots didn't upload — sending your report anyway.");
       }
       await dispatch(
@@ -75,6 +77,7 @@ export function ReportIssueScreen() {
           user_email: user?.email ?? "",
         }),
       ).unwrap();
+      track(Events.REPORT_ISSUE_SUBMITTED);
       reset();
       setScreenshots([]);
       setSent(true);

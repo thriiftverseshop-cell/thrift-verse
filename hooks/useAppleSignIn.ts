@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { Events, track } from "@/lib/analytics/events";
 import { router } from "expo-router";
 import { useState } from "react";
 
@@ -30,6 +31,7 @@ export const useAppleSignIn = (): UseAppleSignInReturn => {
           setIsLoading(false);
           return;
         }
+        track(Events.LOGIN_FAILED);
         setError(
           authError.message || "Apple sign in failed. Please try again.",
         );
@@ -42,6 +44,7 @@ export const useAppleSignIn = (): UseAppleSignInReturn => {
       router.replace("/");
     } catch (error) {
       console.error("Unexpected Apple sign in error:", error);
+      track(Events.LOGIN_FAILED);
       setError("An unexpected error occurred. Please try again.");
       setIsLoading(false);
     }

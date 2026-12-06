@@ -6,6 +6,7 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { colors } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { yupResolver } from "@hookform/resolvers/yup";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
@@ -78,6 +79,7 @@ export default function ForgotPasswordChangeScreen() {
       // Clear the recovery flag FIRST — the boot resolver reads it, and would
       // send the user straight back to this screen otherwise.
       await AsyncStorage.removeItem("@thriftverse:recovery_pending");
+      track(Events.PASSWORD_RESET_DONE);
       toast.success("Password updated");
 
       // End the recovery session and send them to sign in with the new

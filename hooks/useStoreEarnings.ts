@@ -2,6 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRefresh } from "@/hooks/useRefresh";
 import { useStorePayouts } from "@/hooks/useStorePayouts";
 import { useTourTarget } from "@/hooks/useTourTarget";
+import { Events, track } from "@/lib/analytics/events";
 import { requestWithdrawal, revenueOf, type WithdrawResult } from "@/lib/seller-earnings";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile, setProfile } from "@/store/profileSlice";
@@ -46,6 +47,7 @@ export function useStoreEarnings() {
     async (amount: number, note: string): Promise<WithdrawResult> => {
       const result = await requestWithdrawal(amount, note);
       if (result.ok) {
+        track(Events.PAYOUT_REQUESTED);
         if (profile) dispatch(setProfile({ ...profile, revenue: result.revenue }));
         await Promise.all([reload(), loadProfile()]);
       }

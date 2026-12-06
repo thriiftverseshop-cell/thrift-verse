@@ -1,26 +1,34 @@
-import { EmptyState } from "@/components/_atomic/molecules";
+import { RequestEmptyState } from "@/components/buyer-requests/RequestEmptyState";
 import { colors } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useReelFeed } from "@/hooks/useReelFeed";
+import { getBrandCounts } from "@/lib/brand-api";
+import type { BrandCount } from "@/lib/brands";
+import { activeSubcategories, validSubcategoryId } from "@/lib/categories";
 import { DEFAULT_FILTERS } from "@/lib/explore-filters";
 import { searchProducts } from "@/lib/explore-search";
 import { isNearEnd } from "@/lib/scroll-helpers";
 import { productInPickedCategories } from "@/lib/shopping-preferences";
 import type { ProductWithStore } from "@/lib/types/database";
+import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { BrandChipRow } from "../BrandChipRow";
 import { CategoryChipRow } from "../CategoryChipRow";
 import { PicksChipRow } from "../PicksChipRow";
 import { ProductMasonry } from "../ProductMasonry";
+import { SubcategoryChipRow } from "../SubcategoryChipRow";
 import type { DiscoveryViewProps } from "./DiscoveryView.types";
 
 const PAGE_SIZE = 20;
 
 /**
  * Explore before a search: category chips over an endless staggered mosaic of
- * listings, with reels mixed in. Opened with the buyer's picks, their chips
- * replace the category row and narrow the mosaic until removed.
+ * listings, with reels mixed in. A picked category with sub-categories adds a
+ * second chip row that narrows it further, and a third row of the brands
+ * listed there (075) narrows it by brand. Opened with the buyer's picks,
+ * their chips replace the category rows and narrow the mosaic until removed.
  */
 export function DiscoveryView({
   category,
@@ -33,26 +41,57 @@ export function DiscoveryView({
   header,
 }: DiscoveryViewProps) {
   const router = useRouter();
+  const categories = useAppSelector((state) => state.categories.categories);
+  const categoryRow = categories.find((c) => c.name === category);
+  const subcategories = activeSubcategories(categoryRow);
+  // The sub-category belongs to the category it was picked under; picking
+  // another category quietly drops it.
+  const [subcategoryPick, setSubcategoryPick] = useState<string | null>(null);
+  const subcategoryId = picks ? null : validSubcategoryId(categoryRow, subcategoryPick);
+
+  // Brands of the listings in this category / sub-category. A brand pick
+  // belongs to the list it was made in, so a new list drops it. Before 075
+  // the list is always empty and the row never shows.
+  const brandScope = picks || !category ? null : `${category}:${subcategoryId ?? "all"}`;
+  const [brandCounts, setBrandCounts] = useState<{ scope: string; brands: BrandCount[] } | null>(null);
+  const [brandPick, setBrandPick] = useState<{ scope: string; id: string } | null>(null);
+  useEffect(() => {
+    if (!brandScope || !category) return;
+    let active = true;
+    getBrandCounts(category, subcategoryId).then((brands) => {
+      if (active) setBrandCounts({ scope: brandScope, brands });
+    });
+    return () => {
+      active = false;
+    };
+  }, [brandScope, category, subcategoryId]);
+  const brands = brandScope && brandCounts?.scope === brandScope ? brandCounts.brands : [];
+  const brandId = brandScope && brandPick?.scope === brandScope ? brandPick.id : null;
 
   // Picks win over a category: the category row isn't showing while they are.
   const fetchPage = useCallback(
     (offset: number, limit: number) =>
       searchProducts(
-        { query: "", category: picks ? null : category, filters: DEFAULT_FILTERS, picks },
+        { query: "", category: picks ? null : category, subcategoryId, brandId, filters: DEFAULT_FILTERS, picks },
         offset,
         limit,
       ),
-    [category, picks],
+    [category, subcategoryId, brandId, picks],
   );
-  const listKey = picks ? `discovery:picks:${JSON.stringify(picks)}` : `discovery:${category}`;
+  const listKey = picks
+    ? `discovery:picks:${JSON.stringify(picks)}`
+    : `discovery:${category}:${subcategoryId ?? "all"}:${brandId ?? "any"}`;
   const list = usePagedList<ProductWithStore>(listKey, fetchPage, PAGE_SIZE);
   const reelFeed = useReelFeed({ scope: "for_you" });
-  // A reel has no category of its own; it belongs to its tagged items' categories.
+  // A reel has no category of its own; it belongs to its tagged items'
+  // categories. Its items carry no sub-category or brand, so picking one shows no reels.
   const reels = picks
     ? reelFeed.reels.filter((reel) => reel.products.some((product) => productInPickedCategories(product, picks)))
-    : category
-      ? reelFeed.reels.filter((reel) => reel.products.some((product) => product.category === category))
-      : reelFeed.reels;
+    : subcategoryId || brandId
+      ? []
+      : category
+        ? reelFeed.reels.filter((reel) => reel.products.some((product) => product.category === category))
+        : reelFeed.reels;
 
   const loadMore = () => {
     list.loadMore();
@@ -70,7 +109,15 @@ export function DiscoveryView({
       {picks ? (
         <PicksChipRow picks={picks} onChange={onChangePicks} />
       ) : (
-        <CategoryChipRow selected={category} onSelect={onSelectCategory} />
+        <>
+          <CategoryChipRow selected={category} onSelect={onSelectCategory} />
+          <SubcategoryChipRow options={subcategories} selected={subcategoryId} onSelect={setSubcategoryPick} />
+          <BrandChipRow
+            brands={brands}
+            selected={brandId}
+            onSelect={(id) => setBrandPick(id && brandScope ? { scope: brandScope, id } : null)}
+          />
+        </>
       )}
       <ScrollView
         style={styles.scroll}
@@ -82,18 +129,20 @@ export function DiscoveryView({
       >
         {header}
         {!list.loading && list.items.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <EmptyState
-              title="Nothing here yet"
-              description={
-                picks
-                  ? "Nothing matches your picks right now. Remove a chip to see more."
-                  : category
-                    ? `No ${category.toLowerCase()} listed right now.`
-                    : "New finds show up here as closets list them."
-              }
-            />
-          </View>
+          <RequestEmptyState
+            source="app_explore_empty"
+            title="Nothing here yet"
+            description={
+              picks
+                ? "Nothing matches your picks right now. Remove a chip to see more."
+                : category
+                  ? brandId
+                    ? `No ${brands.find((brand) => brand.id === brandId)?.name ?? "listings of this brand"} here right now.`
+                    : `No ${(subcategories.find((sub) => sub.id === subcategoryId)?.name ?? category).toLowerCase()} listed right now.`
+                  : "New finds show up here as closets list them."
+            }
+            category={picks ? null : category}
+          />
         ) : (
           <ProductMasonry
             products={list.items}
@@ -119,6 +168,5 @@ export function DiscoveryView({
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { flexGrow: 1 },
-  emptyWrap: { flexGrow: 1, justifyContent: "center" },
   footer: { paddingVertical: 20 },
 });

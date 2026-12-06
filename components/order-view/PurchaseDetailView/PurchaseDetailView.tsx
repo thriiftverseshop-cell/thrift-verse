@@ -5,6 +5,7 @@ import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
 import { useCourierTimeline } from "@/hooks/useCourierTimeline";
 import { usePurchaseActions } from "@/hooks/usePurchaseActions";
+import { Events, track } from "@/lib/analytics/events";
 import { shortDate } from "@/lib/my-orders";
 import {
   addressLine,
@@ -17,7 +18,7 @@ import {
 } from "@/lib/order-detail-view";
 import { BUYING_STEPS } from "@/lib/order-progress";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { RefreshControl, ScrollView, StatusBar, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CourierTrackingCard } from "../CourierTrackingCard";
@@ -38,6 +39,15 @@ export function PurchaseDetailView({ detail }: PurchaseDetailViewProps) {
   const { order } = detail;
   const actions = usePurchaseActions(order, detail.loadOrder);
   const tracking = useCourierTimeline(order?.ncm?.orderId, detail.refreshTrigger);
+
+  // Once per order per visit; the order reloads on focus and pull-to-refresh.
+  const viewedId = useRef<string | null>(null);
+  const orderId = order?.id;
+  useEffect(() => {
+    if (!orderId || viewedId.current === orderId) return;
+    viewedId.current = orderId;
+    track(Events.ORDER_VIEWED);
+  }, [orderId]);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>

@@ -6,6 +6,7 @@ import {
 } from "@/components/store-settings/storeSettingsModels";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { formatCount } from "@/lib/format-count";
 import { formatRupees } from "@/lib/format-currency";
@@ -52,6 +53,7 @@ export function useStoreSettings() {
     try {
       // AuthContext.signOut also drops this device's push token.
       await signOut();
+      track(Events.LOGOUT);
     } catch {
       toast.error("Couldn't log out. Check your connection and try again.");
       return;

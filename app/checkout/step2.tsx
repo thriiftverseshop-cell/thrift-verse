@@ -3,6 +3,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
 import { useCheckoutTotals } from "@/hooks/useCheckoutTotals";
+import { useAutoOfferQuote } from "@/hooks/usePlatformOffers";
+import { Events, track } from "@/lib/analytics/events";
 import { setReturnTo } from "@/lib/auth-return";
 import { checkoutPricing } from "@/lib/checkout-totals";
 import { formatRupees } from "@/lib/format-currency";
@@ -29,10 +31,13 @@ export default function CheckoutDeliveryStep() {
   const payment = form.watch("payment") as PaymentMethod | undefined;
   // An accepted offer (Make an offer) prices the item; step 1 loaded it.
   const priceOffer = checkout.priceOfferId ? checkout.priceOffer : null;
+  // The automatic Thriftverse offer — never with an accepted offer price.
+  const autoOffer = useAutoOfferQuote(checkout.priceOfferId ? null : product, quantity, checkout.formData.buyerEmail);
   const pricing = checkoutPricing({
     listPrice: product?.price ?? 0,
     quantity,
     appliedOffer: checkout.appliedOffer,
+    autoOffer,
     priceOffer,
   });
   const { totals, campaign, ratesLoaded } = useCheckoutTotals({
@@ -41,6 +46,7 @@ export default function CheckoutDeliveryStep() {
     shipping,
     payment,
     appliedOffer: pricing.appliedOffer,
+    autoOffer: pricing.autoOffer,
   });
 
   if (!product || (checkout.priceOfferId && !priceOffer)) return null;
@@ -51,6 +57,7 @@ export default function CheckoutDeliveryStep() {
       toast.error("Please choose delivery and payment");
       return;
     }
+    track(Events.CHECKOUT_STEP_2);
     const v = form.getValues();
     dispatch(setCheckoutData({ shipping: v.shipping as ShippingOption, payment: v.payment as PaymentMethod }));
     router.push("/checkout/step3");

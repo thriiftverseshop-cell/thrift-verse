@@ -20,7 +20,9 @@ import { useEffect } from "react";
 import "react-native-reanimated";
 import "../global.css";
 
+import { ClaritySync } from "@/components/analytics/ClaritySync";
 import { PostHogScreenTracker } from "@/components/analytics/PostHogScreenTracker";
+import { AnimatedSplash } from "@/components/app-launch";
 import { PostHogSync } from "@/components/analytics/PostHogSync";
 import { ForceUpdateModal } from "@/components/modals/ForceUpdateModal";
 import { PhoneRequiredGate } from "@/components/modals/PhoneRequiredGate";
@@ -36,6 +38,8 @@ import { ToastProvider } from "@/contexts/ToastContext";
 import { TourProvider } from "@/contexts/TourContext";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
+import { initClarity } from "@/lib/analytics/clarity";
+import { Events, track } from "@/lib/analytics/events";
 import {
   addNotificationReceivedListener,
   addNotificationResponseReceivedListener,
@@ -45,7 +49,6 @@ import { fetchNotifications, fetchUnreadCount, store } from "@/store";
 import * as Sentry from "@sentry/react-native";
 import * as Updates from "expo-updates";
 import { PostHogProvider } from "posthog-react-native";
-import { NativeModules } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
@@ -72,23 +75,9 @@ if (!__DEV__) {
   });
 }
 
-// Microsoft Clarity (heatmaps + session recordings). Native module: Expo Go
-// doesn't ship it, and merely importing the package there crashes on launch,
-// so it's required only when the native side exists (dev builds, EAS builds).
-// Verbose logs in development show in Xcode / logcat.
-if (NativeModules.Clarity) {
-  const Clarity: typeof import("@microsoft/react-native-clarity") =
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require("@microsoft/react-native-clarity");
-  Clarity.initialize("z3qvtqhxf4", {
-    logLevel: __DEV__ ? Clarity.LogLevel.Verbose : Clarity.LogLevel.None,
-  });
-  if (__DEV__) {
-    Clarity.getCurrentSessionUrl().then((url) =>
-      console.log("Clarity session:", url),
-    );
-  }
-}
+// Microsoft Clarity (heatmaps + session recordings). A no-op in Expo Go; see
+// lib/analytics/clarity.ts.
+initClarity();
 
 // Prevent auto-hiding the splash screen
 SplashScreen.preventAutoHideAsync();
@@ -150,6 +139,7 @@ function RootLayout() {
           string,
           string
         >;
+        track(Events.NOTIFICATION_OPENED);
         handleNotificationNavigation(data);
       },
     );
@@ -204,6 +194,7 @@ function RootLayout() {
           <Provider store={store}>
             <PostHogSync />
             <PostHogScreenTracker />
+            <ClaritySync />
             <AuthProvider>
               <ToastProvider>
                 <NotificationSync />
@@ -221,7 +212,9 @@ function RootLayout() {
                     <StoreVerificationFrame>
                       <Stack
                         screenOptions={{
-                          contentStyle: { backgroundColor: colors.launch },
+                          // AnimatedSplash owns the native-splash handoff now,
+                          // so screens sit on the app's own ground.
+                          contentStyle: { backgroundColor: colors.canvas },
                         }}
                       >
                         <Stack.Screen
@@ -388,6 +381,10 @@ function RootLayout() {
                           options={{ headerShown: false }}
                         />
                         <Stack.Screen
+                          name="buyer-requests"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
                           name="purchase/[id]"
                           options={{ headerShown: false }}
                         />
@@ -419,6 +416,8 @@ function RootLayout() {
                   </ThemeProvider>
                   <TourOverlay />
                   <OfflineBanner />
+                  {/* Launch splash, over everything; unmounts after its exit. */}
+                  <AnimatedSplash />
                 </TourProvider>
               </ToastProvider>
             </AuthProvider>

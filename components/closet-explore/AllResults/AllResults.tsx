@@ -1,16 +1,19 @@
-import { EmptyState, ProductGridCard, ProductGridCardSkeleton, SectionHeader } from "@/components/_atomic/molecules";
+import { ProductGridCard, ProductGridCardSkeleton, SectionHeader } from "@/components/_atomic/molecules";
 import { SkeletonLoader } from "@/components/atoms/SkeletonLoader";
+import { RequestEmptyState } from "@/components/buyer-requests/RequestEmptyState";
 import { ReelsRailSection } from "@/components/buyer-home/ReelsRailSection";
 import { colors, radius, spacing } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useReelFeed } from "@/hooks/useReelFeed";
+import { cardBrandName } from "@/lib/brands";
+import { Events, track } from "@/lib/analytics/events";
 import { searchProducts, searchStores, type ExploreStore } from "@/lib/explore-search";
 import { productImageUri, toHomeReels } from "@/lib/home-feed";
 import { productDiscount } from "@/lib/product-discount";
 import { rankBySize } from "@/lib/size-preference";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { StoreRow } from "../StoreRow";
 import type { AllResultsProps } from "./AllResults.types";
@@ -22,7 +25,8 @@ const GAP = 12;
 /**
  * All tab: the top of every results tab in one scroll — products, then stores
  * and closets, then reels — each with "See all" to its own tab. A section with
- * no matches drops out; the empty state shows only when all three do.
+ * no matches drops out; the empty state, with its offer to make a request,
+ * shows only when all three do.
  */
 export function AllResults(props: AllResultsProps) {
   const { search, size, viewerId, onSeeAll, bottomPadding } = props;
@@ -46,6 +50,11 @@ export function AllResults(props: AllResultsProps) {
   const showStores = stores.loading || stores.items.length > 0;
   const nothingFound = !showProducts && !showStores && !reels.loading && reels.reels.length === 0;
 
+  // Once per query that comes back empty everywhere.
+  useEffect(() => {
+    if (nothingFound) track(Events.SEARCH_NO_RESULTS);
+  }, [nothingFound, query]);
+
   const refresh = () => {
     void products.refresh();
     void stores.refresh();
@@ -62,9 +71,12 @@ export function AllResults(props: AllResultsProps) {
       }
     >
       {nothingFound ? (
-        <View style={styles.emptyWrap}>
-          <EmptyState title={`No results for "${query}"`} description="Try another word, a store name or @handle." />
-        </View>
+        <RequestEmptyState
+          source="app_explore_empty"
+          title={`No results for "${query}"`}
+          description="Try another word, a store name or @handle."
+          query={query}
+        />
       ) : (
         <>
           {showProducts ? (
@@ -83,8 +95,10 @@ export function AllResults(props: AllResultsProps) {
                         key={product.id}
                         width={cardWidth}
                         title={product.title}
+                        brand={cardBrandName(product)}
                         price={product.price}
                         discount={productDiscount(product.details, product.price)}
+                        offerProduct={product}
                         imageUri={productImageUri(product)}
                         condition={product.condition}
                         sellerHandle={product.store?.store_username}
@@ -143,7 +157,6 @@ export function AllResults(props: AllResultsProps) {
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { flexGrow: 1 },
-  emptyWrap: { flexGrow: 1, justifyContent: "center" },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",

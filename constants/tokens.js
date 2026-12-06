@@ -80,13 +80,27 @@ const colors = {
 
   // --- Launch ---------------------------------------------------------------
   /**
-   * The cold-start ground. Matches the terracotta circle baked into
-   * assets/logo/splash-screen.png so the native splash and the first React
-   * frame are the same color — otherwise launch flashes a seam.
-   * Both ends read this token (app.config.js and the root Stack contentStyle).
-   * When the splash artwork is redesigned, point this at `canvas`.
+   * The cold-start ground: deep espresso. The native splash (app.config.js)
+   * is this color alone, and components/app-launch/AnimatedSplash opens on it
+   * and fades the logo in, so the handoff has no seam.
+   * `launchGlow` / `launchEdge` are the centre and corners of its vignette.
    */
-  launch: "#C08B7B",
+  launch: "#2A1F1C",
+  launchGlow: "#4A342E",
+  launchEdge: "#1C1412",
+
+  // --- Logo artwork -----------------------------------------------------------
+  /**
+   * The colors baked into assets/logo/*.png, sampled from the artwork. Only
+   * for drawing things that must sit beside the logo and look like part of it
+   * (the splash's orbiting items) — never as UI colors.
+   */
+  logo: {
+    terracotta: "#C08B7B",
+    teal: "#2E5E5A",
+    orange: "#D17A2C",
+    cream: "#F5F1E6",
+  },
 
   // --- Status -------------------------------------------------------------
   // Each status is a RAMP, not a pair. Use them in this order:

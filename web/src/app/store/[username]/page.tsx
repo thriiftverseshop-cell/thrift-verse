@@ -1,7 +1,9 @@
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import StoreSite from '@/_components/store/StoreSite';
 import JsonLd from '@/_components/seo/JsonLd';
 import StoreNotFound from '@/_components/store/StoreNotFound';
 import { getProductsByStoreId, getProfileByStoreUsername } from '@/actions';
+import { ClarityEvents } from '@/lib/analytics/clarity';
 import { buildStoreSchema } from '@/lib/seo/schemas';
 import { SITE_NAME, SITE_OG_IMAGE } from '@/lib/seo/site';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
@@ -137,6 +139,7 @@ export default async function StorePage({ params }: StorePageProps) {
   return (
     <>
       <JsonLd data={buildStoreSchema(profile)} />
+      <TrackOnView key={profile.id} event={ClarityEvents.STORE_VIEWED} />
       <StoreSite
         store={{
           id: profile.id,

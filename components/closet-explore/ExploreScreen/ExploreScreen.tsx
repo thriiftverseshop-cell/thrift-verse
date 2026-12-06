@@ -1,5 +1,5 @@
 import { CircleIconButton, UnderlineTabs } from "@/components/_atomic/molecules";
-import { ExploreAdBanner } from "@/components/ads";
+import { RequestTabLink } from "@/components/buyer-requests/RequestTabLink";
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -25,7 +25,8 @@ import type { ExploreScreenProps } from "./ExploreScreen.types";
 /**
  * Closet Explore (Flow 01 B1–B3). Before a search: category chips and the
  * discovery mosaic, with reels mixed in. Once something is typed: All /
- * Products / Stores / Reels tabs, with the Filters sheet over Products. State
+ * Products / Stores / Reels tabs, a "Can't find it?" bar under them, and the
+ * Filters sheet over Products. State
  * lives in useExploreState. Store accounts in Seller view get the same screen
  * pushed at /browse, with `onBack`.
  */
@@ -69,6 +70,7 @@ export function ExploreScreen({ initialCategory, initialPicks, onBack, initialTa
       {explore.isSearching ? (
         <>
           <UnderlineTabs tabs={EXPLORE_TABS} value={explore.tab} onChange={explore.setTab} />
+          <RequestTabLink source="app_explore" query={explore.query} />
           {explore.tab === "all" ? (
             <AllResults
               {...store}
@@ -105,7 +107,6 @@ export function ExploreScreen({ initialCategory, initialPicks, onBack, initialTa
           isSaved={hearts.isSaved}
           onToggleSave={hearts.toggleSave}
           bottomPadding={bottomPadding}
-          header={<ExploreAdBanner />}
         />
       )}
 

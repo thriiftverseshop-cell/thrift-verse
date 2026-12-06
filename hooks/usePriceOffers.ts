@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { Events, track } from "@/lib/analytics/events";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import {
   allowedActions,
@@ -137,6 +138,7 @@ export function useMyProductOffer(productId: string | undefined, opts: { skip?: 
       if (!productId) throw new Error(offerErrorMessage("PRODUCT_NOT_FOUND"));
       try {
         const result = await makePriceOffer(productId, amount);
+        track(Events.OFFER_SENT);
         await load();
         return result.id;
       } catch (error) {
@@ -237,6 +239,10 @@ export function usePriceOfferThread(offerId: string | undefined) {
         if (result.status === "expired") {
           return { ok: false, message: "This offer expired before your reply." };
         }
+        if (action === "withdraw") track(Events.OFFER_WITHDRAWN);
+        else if (action === "accept") track(Events.OFFER_ACCEPTED);
+        else if (action === "counter") track(Events.OFFER_COUNTERED);
+        else if (action === "reject") track(Events.OFFER_DECLINED);
         return { ok: true, result };
       } catch (error) {
         await load();

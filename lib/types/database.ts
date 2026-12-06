@@ -44,7 +44,10 @@ export type NotificationType =
   | "price_offer_rejected"
   | "price_offer_expired"
   | "price_offer_closed"
-  | "price_offer_purchased";
+  | "price_offer_purchased"
+  // A buyer request reached the seller board in a category you sell in. Carries
+  // data.request_id and data.href (/buyer-requests/<id>).
+  | "buyer_request";
 
 // Store verification request state. `unverified` = never submitted,
 // `pending` = awaiting admin review, `approved`/`rejected` = admin decision.
@@ -319,7 +322,40 @@ export interface Category {
   sort_order: number;
   created_at: string;
   updated_at: string;
+  // Its sub-categories (071), every one including hidden ones, in admin order.
+  // Empty until 071 is applied.
+  subcategories?: Subcategory[];
+  // A new listing must name its brand, or say it's unbranded (075). Missing
+  // until 075 is applied — its presence is how the forms know brands exist.
+  brand_required?: boolean;
 }
+
+// A sub-category under a category (Clothing → Jackets & Coats). Migration 071.
+export interface Subcategory {
+  id: string;
+  category_id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  sort_order: number;
+  is_active: boolean;
+  // 'pending' = a seller's own suggestion waiting for an admin (075). Only its
+  // suggester can read it. Missing before 075.
+  status?: SuggestionStatus;
+}
+
+export type SuggestionStatus = 'approved' | 'pending' | 'rejected';
+
+// A brand from the admin's list (075). Pending ones are a seller's suggestions.
+export interface Brand {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+// What the seller says about a listing's brand (075). Copies aren't allowed,
+// so there is no "copy" value — 'unbranded' means no brand at all.
+export type Authenticity = 'original' | 'unbranded' | 'not_sure';
 
 export interface Product {
   id: string;
@@ -342,6 +378,21 @@ export interface Product {
   // Seller lets buyers make price offers (migration 067). false = fixed price.
   // Optional: rows read before 067 is applied don't have it.
   accepts_offers?: boolean;
+  // The category row and optional sub-category (071). Optional: rows read
+  // before 071 is applied don't have them.
+  category_id?: string | null;
+  subcategory_id?: string | null;
+  // Brand (075). brand_name and subcategory_name are display copies kept by
+  // triggers — clients never write them — so a pending suggestion still shows
+  // its name to every buyer. Optional: rows read before 075 don't have them.
+  brand_id?: string | null;
+  brand_name?: string | null;
+  authenticity?: Authenticity | null;
+  subcategory_name?: string | null;
+  // When the price was last set (072, kept by a trigger) — Thriftverse offers
+  // skip items repriced after the offer started. Optional: rows read before
+  // 072 is applied don't have it.
+  price_changed_at?: string | null;
   created_at: string;
   updated_at: string;
   // AI semantic search fields
@@ -420,6 +471,11 @@ export interface Order {
   offer_code_text: string | null;
   offer_discount_percent: number | null;
   offer_discount_amount: number | null;
+  offer_source?: "seller" | "admin" | null; // which code system (034); 'admin' = platform-funded promo code
+  // Thriftverse offer (072), platform-funded; null when none. Optional: rows
+  // read before 072 is applied don't have them.
+  platform_offer_id?: string | null;
+  platform_offer_discount?: number | null;
   created_at: string;
   updated_at: string;
   completed_at: string | null; // when the order was delivered/completed (migration 032; basis for 24h refund window)
@@ -462,6 +518,8 @@ export interface OrderItem {
   quantity: number;
   price: number;
   cover_image: string | null;
+  // This line's Thriftverse offer discount (072, unit discount × quantity). Optional before 072.
+  discount_amount?: number | null;
   created_at: string;
 }
 

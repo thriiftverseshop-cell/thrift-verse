@@ -49,8 +49,8 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
           avatarUrl={home.avatarUrl}
           profileCompletion={home.profileCompletion}
           coins={home.coins}
-          hasOrderInTransit={home.hasOrderInTransit}
-          hasUnreadNotifications={home.hasUnreadNotifications}
+          ordersInTransit={home.ordersInTransit}
+          unreadNotifications={home.unreadNotifications}
           onPressCoins={actions.openCoins}
           onPressOrders={actions.openOrders}
           onPressNotifications={actions.openNotifications}
@@ -63,15 +63,7 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
 
         <HomeCategories onSelect={(category) => actions.openExplore(category)} />
 
-        <HomePromoBanner
-          campaign={home.campaign}
-          coins={home.coins}
-          ads={home.ads}
-          imageUris={home.promoImageUris}
-          onShop={seeAll}
-          onCoins={actions.openCoins}
-          adPress={actions.adPress}
-        />
+        <HomePromoBanner posters={home.posters} spot="app_home" posterPress={actions.posterPress} />
 
         <ProductRailSection
           title="Fresh drops"

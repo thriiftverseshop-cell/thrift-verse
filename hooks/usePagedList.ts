@@ -73,6 +73,8 @@ export function usePagedList<T extends { id: string }>(
     items: current?.items ?? [],
     count: current?.count ?? 0,
     loading: current === null,
+    /** Every page is in — nothing more will load. */
+    done: current?.done ?? false,
     loadingMore,
     refreshing,
     loadMore,

@@ -14,6 +14,7 @@ import {
   OPEN_STORE_TOTAL_STEPS,
 } from "@/constants/open-store";
 import { colors, fonts } from "@/constants/tokens";
+import { Events, track } from "@/lib/analytics/events";
 import { resolveOpenStoreResume } from "@/lib/open-store";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
@@ -75,6 +76,11 @@ export default function OpenStoreIntroScreen() {
   // account already exists. Async because progress before email verification
   // lives in the draft, not the profile.
   const [resumeRoute, setResumeRoute] = useState<string | null>(null);
+
+  useEffect(() => {
+    track(Events.STORE_OPEN_STARTED);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     resolveOpenStoreResume(profile).then((route) => {

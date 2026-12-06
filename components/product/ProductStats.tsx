@@ -32,7 +32,7 @@ export function ProductStats({ availabilityCount, category }: Props) {
         <Typography
           variation="h4"
           className="text-brand-espresso"
-          numberOfLines={1}
+          numberOfLines={2}
         >
           {category}
         </Typography>

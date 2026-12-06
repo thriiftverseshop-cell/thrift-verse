@@ -4,6 +4,7 @@ import {
   XCircleFillIcon,
 } from "@/components/icons";
 import { Typography } from "@/components/ui/Typography";
+import { Events, track } from "@/lib/analytics/events";
 import React, {
   createContext,
   useCallback,
@@ -142,6 +143,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const error = useCallback(
     (message: string, title?: string) => {
+      // The name only — the message can carry server text or user input.
+      track(Events.ERROR_SHOWN);
       show({ message, type: "error", title, duration: 4000 });
     },
     [show],
