@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { districtsOfNepal } from "@/lib/constants/districts";
 import {
   createCustomOrder,
@@ -248,6 +249,7 @@ export default function CustomOrderScreen() {
 
       const result = await createCustomOrder(params);
       if (result.success) {
+        track(Events.CUSTOM_ORDER_CREATED);
         toast.success("Custom order created!");
         router.replace("/(tabs)/orders");
       } else {

@@ -3,6 +3,7 @@ import { EsewaPaymentForm } from "@/components/payment/EsewaPaymentForm";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { updateUserProfile } from "@/lib/database-helpers";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
@@ -64,6 +65,7 @@ export function PaymentMethodScreen() {
         saveLabel={linked ? "Update payment method" : "Save payment method"}
         isEditing={linked}
         onSuccess={() => {
+          track(Events.PAYMENT_METHOD_SAVED);
           if (user?.id) dispatch(fetchUserProfile(user.id));
         }}
       />

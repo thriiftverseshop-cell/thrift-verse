@@ -1,5 +1,6 @@
 'use client';
 
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import { DtAura, DtNavbar } from '@/_components/discover-thriftverse';
 import {
   CodeSlots,
@@ -10,6 +11,7 @@ import {
 } from '@/_components/discover-thriftverse/vote';
 import { DIGIT_VOTE_TIMER_ENABLED } from '@/lib/campaigns/digit-vote';
 import { useDigitVote } from '@/hooks/useDigitVote';
+import { ClarityEvents } from '@/lib/analytics/clarity';
 import { Loader2 } from 'lucide-react';
 
 /**
@@ -23,6 +25,7 @@ export default function DigitVotePage() {
 
   return (
     <div className="dt-theme dt-grain relative min-h-screen overflow-x-hidden">
+      <TrackOnView event={ClarityEvents.CAMPAIGN_VIEWED} />
       <DtAura />
       <DtNavbar />
 

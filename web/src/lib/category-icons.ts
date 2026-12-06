@@ -20,6 +20,7 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   Clothing: Shirt,
   Shoes: Footprints,
   'Accessories & Jewelry': Gem,
+  Accessories: Gem,
   Bags: ShoppingBag,
   Books: BookOpen,
   'Beauty & Health': Sparkles,
@@ -29,4 +30,17 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   Toys: ToyBrick,
   Sports: Dumbbell,
   Automotive: Car,
+};
+
+// Each category's pastel, shared by the Stores filter chips and the store
+// cards' empty photo tiles. Anything unlisted falls back to the caller's tint.
+export const CATEGORY_TINTS: Record<string, string> = {
+  Clothing: 'bg-tint-peach',
+  'Accessories & Jewelry': 'bg-tint-lilac',
+  Accessories: 'bg-tint-lilac',
+  Books: 'bg-tint-sky',
+  Shoes: 'bg-tint-sage',
+  Bags: 'bg-tint-butter',
+  'Beauty & Health': 'bg-tint-rose',
+  Other: 'bg-tint-sand',
 };

@@ -11,8 +11,9 @@ import {
 import { PAID_STORE_KEY } from '@/_components/checkout/PaidCartCleanup';
 import { useCart } from '@/contexts/CartContext';
 import type { StoreCart } from '@/types/cart';
+import { getCheckoutPrices } from '@/actions/checkout-quote';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface MultiProductCheckoutProps {
   storeId: string;
@@ -28,6 +29,28 @@ export default function MultiProductCheckout({
   // state while the browser is on its way out.
   const [placedCart, setPlacedCart] = useState<StoreCart | null>(null);
   const cart = placedCart ?? liveCart;
+
+  // The cart remembers each price from when the item was added; show today's
+  // price instead, since that is what the order is charged at.
+  const [livePrices, setLivePrices] = useState<Record<string, number>>({});
+  const cartKey = cart?.items.map((item) => `${item.productId}:${item.quantity}`).join(',') ?? '';
+  useEffect(() => {
+    if (!cart || cart.items.length === 0 || placedCart) return;
+    let cancelled = false;
+    getCheckoutPrices(
+      cart.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+      cart.storeId
+    ).then((result) => {
+      if (!cancelled && result.ok) setLivePrices(result.prices);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // cartKey stands in for the cart's items.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartKey, cart?.storeId, placedCart]);
+  const priceOf = (item: { productId: string; price: number }) =>
+    livePrices[item.productId] ?? item.price;
 
   if (!isInitialized) {
     return <div aria-hidden className="bg-background min-h-screen" />;
@@ -81,11 +104,11 @@ export default function MultiProductCheckout({
       lines={cart.items.map((item) => ({
         id: item.productId,
         name: item.productName,
-        price: item.price,
+        price: priceOf(item),
         quantity: item.quantity,
         image: item.coverImage,
       }))}
-      itemsTotal={cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0)}
+      itemsTotal={cart.items.reduce((sum, item) => sum + priceOf(item) * item.quantity, 0)}
       currency={cart.currency}
       sellerId={cart.storeId}
       storeName={cart.storeName}

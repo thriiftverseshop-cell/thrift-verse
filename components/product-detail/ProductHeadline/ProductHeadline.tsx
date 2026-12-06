@@ -2,6 +2,7 @@ import { StatusBadge } from "@/components/_atomic/atoms";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, radius } from "@/constants/tokens";
 import { formatRupees } from "@/lib/format-currency";
+import { priceDisplay } from "@/lib/product-discount";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import type { ProductHeadlineProps } from "./ProductHeadline.types";
@@ -11,7 +12,8 @@ const LOW_STOCK = 3;
 
 /**
  * Status row (AVAILABLE · ONLY 2 LEFT · OPEN TO OFFERS · category), then title
- * and price (with the "was" price and % off when discounted). A buyer with an
+ * and price (with the "was" price and % off when discounted — a Thriftverse
+ * offer's price and "15% off" win over the seller's deal). A buyer with an
  * accepted offer sees their price instead, the list price struck through, and
  * how long it lasts.
  */
@@ -19,12 +21,14 @@ export function ProductHeadline({
   title,
   price,
   discount,
+  sale,
   available,
   stock,
   category,
   openToOffers = false,
   offerPrice,
 }: ProductHeadlineProps) {
+  const shown = priceDisplay(price, discount, sale);
   return (
     <View>
       <View style={styles.statusRow}>
@@ -63,15 +67,15 @@ export function ProductHeadline({
         </>
       ) : (
         <View style={styles.priceRow}>
-          <Typography variation="h1" style={[styles.price, discount && styles.dealPrice]}>
-            {formatRupees(price)}
+          <Typography variation="h1" style={[styles.price, shown.was != null && styles.dealPrice]}>
+            {formatRupees(shown.price)}
           </Typography>
-          {discount ? (
+          {shown.was != null ? (
             <>
               <Typography variation="body-sm" style={styles.was}>
-                {formatRupees(discount.originalPrice)}
+                {formatRupees(shown.was)}
               </Typography>
-              <StatusBadge label={`-${discount.percent}%`} tone="deal" style={styles.discount} />
+              {shown.badge ? <StatusBadge label={shown.badge} tone="deal" style={styles.discount} /> : null}
             </>
           ) : null}
         </View>

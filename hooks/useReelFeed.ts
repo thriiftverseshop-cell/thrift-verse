@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { Events, track } from "@/lib/analytics/events";
 import {
   cursorOf,
   fetchReels,
@@ -149,10 +150,13 @@ export function useReelFeed({
   const markViewed = useCallback((reelId: string) => {
     if (viewed.current.has(reelId)) return;
     viewed.current.add(reelId);
+    // Same rule as the view count: two seconds of playback, once per reel.
+    track(Events.REEL_VIEWED);
     void recordReelView(reelId);
   }, []);
 
   const markProductTap = useCallback((reelId: string, productId: string) => {
+    track(Events.REEL_PRODUCT_TAPPED);
     void recordReelProductTap(reelId, productId);
   }, []);
 

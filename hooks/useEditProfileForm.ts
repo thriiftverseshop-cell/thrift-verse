@@ -1,4 +1,5 @@
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { checkUsernameExists, updateUserProfile } from "@/lib/database-helpers";
 import {
   hasFieldErrors,
@@ -58,6 +59,7 @@ export function useEditProfileForm() {
       const photo = await uploadIfNew(fields.imageUri, saved.imageUri);
       const storePhoto = photo.ok ? await uploadIfNew(fields.storeImageUri, saved.storeImageUri) : { ok: false, url: null };
       if (!photo.ok || !storePhoto.ok) {
+        track(Events.UPLOAD_FAILED);
         toast.error("Couldn't upload your photo. Please try again.");
         return;
       }
@@ -83,6 +85,7 @@ export function useEditProfileForm() {
         toast.error("Couldn't save your profile. Please try again.");
         return;
       }
+      track(Events.PROFILE_EDITED);
       await dispatch(fetchUserProfile(user.id));
       toast.success("Profile updated.");
     } finally {

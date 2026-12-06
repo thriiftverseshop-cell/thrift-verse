@@ -1,14 +1,17 @@
 'use client';
 
 import type { WatchPage, WatchProduct, WatchReel } from '@/actions/reels';
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import FadeImage from '@/_components/common/FadeImage';
 import Header from '@/_components/common/Header';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import { copyLink, shareProduct } from '@/_components/product/share';
 import { useCart } from '@/contexts/CartContext';
+import { usePlatformOffers } from '@/hooks/usePlatformOffers';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { writeWatchQuery } from '@/lib/watch-url';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
-import { formatProductPrice, getOriginalPrice } from '@/utils/formatPrice';
+import { formatProductPrice, getDisplayPrice } from '@/utils/formatPrice';
 import {
   ChevronDown,
   ChevronUp,
@@ -176,7 +179,11 @@ function DesktopFeed({ feed, enabled, startId, onActive }: DesktopFeedProps) {
   // The shop sheet belongs to one video: it closes when the next one lands.
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const sheetOpen = Boolean(reel && sheetFor === reel.id);
-  const openSheet = () => reel && setSheetFor(reel.id);
+  const openSheet = () => {
+    if (!reel) return;
+    trackClarity(ClarityEvents.REEL_SHOP_OPENED);
+    setSheetFor(reel.id);
+  };
   useEffect(() => {
     if (!sheetOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -214,6 +221,9 @@ function DesktopFeed({ feed, enabled, startId, onActive }: DesktopFeedProps) {
             >
               {!loading && !hasMore && (
                 <>
+                  {/* Both layouts are in the page; only the one in use counts. */}
+                  {enabled && <TrackOnView event={ClarityEvents.EMPTY_STATE_SEEN} />}
+                  {enabled && query && <TrackOnView event={ClarityEvents.SEARCH_NO_RESULTS} />}
                   <b className="text-lg">No videos here yet</b>
                   <p className="mt-2 text-sm opacity-80">
                     {query
@@ -277,7 +287,7 @@ function DesktopFeed({ feed, enabled, startId, onActive }: DesktopFeedProps) {
             <button
               type="button"
               onClick={() =>
-                shareProduct(`${window.location.origin}/watch/${reel.id}`, reel.products[0].title)
+                shareProduct(`${window.location.origin}/watch/${reel.id}`, reel.products[0].title, 'reel')
               }
               className={SIDE_ACTION}
             >
@@ -288,7 +298,7 @@ function DesktopFeed({ feed, enabled, startId, onActive }: DesktopFeedProps) {
             </button>
             <button
               type="button"
-              onClick={() => copyLink(`${window.location.origin}/watch/${reel.id}`)}
+              onClick={() => copyLink(`${window.location.origin}/watch/${reel.id}`, 'reel')}
               className={SIDE_ACTION}
             >
               <span className={`${SIDE_BUTTON} bg-fill`}>
@@ -358,7 +368,11 @@ function PlayerSlide({
   const { paused, time, togglePlay } = playback;
   const duration = time.duration || reel.duration_ms / 1000;
   const [first] = reel.products;
-  const firstOriginal = getOriginalPrice(first.details, first.price);
+  // Same price as ProductCard: a live Thriftverse offer, else the seller's
+  // deal; no offer on a sold piece.
+  const liveOffers = usePlatformOffers();
+  const firstShown = getDisplayPrice(first, first.availability_count > 0 ? liveOffers : null);
+  const firstOriginal = firstShown.wasPrice;
   const { author } = reel;
   const authorMeta = [
     author.username && `@${author.username}`,
@@ -451,7 +465,7 @@ function PlayerSlide({
             <b className="truncate text-sm">{first.title}</b>
             <span className="text-[13px]">
               <b className={firstOriginal ? 'text-deal' : ''}>
-                {formatProductPrice(first.price, first.currency)}
+                {formatProductPrice(firstShown.price, first.currency)}
               </b>{' '}
               {firstOriginal && (
                 <s className="text-deal-was text-xs">{firstOriginal.toLocaleString('en-IN')}</s>
@@ -484,7 +498,9 @@ const productMeta = (product: WatchProduct, district?: string | null) =>
  * video stays the focus. */
 function ShopPanel({ reel, onSeeAll }: { reel: WatchReel; onSeeAll: () => void }) {
   const [first] = reel.products;
-  const original = getOriginalPrice(first.details, first.price);
+  const liveOffers = usePlatformOffers();
+  const shown = getDisplayPrice(first, first.availability_count > 0 ? liveOffers : null);
+  const original = shown.wasPrice;
   const count = reel.products.length;
 
   return (
@@ -493,6 +509,7 @@ function ShopPanel({ reel, onSeeAll }: { reel: WatchReel; onSeeAll: () => void }
       <Link
         href={`/product/${first.id}`}
         aria-label={`View ${first.title}`}
+        onClick={() => trackClarity(ClarityEvents.REEL_PRODUCT_TAPPED)}
         className="bg-tint-rose relative block aspect-square w-full shrink-0 overflow-hidden rounded-3xl"
       >
         {first.cover_image && (
@@ -505,14 +522,21 @@ function ShopPanel({ reel, onSeeAll }: { reel: WatchReel; onSeeAll: () => void }
         )}
       </Link>
       <div className="flex flex-col gap-1">
-        <Link href={`/product/${first.id}`} className="text-xl font-bold tracking-[-0.02em]">
+        <Link
+          href={`/product/${first.id}`}
+          onClick={() => trackClarity(ClarityEvents.REEL_PRODUCT_TAPPED)}
+          className="text-xl font-bold tracking-[-0.02em]"
+        >
           {first.title}
         </Link>
         <span className="text-muted text-[13px]">{productMeta(first, reel.author.district)}</span>
         <span className="mt-1 text-lg">
-          <b className={original ? 'text-deal' : ''}>{formatProductPrice(first.price, first.currency)}</b>{' '}
+          <b className={original ? 'text-deal' : ''}>{formatProductPrice(shown.price, first.currency)}</b>{' '}
           {original && (
             <s className="text-deal-was text-sm">{formatProductPrice(original, first.currency)}</s>
+          )}
+          {shown.offerBadge && (
+            <span className="text-deal-was ml-1.5 text-[13px] font-bold">{shown.offerBadge}</span>
           )}
         </span>
       </div>
@@ -542,6 +566,7 @@ function ShopPanel({ reel, onSeeAll }: { reel: WatchReel; onSeeAll: () => void }
 function ShopSheet({ reel, onClose }: { reel: WatchReel; onClose: () => void }) {
   const { isInitialized, getTotalItemsCount } = useCart();
   const cartCount = isInitialized ? getTotalItemsCount() : 0;
+  const liveOffers = usePlatformOffers();
   const count = reel.products.length;
   const store = reel.author.name ?? reel.products[0].store_name;
 
@@ -578,12 +603,14 @@ function ShopSheet({ reel, onClose }: { reel: WatchReel; onClose: () => void }) 
         </div>
         <div className="hide-scrollbar flex flex-col gap-2.5 overflow-y-auto overscroll-contain px-[18px] pb-2">
           {reel.products.map((product) => {
-            const original = getOriginalPrice(product.details, product.price);
+            const shown = getDisplayPrice(product, product.availability_count > 0 ? liveOffers : null);
+            const original = shown.wasPrice;
             return (
               <div key={product.id} className="bg-panel flex items-center gap-3 rounded-[18px] p-2">
                 <Link
                   href={`/product/${product.id}`}
                   aria-label={`View ${product.title}`}
+                  onClick={() => trackClarity(ClarityEvents.REEL_PRODUCT_TAPPED)}
                   className="bg-tint-rose relative block h-20 w-16 shrink-0 overflow-hidden rounded-xl"
                 >
                   {product.cover_image && (
@@ -591,13 +618,17 @@ function ShopSheet({ reel, onClose }: { reel: WatchReel; onClose: () => void }) 
                   )}
                 </Link>
                 <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                  <Link href={`/product/${product.id}`} className="truncate text-sm font-bold">
+                  <Link
+                    href={`/product/${product.id}`}
+                    onClick={() => trackClarity(ClarityEvents.REEL_PRODUCT_TAPPED)}
+                    className="truncate text-sm font-bold"
+                  >
                     {product.title}
                   </Link>
                   <span className="text-muted truncate text-xs">{productMeta(product)}</span>
                   <span className="text-sm">
                     <b className={original ? 'text-deal' : ''}>
-                      {formatProductPrice(product.price, product.currency)}
+                      {formatProductPrice(shown.price, product.currency)}
                     </b>{' '}
                     {original && (
                       <s className="text-deal-was text-xs">{original.toLocaleString('en-IN')}</s>

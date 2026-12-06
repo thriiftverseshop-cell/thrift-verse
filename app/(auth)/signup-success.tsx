@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/Button/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { colors } from "@/constants/tokens";
 import { useTour } from "@/contexts/TourContext";
+import { Events, track } from "@/lib/analytics/events";
 import { useAppSelector } from "@/store/hooks";
 import { router } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
@@ -43,6 +44,12 @@ export default function SignupSuccessScreen() {
   // than printing a number the backend may not agree with.
   const coins: number | null =
     typeof profile?.thriftcoin === "number" ? profile.thriftcoin : null;
+
+  // Every signup path lands here only after auth_completed is saved, so this
+  // screen is the one place onboarding is known to be done.
+  useEffect(() => {
+    track(Events.SIGNUP_COMPLETED);
+  }, []);
 
   const handleStartThrifting = async () => {
     await startTour();

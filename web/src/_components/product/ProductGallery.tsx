@@ -1,6 +1,7 @@
 'use client';
 
 import { getProductReels, type HomeReel } from '@/actions/reels';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { loadCached, peekCached } from '@/lib/session-cache';
 import BackButton from '@/_components/BackButton';
 import { Maximize2, Share } from 'lucide-react';
@@ -66,6 +67,15 @@ export default function ProductGallery({
   const stripRef = useRef<HTMLDivElement>(null);
   const stripVideoRef = useRef<HTMLVideoElement>(null);
 
+  // Counted once per product: the event marks that the shopper looked past
+  // the cover, not every photo they flicked through.
+  const swipedFor = useRef<string | null>(null);
+  const noteSwipe = (next: number) => {
+    if (next === index || swipedFor.current === productId) return;
+    swipedFor.current = productId;
+    trackClarity(ClarityEvents.PRODUCT_IMAGE_SWIPED);
+  };
+
   useEffect(() => {
     loadCached(reelKey, () => getProductReels(productId))
       .then((reels) => setReel(reels[0] ?? null))
@@ -127,6 +137,7 @@ export default function ProductGallery({
             const strip = e.currentTarget;
             const next = Math.round(strip.scrollLeft / strip.clientWidth);
             if (next !== index) {
+              noteSwipe(next);
               setIndex(next);
               if (next !== videoIndex) stripVideoRef.current?.pause();
             }
@@ -177,7 +188,7 @@ export default function ProductGallery({
         <button
           type="button"
           aria-label="Share"
-          onClick={() => shareProduct(shareUrl, title)}
+          onClick={() => shareProduct(shareUrl, title, 'product')}
           className={`${PHOTO_BUTTON} absolute top-3 right-3`}
         >
           <Share className="h-[18px] w-[18px]" strokeWidth={2} />
@@ -264,7 +275,10 @@ export default function ProductGallery({
               <button
                 key={m.key}
                 type="button"
-                onClick={() => setIndex(i)}
+                onClick={() => {
+                  noteSwipe(i);
+                  setIndex(i);
+                }}
                 aria-label={m.kind === 'image' ? `Photo ${i + 1}` : 'Video'}
                 aria-pressed={i === index}
                 className={`${tint} relative aspect-square cursor-pointer overflow-hidden rounded-xl border-2 ${
@@ -296,6 +310,7 @@ export default function ProductGallery({
         index={index}
         on={{
           view: ({ index: viewed }) => {
+            noteSwipe(viewed);
             setIndex(viewed);
             stripRef.current?.scrollTo({ left: viewed * stripRef.current.clientWidth });
           },

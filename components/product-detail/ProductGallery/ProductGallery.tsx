@@ -2,8 +2,9 @@ import { SaveHeart } from "@/components/_atomic/atoms";
 import { CircleIconButton, OverflowMenu } from "@/components/_atomic/molecules";
 import { ImageViewer } from "@/components/ui/ImageViewer/ImageViewer";
 import { alpha, colors, radius, spacing } from "@/constants/tokens";
+import { Events, track } from "@/lib/analytics/events";
 import { Image } from "expo-image";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import type { ProductGalleryProps } from "./ProductGallery.types";
 
@@ -20,6 +21,8 @@ export function ProductGallery({ images, onBack, onShare, saved, onToggleSave, m
   const height = Math.round(width * 1.06);
   const [index, setIndex] = useState(0);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  // One mark per gallery: did they look past the cover, not how many times.
+  const swiped = useRef(false);
 
   return (
     <View style={[styles.frame, { width, height }]}>
@@ -29,7 +32,14 @@ export function ProductGallery({ images, onBack, onShare, saved, onToggleSave, m
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+        onMomentumScrollEnd={(e) => {
+          const next = Math.round(e.nativeEvent.contentOffset.x / width);
+          if (next !== index && !swiped.current) {
+            swiped.current = true;
+            track(Events.PRODUCT_IMAGE_SWIPED);
+          }
+          setIndex(next);
+        }}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         renderItem={({ item, index: i }) => (
           <Pressable

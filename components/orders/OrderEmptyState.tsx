@@ -1,7 +1,8 @@
 import BagIcon from "@/components/icons/BagIcon";
 import { Typography } from "@/components/ui/Typography";
+import { Events, track } from "@/lib/analytics/events";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { View } from "react-native";
 import { alpha, colors } from "@/constants/tokens";
 
@@ -12,6 +13,10 @@ interface OrderEmptyStateProps {
 
 export function OrderEmptyState({ filterLabel }: OrderEmptyStateProps) {
   const isFiltered = filterLabel && filterLabel !== "All";
+
+  useEffect(() => {
+    track(Events.EMPTY_STATE_SEEN);
+  }, []);
 
   return (
     <View style={{ flex: 1, alignItems: "center", paddingVertical: 64, paddingHorizontal: 32 }}>

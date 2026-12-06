@@ -2,6 +2,8 @@ import { LineItemRow } from "@/components/_atomic/molecules";
 import { CheckoutDock, CheckoutFrame, DetailsForm } from "@/components/checkout-flow";
 import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
+import { useAutoOfferQuote } from "@/hooks/usePlatformOffers";
+import { Events, track } from "@/lib/analytics/events";
 import { checkoutPricing, offerPriceLine } from "@/lib/checkout-totals";
 import { formatRupees } from "@/lib/format-currency";
 import { offerErrorMessage } from "@/lib/price-offer-rules";
@@ -51,8 +53,11 @@ export default function CheckoutDetailsStep() {
   const product = !productId || selected?.id === productId ? selected : null;
   // The slice can still hold a deal from an earlier checkout until the reset lands.
   const priceOffer = priceOfferId && checkout.priceOffer?.offerId === priceOfferId ? checkout.priceOffer : null;
+  // The automatic Thriftverse offer — never with an accepted offer price.
+  const autoOffer = useAutoOfferQuote(priceOfferId ? null : product, quantity, checkout.formData.buyerEmail);
 
   useEffect(() => {
+    track(Events.CHECKOUT_STARTED);
     dispatch(resetCheckout());
     dispatch(setCheckoutQuantity(quantity));
     if (priceOfferId) dispatch(setCheckoutPriceOfferId(priceOfferId));
@@ -74,7 +79,12 @@ export default function CheckoutDetailsStep() {
       return;
     }
     fetchOfferCheckout(priceOfferId, productId).then(
-      (deal) => active && dispatch(setCheckoutPriceOffer(deal)),
+      (deal) => {
+        if (!active) return;
+        dispatch(setCheckoutPriceOffer(deal));
+        // The server confirmed the accepted offer can still be bought.
+        track(Events.OFFER_CHECKOUT);
+      },
       leave,
     );
     return () => {
@@ -84,7 +94,9 @@ export default function CheckoutDetailsStep() {
 
   if (!product || (priceOfferId && !priceOffer)) return null;
 
-  const pricing = checkoutPricing({ listPrice: product.price, quantity, appliedOffer: null, priceOffer });
+  const pricing = checkoutPricing({ listPrice: product.price, quantity, appliedOffer: null, autoOffer, priceOffer });
+  const itemsTotal = pricing.unitPrice * pricing.quantity;
+  const sale = pricing.autoOffer && pricing.autoOffer.itemsSubtotal === itemsTotal ? pricing.autoOffer : null;
 
   const handleNext = async () => {
     const ok = await form.trigger(STEP_FIELDS[1]);
@@ -92,6 +104,7 @@ export default function CheckoutDetailsStep() {
       toast.error("Please fix the highlighted fields");
       return;
     }
+    track(Events.CHECKOUT_STEP_1);
     const v = form.getValues();
     dispatch(
       setCheckoutData({
@@ -124,9 +137,10 @@ export default function CheckoutDetailsStep() {
         meta={[
           `Qty ${pricing.quantity}`,
           priceOffer ? offerPriceLine(priceOffer.unitPrice, priceOffer.listPrice) : null,
+          sale ? `Thriftverse offer · ${sale.badge} (list ${formatRupees(itemsTotal)})` : null,
           handle ? `@${handle}` : null,
         ].filter(Boolean).join(" · ")}
-        amount={formatRupees(pricing.unitPrice * pricing.quantity)}
+        amount={formatRupees(itemsTotal - (sale?.totalDiscount ?? 0))}
       />
       <DetailsForm control={form.control} sellerName={product.store?.name?.split(" ")[0]} />
     </CheckoutFrame>

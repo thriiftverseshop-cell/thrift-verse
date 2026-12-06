@@ -4,9 +4,10 @@ import { WorkInProgressModal } from "@/components/molecules/WorkInProgressModal"
 import { Typography } from "@/components/ui/Typography";
 import { colors, spacing } from "@/constants/tokens";
 import { FAQ_CATEGORIES, TOP_QUESTIONS } from "@/constants/help-content";
+import { Events, track } from "@/lib/analytics/events";
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from "@/lib/support";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Linking, StyleSheet } from "react-native";
 import { SettingsPage } from "../SettingsPage";
 
@@ -25,6 +26,10 @@ export function HelpSupportScreen() {
   const router = useRouter();
   const [chatOpen, setChatOpen] = useState(false);
   const open = (url: string) => () => Linking.openURL(url).catch(() => {});
+
+  useEffect(() => {
+    track(Events.HELP_OPENED);
+  }, []);
 
   return (
     <SettingsPage title="Help & support">

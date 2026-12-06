@@ -31,9 +31,12 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { BrandPicker } from "../BrandPicker";
 import { ListingPhotos } from "../ListingPhotos";
 import { ListingPostedModal } from "../ListingPostedModal";
 import { OfferChoice } from "../OfferChoice";
+import { OriginalChoice } from "../OriginalChoice";
+import { SubcategoryPicker } from "../SubcategoryPicker";
 
 const RUPEES = (
   <Typography variation="body-sm" style={{ color: colors.inkFaint }}>
@@ -109,6 +112,29 @@ export function AddListing() {
                 options={listing.categoryOptions}
                 modalTitle="Pick a category"
               />
+              <SubcategoryPicker
+                options={listing.subcategoryOptions}
+                value={listing.subcategoryId}
+                onChange={listing.setSubcategory}
+                error={listing.subcategoryError}
+                onSuggest={listing.suggestSubcategory}
+              />
+              {listing.brand.ready ? (
+                <BrandPicker
+                  subcategoryId={listing.subcategoryId}
+                  value={listing.brand.choice}
+                  onChange={listing.brand.setChoice}
+                  label={listing.brand.required ? "Brand" : "Brand (optional)"}
+                  error={listing.brand.brandError}
+                />
+              ) : null}
+              {listing.brand.ready && listing.brand.choice?.kind === "brand" ? (
+                <OriginalChoice
+                  value={listing.brand.answer}
+                  onChange={listing.brand.setAnswer}
+                  error={listing.brand.answerError}
+                />
+              ) : null}
               <RHFSelect
                 control={listing.control}
                 name="condition"

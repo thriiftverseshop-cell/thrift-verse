@@ -3,9 +3,10 @@ import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { alpha, colors, fonts } from "@/constants/tokens";
+import { Events, track } from "@/lib/analytics/events";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
 import { View } from "react-native";
 
 const HERO_TITLE = {
@@ -29,6 +30,11 @@ const SEAL_INNER = 108;
 export default function OpenStoreSuccessScreen() {
   const router = useRouter();
   const profile = useAppSelector((state) => state.profile.profile);
+
+  // Only the end of a new store's setup lands here (verification.tsx).
+  useEffect(() => {
+    track(Events.STORE_OPEN_COMPLETED);
+  }, []);
 
   const username = profile?.store_username ?? "";
   const storeName =

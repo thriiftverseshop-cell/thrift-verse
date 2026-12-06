@@ -1,4 +1,3 @@
-import { PRODUCT_CATEGORIES } from "@/constants/categories";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { noteRequestPosted } from "@/hooks/useMyRequestCount";
@@ -58,11 +57,12 @@ export function useBuyerRequestForm({ query = "", category = "", source, onError
   const profile = useAppSelector((s) => s.profile.profile);
   const storeCategories = useAppSelector((s) => s.categories.categories);
 
-  // The database only takes active category names; the fixed list is a fallback until they load.
-  const categories = useMemo(() => {
-    const names = storeCategories.filter((c) => c.is_active !== false).map((c) => c.name);
-    return names.length > 0 ? names : [...PRODUCT_CATEGORIES];
-  }, [storeCategories]);
+  // The database only takes active category names. They're admin-managed (no
+  // hardcoded list any more), so the chips appear once fetchCategories loads them.
+  const categories = useMemo(
+    () => storeCategories.filter((c) => c.is_active !== false).map((c) => c.name),
+    [storeCategories],
+  );
 
   useEffect(() => {
     if (storeCategories.length === 0) dispatch(fetchCategories());

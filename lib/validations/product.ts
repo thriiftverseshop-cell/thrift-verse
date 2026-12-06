@@ -1,18 +1,5 @@
 import * as yup from 'yup';
 
-// Product categories - matching admin
-export const PRODUCT_CATEGORIES = [
-  'Clothing',
-  'Shoes',
-  'Accessories',
-  'Bags',
-  'Jewelry',
-  'Home & Decor',
-  'Electronics',
-  'Books',
-  'Other',
-] as const;
-
 // Product condition tiers - Thriftverse listing policy.
 // `description` is surfaced inside the Select modal so sellers know
 // exactly which tier to pick.
@@ -65,8 +52,9 @@ export const productSchema = yup.object().shape({
     .positive('Price must be greater than 0')
     .typeError('Price must be a valid number'),
 
-  // Categories are admin-managed and fetched at runtime, so we can't validate
-  // against a static list here — just require a non-empty selection.
+  // Categories are admin-managed (the categories table, fetched at runtime),
+  // so any name is accepted here — just require a non-empty selection. The
+  // sub-category is checked outside Yup (lib/categories), like the details.
   category: yup
     .string()
     .required('Category is required'),

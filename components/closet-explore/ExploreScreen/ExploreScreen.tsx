@@ -1,5 +1,4 @@
 import { CircleIconButton, UnderlineTabs } from "@/components/_atomic/molecules";
-import { ExploreAdBanner } from "@/components/ads";
 import { RequestTabLink } from "@/components/buyer-requests/RequestTabLink";
 import { AuthPromptModal } from "@/components/guest/AuthPromptModal";
 import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
@@ -108,7 +107,6 @@ export function ExploreScreen({ initialCategory, initialPicks, onBack, initialTa
           isSaved={hearts.isSaved}
           onToggleSave={hearts.toggleSave}
           bottomPadding={bottomPadding}
-          header={<ExploreAdBanner />}
         />
       )}
 

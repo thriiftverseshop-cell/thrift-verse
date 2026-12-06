@@ -1,7 +1,8 @@
 import { LineIcon } from "@/components/_atomic/atoms";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, iconSizes, spacing } from "@/constants/tokens";
-import React from "react";
+import { Events, track } from "@/lib/analytics/events";
+import React, { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import type { EmptyStateProps } from "./EmptyState.types";
 
@@ -11,6 +12,10 @@ import type { EmptyStateProps } from "./EmptyState.types";
  * with justifyContent: "center".
  */
 export function EmptyState({ title, description, icon = "search" }: EmptyStateProps) {
+  useEffect(() => {
+    track(Events.EMPTY_STATE_SEEN);
+  }, []);
+
   return (
     <View style={styles.wrap}>
       <View style={styles.disc}>

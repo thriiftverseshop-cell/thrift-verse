@@ -5,6 +5,7 @@ import { Select } from "@/components/ui/Select";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts } from "@/constants/tokens";
 import { useMatchCount } from "@/hooks/useMatchCount";
+import { Events, track } from "@/lib/analytics/events";
 import {
   CONDITION_FILTERS,
   DEFAULT_FILTERS,
@@ -46,6 +47,8 @@ export function FiltersSheet({ search, size, onApply, onClose }: FiltersSheetPro
           size="hero"
           label={count === null ? "Show finds" : `Show ${count.toLocaleString()} ${count === 1 ? "find" : "finds"}`}
           onPress={() => {
+            track(Events.FILTER_APPLIED);
+            if (draft.district && draft.district !== search.filters.district) track(Events.DISTRICT_SELECTED);
             onApply(draft);
             onClose();
           }}

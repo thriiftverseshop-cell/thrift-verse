@@ -91,10 +91,17 @@ export async function castDigitVote(params: {
   try {
     const supabase = createServiceRoleClient();
 
-    // Scoped to Lucky Lakh and to entries still in the running.
+    // Scoped to Lucky Lakh and to entries still in the running. Codes are
+    // unique per campaign since app migration 073, so the lookup names the
+    // campaign — another campaign may hold the same code.
+    const { data: campaignId } = await supabase.rpc('lucky_lakh_campaign_id');
+    if (!campaignId) {
+      return { success: false, error: INVALID_CODE_ERROR, reason: 'invalid_code' };
+    }
     const { data: entry, error: entryError } = await supabase
       .from(ENTRIES_TABLE)
       .select('id, campaign_id, is_disqualified')
+      .eq('campaign_id', campaignId)
       .eq('participation_code', code)
       .maybeSingle();
     if (entryError) {
@@ -102,12 +109,7 @@ export async function castDigitVote(params: {
       return { success: false, error: GENERIC_ERROR };
     }
 
-    const { data: campaignId } = await supabase.rpc('lucky_lakh_campaign_id');
-    if (
-      !entry ||
-      entry.is_disqualified ||
-      (campaignId && entry.campaign_id !== campaignId)
-    ) {
+    if (!entry || entry.is_disqualified) {
       return {
         success: false,
         error: INVALID_CODE_ERROR,

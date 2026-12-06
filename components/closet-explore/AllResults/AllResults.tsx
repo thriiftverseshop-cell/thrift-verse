@@ -5,13 +5,15 @@ import { ReelsRailSection } from "@/components/buyer-home/ReelsRailSection";
 import { colors, radius, spacing } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useReelFeed } from "@/hooks/useReelFeed";
+import { cardBrandName } from "@/lib/brands";
+import { Events, track } from "@/lib/analytics/events";
 import { searchProducts, searchStores, type ExploreStore } from "@/lib/explore-search";
 import { productImageUri, toHomeReels } from "@/lib/home-feed";
 import { productDiscount } from "@/lib/product-discount";
 import { rankBySize } from "@/lib/size-preference";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { StoreRow } from "../StoreRow";
 import type { AllResultsProps } from "./AllResults.types";
@@ -47,6 +49,11 @@ export function AllResults(props: AllResultsProps) {
   const showProducts = products.loading || ranked.length > 0;
   const showStores = stores.loading || stores.items.length > 0;
   const nothingFound = !showProducts && !showStores && !reels.loading && reels.reels.length === 0;
+
+  // Once per query that comes back empty everywhere.
+  useEffect(() => {
+    if (nothingFound) track(Events.SEARCH_NO_RESULTS);
+  }, [nothingFound, query]);
 
   const refresh = () => {
     void products.refresh();
@@ -88,8 +95,10 @@ export function AllResults(props: AllResultsProps) {
                         key={product.id}
                         width={cardWidth}
                         title={product.title}
+                        brand={cardBrandName(product)}
                         price={product.price}
                         discount={productDiscount(product.details, product.price)}
+                        offerProduct={product}
                         imageUri={productImageUri(product)}
                         condition={product.condition}
                         sellerHandle={product.store?.store_username}

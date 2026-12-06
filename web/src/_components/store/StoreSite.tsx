@@ -1,17 +1,20 @@
 'use client';
 
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import FadeImage from '@/_components/common/FadeImage';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import { CATEGORY_ICONS } from '@/lib/category-icons';
 import { copyLink, shareProduct } from '@/_components/product/share';
 import { useCart } from '@/contexts/CartContext';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
+import { usePlatformOffers } from '@/hooks/usePlatformOffers';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { pinTint } from '@/lib/card-layout';
 import { freeDeliveryBadge } from '@/lib/free-delivery';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { SITE_URL } from '@/lib/seo/site';
 import { filterProductsBySearch, sortProducts } from '@/utils/exploreHelpers';
-import { formatAmount, getOriginalPrice } from '@/utils/formatPrice';
+import { formatAmount, getDisplayPrice } from '@/utils/formatPrice';
 import { formatStoreUrl, getStoreInitials, getUniqueCategories } from '@/utils/storeHelpers';
 import {
   Check,
@@ -257,7 +260,7 @@ export default function StoreSite({
           <div className="mt-2 flex shrink-0 gap-2 lg:mt-0 lg:flex-col">
             <button
               type="button"
-              onClick={() => copyLink(storeUrl)}
+              onClick={() => copyLink(storeUrl, 'store')}
               className="bg-surface inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 text-[13px] font-bold lg:h-[46px] lg:px-5 lg:text-sm"
             >
               <Link2 className="hidden h-[17px] w-[17px] lg:block" strokeWidth={2} aria-hidden />
@@ -266,7 +269,7 @@ export default function StoreSite({
             </button>
             <button
               type="button"
-              onClick={() => shareProduct(storeUrl, store.name)}
+              onClick={() => shareProduct(storeUrl, store.name, 'store')}
               className="bg-primary text-surface inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 text-[13px] font-bold lg:h-[46px] lg:px-5 lg:text-sm"
             >
               <Share className="hidden h-[17px] w-[17px] lg:block" strokeWidth={2} aria-hidden />
@@ -303,7 +306,10 @@ export default function StoreSite({
                   count={matching.filter((p) => p.category === name).length}
                   icon={CATEGORY_ICONS[name] ?? Tag}
                   on={category === name}
-                  onClick={() => setCategory(name)}
+                  onClick={() => {
+                    if (category !== name) trackClarity(ClarityEvents.CATEGORY_SELECTED);
+                    setCategory(name);
+                  }}
                 />
               ))}
             </div>
@@ -314,7 +320,10 @@ export default function StoreSite({
                     chevron sits next to it instead of the longest option. */}
                 <select
                   value={sort}
-                  onChange={(e) => setSort(e.target.value as SortOption)}
+                  onChange={(e) => {
+                    trackClarity(ClarityEvents.FILTER_APPLIED);
+                    setSort(e.target.value as SortOption);
+                  }}
                   className="bg-fill text-primary h-10 cursor-pointer appearance-none rounded-full pr-9 pl-4 text-[13px] font-semibold outline-none [field-sizing:content]"
                 >
                   <option value="newest">Newest</option>
@@ -333,6 +342,9 @@ export default function StoreSite({
 
         {shown.length === 0 ? (
           <div className="bg-panel rounded-[28px] px-6 py-14 text-center">
+            {/* Once while it stays on screen: the search filters as you type. */}
+            <TrackOnView event={ClarityEvents.EMPTY_STATE_SEEN} />
+            {query.trim() && <TrackOnView event={ClarityEvents.SEARCH_NO_RESULTS} />}
             <b className="text-lg">{products.length === 0 ? 'No pieces here yet' : 'Nothing matches that'}</b>
             <p className="text-muted mt-2 text-sm">
               {products.length === 0
@@ -474,8 +486,17 @@ function StoreProductCard({
 }) {
   const { campaign } = useFreeDeliveryCampaign();
   const soldOut = product.availability_count <= 0;
-  const original = getOriginalPrice(product.details, product.price);
-  const off = original ? Math.round((1 - product.price / original) * 100) : 0;
+  // Same price and saving as ProductCard: a live Thriftverse offer wins over
+  // the seller's deal; a sold item shows no offer.
+  const liveOffers = usePlatformOffers();
+  const shownPrice = getDisplayPrice(product, soldOut ? null : liveOffers);
+  const original = shownPrice.wasPrice;
+  const off = shownPrice.percentOff;
+  // "Rs 200" for a fixed offer; percent offers and deals show the percent.
+  const offText =
+    shownPrice.offerBadge && !shownPrice.offerBadge.endsWith('% off')
+      ? shownPrice.offerBadge.replace(/ off$/, '')
+      : `${off}%`;
   const freeDelivery = !soldOut && freeDeliveryBadge(campaign, product.price)?.qualifies === true;
   const href = `/product/${product.id}`;
 
@@ -495,7 +516,7 @@ function StoreProductCard({
         <span className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 lg:top-3 lg:left-3">
           {off > 0 && (
             <span className="bg-surface text-deal rounded-full px-2 py-[3px] text-[11px] font-extrabold lg:px-2.5 lg:py-[5px] lg:text-xs">
-              −{off}%
+              −{offText}
             </span>
           )}
           {freeDelivery && (
@@ -530,7 +551,7 @@ function StoreProductCard({
           {product.title}
         </Link>
         <span className="text-[13px] lg:text-[15px]">
-          <b className="text-deal">{formatAmount(product.price, currency)}</b>{' '}
+          <b className="text-deal">{formatAmount(shownPrice.price, currency)}</b>{' '}
           {original && (
             <s className="text-deal-was ml-0.5 text-[11px] lg:ml-1 lg:text-[13px]">
               {formatAmount(original, currency)}

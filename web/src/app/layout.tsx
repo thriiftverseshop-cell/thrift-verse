@@ -1,4 +1,6 @@
+import Clarity from "@/_components/analytics/Clarity";
 import MetaPixel from "@/_components/analytics/MetaPixel";
+import TrackLinkClicks from "@/_components/analytics/TrackLinkClicks";
 import ProgressBar from "@/_components/common/ProgressBar";
 import JsonLd from "@/_components/seo/JsonLd";
 import { buildOrganizationSchema, buildWebsiteSchema } from "@/lib/seo/schemas";
@@ -16,7 +18,6 @@ import { CartProvider } from "@/contexts/CartContext";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
-import Script from "next/script";
 import { Suspense } from "react";
 import { Toaster } from 'react-hot-toast';
 import "./globals.css";
@@ -118,6 +119,9 @@ export default function RootLayout({
     <html lang={SITE_LANG}>
       <head>
         <JsonLd data={[buildOrganizationSchema(), buildWebsiteSchema()]} />
+        {/* Plain tag in <head> (not next/script) so AdSense's crawler finds it
+            in the server-rendered HTML, exactly as Google's snippet specifies. */}
+        <script async src={ADSENSE_SCRIPT_URL} crossOrigin="anonymous" />
       </head>
       <body
         className={`${jakarta.variable} ${bricolage.variable} antialiased`}
@@ -130,6 +134,8 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <MetaPixel />
         </Suspense>
+        <Clarity />
+        <TrackLinkClicks />
         <Toaster
           position="top-right"
           toastOptions={{
@@ -156,13 +162,6 @@ export default function RootLayout({
         <CartProvider>
           {children}
         </CartProvider>
-        <Script
-          id="adsbygoogle-init"
-          src={ADSENSE_SCRIPT_URL}
-          strategy="afterInteractive"
-          crossOrigin="anonymous"
-          async
-        />
         {/* Was rendered as a sibling of </body>, which is invalid HTML - the
             browser relocates it and the tag can be missed by crawlers and
             auditing tools. */}

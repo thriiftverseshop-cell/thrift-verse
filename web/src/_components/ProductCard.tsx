@@ -4,11 +4,13 @@ import AddToCartButton from '@/_components/AddToCartButton';
 import DiscountBadge from '@/_components/common/DiscountBadge';
 import FadeImage from '@/_components/common/FadeImage';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
+import { usePlatformOffers } from '@/hooks/usePlatformOffers';
+import { productBrandName } from '@/lib/brands';
 import { pinRatio, pinTint } from '@/lib/card-layout';
 import { freeDeliveryBadge } from '@/lib/free-delivery';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { Product, ProductWithStore } from '@/types/database';
-import { formatProductPrice, getOriginalPrice } from '@/utils/formatPrice';
+import { formatProductPrice, getDisplayPrice } from '@/utils/formatPrice';
 import Link from 'next/link';
 
 interface ProductCardProps {
@@ -45,21 +47,29 @@ const ProductCard = ({
   const freeDeliveryThreshold =
     freeDelivery && !freeDelivery.qualifies ? freeDelivery.minOrderAmount : null;
 
-  // Seller-declared original price (structured `details` field) - only present
-  // when it is higher than what the item is listed at.
-  const originalPrice = getOriginalPrice(product.details, product.price);
+  // A live Thriftverse offer's sale price, else the seller-declared original
+  // price (structured `details` field, only when higher than the list price).
+  // The offer wins, so a card never shows two savings.
+  const liveOffers = usePlatformOffers();
+  const shown = getDisplayPrice(product, isSoldOut ? null : liveOffers);
+  const originalPrice = shown.wasPrice;
 
   const detail = (key: string) => {
     const value = product.details?.[key];
     return value != null && String(value).trim() ? String(value) : null;
   };
+  // The picked brand (app migration 075), else the seller's old answer.
+  const brand = productBrandName(product, { legacyKeys: false });
   const meta =
-    [detail('brand'), detail('size'), product.condition, location]
+    [brand, detail('size'), product.condition, location]
       .filter(Boolean)
       .join(' · ') || store?.name;
-  const discount = originalPrice
-    ? Math.round((1 - product.price / originalPrice) * 100)
-    : 0;
+  const discount = shown.percentOff;
+  // "Rs 200" for a fixed offer; percent offers and deals show the percent.
+  const badgeText =
+    shown.offerBadge && !shown.offerBadge.endsWith('% off')
+      ? shown.offerBadge.replace(/ off$/, '')
+      : undefined;
   const canAdd = !isSoldOut && Boolean(store?.id);
 
   return (
@@ -111,7 +121,9 @@ const ProductCard = ({
               Sold
             </span>
           ) : (
-            discount >= 5 && <DiscountBadge percent={discount} className="top-2 right-2 sm:top-3 sm:right-3" />
+            (shown.offerBadge ? discount > 0 : discount >= 5) && (
+              <DiscountBadge percent={discount} text={badgeText} className="top-2 right-2 sm:top-3 sm:right-3" />
+            )
           )}
 
           <span
@@ -119,7 +131,7 @@ const ProductCard = ({
               canAdd ? 'max-w-[calc(100%-16px)] sm:max-w-[calc(100%-70px)]' : 'max-w-[calc(100%-16px)]'
             }`}
           >
-            {formatProductPrice(product.price, currency)}
+            {formatProductPrice(shown.price, currency)}
             {originalPrice && (
               <s className="text-deal-was ml-1 hidden text-xs font-medium sm:inline">
                 {formatProductPrice(originalPrice, currency).replace(/^NPR\s*/, '')}

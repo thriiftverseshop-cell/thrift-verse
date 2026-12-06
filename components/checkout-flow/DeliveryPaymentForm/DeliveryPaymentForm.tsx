@@ -1,6 +1,7 @@
 import { CalloutCard, CoinNote, RadioCard } from "@/components/_atomic/molecules";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
+import { Events, track } from "@/lib/analytics/events";
 import { formatRupees } from "@/lib/format-currency";
 import { freeDeliveryApplies } from "@/lib/free-delivery";
 import { type CheckoutForm, type PaymentMethod, SHIPPING_FEES, type ShippingOption } from "@/lib/validations/checkout";
@@ -27,6 +28,10 @@ export function DeliveryPaymentForm({ totals, campaign, unlockAmount, coinBalanc
 
   const pick = (name: "shipping" | "payment", value: string) =>
     setValue(name, value as never, { shouldValidate: true, shouldDirty: true });
+  const pickPayment = (method: "cod" | "esewa" | "thriftcoin") => {
+    pick("payment", method);
+    track(Events.PAYMENT_METHOD_SELECTED, { payment_method: method });
+  };
 
   // A shipping change can make coins unaffordable — never leave an unpayable choice selected.
   // Only against the real rate: the placeholder can make a returning buyer's coins look short.
@@ -73,12 +78,12 @@ export function DeliveryPaymentForm({ totals, campaign, unlockAmount, coinBalanc
       <Typography variation="overline" style={[styles.section, styles.sectionGap]}>
         Payment method
       </Typography>
-      <RadioCard title="Cash on delivery" subtitle="Pay when your order arrives" selected={payment === "cod"} onPress={() => pick("payment", "cod")} />
+      <RadioCard title="Cash on delivery" subtitle="Pay when your order arrives" selected={payment === "cod"} onPress={() => pickPayment("cod")} />
       <RadioCard
         title="eSewa"
         subtitle="You'll hop to the eSewa app and come right back"
         selected={payment === "esewa"}
-        onPress={() => pick("payment", "esewa")}
+        onPress={() => pickPayment("esewa")}
       />
       {isGuest ? (
         <CalloutCard
@@ -93,7 +98,7 @@ export function DeliveryPaymentForm({ totals, campaign, unlockAmount, coinBalanc
           subtitle={`${canAffordCoins ? "" : "Needs "}${totals.coinCost.toLocaleString()} coins · You have ${coinBalance.toLocaleString()}`}
           selected={payment === "thriftcoin"}
           disabled={!canAffordCoins}
-          onPress={() => pick("payment", "thriftcoin")}
+          onPress={() => pickPayment("thriftcoin")}
           trailing={canAffordCoins ? null : <Typography variation="caption" style={styles.notEnough}>Not enough</Typography>}
         >
           {payment === "thriftcoin" ? (

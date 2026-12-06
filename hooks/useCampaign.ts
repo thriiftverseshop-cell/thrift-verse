@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 /**
  * One campaign plus the viewer's entry and qualifying top-up.
  *
- * Cached at module scope per campaign and viewer, like useLiveAds, so reopening
+ * Cached at module scope per campaign and viewer, like usePosters, so reopening
  * the screen from the home banner draws instantly. Unlike ads it refetches on
  * every focus: coming back from the ThriftCoin top-up has to tick the activity,
  * and an admin closing the campaign must show up promptly.

@@ -14,6 +14,7 @@ const PAYMENT_NOTE = { cod: "Pay when it arrives", esewa: "Redirects to the app"
  * Checkout step 3 body (Flow 03 D): who it's going to (Edit jumps back),
  * delivery and payment tiles, the offer ticket, the totals, and the item.
  * An accepted offer replaces the subtotal line and takes the ticket's place.
+ * A Thriftverse offer is its own discount line (coin payments get it too).
  */
 export function ReviewSummary({ values, totals, item, offer, priceOffer, onEditShipping }: ReviewSummaryProps) {
   const shipping = values.shipping as keyof typeof DELIVERY_LABEL;
@@ -33,6 +34,10 @@ export function ReviewSummary({ values, totals, item, offer, priceOffer, onEditS
   ];
   if (totals.discount > 0 && offer.applied) {
     rows.push({ label: `Discount · ${offer.applied.code}`, value: `− ${formatRupees(totals.discount)}`, tone: "success" });
+  }
+  if (totals.platformOfferDiscount > 0) {
+    const badge = totals.platformOffer ? ` · ${totals.platformOffer.badge}` : "";
+    rows.push({ label: `Thriftverse offer${badge}`, value: `− ${formatRupees(totals.platformOfferDiscount)}`, tone: "success" });
   }
   rows.push(
     deliveryFree

@@ -1,6 +1,7 @@
 import type { SellerReviewSubmission } from "@/components/modals/SellerReviewModal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { cancelOrderByBuyer, getSellerReviewForOrder, getThriftcoinSettings, submitSellerReview } from "@/lib/database-helpers";
 import type { OrderDetail } from "@/lib/types/order";
 import dayjs from "dayjs";
@@ -51,8 +52,12 @@ export function usePurchaseActions(order: OrderDetail | null, loadOrder: () => v
     try {
       const result = await cancelOrderByBuyer(order.id, reason);
       setCancelOpen(false);
-      if (result.success) toast.success(result.refundDue ? "Order cancelled — our team will process your refund" : "Order cancelled");
-      else toast.error(result.error || "Couldn't cancel the order");
+      if (result.success) {
+        track(Events.ORDER_CANCELLED);
+        toast.success(result.refundDue ? "Order cancelled — our team will process your refund" : "Order cancelled");
+      } else {
+        toast.error(result.error || "Couldn't cancel the order");
+      }
       // Refetch either way: "no longer cancellable" means the screen was stale.
       loadOrder();
     } finally {
@@ -66,6 +71,7 @@ export function usePurchaseActions(order: OrderDetail | null, loadOrder: () => v
     try {
       const result = await submitSellerReview({ orderId: order.id, rating: review.rating, comment: review.comment, tags: review.tags });
       if (result.success) {
+        track(Events.SELLER_REVIEW_SUBMITTED);
         setReviewOpen(false);
         toast.success(result.coins > 0 ? `Thanks! You earned ${result.coins} coins` : "Thanks for your review!");
       } else if (result.alreadyReviewed) {
