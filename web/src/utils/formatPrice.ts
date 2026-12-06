@@ -105,15 +105,30 @@ export function getOriginalPrice(
   details: Record<string, string | number | null> | null | undefined,
   price: number
 ): number | null {
+  const range = getOriginalPriceRange(details)
+  if (!range || range.min <= price) return null
+
+  // For a range the saving is measured from the low end, so it is never overstated.
+  return range.min
+}
+
+/**
+ * Parse the seller-declared "Original price", which may be a single amount
+ * ("60,000") or a range ("60,000 - 100,000", "60000-100000", "60,000 to 100,000").
+ * `min === max` for a single amount. Returns null when nothing valid is entered.
+ */
+export function getOriginalPriceRange(
+  details: Record<string, string | number | null> | null | undefined
+): { min: number; max: number } | null {
   const raw = details?.original_price
   if (raw == null || String(raw).trim() === '') return null
 
-  const original =
-    typeof raw === 'number' ? raw : parseFloat(String(raw).replace(/[^0-9.]/g, ''))
+  const nums = (typeof raw === 'number' ? [String(raw)] : String(raw).split(/\s*[-–—]\s*|\s+to\s+/i))
+    .map((part) => parseFloat(part.replace(/[^0-9.]/g, '')))
+    .filter((n) => !isNaN(n) && n > 0)
 
-  if (isNaN(original) || original <= price) return null
-
-  return original
+  if (nums.length === 0) return null
+  return { min: Math.min(...nums), max: Math.max(...nums) }
 }
 
 /**

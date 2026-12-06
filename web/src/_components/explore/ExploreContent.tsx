@@ -967,6 +967,7 @@ export default function ExploreContent({
                     infinite scroll adds the next batch. */}
                 <Masonry
                   key={productFilterKey}
+                  maxColumns={4}
                   items={
                     visibleProductCount < filteredProducts.length
                       ? [...feedItems, ...skeletonItems(6)]

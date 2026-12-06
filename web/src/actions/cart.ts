@@ -5,6 +5,7 @@ import { productBrandName } from '@/lib/brands';
 import { selectWithBrandColumns, selectWithOfferColumns } from '@/lib/db/offer-columns';
 import { bestAutoOffer, offerBadgeText } from '@/lib/platform-offers';
 import { createServiceRoleClient } from '@/lib/supabase/server';
+import { getOriginalPriceRange } from '@/utils/formatPrice';
 
 export interface CartProductDetails {
   id: string;
@@ -83,9 +84,7 @@ export async function getCartDetails(productIds: string[]): Promise<CartDetails>
   if (error) throw error;
 
   for (const row of (products ?? []) as unknown as ProductRow[]) {
-    const original = parseFloat(
-      String(row.details?.original_price ?? '').replace(/[^0-9.]/g, '')
-    );
+    const original = getOriginalPriceRange(row.details)?.min ?? NaN;
     const available = row.is_active !== false && row.availability_count > 0;
     const best = available ? bestAutoOffer(row, liveOffers) : null;
     details.products[row.id] = {
