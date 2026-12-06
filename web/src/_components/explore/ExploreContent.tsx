@@ -1,13 +1,18 @@
 'use client';
 
 import type { HomeReel } from '@/actions/reels';
+import TrackOnView from '@/_components/analytics/TrackOnView';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { fetchHomeReels } from '@/lib/home-reels';
+import { fetchPosters, type Poster } from '@/lib/posters';
 import { loadCached, peekCached } from '@/lib/session-cache';
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
 import {
   EXPLORE_URL_EVENT,
+  readBrandUrl,
   readExploreUrl,
   readFilterUrl,
+  writeBrandUrl,
   writeExploreUrl,
   writeFilterUrl,
 } from '@/lib/explore-url';
@@ -22,7 +27,7 @@ import {
   sortProducts,
   sortStores,
 } from '@/utils/exploreHelpers';
-import { ChevronDown, MapPin, Package, Search, Sparkles, Store } from 'lucide-react';
+import { Package, Search, Sparkles, Store, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { pinHeight, STORE_GRID } from '@/lib/card-layout';
@@ -33,15 +38,9 @@ import { skeletonItems } from '../ProductCardSkeleton';
 import Footer from '../landing/Footer';
 import StoreCard, { StoreCardSkeleton } from '../StoreCard';
 import FeedPromoCard, { FEED_PROMO_HEIGHT, FEED_PROMOS } from './FeedPromoCard';
-import {
-  DEMO_CAMPAIGN_HEIGHT,
-  DEMO_OFFER_HEIGHT,
-  DEMO_SPONSORED_HEIGHT,
-  DemoCampaignCard,
-  DemoOfferCard,
-  DemoSponsoredCard,
-  SHOW_DEMO_ADS,
-} from './feed/DemoAdCards';
+import StoreFilterBar from './StoreFilterBar';
+import StoresHeroArt from './StoresHeroArt';
+import PosterTile, { POSTER_TILE_HEIGHT } from './feed/PosterTile';
 import {
   GUEST_CARD_HEIGHT,
   GuestCard,
@@ -66,6 +65,22 @@ import SearchFilters, {
   type ProductFilters,
 } from './SearchFilters';
 import CategoryChips from './CategoryChips';
+import SubcategoryPills from './SubcategoryPills';
+import {
+  chipSubcategories,
+  countBySubcategory,
+  inSubcategory,
+  type ProductSubcategoryMap,
+  type SubcategoryLike,
+} from '@/lib/subcategories';
+import {
+  brandBySlug,
+  chipBrands,
+  countByBrand,
+  inBrand,
+  splitTopBrands,
+  type BrandLike,
+} from '@/lib/brands';
 import LookingForCard from '@/_components/looking-for/LookingForCard';
 import RequestModal from './RequestModal';
 import SellBanner from './SellBanner';
@@ -82,6 +97,7 @@ function districtOf(store: CatalogueStore) {
 }
 
 const REELS_CACHE_KEY = 'home-reels';
+const POSTERS_CACHE_KEY = 'posters-web_feed';
 
 // How many products and stores the feed had shown, kept across remounts for
 // the visit. Empty on the first page load, so hydration starts at one page.
@@ -105,6 +121,12 @@ interface ExploreContentProps {
   seoHeader?: React.ReactNode;
   seoFooter?: React.ReactNode;
   /** Seeds search from ?q= so the WebSite SearchAction target actually works. */
+  /** Active sub-categories (app migration 071) by category name, in order. */
+  subcategoriesByCategory?: Record<string, SubcategoryLike[]>;
+  /** Which sub-category each live product is in. */
+  productSubcategories?: ProductSubcategoryMap;
+  /** Approved brands (app migration 075), for the ?brand= pills. */
+  brands?: BrandLike[];
 }
 
 export default function ExploreContent({
@@ -113,6 +135,9 @@ export default function ExploreContent({
   initialCategories,
   seoHeader,
   seoFooter,
+  subcategoriesByCategory,
+  productSubcategories,
+  brands,
 }: ExploreContentProps) {
 
   /**
@@ -142,6 +167,32 @@ export default function ExploreContent({
   const [activeTab, setActiveTab] = useState<ExploreTab>('products');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  // Sub-category pills show under ONE picked category, and only for the
+  // sub-categories that have stock. A pick from another category stops
+  // counting by itself. Not kept in the URL.
+  const [subcategoryPick, setSubcategoryPick] = useState<string | null>(null);
+  const subcategoryMap = useMemo(() => productSubcategories ?? {}, [productSubcategories]);
+  const subcategoryStock = useMemo(
+    () => countBySubcategory(initialProducts, subcategoryMap),
+    [initialProducts, subcategoryMap]
+  );
+  const subcategoryOptions =
+    selectedCategories.length === 1
+      ? chipSubcategories(subcategoriesByCategory?.[selectedCategories[0]] ?? [], subcategoryStock, null)
+      : [];
+  const activeSubcategory = subcategoryOptions.some((sub) => sub.id === subcategoryPick)
+    ? subcategoryPick
+    : null;
+  // The brand pick (app migration 075) is ?brand=<slug>, so the product
+  // page's brand link opens the feed already narrowed. A slug that isn't an
+  // approved brand narrows nothing.
+  const [brandPick, setBrandPick] = useState<string | null>(null);
+  const brandList = useMemo(() => brands ?? [], [brands]);
+  const activeBrand = brandBySlug(brandList, brandPick);
+  const changeBrand = (slug: string | null) => {
+    setBrandPick(slug);
+    writeBrandUrl(slug);
+  };
 
   const syncUrl = (
     next: {
@@ -167,6 +218,9 @@ export default function ExploreContent({
   };
 
   const changeCategories = (categories: string[]) => {
+    if (categories.some((category) => !selectedCategories.includes(category))) {
+      trackClarity(ClarityEvents.CATEGORY_SELECTED);
+    }
     setSelectedCategories(categories);
     // Sizes belong to a category: a shoe size means nothing under Books.
     setFilters((current) => ({ ...current, size: [] }));
@@ -197,10 +251,15 @@ export default function ExploreContent({
       setSearchQuery(query);
       setSelectedCategories(categories);
     };
+    const syncBrandFromUrl = () => setBrandPick(readBrandUrl());
 
     syncFromUrl({ onMount: true });
+    syncBrandFromUrl();
 
-    const onUrlChange = () => syncFromUrl();
+    const onUrlChange = () => {
+      syncFromUrl();
+      syncBrandFromUrl();
+    };
     window.addEventListener('popstate', onUrlChange);
     window.addEventListener(EXPLORE_URL_EVENT, onUrlChange);
     return () => {
@@ -235,13 +294,26 @@ export default function ExploreContent({
       });
   }, []);
 
+  // The admin's web_feed posters (migration 070), fetched the same way.
+  const [posters, setPosters] = useState<Poster[]>(
+    () => peekCached<Poster[]>(POSTERS_CACHE_KEY) ?? []
+  );
+
+  useEffect(() => {
+    loadCached(POSTERS_CACHE_KEY, () => fetchPosters('web_feed'))
+      .then(setPosters)
+      .catch(() => {
+        /* the feed simply has no posters */
+      });
+  }, []);
+
   const categoryNames = useMemo(
     () => categories.map((c) => c.name),
     [categories]
   );
 
   // Once the filter bar reaches the header, the header slides away and the
-  // bar takes the top of the screen with its own search (products only).
+  // bar takes the top of the screen (on products, with its own search).
   const toolbarAnchorRef = useRef<HTMLDivElement>(null);
   const [pastToolbar, setPastToolbar] = useState(false);
   useEffect(() => {
@@ -343,6 +415,25 @@ export default function ExploreContent({
   useEffect(() => {
     if (filtersLoaded.current) writeFilterUrl(filters);
   }, [filters]);
+
+  // The shopper's own filter changes. Counted once they settle, since typing a
+  // price changes the filters on every keystroke; clearing them isn't counted.
+  const filterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (filterTimer.current) clearTimeout(filterTimer.current);
+  }, []);
+  const changeFilters = (next: ProductFilters) => {
+    if (next.city.some((city) => !filters.city.includes(city))) {
+      trackClarity(ClarityEvents.DISTRICT_SELECTED);
+    }
+    if (filterTimer.current) clearTimeout(filterTimer.current);
+    filterTimer.current = setTimeout(() => {
+      if (filtersApplied(next) || next.sort !== NO_FILTERS.sort) {
+        trackClarity(ClarityEvents.FILTER_APPLIED);
+      }
+    }, 1000);
+    setFilters(next);
+  };
   const storeDistrict = useMemo(
     () => new Map(initialStores.map((store) => [store.id, districtOf(store)])),
     [initialStores]
@@ -359,17 +450,41 @@ export default function ExploreContent({
     [storeDistrict, videoIds]
   );
 
-  const matchedProducts = useMemo(
+  // Everything but the brand, which the brand pills count.
+  const unbrandedMatch = useMemo(
     () =>
-      sortProducts(
+      inSubcategory(
         filterProductsByCategory(
           filterProductsBySearch(initialProducts, searchQuery),
           selectedCategories
         ),
-        'newest'
+        subcategoryMap,
+        activeSubcategory
       ),
-    [initialProducts, searchQuery, selectedCategories]
+    [initialProducts, searchQuery, selectedCategories, subcategoryMap, activeSubcategory]
   );
+  const matchedProducts = useMemo(
+    () => sortProducts(inBrand(unbrandedMatch, activeBrand?.id), 'newest'),
+    [unbrandedMatch, activeBrand]
+  );
+  // Brand pills: approved brands with stock in what the other filters left,
+  // most stock first, top 12 then "More brands". Shown under one picked
+  // category (like the sub-category pills), or while a brand is picked.
+  const brandCounts = useMemo(() => countByBrand(unbrandedMatch), [unbrandedMatch]);
+  const brandChips = useMemo(
+    () =>
+      splitTopBrands(chipBrands(brandList, brandCounts, activeBrand?.id), activeBrand?.id),
+    [brandList, brandCounts, activeBrand]
+  );
+  const showBrandPills =
+    (selectedCategories.length === 1 || Boolean(activeBrand)) && brandChips.top.length > 0;
+  const brandPill = (brand: BrandLike) => ({
+    key: brand.id,
+    label: brand.name,
+    count: brandCounts[brand.id] ?? 0,
+    active: activeBrand?.id === brand.id,
+    onClick: () => changeBrand(activeBrand?.id === brand.id ? null : brand.slug),
+  });
   const filteredProducts = useMemo(
     () => applyFilters(matchedProducts, filters, filterContext),
     [matchedProducts, filters, filterContext]
@@ -443,8 +558,7 @@ export default function ExploreContent({
       if (city) counts.set(city, (counts.get(city) ?? 0) + 1);
     }
     return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, 8);
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [initialStores]);
 
   const filteredStores = useMemo(() => {
@@ -458,7 +572,7 @@ export default function ExploreContent({
         );
   }, [initialStores, searchQuery, storeCity, storeTag, storeTags, storeSort, itemCounts]);
 
-  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}|${JSON.stringify(filters)}`;
+  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}|${activeBrand?.id ?? ''}|${JSON.stringify(filters)}`;
   const storeFilterKey = `${searchQuery}|${storeCity}|${storeTag}|${storeSort}`;
   // Start from how far the shopper had scrolled last time, so going back
   // from a product lands on the same cards instead of the first page.
@@ -539,12 +653,14 @@ export default function ExploreContent({
     setStoreTag(null);
     setSearchQuery('');
     setSelectedCategories([]);
+    changeBrand(null);
     syncUrl({ query: '', categories: [] });
   };
 
   const hasActiveFilters =
     Boolean(searchQuery) ||
     selectedCategories.length > 0 ||
+    Boolean(activeBrand) ||
     filtersApplied(filters);
 
   const displayedProducts = filteredProducts.slice(0, visibleProductCount);
@@ -583,11 +699,22 @@ export default function ExploreContent({
         .slice(0, 4),
     [initialStores, storeListings]
   );
+  // The Stores hero shows a photo from each of the three fullest stores.
+  const heroStores = useMemo(
+    () =>
+      featuredStores.slice(0, 3).map((store) => ({
+        id: store.id,
+        name: store.name,
+        avatar: /^https?:\/\//.test(store.profile_image ?? '') ? store.profile_image : null,
+        cover: storeListings.get(store.id)?.covers[0],
+      })),
+    [featuredStores, storeListings]
+  );
 
   const heading = searchQuery
     ? `“${searchQuery}”`
-    : selectedCategories.length > 0
-      ? selectedCategories.join(' & ')
+    : selectedCategories.length > 0 || activeBrand
+      ? [selectedCategories.join(' & '), activeBrand?.name].filter(Boolean).join(' · ')
       : ALL_PIECES;
   const resultStoreCount = useMemo(
     () => new Set(filteredProducts.map((p) => p.store_id)).size,
@@ -626,11 +753,9 @@ export default function ExploreContent({
         />
       )
     );
-    if (SHOW_DEMO_ADS) {
-      add('demo-sponsored', DEMO_SPONSORED_HEIGHT, <DemoSponsoredCard />);
-      add('demo-campaign', DEMO_CAMPAIGN_HEIGHT, <DemoCampaignCard />);
-      add('demo-offer', DEMO_OFFER_HEIGHT, <DemoOfferCard />);
-    }
+    posters.forEach((poster) =>
+      add(`poster-${poster.id}`, POSTER_TILE_HEIGHT, <PosterTile poster={poster} />)
+    );
   }
   const extras = scatter(cards, feedSeed);
 
@@ -661,7 +786,7 @@ export default function ExploreContent({
 
   return (
     <div className="bg-background min-h-screen pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-0">
-      <ExploreNavbar seamless appNav hidden={compact} />
+      <ExploreNavbar seamless appNav hidden={pastToolbar} />
 
       {seoHeader}
 
@@ -698,6 +823,41 @@ export default function ExploreContent({
               categories={categoryNames}
               selected={selectedCategories}
               onChange={changeCategories}
+            />
+          )}
+          {activeTab === 'products' && subcategoryOptions.length > 0 && (
+            <SubcategoryPills
+              className="pt-2"
+              pills={[
+                {
+                  key: 'all',
+                  label: `All ${selectedCategories[0]}`,
+                  active: !activeSubcategory,
+                  onClick: () => setSubcategoryPick(null),
+                },
+                ...subcategoryOptions.map((sub) => ({
+                  key: sub.id,
+                  label: sub.name,
+                  active: activeSubcategory === sub.id,
+                  onClick: () => setSubcategoryPick(activeSubcategory === sub.id ? null : sub.id),
+                })),
+              ]}
+            />
+          )}
+          {activeTab === 'products' && showBrandPills && (
+            <SubcategoryPills
+              className="pt-2"
+              label="Brands"
+              pills={[
+                {
+                  key: 'all',
+                  label: 'All brands',
+                  active: !activeBrand,
+                  onClick: () => changeBrand(null),
+                },
+                ...brandChips.top.map(brandPill),
+              ]}
+              more={{ label: 'More brands', pills: brandChips.more.map(brandPill) }}
             />
           )}
         </div>
@@ -764,7 +924,7 @@ export default function ExploreContent({
                 <SearchFilters
                   products={matchedProducts}
                   filters={filters}
-                  onChange={setFilters}
+                  onChange={changeFilters}
                   context={filterContext}
                   resultCount={filteredProducts.length}
                   categories={categoryNames}
@@ -776,13 +936,20 @@ export default function ExploreContent({
             </div>
 
             {filteredProducts.length === 0 ? (
-              <EmptyState
-                icon={<Package className="h-8 w-8" strokeWidth={1.6} />}
-                title="No products match your filters"
-                description="Try clearing a filter, widening your search, or browsing a different category. There's more to find."
-                onReset={hasActiveFilters ? resetFilters : undefined}
-                action={{ label: "Can't find it? Tell sellers what you want", onClick: () => setRequestOpen(true) }}
-              />
+              <>
+                {/* Keyed so each search or filter that comes up empty counts. */}
+                <TrackOnView key={productFilterKey} event={ClarityEvents.EMPTY_STATE_SEEN} />
+                {searchQuery && (
+                  <TrackOnView key={searchQuery} event={ClarityEvents.SEARCH_NO_RESULTS} />
+                )}
+                <EmptyState
+                  icon={<Package className="h-8 w-8" strokeWidth={1.6} />}
+                  title="No products match your filters"
+                  description="Try clearing a filter, widening your search, or browsing a different category. There's more to find."
+                  onReset={hasActiveFilters ? resetFilters : undefined}
+                  action={{ label: "Can't find it? Tell sellers what you want", onClick: () => setRequestOpen(true) }}
+                />
+              </>
             ) : (
               <>
                 {/* A search that found only a few pieces: the shopper may want
@@ -844,109 +1011,99 @@ export default function ExploreContent({
           </>
         ) : (
           <>
-            <div className="flex flex-col items-center gap-2 px-2 pt-6 pb-2 text-center">
-              <h2 className="text-[32px] font-extrabold tracking-[-0.035em] sm:text-[40px]">Stores</h2>
-              <p className="text-muted max-w-[540px] text-base leading-[1.55]">
-                Independent thrift sellers across Nepal, each reviewed by Thriftverse before going
-                live. Every store ships nationwide.
-              </p>
-              <label className="bg-fill text-muted mt-3 flex h-[52px] w-full max-w-[520px] items-center gap-3 rounded-full px-5">
-                <Search className="h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden />
-                <span className="sr-only">Search stores</span>
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    syncUrl({ query: e.target.value });
-                  }}
-                  placeholder="Search stores by name"
-                  autoComplete="off"
-                  className="text-primary min-w-0 flex-1 bg-transparent text-base outline-none"
-                />
-              </label>
-            </div>
-
-            <div className="bg-surface border-border -mx-3 flex flex-col items-center gap-2.5 border-b px-3 py-4 sm:-mx-5 sm:px-5 lg:sticky lg:top-20 lg:z-30">
-              <div
-                role="group"
-                aria-label="City"
-                className="hide-scrollbar flex w-full gap-1.5 overflow-x-auto sm:flex-wrap sm:justify-center"
-              >
-                {[[null, initialStores.length] as const, ...storeCities].map(([city, count]) => (
-                  <button
-                    key={city ?? 'all'}
-                    type="button"
-                    aria-pressed={storeCity === city}
-                    onClick={() => setStoreCity(city)}
-                    className={`inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full pr-4 pl-3 text-[13px] font-semibold sm:h-[42px] sm:text-sm ${
-                      storeCity === city ? 'bg-primary text-surface' : 'bg-fill text-primary'
-                    }`}
-                  >
-                    <MapPin className="h-[15px] w-[15px]" strokeWidth={2} aria-hidden />
-                    {city ?? 'All cities'} <span className="font-medium opacity-70">{count}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[13px]">
-                {knownFor.length > 1 && (
-                  <>
-                    <span className="text-muted mr-1">Known for:</span>
-                    {knownFor.map((tag) => (
-                      <button
-                        key={tag}
-                        type="button"
-                        aria-pressed={storeTag === tag}
-                        onClick={() => setStoreTag(storeTag === tag ? null : tag)}
-                        className={`h-[34px] cursor-pointer rounded-full border px-3 text-[13px] font-semibold ${
-                          storeTag === tag
-                            ? 'bg-primary text-surface border-primary'
-                            : 'border-line bg-surface text-primary hover:bg-panel'
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                    <span aria-hidden className="bg-border mx-1.5 h-[22px] w-px" />
-                  </>
-                )}
-                <label className="text-muted flex items-center gap-2 text-[13px]">
-                  Sort
-                  <span className="relative inline-flex">
-                    <select
-                      value={storeSort}
-                      onChange={(e) => setStoreSort(e.target.value as 'items' | 'newest')}
-                      className="bg-fill text-primary h-[38px] cursor-pointer appearance-none rounded-full py-0 pr-9 pl-4 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                    >
-                      <option value="items">Most items</option>
-                      <option value="newest">Newest stores</option>
-                    </select>
-                    <ChevronDown
-                      className="text-primary pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2"
-                      strokeWidth={2.2}
-                      aria-hidden
-                    />
-                  </span>
+            <section className="bg-tint-sand mt-4 flex flex-col rounded-3xl px-5 py-6 sm:mt-6 sm:rounded-[32px] sm:p-8 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:py-8 lg:pr-14 lg:pl-10">
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5 lg:max-w-[560px]">
+                <h2 className="font-heading text-[34px] leading-[1.05] font-extrabold tracking-[-0.035em] sm:text-[40px] lg:text-[44px]">
+                  Stores
+                </h2>
+                <p className="max-w-[500px] text-[15px] leading-[1.55] text-[#5E4F4C] sm:text-base">
+                  Independent thrift sellers across Nepal, each reviewed by Thriftverse before going
+                  live. Every store ships nationwide.
+                </p>
+                <label className="bg-surface text-muted mt-2.5 flex h-[52px] w-full items-center gap-3 rounded-full px-[18px] shadow-[0_6px_20px_-12px_rgba(51,37,34,0.35)] sm:h-14 sm:px-5 lg:max-w-[460px]">
+                  <Search className="h-[19px] w-[19px] shrink-0" strokeWidth={2.2} aria-hidden />
+                  <span className="sr-only">Search stores</span>
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      syncUrl({ query: e.target.value });
+                    }}
+                    placeholder="Search stores by name"
+                    autoComplete="off"
+                    className="text-primary min-w-0 flex-1 bg-transparent text-base outline-none"
+                  />
                 </label>
               </div>
+              <StoresHeroArt stores={heroStores} />
+            </section>
+
+            {/* Same hand-off as the products bar: it sticks under the header,
+                then the header slides away and the bar takes the top. */}
+            <div ref={toolbarAnchorRef} aria-hidden />
+            <StoreFilterBar
+              className={pastToolbar ? 'top-0' : 'top-16 md:top-20 lg:top-[113px]'}
+              totalCount={initialStores.length}
+              cities={storeCities}
+              city={storeCity}
+              onCityChange={(city) => {
+                if (city) trackClarity(ClarityEvents.DISTRICT_SELECTED);
+                setStoreCity(city);
+              }}
+              tags={knownFor}
+              tag={storeTag}
+              onTagChange={(tag) => {
+                if (tag) trackClarity(ClarityEvents.FILTER_APPLIED);
+                setStoreTag(tag);
+              }}
+              sort={storeSort}
+              onSortChange={(sort) => {
+                trackClarity(ClarityEvents.FILTER_APPLIED);
+                setStoreSort(sort);
+              }}
+            />
+
+            <div className="mt-5 mb-[22px] flex flex-wrap items-center gap-2 text-[13px]">
+              <span className="text-muted">
+                <b className="text-primary">{filteredStores.length}</b>{' '}
+                {filteredStores.length === 1 ? 'store' : 'stores'}
+              </span>
+              {storeCity && (
+                <ActiveFilter label={storeCity} onRemove={() => setStoreCity(null)} />
+              )}
+              {storeTag && <ActiveFilter label={storeTag} onRemove={() => setStoreTag(null)} />}
+              {storeCity && storeTag && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStoreCity(null);
+                    setStoreTag(null);
+                  }}
+                  className="text-primary relative cursor-pointer rounded-full px-1 font-semibold underline underline-offset-2 outline-none before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  Clear all
+                </button>
+              )}
             </div>
 
-            <p className="text-muted mt-7 mb-[18px] text-center text-[13px]">
-              {filteredStores.length} {filteredStores.length === 1 ? 'store' : 'stores'} ·{' '}
-              {storeCity ?? 'All cities'}
-            </p>
-
             {filteredStores.length === 0 ? (
-              <EmptyState
-                icon={<Store className="h-8 w-8" strokeWidth={1.6} />}
-                title={storeCity ? `No stores in ${storeCity} yet` : 'No stores match your search'}
-                description={
-                  storeCity
-                    ? 'Every store ships nationwide, so you can still order from any city.'
-                    : 'Try a different name or handle. More makers are joining Thriftverse every week.'
-                }
-                onReset={hasActiveFilters || storeCity || storeTag ? resetFilters : undefined}
-              />
+              <>
+                {/* Not keyed: the store search filters as you type, so this
+                    counts the empty state once while it stays on screen. */}
+                <TrackOnView event={ClarityEvents.EMPTY_STATE_SEEN} />
+                {searchQuery && <TrackOnView event={ClarityEvents.SEARCH_NO_RESULTS} />}
+                <EmptyState
+                  icon={<Store className="h-8 w-8" strokeWidth={1.6} />}
+                  title={storeCity ? `No stores in ${storeCity} yet` : 'No stores match your search'}
+                  description={
+                    storeCity
+                      ? 'Every store ships nationwide, so you can still order from any city.'
+                      : 'Try a different name or handle. More makers are joining Thriftverse every week.'
+                  }
+                  onReset={hasActiveFilters || storeCity || storeTag ? resetFilters : undefined}
+                />
+              </>
             ) : (
               <>
                 <div key={storeFilterKey} className={STORE_GRID}>
@@ -973,8 +1130,8 @@ export default function ExploreContent({
               </>
             )}
 
-            <section className="bg-tint-butter mt-12 flex flex-col items-center gap-3 rounded-[32px] px-6 py-11 text-center sm:px-8">
-              <h2 className="text-[28px] font-extrabold tracking-[-0.03em] sm:text-[32px]">
+            <section className="bg-tint-butter mt-12 flex flex-col items-center gap-3 rounded-3xl px-5 py-8 text-center sm:mt-16 sm:rounded-[32px] sm:px-8 sm:py-11">
+              <h2 className="text-[26px] font-extrabold tracking-[-0.03em] sm:text-[32px]">
                 Open your own store
               </h2>
               <p className="max-w-[520px] text-[15px] leading-[1.6]">
@@ -1002,6 +1159,20 @@ export default function ExploreContent({
         className="fixed inset-x-0 bottom-0 z-40 lg:hidden"
       />
     </div>
+  );
+}
+
+function ActiveFilter({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onRemove}
+      aria-label={`Remove ${label} filter`}
+      className="bg-tint-butter text-primary relative inline-flex h-8 cursor-pointer items-center gap-1 rounded-full pr-2.5 pl-3 font-semibold outline-none before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-primary/40"
+    >
+      {label}
+      <X className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden />
+    </button>
   );
 }
 

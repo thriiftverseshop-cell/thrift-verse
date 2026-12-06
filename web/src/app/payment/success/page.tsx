@@ -1,6 +1,8 @@
 import { verifyEsewaPayment, verifyFonepayPayment, createOrderFromPayment } from '@/actions/payment'
+import TrackOnView from '@/_components/analytics/TrackOnView'
 import DownloadReceipt from '@/_components/DownloadReceipt'
 import { getOrderByTransactionUuid } from '@/actions'
+import { ClarityEvents } from '@/lib/analytics/clarity'
 import { orderAccessKey } from '@/lib/order-access'
 import { Check } from 'lucide-react'
 import type { Metadata } from 'next'
@@ -117,6 +119,13 @@ export default async function PaymentSuccessPage({
       <Suspense fallback={null}>
         <PaymentSuccessToast orderError={orderCreationError} />
       </Suspense>
+      {/* Only reached when the order couldn't be found: the usual path redirects
+          to the order page, which records the payment there. */}
+      <TrackOnView
+        event={ClarityEvents.PAYMENT_SUCCESS}
+        tags={{ payment_method: isFonepayPayment ? 'fonepay' : 'esewa' }}
+        onceKey={`payment_success:${transactionUuid}`}
+      />
       <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
         <span
           aria-hidden

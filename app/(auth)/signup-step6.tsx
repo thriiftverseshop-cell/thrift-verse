@@ -7,6 +7,7 @@ import { previousOnboardingRoute } from "@/lib/onboarding";
 import { Button } from "@/components/ui/Button/Button";
 import { Stepper } from "@/components/ui/Stepper/Stepper";
 import { Typography } from "@/components/ui/Typography/Typography";
+import { Events, track } from "@/lib/analytics/events";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { supabase } from "@/lib/supabase";
 import { fetchUserProfile } from "@/store";
@@ -171,6 +172,7 @@ export default function SignupStep6Screen() {
 
       await dispatch(fetchUserProfile(user.id));
 
+      track(Events.SIGNUP_REFERRAL_DONE);
       router.replace("/(auth)/signup-success");
     } catch (error) {
       console.error("Error in signup-step6:", error);
@@ -208,6 +210,7 @@ export default function SignupStep6Screen() {
 
       await dispatch(fetchUserProfile(user.id));
 
+      track(Events.SIGNUP_REFERRAL_SKIPPED);
       router.replace("/(auth)/signup-success");
     } catch (error) {
       console.error("Error skipping step 6:", error);

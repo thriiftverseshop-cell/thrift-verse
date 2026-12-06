@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, radius, spacing } from "@/constants/tokens";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { formatCampaignDate, formatCampaignPhone } from "@/lib/campaigns";
 import * as Sharing from "expo-sharing";
 import { LinearGradient } from "expo-linear-gradient";
@@ -130,7 +131,11 @@ export function CampaignEntered({ campaign, entry, username }: CampaignEnteredPr
             label="Join our WhatsApp channel"
             size="hero"
             fullWidth
-            onPress={() => Linking.openURL(channelUrl).catch(() => {})}
+            onPress={() =>
+              Linking.openURL(channelUrl)
+                .then(() => track(Events.CAMPAIGN_WHATSAPP_JOINED))
+                .catch(() => {})
+            }
           />
         ) : null}
         <Button

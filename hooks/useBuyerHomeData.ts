@@ -1,15 +1,13 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
-import { useLiveAds } from "@/hooks/useLiveAds";
+import { usePosters } from "@/hooks/usePosters";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useRefresh } from "@/hooks/useRefresh";
 import { useShoppingPreferences } from "@/hooks/useShoppingPreferences";
 import {
   buildHomeSections,
-  fetchHasOrderInTransit,
   fetchHomeProducts,
+  fetchOrdersInTransitCount,
   fetchPickedProducts,
-  productImageUri,
   toHomeReels,
 } from "@/lib/home-feed";
 import { fetchReels } from "@/lib/reels";
@@ -24,22 +22,21 @@ import { useCallback, useEffect, useState } from "react";
 
 /**
  * Everything the buyer Home renders: the viewer, their coin balance and
- * order/notification status, the running campaign, and the product sections.
+ * order/notification status, the poster carousel, and the product sections.
  */
 export function useBuyerHomeData() {
   const dispatch = useAppDispatch();
   const { user, isGuest } = useAuth();
   const profile = useAppSelector((state) => state.profile.profile);
   const unreadCount = useAppSelector((state) => state.notifications.unreadCount);
-  const { campaign } = useFreeDeliveryCampaign();
-  const { ads, refresh: refreshAds } = useLiveAds("home_hero");
+  const { posters, refresh: refreshPosters } = usePosters("app_home");
   const shopping = useShoppingPreferences();
   const { completion } = useProfileCompletion();
 
   const [products, setProducts] = useState<ProductWithStore[]>([]);
   const [reels, setReels] = useState<HomeReel[]>([]);
   const [loading, setLoading] = useState(true);
-  const [hasOrderInTransit, setHasOrderInTransit] = useState(false);
+  const [ordersInTransit, setOrdersInTransit] = useState(0);
 
   const userId = user?.id;
   const userEmail = user?.email;
@@ -79,13 +76,13 @@ export function useBuyerHomeData() {
     };
   }, [userId]);
 
-  // The order dot and coin balance change elsewhere (checkout, top-up), so
+  // The order count and coin balance change elsewhere (checkout, top-up), so
   // refresh them whenever Home comes back into view.
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      fetchHasOrderInTransit(userEmail).then((inTransit) => {
-        if (active) setHasOrderInTransit(inTransit);
+      fetchOrdersInTransitCount(userEmail).then((inTransit) => {
+        if (active) setOrdersInTransit(inTransit);
       });
       if (userId) dispatch(fetchUserProfile(userId));
       return () => {
@@ -98,17 +95,17 @@ export function useBuyerHomeData() {
     useCallback(async () => {
       const [list, inTransit, reelList, matches] = await Promise.all([
         fetchHomeProducts(userId),
-        fetchHasOrderInTransit(userEmail),
+        fetchOrdersInTransitCount(userEmail),
         fetchReels({ scope: "for_you", limit: 6 }),
         picksKey ? fetchPickedProducts(JSON.parse(picksKey) as ShoppingPicks, userId) : null,
         userId ? dispatch(fetchUserProfile(userId)) : null,
-        refreshAds(),
+        refreshPosters(),
       ]);
       if (list) setProducts(list);
-      setHasOrderInTransit(inTransit);
+      setOrdersInTransit(inTransit);
       if (reelList) setReels(toHomeReels(reelList));
       if (matches) setPickedMatches(matches);
-    }, [userId, userEmail, picksKey, dispatch, refreshAds]),
+    }, [userId, userEmail, picksKey, dispatch, refreshPosters]),
   );
 
   const picks = effectivePicks(shopping.preferences);
@@ -124,11 +121,11 @@ export function useBuyerHomeData() {
     coins: isGuest || !user ? null : (profile?.thriftcoin ?? 0),
     /** Shown beside "Trending near you" when the profile has one. */
     district: profile?.seller_data?.district?.trim() || null,
-    hasOrderInTransit,
-    hasUnreadNotifications: unreadCount > 0,
-    campaign,
-    /** Live admin ads for the promo carousel, before the built-in slides. */
-    ads,
+    /** Orders on their way (processing / with the courier) — the bag's badge. */
+    ordersInTransit,
+    unreadNotifications: unreadCount,
+    /** Live posters for the carousel (campaigns first); empty hides it. */
+    posters,
     sections,
     userId,
     /** The buyer's picks for "Picked for you" — see lib/shopping-preferences.ts. */
@@ -142,11 +139,6 @@ export function useBuyerHomeData() {
       shouldAsk: shopping.needsAsking,
     },
     reels,
-    /** Photos for the promo banner's polaroid frames. */
-    promoImageUris: sections.freshDrops
-      .slice(0, 2)
-      .map(productImageUri)
-      .filter((uri): uri is string => Boolean(uri)),
     loading,
     isEmpty: !loading && products.length === 0,
     refreshing,

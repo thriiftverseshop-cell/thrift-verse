@@ -1,6 +1,7 @@
 'use client';
 
 import { getCartDetails, type CartDetails } from '@/actions/cart';
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import FadeImage from '@/_components/common/FadeImage';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import ExploreNavbar from '@/_components/explore/ExploreNavbar';
@@ -9,6 +10,7 @@ import LookingForCard from '@/_components/looking-for/LookingForCard';
 import { getShippingFee } from '@/_components/ShippingOptionSelector';
 import { useCart } from '@/contexts/CartContext';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
+import { ClarityEvents } from '@/lib/analytics/clarity';
 import { trackCheckoutStart } from '@/lib/cart/track-checkout';
 import { pinTint } from '@/lib/card-layout';
 import type { StoreCart } from '@/types/cart';
@@ -54,11 +56,15 @@ export default function CartPage() {
       sum + cart.items.reduce((total, item) => total + item.price * item.quantity, 0),
     0
   );
+  // A Thriftverse offer wins over the seller's original-price deal, as on the
+  // cards. Offers are a hint here: checkout prices the whole order.
   const saved = stores.reduce(
     (sum, cart) =>
       sum +
       cart.items.reduce((total, item) => {
-        const original = details?.products[item.productId]?.originalPrice;
+        const product = details?.products[item.productId];
+        if (product?.offer) return total + product.offer.unitDiscount * item.quantity;
+        const original = product?.originalPrice;
         return original ? total + (original - item.price) * item.quantity : total;
       }, 0),
     0
@@ -93,6 +99,7 @@ export default function CartPage() {
           </div>
         ) : stores.length === 0 ? (
           <div className="bg-panel mt-7 rounded-[28px] px-6 py-14 text-center">
+            <TrackOnView event={ClarityEvents.EMPTY_STATE_SEEN} />
             <b className="text-lg">Nothing in your cart yet</b>
             <p className="text-muted mt-2 text-sm">Every piece is one of a kind, so don’t wait long.</p>
             <Link
@@ -220,15 +227,36 @@ export default function CartPage() {
                               </div>
                             </div>
                             <div className="shrink-0 text-right">
-                              <b className="text-deal text-[17px]">
-                                {money(item.price * item.quantity, cart.currency)}
-                              </b>
-                              {product?.originalPrice && (
+                              {product?.offer ? (
                                 <>
+                                  <b className="text-deal text-[17px]">
+                                    {money(
+                                      Math.max(item.price - product.offer.unitDiscount, 1) * item.quantity,
+                                      cart.currency
+                                    )}
+                                  </b>
                                   <br />
                                   <s className="text-deal-was text-[13px]">
-                                    {(product.originalPrice * item.quantity).toLocaleString('en-US')}
+                                    {(item.price * item.quantity).toLocaleString('en-US')}
                                   </s>
+                                  <br />
+                                  <span className="text-deal-was text-xs font-bold">
+                                    {product.offer.badge}
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <b className="text-deal text-[17px]">
+                                    {money(item.price * item.quantity, cart.currency)}
+                                  </b>
+                                  {product?.originalPrice && (
+                                    <>
+                                      <br />
+                                      <s className="text-deal-was text-[13px]">
+                                        {(product.originalPrice * item.quantity).toLocaleString('en-US')}
+                                      </s>
+                                    </>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -291,6 +319,13 @@ export default function CartPage() {
                       </div>
                     )}
                   </dl>
+                  {stores.some((cart) =>
+                    cart.items.some((item) => details?.products[item.productId]?.offer)
+                  ) && (
+                    <p className="text-muted text-[13px] leading-normal">
+                      Thriftverse offer prices are confirmed at checkout. One offer per order.
+                    </p>
+                  )}
                   {stores.length === 1 ? (
                     soldOutIn(stores[0]) ? (
                       <span className="bg-fill text-muted flex h-[54px] items-center justify-center rounded-full text-base font-bold">

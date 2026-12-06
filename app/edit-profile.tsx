@@ -7,6 +7,7 @@ import { Typography } from "@/components/ui/Typography";
 import { Colors } from "@/constants/theme";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { updateUserProfile } from "@/lib/database-helpers";
 import { uploadProfileImage } from "@/lib/storage-helpers";
 import { supabase } from "@/lib/supabase";
@@ -170,6 +171,7 @@ export default function EditProfileScreen() {
         if (uploadResult.success && uploadResult.url) {
           imageUrl = uploadResult.url;
         } else {
+          track(Events.UPLOAD_FAILED);
           Alert.alert(
             "Error",
             "Failed to upload profile image. Please try again.",
@@ -189,6 +191,7 @@ export default function EditProfileScreen() {
       });
 
       if (result.success) {
+        track(Events.PROFILE_EDITED);
         // Refresh the profile data in the app state
         await refreshProfile();
         toast.success("Profile updated successfully");

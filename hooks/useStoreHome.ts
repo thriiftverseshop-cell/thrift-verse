@@ -1,5 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { useLiveAds } from "@/hooks/useLiveAds";
+import { usePosters } from "@/hooks/usePosters";
 import { useRefresh } from "@/hooks/useRefresh";
 import { fetchHomeProducts } from "@/lib/home-feed";
 import { isSellerOnboardingComplete } from "@/lib/onboarding";
@@ -79,16 +79,14 @@ export function useStoreHome() {
     };
   }, [userId, canLoad]);
 
-  // Store Home shows no ads, only a running campaign's banner: stores can
-  // enter campaigns too (migration 057). The admin's Home banner is reused,
-  // so turning it off in the admin hides it here as well.
-  const { ads, refresh: refreshAds } = useLiveAds("home_hero");
-  const campaignAd = ads.find((ad) => ad.destination.type === "campaign") ?? null;
+  // Posters the admin ticked for Store Home, plus any running campaign's
+  // poster (stores can enter campaigns too, migration 057).
+  const { posters, refresh: refreshPosters } = usePosters("store_home");
 
   const { refreshing, onRefresh } = useRefresh(
     useCallback(async () => {
-      await Promise.all([loadOrders(), loadMarket(), refreshAds()]);
-    }, [loadOrders, loadMarket, refreshAds]),
+      await Promise.all([loadOrders(), loadMarket(), refreshPosters()]);
+    }, [loadOrders, loadMarket, refreshPosters]),
   );
 
   const currentOrders = orders?.userId === userId ? orders : null;
@@ -121,8 +119,8 @@ export function useStoreHome() {
     oldestWait: oldestWait(orderList ?? []),
     marketplace: currentMarket?.items ?? [],
     marketplaceLoading: currentMarket === null,
-    /** The live or coming-soon campaign's banner, or null when none is running. */
-    campaignAd,
+    /** Live posters for the carousel (campaigns first); empty hides it. */
+    posters,
     refreshing,
     onRefresh,
   };

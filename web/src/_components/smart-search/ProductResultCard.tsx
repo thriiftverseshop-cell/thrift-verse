@@ -1,9 +1,10 @@
 'use client';
 
+import { usePlatformOffers } from '@/hooks/usePlatformOffers';
 import { ProductWithStore } from '@/types/database';
 import Image from 'next/image';
 import Link from 'next/link';
-import { formatProductPrice } from '@/utils/formatPrice';
+import { formatProductPrice, getDisplayPrice } from '@/utils/formatPrice';
 import { ChevronRight } from 'lucide-react';
 
 interface ProductResultCardProps {
@@ -12,6 +13,10 @@ interface ProductResultCardProps {
 
 export default function ProductResultCard({ product }: ProductResultCardProps) {
   const currency = product.store?.currency || 'NPR';
+  // Same price as ProductCard: a live Thriftverse offer, else the seller's
+  // deal; none on a sold piece.
+  const liveOffers = usePlatformOffers();
+  const shown = getDisplayPrice(product, product.availability_count === 0 ? null : liveOffers);
 
   return (
     <Link prefetch={false}
@@ -51,7 +56,15 @@ export default function ProductResultCard({ product }: ProductResultCardProps) {
 
         <div className="flex items-center justify-between">
           <span className="text-sm sm:text-base font-bold text-secondary">
-            {formatProductPrice(product.price, currency)}
+            {formatProductPrice(shown.price, currency)}
+            {shown.wasPrice && (
+              <s className="text-deal-was ml-1.5 text-xs font-medium">
+                {formatProductPrice(shown.wasPrice, currency).replace(/^NPR\s*/, '')}
+              </s>
+            )}
+            {shown.offerBadge && (
+              <span className="text-deal-was ml-1.5 text-xs font-bold">{shown.offerBadge}</span>
+            )}
           </span>
 
           {product.store && (

@@ -41,6 +41,14 @@ describe("parsePreferences — whatever the profile or device holds", () => {
     expect(parsePreferences(null)).toEqual(NO_PICKS);
     expect(parsePreferences("junk")).toEqual(NO_PICKS);
   });
+
+  it("moves picks saved under a retired category name to its new home", () => {
+    expect(parsePreferences({ categories: ["Jewelry", "Accessories", "Home & Decor", "Sports"] }).categories).toEqual([
+      "Accessories & Jewelry",
+      "Sports",
+      "Home & Garden",
+    ]);
+  });
 });
 
 describe("effectivePicks — a size only counts while its category does", () => {
@@ -104,7 +112,7 @@ describe("picksFilter — the PostgREST filter behind See all", () => {
   });
 
   it("is a plain category list without sizes", () => {
-    expect(picksFilter(picks({ categories: ["Bags", "Home & Decor"] }))).toBe('category.in.("Bags","Home & Decor")');
+    expect(picksFilter(picks({ categories: ["Bags", "Home & Garden"] }))).toBe('category.in.("Bags","Home & Garden")');
   });
 
   it("with only a size, keeps every other category open", () => {
@@ -144,8 +152,8 @@ describe("rankForPicks — Picked for you's order", () => {
 
 describe("route params — Home to Explore", () => {
   it("round-trips", () => {
-    const all = picks({ categories: ["Clothing", "Home & Decor"], clothingSize: "XL" });
-    expect(picksToParams(all)).toEqual({ cats: "Clothing,Home & Decor", size: "XL" });
+    const all = picks({ categories: ["Clothing", "Home & Garden"], clothingSize: "XL" });
+    expect(picksToParams(all)).toEqual({ cats: "Clothing,Home & Garden", size: "XL" });
     expect(picksFromParams(picksToParams(all))).toEqual(all);
   });
 

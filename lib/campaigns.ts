@@ -513,6 +513,9 @@ export function campaignErrorMessage(error: CampaignErrorKey, field?: CampaignPl
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** What the clock labels need: the status and the dates. */
+type CampaignWindow = Pick<Campaign, "status" | "startsAt" | "endsAt">;
+
 /** "Oct 21" in the device's time (entrants are in Nepal). */
 export const formatCampaignDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -523,7 +526,7 @@ export const formatCampaignDate = (iso: string) =>
  * Coming soon stays upcoming until the admin flips it live, whatever the date.
  * Takes `now` so it stays testable.
  */
-export function campaignPhase(campaign: Campaign, now: number = Date.now()): "upcoming" | "open" | "ended" {
+export function campaignPhase(campaign: CampaignWindow, now: number = Date.now()): "upcoming" | "open" | "ended" {
   if (campaign.status === "ended" || now >= Date.parse(campaign.endsAt)) return "ended";
   if (campaign.status !== "live" || now < Date.parse(campaign.startsAt)) return "upcoming";
   return "open";
@@ -533,12 +536,12 @@ export function campaignPhase(campaign: Campaign, now: number = Date.now()): "up
  * "Opens Oct 12", or "Opening soon" once a coming-soon campaign's planned
  * date has passed without it going live.
  */
-export function campaignOpensLabel(campaign: Campaign, now: number = Date.now()): string {
+export function campaignOpensLabel(campaign: CampaignWindow, now: number = Date.now()): string {
   return now < Date.parse(campaign.startsAt) ? `Opens ${formatCampaignDate(campaign.startsAt)}` : "Opening soon";
 }
 
 /** The two chips under the hero: how long is left, and the deadline. */
-export function campaignTimeLabels(campaign: Campaign, now: number = Date.now()) {
+export function campaignTimeLabels(campaign: CampaignWindow, now: number = Date.now()) {
   const deadline = `Closes ${formatCampaignDate(campaign.endsAt)}`;
   const phase = campaignPhase(campaign, now);
 

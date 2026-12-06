@@ -2,6 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { FOLLOW_AUTH_PROMPT, useFollows } from "@/hooks/useFollows";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useSavedProducts } from "@/hooks/useSavedProducts";
+import { Events, track } from "@/lib/analytics/events";
 import { storeUrlFor } from "@/lib/open-store";
 import type { Reel, ReelProduct } from "@/lib/types/reels";
 import { useRouter } from "expo-router";
@@ -54,7 +55,7 @@ export function useReelActions() {
   const share = useCallback(async (reel: Reel) => {
     const handle = reel.author.username;
     const item = reel.products[0]?.title;
-    await Share.share({
+    const result = await Share.share({
       message: [
         item ? `${item} on Thriftverse` : "A find on Thriftverse",
         handle ? `from @${handle}` : null,
@@ -63,6 +64,7 @@ export function useReelActions() {
         .filter(Boolean)
         .join(" · "),
     });
+    if (result.action === Share.sharedAction) track(Events.REEL_SHARED, { share_target: "reel" });
   }, []);
 
   const openAuthor = useCallback(

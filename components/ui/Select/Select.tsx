@@ -129,64 +129,18 @@ className="py-4 px-4 rounded-card my-1 flex-row items-center justify-between"
 
   return (
     <View>
-      {/* Label */}
-      {label && (
-        <Typography
-          variation="h3"
-          className={
-            labelClassName || "text-input-label font-sans-semibold mb-2"
-          }
-        >
-          {label}
-        </Typography>
-      )}
-
-      {/* Select Trigger - Search Style */}
-      <Pressable
-        onPress={() => !isDisabled && setIsOpen(true)}
+      <SelectTrigger
+        label={label}
+        labelClassName={labelClassName}
+        containerClassName={containerClassName}
+        leftIcon={leftIcon}
+        placeholder={placeholder}
+        valueLabel={selectedOption?.label}
+        borderColor={borderColor}
         disabled={isDisabled}
-        className={
-          containerClassName ||
-          `flex-row items-center rounded-full h-input px-4 bg-white border-[1.5px] ${
-            isDisabled ? "opacity-50" : ""
-          }`
-        }
-        style={{ borderColor }}
-      >
-        {/* Search Icon */}
-        {leftIcon && <View className="mr-2">{leftIcon}</View>}
-
-        {/* Selected Value / Placeholder Text Input (non-editable) */}
-        <View className="flex-1">
-          <TextInput
-            editable={false}
-            style={{
-              color: selectedOption
-                ? INPUT_COLORS.text
-                : INPUT_COLORS.placeholder,
-              fontSize: 16,
-              fontFamily: fonts.regular,
-            }}
-            className="font-sans-regular text-input-text"
-            value={selectedOption?.label || ""}
-            placeholder={placeholder}
-            placeholderTextColor={INPUT_COLORS.placeholder}
-            pointerEvents="none"
-          />
-        </View>
-
-        {/* Chevron */}
-        <View className="ml-2">
-          <ChevronRightIcon width={16} height={16} color={INPUT_COLORS.icon} />
-        </View>
-      </Pressable>
-
-      {/* Error Message */}
-      {errorMessage && (
-        <Typography variation="caption" className="text-status-error mt-2">
-          {errorMessage}
-        </Typography>
-      )}
+        errorMessage={errorMessage}
+        onPress={() => setIsOpen(true)}
+      />
 
       {/* The app's BottomSheet: fixed height so the list doesn't jump as a
           search narrows it, growing to full height while the keyboard is up. */}
@@ -245,6 +199,107 @@ className="py-4 px-4 rounded-card my-1 flex-row items-center justify-between"
           }
         />
       </BottomSheet>
+    </View>
+  );
+}
+
+export interface SelectTriggerProps {
+  label?: string;
+  labelClassName?: string;
+  containerClassName?: string;
+  leftIcon?: React.ReactNode;
+  placeholder?: string;
+  /** What's picked, or undefined to show the placeholder. */
+  valueLabel?: string;
+  /** Defaults to the error red when there's an error message, else the input border. */
+  borderColor?: string;
+  disabled?: boolean;
+  errorMessage?: string;
+  onPress: () => void;
+  accessibilityLabel?: string;
+}
+
+/**
+ * The closed select field — label, pill with the value or placeholder and a
+ * chevron, error under it. Select opens its option sheet from it; pickers with
+ * their own sheet (BrandPicker) use it so every select row looks the same.
+ */
+export function SelectTrigger({
+  label,
+  labelClassName,
+  containerClassName,
+  leftIcon,
+  placeholder,
+  valueLabel,
+  borderColor,
+  disabled = false,
+  errorMessage,
+  onPress,
+  accessibilityLabel,
+}: SelectTriggerProps) {
+  const border = borderColor ?? (errorMessage ? colors.error : INPUT_COLORS.border);
+  return (
+    <View>
+      {/* Label */}
+      {label && (
+        <Typography
+          variation="h3"
+          className={
+            labelClassName || "text-input-label font-sans-semibold mb-2"
+          }
+        >
+          {label}
+        </Typography>
+      )}
+
+      {/* Select Trigger - Search Style */}
+      <Pressable
+        onPress={() => !disabled && onPress()}
+        disabled={disabled}
+        accessibilityRole={accessibilityLabel ? "button" : undefined}
+        accessibilityLabel={accessibilityLabel}
+        className={
+          containerClassName ||
+          `flex-row items-center rounded-full h-input px-4 bg-white border-[1.5px] ${
+            disabled ? "opacity-50" : ""
+          }`
+        }
+        style={{ borderColor: border }}
+      >
+        {/* Search Icon */}
+        {leftIcon && <View className="mr-2">{leftIcon}</View>}
+
+        {/* Selected Value / Placeholder Text Input (non-editable) */}
+        <View className="flex-1">
+          <TextInput
+            editable={false}
+            style={{
+              color: valueLabel
+                ? INPUT_COLORS.text
+                : INPUT_COLORS.placeholder,
+              fontSize: 16,
+              fontFamily: fonts.regular,
+            }}
+            className="font-sans-regular text-input-text"
+            value={valueLabel || ""}
+            placeholder={placeholder}
+            placeholderTextColor={INPUT_COLORS.placeholder}
+            pointerEvents="none"
+          />
+        </View>
+
+        {/* Chevron */}
+        <View className="ml-2">
+          <ChevronRightIcon width={16} height={16} color={INPUT_COLORS.icon} />
+        </View>
+      </Pressable>
+
+      {/* Error Message */}
+      {errorMessage && (
+        <Typography variation="caption" className="text-status-error mt-2">
+          {errorMessage}
+        </Typography>
+      )}
     </View>
   );
 }

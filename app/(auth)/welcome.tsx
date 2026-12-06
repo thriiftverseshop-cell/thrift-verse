@@ -8,6 +8,7 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { setGuestMode } from "@/store";
 import { useAppDispatch } from "@/store/hooks";
+import { Events, track } from "@/lib/analytics/events";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { ArrowRightIcon } from "@/components/icons";
@@ -83,7 +84,10 @@ export default function WelcomeScreen() {
             size="hero"
             icon={<ArrowRightIcon size={20} color={colors.white} />}
             iconPosition="right"
-            onPress={() => setAuthOpen(true)}
+            onPress={() => {
+              track(Events.WELCOME_START_THRIFTING);
+              setAuthOpen(true);
+            }}
             testID="welcome-start-thrifting"
           />
           <Button
@@ -91,13 +95,19 @@ export default function WelcomeScreen() {
             variant="secondary"
             className="flex-row items-center justify-center rounded-full h-control-hero bg-white border-[1.5px] border-line-strong active:opacity-80"
             textClassName="text-ink font-sans-medium"
-            onPress={() => router.push("/(auth)/signin")}
+            onPress={() => {
+              track(Events.WELCOME_SIGN_IN);
+              router.push("/(auth)/signin");
+            }}
             testID="welcome-sign-in"
           />
         </View>
         <Pressable
           className="flex-row items-center justify-center mt-6 gap-1"
-          onPress={() => router.push("/open-store")}
+          onPress={() => {
+            track(Events.WELCOME_OPEN_STORE);
+            router.push("/open-store");
+          }}
           testID="welcome-open-store"
           accessibilityRole="link"
         >
@@ -118,18 +128,22 @@ export default function WelcomeScreen() {
         visible={authOpen}
         onClose={() => setAuthOpen(false)}
         onEmail={() => {
+          track(Events.WELCOME_EMAIL);
           setAuthOpen(false);
           router.push("/(auth)/signup");
         }}
         onGoogle={() => {
+          track(Events.WELCOME_GOOGLE);
           setAuthOpen(false);
           router.push("/(auth)/signin");
         }}
         onApple={() => {
+          track(Events.WELCOME_APPLE);
           setAuthOpen(false);
           router.push("/(auth)/signin");
         }}
         onGuest={() => {
+          track(Events.WELCOME_GUEST);
           setAuthOpen(false);
           dispatch(setGuestMode(true));
           router.replace("/(tabs)/home");

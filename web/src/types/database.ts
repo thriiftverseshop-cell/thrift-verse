@@ -143,6 +143,37 @@ export type Category = Omit<Tables<'categories'>, 'checklist' | 'fields'> & {
   fields: CategoryField[];
 };
 
+/**
+ * A sub-category under a category, e.g. Clothing → Jackets & Coats (app
+ * migration 071). Not in the generated types yet; `slug` is the ?sub= value.
+ */
+export interface Subcategory {
+  id: string;
+  category_id: string;
+  name: string;
+  slug: string;
+  sort_order: number;
+  is_active: boolean;
+  /**
+   * App migration 075: sellers can suggest one ('pending'); it joins the
+   * pills once an admin approves it. Absent before 075 (all approved).
+   */
+  status?: 'approved' | 'pending' | 'rejected';
+}
+
+/** "Is it original?" (app migration 075). Copies aren't allowed at all. */
+export type Authenticity = 'original' | 'unbranded' | 'not_sure';
+
+/**
+ * A brand from the admin-managed list (app migration 075); `slug` is the
+ * ?brand= value. Only approved, active brands are read.
+ */
+export interface Brand {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 export interface Product {
   id: string;
   store_id: string;
@@ -163,6 +194,21 @@ export interface Product {
   // Mobile migration 067: the seller takes make-an-offer bids in the app. The
   // website shows no offer UI and always sells at `price`.
   accepts_offers?: boolean;
+  // App migration 071: the category row and optional sub-category. Absent on
+  // rows read before 071 is applied.
+  category_id?: string | null;
+  subcategory_id?: string | null;
+  // App migration 072: when the price was last set, for the Thriftverse-offer
+  // price-gaming guard (lib/platform-offers). Absent before 072 is applied.
+  price_changed_at?: string | null;
+  // App migration 075: the picked brand, its display name (kept by a trigger
+  // from brands.name, never written by clients), the seller's "Is it
+  // original?" answer, and a sub-category's name while it waits for approval.
+  // Absent before 075 is applied.
+  brand_id?: string | null;
+  brand_name?: string | null;
+  authenticity?: Authenticity | null;
+  subcategory_name?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -222,6 +268,10 @@ export interface Order {
   // Make an offer (mobile migrations 067/068): set when the order was bought
   // at a negotiated price; `items_subtotal` is then that price.
   price_offer_id?: string | null;
+  // Thriftverse offer (mobile migration 072): a discount Thriftverse paid for;
+  // `discounted_items_total` already has it taken off. NULL without one.
+  platform_offer_id?: string | null;
+  platform_offer_discount?: number | null;
   created_at: string;
   updated_at: string;
   // Cancellation (migration 031)

@@ -1,6 +1,7 @@
 import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useTaggableListings } from "@/hooks/useTaggableListings";
 import { useTagSelection } from "@/hooks/useTagSelection";
+import { Events, track } from "@/lib/analytics/events";
 import { withTaggedFirst } from "@/lib/reel-tagging";
 import { createReel } from "@/lib/reels";
 import { uploadToS3 } from "@/lib/s3-upload";
@@ -81,6 +82,7 @@ export function useReelCreate(picked: PickedVideo | null) {
   const post = useCallback(async () => {
     if (!video || selectedIds.length === 0) return;
 
+    track(Events.REEL_UPLOAD_STARTED);
     setStage("uploading");
     setError(null);
     setUploadStep("cover");
@@ -114,9 +116,11 @@ export function useReelCreate(picked: PickedVideo | null) {
         height: video.height,
       });
 
+      track(Events.REEL_PUBLISHED);
       setNewReelId(reelId);
       setStage("done");
     } catch (postError) {
+      track(Events.UPLOAD_FAILED);
       setError(postError instanceof Error ? postError.message : "Couldn't post your reel");
       setStage("failed");
     }

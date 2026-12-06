@@ -12,7 +12,7 @@ export default function ShareButtons({ url, title }: { url: string; title: strin
       <button
         type="button"
         aria-label="Share"
-        onClick={() => shareProduct(url, title)}
+        onClick={() => shareProduct(url, title, 'product')}
         className={BUTTON}
       >
         <Share className="h-5 w-5" strokeWidth={2} />
@@ -20,7 +20,7 @@ export default function ShareButtons({ url, title }: { url: string; title: strin
       <button
         type="button"
         aria-label="Copy link"
-        onClick={() => copyLink(url)}
+        onClick={() => copyLink(url, 'product')}
         className={BUTTON}
       >
         <Link2 className="h-5 w-5" strokeWidth={2} />

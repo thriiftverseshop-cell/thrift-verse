@@ -1,6 +1,7 @@
 'use client';
 
 import { applyToFounderCircle } from '@/actions/founder-circle';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import {
   FounderCircleFormData,
   founderCircleSchema,
@@ -80,9 +81,11 @@ export default function ApplicationFormStep({ role, onBack, onSuccess }: Applica
     });
 
     if (result.success) {
+      trackClarity(ClarityEvents.FOUNDER_CIRCLE_APPLIED);
       reset();
       onSuccess();
     } else {
+      trackClarity(ClarityEvents.ERROR_SHOWN);
       toast.error(result.error || 'Something went wrong. Please try again.');
     }
   };

@@ -5,12 +5,13 @@ import { colors, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useCampaign } from "@/hooks/useCampaign";
+import { Events, track } from "@/lib/analytics/events";
 import { campaignDraftKey } from "@/lib/campaign-draft";
 import { campaignOpensLabel, campaignPhase, type CampaignEntry, type CampaignState } from "@/lib/campaigns";
 import { getPendingEsewaIntent, isCoinTopupUnpaid } from "@/lib/payments/esewaIntent";
 import { useAppSelector } from "@/store/hooks";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CampaignEntered } from "../CampaignEntered";
@@ -28,7 +29,7 @@ import type { CampaignScreenProps } from "./CampaignScreen.types";
  * (058), a sign-in invite for guests, and a notice when closed or coming
  * soon. Shoppers and store accounts enter the same way (migration 057).
  */
-export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
+export function CampaignScreen({ slug, source, onBack, header, footer }: CampaignScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isGuest, user } = useAuth();
@@ -37,6 +38,15 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
   const { state, status, refreshing, refresh, markEntered } = useCampaign(slug);
   const [authOpen, setAuthOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
+
+  // Once per campaign per visit, when it has loaded; every focus refetches it.
+  const viewedSlug = useRef<string | null>(null);
+  const loadedSlug = state?.campaign.slug ?? null;
+  useEffect(() => {
+    if (!loadedSlug || viewedSlug.current === loadedSlug) return;
+    viewedSlug.current = loadedSlug;
+    track(Events.CAMPAIGN_VIEWED);
+  }, [loadedSlug]);
 
   const loadCoins = () =>
     router.push({ pathname: "/thriftcoin/buy", params: { returnTo: `/campaign/${slug}` } } as never);
@@ -75,9 +85,10 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
   const notice = (s: CampaignState, body: React.ReactNode, action?: React.ReactNode) => (
     <>
       <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
-        <CampaignHero campaign={s.campaign} />
+        {header ?? <CampaignHero campaign={s.campaign} />}
         {body}
         <CampaignRules campaign={s.campaign} defaultOpen />
+        {footer}
       </ScrollView>
       {action ? <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>{action}</View> : null}
     </>
@@ -129,7 +140,7 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
         source={source}
         header={
           <>
-            <CampaignHero campaign={campaign} />
+            {header ?? <CampaignHero campaign={campaign} />}
             {rejected ? (
               <NoticeCard
                 tone="error"
@@ -146,6 +157,7 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
         onEntered={onEntered}
         fixing={rejected}
         draftKey={user ? campaignDraftKey(campaign.slug, user.id, !!rejected) : null}
+        footer={footer}
       />
     );
 
@@ -156,7 +168,9 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
       }
       return (
         <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
+          {header}
           <CampaignRejected campaign={campaign} entry={state.entry} onResubmit={() => setFixing(true)} />
+          {footer}
         </ScrollView>
       );
     }
@@ -165,11 +179,13 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
     if (state.entry) {
       return (
         <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
+          {header}
           <CampaignEntered
             campaign={campaign}
             entry={state.entry}
             username={profile?.store_username ?? null}
           />
+          {footer}
         </ScrollView>
       );
     }
@@ -198,7 +214,11 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
             label={ended ? "Follow on WhatsApp" : "Join our WhatsApp channel"}
             size="hero"
             fullWidth
-            onPress={() => Linking.openURL(campaign.whatsappChannelUrl!).catch(() => {})}
+            onPress={() =>
+              Linking.openURL(campaign.whatsappChannelUrl!)
+                .then(() => track(Events.CAMPAIGN_WHATSAPP_JOINED))
+                .catch(() => {})
+            }
           />
         ) : undefined,
       );

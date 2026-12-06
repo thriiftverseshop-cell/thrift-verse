@@ -1,10 +1,11 @@
-import type { AdPlacement } from "@/lib/ads";
+import type { PosterSpot } from "@/lib/posters";
 import { supabase } from "@/lib/supabase";
 import { AppState } from "react-native";
 
 /**
- * Impressions and taps for admin ads, written to ad_daily_stats through
- * `record_ad_events` so advertisers get real numbers.
+ * Impressions and taps for admin posters, written to ad_daily_stats through
+ * `record_ad_events` (keyed by spot since migration 070). Campaign posters
+ * aren't ad rows, so callers only track posters whose source is "ad".
  *
  * An impression is counted once per ad, per placement, per app session — the
  * carousel auto-advancing past the same slide all day is still one view. The
@@ -15,7 +16,7 @@ import { AppState } from "react-native";
  * Tracking must never get in the buyer's way, so every failure is swallowed.
  */
 
-type AdEvent = { ad_id: string; placement: AdPlacement; type: "impression" | "click" };
+type AdEvent = { ad_id: string; placement: PosterSpot; type: "impression" | "click" };
 
 const FLUSH_INTERVAL_MS = 10_000;
 
@@ -53,7 +54,7 @@ function ensureBackgroundFlush() {
 }
 
 /** Count a view. Safe to call on every render — repeats are ignored. */
-export function trackAdImpression(adId: string, placement: AdPlacement) {
+export function trackAdImpression(adId: string, placement: PosterSpot) {
   const key = `${placement}:${adId}`;
   if (seen.has(key)) return;
   seen.add(key);
@@ -64,7 +65,7 @@ export function trackAdImpression(adId: string, placement: AdPlacement) {
 }
 
 /** Count a tap, sending any pending views with it. */
-export function trackAdClick(adId: string, placement: AdPlacement) {
+export function trackAdClick(adId: string, placement: PosterSpot) {
   queue.push({ ad_id: adId, placement, type: "click" });
   flush();
 }

@@ -1,6 +1,8 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { createBuyerCodOrder, createBuyerCoinOrder, validateCheckoutOfferCode } from "@/lib/database-helpers";
+import { formatRupees } from "@/lib/format-currency";
 import type { CheckoutTotals } from "@/lib/checkout-totals";
 import { isOfferGoneError } from "@/lib/price-offer-rules";
 import type { PriceOfferCheckout } from "@/lib/price-offers";
@@ -16,7 +18,9 @@ import { useEffect, useState } from "react";
  * Checkout step 3 behaviour (Flow 03 D): the offer code, and placing the order.
  * COD and Thrift Coins create the order here; eSewa hands off to the app-to-app
  * payment screen. Offer codes and coins never combine — picking coins clears
- * the code in state, not just on screen.
+ * the code in state, not just on screen. A code and the automatic Thriftverse
+ * offer never combine either: the bigger one counts (checkoutTotals), and a
+ * code that saves less says so.
  *
  * With an accepted offer (Make an offer, `priceOffer`) every method sends its
  * id instead of a code and the server charges the offer price. If the server
@@ -33,7 +37,7 @@ export function useCheckoutSubmit(
   const toast = useToast();
   const dispatch = useAppDispatch();
   const { user } = useAuth();
-  const { offerInput, appliedOffer } = useAppSelector((s) => s.checkout);
+  const { offerInput, appliedOffer, formData } = useAppSelector((s) => s.checkout);
   const [submitting, setSubmitting] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
   const [offerLoading, setOfferLoading] = useState(false);
@@ -51,14 +55,23 @@ export function useCheckoutSubmit(
     setOfferLoading(true);
     setOfferError(null);
     try {
-      const result = await validateCheckoutOfferCode({ sellerId: product.store_id, code, itemsSubtotal: totals.subtotal });
+      const result = await validateCheckoutOfferCode({
+        sellerId: product.store_id,
+        code,
+        itemsSubtotal: totals.subtotal,
+        items: [{ product_id: product.id, quantity }],
+        buyerEmail: formData.buyerEmail,
+      });
       if (!result.success || !result.offer) {
+        track(Events.OFFER_CODE_FAILED);
         setOfferError(result.error ?? "That code isn't valid.");
         dispatch(setAppliedOffer(null));
         return;
       }
       dispatch(setAppliedOffer(result.offer));
+      track(Events.OFFER_CODE_APPLIED);
     } catch {
+      track(Events.OFFER_CODE_FAILED);
       setOfferError("Couldn't check that code. Try again.");
     } finally {
       setOfferLoading(false);
@@ -70,6 +83,8 @@ export function useCheckoutSubmit(
     const shipping = data.shipping as ShippingOption;
     const method = (data.payment as PaymentMethod) ?? "cod";
     if (method === "thriftcoin" && !user) return;
+    // Step 3 done: the review form passed validation and the buyer chose to pay.
+    track(Events.CHECKOUT_STEP_3);
     const buyer = {
       quantity,
       buyerName: data.buyerName,
@@ -95,7 +110,9 @@ export function useCheckoutSubmit(
           ...(priceOffer
             ? { priceOfferId: priceOffer.offerId }
             : totals.discount > 0 && appliedOffer?.code
-              ? { offerCode: appliedOffer.code }
+              ? appliedOffer.source === "platform"
+                ? { platformOfferCode: appliedOffer.code }
+                : { offerCode: appliedOffer.code }
               : {}),
         },
       });
@@ -125,6 +142,8 @@ export function useCheckoutSubmit(
             });
 
       if (!result.success || !result.orderId) {
+        // Coins are debited by the order RPC, so its failure is the payment's failure.
+        if (method === "thriftcoin") track(Events.PAYMENT_FAILED, { payment_method: "thriftcoin" });
         toast.error(result.error ?? "Couldn't place your order");
         if (priceOffer && isOfferGoneError(result.errorCode)) {
           // The deal can't be bought any more; full price is their choice from the product page.
@@ -133,12 +152,17 @@ export function useCheckoutSubmit(
         }
         return;
       }
+      // COD and coin orders exist once the RPC returns an id; eSewa orders are
+      // tracked in payment/callback, where the server confirms the payment.
+      if (method === "thriftcoin") track(Events.PAYMENT_SUCCESS, { payment_method: "thriftcoin" });
+      track(Events.ORDER_PLACED, { payment_method: method === "thriftcoin" ? "thriftcoin" : "cod" });
       dispatch(resetCheckout());
       // Wipe the funnel (step 3 → 2 → 1) so Back from the receipt lands on the product.
       router.dismissTo(`/product/${product.id}` as never);
       router.push(`/purchase/${result.orderId}?from=checkout` as never);
     } catch (e: any) {
       console.error("Place order failed", e);
+      if (method === "thriftcoin") track(Events.PAYMENT_FAILED, { payment_method: "thriftcoin" });
       toast.error(e?.message ?? "Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
@@ -150,6 +174,10 @@ export function useCheckoutSubmit(
     setOfferInput: (value: string) => dispatch(setCheckoutOfferInput(value)),
     appliedOffer: !priceOffer && totals.discount > 0 ? appliedOffer : null,
     offerError,
+    offerNotice:
+      !priceOffer && totals.codeKeptOffer && appliedOffer
+        ? `${appliedOffer.code} saves ${formatRupees(appliedOffer.discountAmount)}. Your Thriftverse offer saves ${formatRupees(totals.platformOfferDiscount)}, so we kept the offer.`
+        : null,
     offerLoading,
     applyOffer,
     removeOffer: () => {

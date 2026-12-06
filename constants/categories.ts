@@ -1,19 +1,12 @@
-// Product categories - keep in sync with web/src/lib/constants/categories.ts
-export const PRODUCT_CATEGORIES = [
-  'Clothing',
-  'Shoes',
-  'Accessories',
-  'Bags',
-  'Jewelry',
-  'Home & Decor',
-  'Electronics',
-  'Books',
-  'Other',
-] as const;
+/**
+ * Categories are admin-managed (the `categories` table, loaded into the
+ * Redux store by fetchCategories), so there is no hardcoded list here any
+ * more. A category is just its name.
+ */
+export type ProductCategory = string;
 
-export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
-
-/** A route param as a category, or null when it isn't one. */
+/** A route param as a category name, or null when it's empty. */
 export function asProductCategory(value?: string): ProductCategory | null {
-  return (PRODUCT_CATEGORIES as readonly string[]).includes(value ?? '') ? (value as ProductCategory) : null;
+  const name = value?.trim();
+  return name ? name : null;
 }

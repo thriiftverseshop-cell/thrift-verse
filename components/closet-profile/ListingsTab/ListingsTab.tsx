@@ -2,6 +2,7 @@ import { LineIcon } from "@/components/_atomic/atoms";
 import { EmptyState, ProductGridCard } from "@/components/_atomic/molecules";
 import { Button } from "@/components/ui/Button";
 import { colors, iconSizes, spacing } from "@/constants/tokens";
+import { cardBrandName } from "@/lib/brands";
 import { productImageUri } from "@/lib/home-feed";
 import { listingMeta, listingStatus } from "@/lib/listing-status";
 import { productDiscount } from "@/lib/product-discount";
@@ -45,8 +46,10 @@ export function ListingsTab({ listings, saveCounts, loading, onAddItem, onPressL
         <ProductGridCard
           width={width}
           title={product.title}
+          brand={cardBrandName(product)}
           price={product.price}
           discount={productDiscount(product.details, product.price)}
+          offerProduct={product}
           imageUri={productImageUri(product)}
           status={listingStatus(product)}
           meta={listingMeta(product, saveCounts[product.id])}

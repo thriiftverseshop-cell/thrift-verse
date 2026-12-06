@@ -9,6 +9,7 @@ import {
   type UsernameStatus,
 } from "@/components/open-store";
 import { INPUT_COLORS } from "@/constants/theme";
+import { track } from "@/lib/analytics/events";
 import { isEmailTaken } from "@/lib/auth/emailAvailability";
 import { checkUsernameExists } from "@/lib/database-helpers";
 import {
@@ -219,6 +220,7 @@ export default function OpenStoreCreateScreen() {
         awaitingVerification: true,
       });
 
+      track("store_open_step_create");
       router.push("/open-store/verify");
     } catch (err) {
       console.error("Error in open-store create step:", err);

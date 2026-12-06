@@ -1,5 +1,9 @@
 'use server';
 
+import { getLivePlatformOffers } from '@/actions/platform-offers';
+import { productBrandName } from '@/lib/brands';
+import { selectWithBrandColumns, selectWithOfferColumns } from '@/lib/db/offer-columns';
+import { bestAutoOffer, offerBadgeText } from '@/lib/platform-offers';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 
 export interface CartProductDetails {
@@ -9,6 +13,12 @@ export interface CartProductDetails {
   condition: string | null;
   originalPrice: number | null;
   available: boolean;
+  /**
+   * A live Thriftverse offer on this item (072): Rs off one unit and its badge.
+   * A hint for the cart: the checkout prices the whole order (one offer per
+   * order, minimum orders), and the server charges that.
+   */
+  offer: { unitDiscount: number; badge: string } | null;
 }
 
 export interface CartStoreDetails {
@@ -32,6 +42,10 @@ interface ProductRow {
   details: Record<string, string | number | null> | null;
   availability_count: number;
   is_active: boolean | null;
+  category_id?: string | null;
+  subcategory_id?: string | null;
+  price_changed_at?: string | null;
+  brand_name?: string | null;
 }
 
 interface StoreRow {
@@ -56,28 +70,38 @@ export async function getCartDetails(productIds: string[]): Promise<CartDetails>
   if (productIds.length === 0) return details;
 
   const supabase = createServiceRoleClient();
-  const { data: products, error } = await supabase
-    .from('products')
-    .select('id, store_id, price, condition, details, availability_count, is_active')
-    .in('id', productIds);
+  const [{ data: products, error }, liveOffers] = await Promise.all([
+    selectWithOfferColumns(
+      'id, store_id, price, condition, details, availability_count, is_active',
+      (withOffers) =>
+        selectWithBrandColumns(withOffers, (columns) =>
+          supabase.from('products').select(columns).in('id', productIds)
+        )
+    ),
+    getLivePlatformOffers(),
+  ]);
   if (error) throw error;
 
-  for (const row of (products ?? []) as ProductRow[]) {
+  for (const row of (products ?? []) as unknown as ProductRow[]) {
     const original = parseFloat(
       String(row.details?.original_price ?? '').replace(/[^0-9.]/g, '')
     );
+    const available = row.is_active !== false && row.availability_count > 0;
+    const best = available ? bestAutoOffer(row, liveOffers) : null;
     details.products[row.id] = {
       id: row.id,
-      brand: text(row.details?.brand),
+      // The picked brand (075), else the seller's old free-text answer.
+      brand: productBrandName(row, { legacyKeys: false }),
       size: text(row.details?.size),
       condition: row.condition,
       originalPrice: original > row.price ? original : null,
-      available: row.is_active !== false && row.availability_count > 0,
+      available,
+      offer: best ? { unitDiscount: best.discount, badge: offerBadgeText(best.offer) } : null,
     };
   }
 
   const storeIds = Array.from(
-    new Set(((products ?? []) as ProductRow[]).map((row) => row.store_id))
+    new Set(((products ?? []) as unknown as ProductRow[]).map((row) => row.store_id))
   );
   // Named columns only: profiles also holds seller PII.
   const { data: stores } = await supabase

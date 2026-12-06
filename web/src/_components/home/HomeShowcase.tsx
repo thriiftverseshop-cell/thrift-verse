@@ -6,6 +6,8 @@ import { getOriginalPrice } from '@/utils/formatPrice';
 import { ChevronRight, ArrowUpRight, Tag } from 'lucide-react';
 import Link from 'next/link';
 import HeroCarousel from './HeroCarousel';
+import { PickPrice, PricePill, SavingBubble } from './HomePrices';
+import { priceFields } from './price-fields';
 
 // The homepage's visual blocks from the canvas's updated "0 · Home": the top
 // bar, the hero collage and highlight tiles, the category bento and the budget
@@ -42,16 +44,6 @@ function Polaroid({
     >
       {src && <FadeImage src={src} alt="" className="object-cover" sizes="200px" />}
       {children}
-    </span>
-  );
-}
-
-function PricePill({ product, struck = true }: { product: CatalogueProduct; struck?: boolean }) {
-  const original = struck ? getOriginalPrice(product.details, product.price) : null;
-  return (
-    <span className="bg-surface text-primary absolute bottom-2.5 left-2.5 z-10 flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-extrabold whitespace-nowrap">
-      NPR {npr(product.price)}
-      {original && <s className="text-deal-was font-medium">{npr(original)}</s>}
     </span>
   );
 }
@@ -123,9 +115,10 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
 
   return (
     <section aria-label="Highlights" className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:auto-rows-[minmax(230px,auto)] lg:grid-cols-4">
-      {/* Hero: the intro and the Black Friday sale, rotating */}
+      {/* Hero: the intro, then the admin's live web_home posters, rotating */}
       <HeroCarousel
-        labels={['Pre-loved. One of one.', 'Black Friday sale']}
+        withPosters
+        labels={['Pre-loved. One of one.']}
         slides={[
       <div key="intro" className="bg-tint-peach @container relative flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-[26px] p-5 pb-9 sm:gap-5 sm:rounded-[32px] sm:p-10 sm:pb-12">
         <span aria-hidden className="pointer-events-none absolute -top-[140px] -right-[120px] h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,#FBE9E1_0%,rgba(251,233,225,0)_70%)]" />
@@ -134,7 +127,6 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
         {collage.length === 3 && (
           <span aria-hidden className="absolute top-8 right-9 bottom-24 hidden w-[40%] @[480px]:block">
             {collage.map((product, i) => {
-              const off = Math.round(savingOf(product) * 100);
               return (
                 <span
                   key={product.id}
@@ -143,12 +135,9 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
                   <span className="bg-tint-sand absolute inset-0 overflow-hidden rounded-2xl">
                     <FadeImage src={product.cover_image} alt="" className="object-cover" sizes="260px" />
                   </span>
-                  {i === 1 && off >= 5 && (
-                    <span className="bg-deal-was text-surface absolute -top-2.5 -right-2.5 z-10 flex h-[52px] w-[52px] rotate-12 items-center justify-center rounded-full text-[13px] font-extrabold">
-                      −{off}%
-                    </span>
-                  )}
-                  <PricePill product={product} />
+                  {/* The saving and price follow live Thriftverse offers (client side). */}
+                  {i === 1 && <SavingBubble product={priceFields(product)} />}
+                  <PricePill product={priceFields(product)} />
                 </span>
               );
             })}
@@ -195,39 +184,6 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
           )}
         </div>
       </div>,
-      <Link
-        key="black-friday"
-        prefetch={false}
-        href="/shop"
-        aria-label="Black Friday sale: up to 80% off. Shop now"
-        className="@container relative flex min-w-0 flex-col justify-between gap-4 overflow-hidden rounded-[26px] bg-[#FCE3D6] p-5 pb-9 sm:gap-5 sm:rounded-[32px] sm:p-10 sm:pb-12"
-      >
-        <span aria-hidden className="pointer-events-none absolute -top-16 -right-12 h-40 w-[340px] rotate-[24deg] rounded-full bg-[linear-gradient(90deg,#F97316,#EA580C)] opacity-90" />
-        <span aria-hidden className="pointer-events-none absolute -bottom-10 -left-16 h-24 w-[260px] rotate-[24deg] rounded-full bg-[linear-gradient(90deg,#EA580C,#F97316)] opacity-90" />
-        <span aria-hidden className="pointer-events-none absolute top-1/2 -right-24 h-[260px] w-[260px] rounded-full border-2 border-dashed border-[#C98F4E]/40" />
-        <span className="bg-surface relative inline-flex h-7 items-center gap-2 self-start rounded-full px-2.5 text-xs font-bold sm:h-8 sm:px-3 sm:text-[13px]">
-          <Tag className="h-3.5 w-3.5 text-[#EA580C]" aria-hidden />
-          Limited time
-        </span>
-        <div className="relative">
-          <p className="font-heading italic text-[28px] leading-none font-bold text-[#EA580C] sm:text-[36px]">Sale</p>
-          <p className="text-primary -mt-1 text-[44px] leading-[0.92] font-extrabold tracking-[-0.045em] sm:text-[clamp(52px,5.4vw,78px)]">
-            Black
-            <br />
-            Friday
-          </p>
-          <span className="mt-4 inline-flex h-11 items-center rounded-full bg-[#EA580C] px-6 text-lg font-extrabold tracking-wide text-white sm:h-12 sm:text-xl">
-            UP TO 80% OFF
-          </span>
-          <p className="mt-3 text-[15px] leading-[1.55] sm:text-base">
-            Explore over {products.length} pre-loved pieces from verified sellers across Nepal.
-          </p>
-        </div>
-        <span className="bg-primary text-surface relative inline-flex h-[46px] items-center gap-1.5 self-start rounded-full px-6 font-bold whitespace-nowrap sm:h-[52px]">
-          Shop the sale
-          <ArrowUpRight className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-        </span>
-      </Link>,
         ]}
       />
 
@@ -471,7 +427,7 @@ export function CategoryBento({ info }: { info: CategoryInfo[] }) {
                     frame="border-[5px] rounded-[20px]"
                     className={heroSlots[i]}
                   >
-                    <PricePill product={product} struck={false} />
+                    <PricePill product={priceFields(product)} struck={false} />
                   </Polaroid>
                 ))}
               </span>
@@ -604,7 +560,7 @@ export function BudgetCards({ products, newest }: { products: CatalogueProduct[]
                       </span>
                     </span>
                     <span className="truncate text-[11px] leading-tight">{product.title}</span>
-                    <b className="text-deal text-xs">{npr(product.price)}</b>
+                    <PickPrice product={priceFields(product)} />
                   </span>
                 ))}
               </span>

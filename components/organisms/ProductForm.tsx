@@ -4,13 +4,25 @@ import {
   RHFSelect,
   RHFTextarea,
 } from "@/components/forms/ReactHookForm";
+import { BrandPicker } from "@/components/add-listing/BrandPicker";
 import { OfferChoice } from "@/components/add-listing/OfferChoice";
+import { OriginalChoice } from "@/components/add-listing/OriginalChoice";
+import { SubcategoryPicker } from "@/components/add-listing/SubcategoryPicker";
 import { MorePhotosModal } from "@/components/add-product/MorePhotosModal";
 import { ConfirmModal } from "@/components/molecules/ConfirmModal";
 import { ProductPhotoPicker } from "@/components/product";
 import { Typography } from "@/components/ui/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { useListingBrand } from "@/hooks/useListingBrand";
+import { Events, track } from "@/lib/analytics/events";
+import { brandChoiceOf, originalAnswerOf } from "@/lib/brands";
+import {
+  activeSubcategories,
+  categoryColumns,
+  subcategoryChoices,
+  validSubcategoryId,
+} from "@/lib/categories";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { Input } from "@/components/ui/Input/Input";
@@ -67,6 +79,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
   >({});
   // Inline error message per field key (cleared as the user fixes them)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // Sub-category (071). Optional when editing — older listings have none.
+  const [subcategoryId, setSubcategoryId] = useState<string | null>(null);
 
   const categoryOptions = categories.map((cat) => ({
     label: cat.name,
@@ -138,6 +152,12 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
   const selectedCategory = categories.find(
     (c) => c.name === selectedCategoryName,
   );
+  // A pick from another category stops counting once the category changes.
+  const pickedSubcategoryId = validSubcategoryId(selectedCategory, subcategoryId);
+  // Brand and "Is it original?" (075). Optional when editing — older listings
+  // have none — but a picked brand still needs its answer.
+  const brand = useListingBrand(selectedCategory, false);
+  const resetBrand = brand.reset;
 
   // Condition is a static 4-tier list (not per-category).
   const conditionOptions = PRODUCT_CONDITIONS.map((c) => ({
@@ -165,7 +185,9 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
     setIsNewCoverImage(false);
     setNewOtherImageIndices(new Set());
     setSavedDetails(product.details || {});
-  }, [product, reset]);
+    setSubcategoryId(product.subcategory_id ?? null);
+    resetBrand(brandChoiceOf(product), originalAnswerOf(product));
+  }, [product, reset, resetBrand]);
 
   // Re-derive dynamic field values when the category changes,
   // pre-filling from what was previously saved on the product.
@@ -299,6 +321,13 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
       Alert.alert("Authentication Required", "Please sign in to continue.");
       return;
     }
+    if (!brand.validate()) {
+      Alert.alert(
+        "Missing Information",
+        "Please fill in the required fields highlighted in red.",
+      );
+      return;
+    }
     if (selectedCategory) {
       const totalPhotos =
         (data.cover_image ? 1 : 0) + (data.other_images?.length ?? 0);
@@ -336,6 +365,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
         if (uploadResult.success && uploadResult.url) {
           finalCoverImage = uploadResult.url;
         } else {
+          track(Events.UPLOAD_FAILED);
           Alert.alert("Upload Error", "Failed to upload cover image.");
           setShowConfirmModal(false);
           setLoading(false);
@@ -355,6 +385,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
           );
           if (uploadResult.success && uploadResult.url) {
             finalOtherImages.push(uploadResult.url);
+          } else {
+            track(Events.UPLOAD_FAILED);
           }
         } else {
           finalOtherImages.push(uri);
@@ -383,6 +415,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
             cover_image: finalCoverImage,
             other_images: finalOtherImages,
             details: selectedCategory ? cleanDetails : savedDetails,
+            ...categoryColumns(selectedCategory, pickedSubcategoryId),
+            ...brand.columns(),
             ...(offersEnabled && {
               accepts_offers: pendingData.accepts_offers ?? false,
             }),
@@ -397,6 +431,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
         }),
       ).unwrap();
 
+      track(Events.LISTING_EDITED);
       setShowConfirmModal(false);
       toast.success(
         isResubmit
@@ -463,6 +498,44 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
               options={categoryOptions}
               modalTitle="Select Category"
             />
+
+            <SubcategoryPicker
+              options={subcategoryChoices(selectedCategory, pickedSubcategoryId)}
+              value={pickedSubcategoryId}
+              onChange={setSubcategoryId}
+              hint={
+                !pickedSubcategoryId &&
+                activeSubcategories(selectedCategory).length > 0
+                  ? "Optional here, but it helps buyers find this listing."
+                  : undefined
+              }
+              onSuggest={
+                brand.ready
+                  ? async (name) => setSubcategoryId(await brand.suggestSubcategory(name))
+                  : undefined
+              }
+            />
+
+            {brand.ready ? (
+              <BrandPicker
+                subcategoryId={pickedSubcategoryId}
+                value={brand.choice}
+                onChange={brand.setChoice}
+                error={brand.brandError}
+                hint={
+                  !brand.choice && selectedCategory?.brand_required
+                    ? "Optional here, but it helps buyers find this listing."
+                    : undefined
+                }
+              />
+            ) : null}
+            {brand.ready && brand.choice?.kind === "brand" ? (
+              <OriginalChoice
+                value={brand.answer}
+                onChange={brand.setAnswer}
+                error={brand.answerError}
+              />
+            ) : null}
 
             <View style={{ flexDirection: "row", gap: 12 }}>
               <View style={{ flex: 1 }}>
@@ -560,6 +633,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
               fullWidth
               onPress={handleSubmit(onSubmit, () => {
                 validateCategoryFields();
+                brand.validate();
               })}
               isLoading={loading}
               disabled={loading}

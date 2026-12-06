@@ -4,6 +4,7 @@ import { ActionModal } from "@/components/ui/ActionModal";
 import { Button } from "@/components/ui/Button/Button";
 import { Typography } from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { updateUserProfile } from "@/lib/database-helpers";
 import { uploadProfileImage } from "@/lib/storage-helpers";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -132,6 +133,7 @@ export function EsewaPaymentForm({
         if (upload.success && upload.url) {
           finalQrUrl = upload.url;
         } else {
+          track(Events.UPLOAD_FAILED);
           toast.error("Failed to upload QR code. Please try again.");
           return;
         }

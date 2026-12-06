@@ -1,3 +1,4 @@
+import { Events, track } from "@/lib/analytics/events";
 import { isSellerOnboardingComplete } from "@/lib/onboarding";
 import { storeUrlFor } from "@/lib/open-store";
 import { useAppSelector } from "@/store/hooks";
@@ -29,8 +30,9 @@ export function useShareProfile() {
       return;
     }
 
-    await Share.share({
+    const result = await Share.share({
       message: `Check out ${profile.name}'s ${noun} on Thriftverse: ${storeUrlFor(profile.store_username)}`,
     });
+    if (result.action === Share.sharedAction) track(Events.STORE_SHARED, { share_target: "store" });
   }, [profile, router]);
 }

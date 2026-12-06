@@ -1,11 +1,20 @@
 import { LineIcon } from "@/components/_atomic/atoms";
-import { alpha, colors, controlHeights, iconSizes, shadows } from "@/constants/tokens";
+import { Typography } from "@/components/ui/Typography";
+import {
+  alpha,
+  colors,
+  controlHeights,
+  fonts,
+  iconSizes,
+  shadows,
+} from "@/constants/tokens";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { CircleIconButtonProps } from "./CircleIconButton.types";
 
 /**
- * Quiet canvas disc with a line icon and an optional amber attention dot.
+ * Quiet canvas disc with a line icon and an optional attention dot, or a
+ * number badge when `count` is above 0.
  * ui/IconButton is styled for the auth/onboarding back buttons and has no dot,
  * so header actions that need a status indicator use this instead.
  *
@@ -18,6 +27,7 @@ export function CircleIconButton({
   onPress,
   accessibilityLabel,
   showDot = false,
+  count = 0,
   size = controlHeights.iconButton,
   variant = "canvas",
 }: CircleIconButtonProps) {
@@ -37,8 +47,21 @@ export function CircleIconButton({
             pressed && styles.pressed,
           ]}
         >
-          <LineIcon name={icon} size={iconSizes.md} color={colors.ink} strokeWidth={1.8} />
-          {showDot ? <View style={styles.dot} /> : null}
+          <LineIcon
+            name={icon}
+            size={iconSizes.md}
+            color={colors.ink}
+            strokeWidth={1.8}
+          />
+          {count > 0 ? (
+            <View style={styles.badge}>
+              <Typography variation="body-xs" style={styles.badgeText}>
+                {count > 99 ? "99+" : count}
+              </Typography>
+            </View>
+          ) : showDot ? (
+            <View style={styles.dot} />
+          ) : null}
         </View>
       )}
     </Pressable>
@@ -60,13 +83,33 @@ const styles = StyleSheet.create({
   },
   dot: {
     position: "absolute",
-    top: 11,
-    right: 12,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.amber,
+    top: 8,
+    right: 8,
+    width: 12,
+    height: 12,
+    borderRadius: 8,
+    backgroundColor: colors.error,
     borderWidth: 1.5,
     borderColor: colors.white,
+  },
+  badge: {
+    position: "absolute",
+    top: 2,
+    right: 0,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
+    backgroundColor: colors.error,
+    borderWidth: 1.5,
+    borderColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: {
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    lineHeight: 14,
+    color: colors.white,
   },
 });

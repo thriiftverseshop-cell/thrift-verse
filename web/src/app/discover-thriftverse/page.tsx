@@ -1,5 +1,6 @@
 'use client';
 
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import {
   CampaignDetails,
   DtAura,
@@ -9,6 +10,7 @@ import {
   EntryForm,
   SuccessStep,
 } from '@/_components/discover-thriftverse';
+import { ClarityEvents } from '@/lib/analytics/clarity';
 import { areEntriesClosed, type DtEntrySummary } from '@/lib/campaigns/discover-thriftverse';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
@@ -34,6 +36,7 @@ export default function DiscoverThriftversePage() {
     // `dt-theme` scopes every campaign token; `dt-grain` needs the relative
     // parent for its ::after overlay.
     <div className="dt-theme dt-grain relative min-h-screen overflow-x-hidden">
+      <TrackOnView event={ClarityEvents.CAMPAIGN_VIEWED} />
       <DtAura />
 
       {entry ? (

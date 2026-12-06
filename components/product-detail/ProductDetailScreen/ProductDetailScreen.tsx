@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFreeDeliveryCampaign } from "@/hooks/useFreeDeliveryCampaign";
 import { useListingSaveCount } from "@/hooks/useListingSaveCount";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
+import { useProductSale } from "@/hooks/usePlatformOffers";
 import { useProductDetail } from "@/hooks/useProductDetail";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
 import { formatRupees } from "@/lib/format-currency";
@@ -53,6 +54,8 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
   const openExplore = useOpenExplore();
   const { campaign } = useFreeDeliveryCampaign();
   const saveCount = useListingSaveCount(detail.product?.id, detail.isOwner);
+  // A live Thriftverse offer's price (display only — checkout re-prices).
+  const sale = useProductSale(detail.product);
   const { isGuest } = useAuth();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [offerSheetOpen, setOfferSheetOpen] = useState(false);
@@ -120,7 +123,7 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
             },
           }
         : { onMakeOffer: () => (isGuest ? setOfferPromptOpen(true) : setOfferSheetOpen(true)) };
-  const unitPrice = dealPrice ?? product.price;
+  const unitPrice = dealPrice ?? sale?.salePrice ?? product.price;
   const dockSpace = DOCK_SPACE + (dockOffer && !dockOffer.accepted ? DOCK_OFFER_ROW : 0);
 
   return (
@@ -154,15 +157,16 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
               title={product.title}
               price={product.price}
               discount={productDiscount(product.details, product.price)}
+              sale={sale}
               available={available}
               stock={product.availability_count}
-              category={product.category}
+              category={detail.categoryLabel}
               openToOffers={offer.enabled}
               offerPrice={dealPrice != null ? { amount: dealPrice, timeLeft: acceptedTimeLeft } : null}
             />
-            <ProductStats availabilityCount={product.availability_count} category={product.category} />
+            <ProductStats availabilityCount={product.availability_count} category={detail.categoryLabel} />
             {product.description ? <ProductDescription description={product.description} /> : null}
-            <ProductDetails condition={product.condition} details={product.details} category={detail.category} />
+            <ProductDetails condition={product.condition} details={product.details} category={detail.category} brand={product} />
             <IconNote
               icon="truck"
               parts={seller?.district ? ["Ships from ", { bold: seller.district }, " · NCM delivery, ", { bold: "2–3 days" }] : ["NCM delivery, ", { bold: "2–3 days" }]}
@@ -211,7 +215,8 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
           unitPrice={unitPrice}
           quantity={detail.quantity}
           available={available}
-          freeDelivery={freeDeliveryAvailable(campaign, unitPrice * detail.quantity)}
+          // Free delivery's minimum is measured before any Thriftverse offer.
+          freeDelivery={freeDeliveryAvailable(campaign, (dealPrice ?? product.price) * detail.quantity)}
           onBuy={detail.buyNow}
           offer={dockOffer}
         />

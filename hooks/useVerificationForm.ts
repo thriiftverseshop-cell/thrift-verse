@@ -1,4 +1,5 @@
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { submitClosetVerification, submitStoreVerification } from "@/lib/database-helpers";
 import { uploadVerificationDocument } from "@/lib/storage-helpers";
 import { closetVerificationSchema, type VerificationFormData, storeVerificationSchema } from "@/lib/validations/verification";
@@ -56,6 +57,7 @@ export function useVerificationForm(onSubmitted: () => void) {
     try {
       const idDoc = await upload(data.ownerIdImage);
       if (!idDoc.success || !idDoc.url) {
+        track(Events.UPLOAD_FAILED);
         toast.error("Couldn't upload your ID document. Please try again.");
         return;
       }
@@ -64,6 +66,7 @@ export function useVerificationForm(onSubmitted: () => void) {
       if (isStore) {
         const panDoc = await upload(data.panDocImage ?? "");
         if (!panDoc.success || !panDoc.url) {
+          track(Events.UPLOAD_FAILED);
           toast.error("Couldn't upload your PAN document. Please try again.");
           return;
         }
@@ -88,6 +91,8 @@ export function useVerificationForm(onSubmitted: () => void) {
         toast.error("Couldn't submit your request. Please try again.");
         return;
       }
+      // Closets send the same verification request, so it counts too.
+      track(Events.VERIFY_STORE_SUBMITTED);
       await dispatch(fetchUserProfile(user.id));
       onSubmitted();
       toast.success("Sent — we'll review it shortly.");

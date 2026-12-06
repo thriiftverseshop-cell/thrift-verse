@@ -1,13 +1,12 @@
-import type { AdPlacement, LiveAd } from "@/lib/ads";
+import type { Poster, PosterSpot } from "@/lib/posters";
 
 export interface AdCardProps {
-  ad: LiveAd;
-  placement: AdPlacement;
+  poster: Poster;
+  /** The spot it shows in; admin posters count views per spot. */
+  spot: PosterSpot;
   width: number;
   height: number;
-  /** Listing photos for a text ad's polaroid art. */
-  imageUris?: string[];
-  /** Null when the ad goes nowhere — it renders without a press state. */
+  /** Null when the poster goes nowhere — it renders without a press state. */
   onPress: (() => void) | null;
   /**
    * Whether the card is the one on screen (the carousel's current page).

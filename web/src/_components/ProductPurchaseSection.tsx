@@ -2,6 +2,9 @@
 
 import PriceTag from '@/_components/product/PriceTag'
 import { useCart } from '@/contexts/CartContext'
+import { usePlatformOffers } from '@/hooks/usePlatformOffers'
+import type { OfferProduct } from '@/lib/platform-offers'
+import { getDisplayPrice } from '@/utils/formatPrice'
 import { Minus, Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -13,6 +16,14 @@ interface ProductPurchaseSectionProps {
   price: number
   /** Seller-declared original price, for the deal colour in the phone bar. */
   originalPrice?: number | null
+  /**
+   * What a Thriftverse offer's sale price needs (072). The phone bar then
+   * shows the sale price; the cart and checkout still carry the list price,
+   * since the server applies the offer when the order is placed.
+   */
+  offerProduct?: OfferProduct & {
+    details?: Record<string, string | number | null> | null
+  }
   currency: string
   availabilityCount: number
   isOutOfStock: boolean
@@ -34,6 +45,7 @@ export default function ProductPurchaseSection({
   productName,
   price,
   originalPrice,
+  offerProduct,
   currency,
   availabilityCount,
   isOutOfStock,
@@ -44,6 +56,10 @@ export default function ProductPurchaseSection({
   const router = useRouter()
   const { addItem, getItemQuantity } = useCart()
   const [quantity, setQuantity] = useState(1)
+  const liveOffers = usePlatformOffers()
+  const shown = offerProduct
+    ? getDisplayPrice(offerProduct, isOutOfStock ? null : liveOffers)
+    : { price, wasPrice: originalPrice ?? null }
 
   const isBuyDisabled =
     isOutOfStock || quantity < 1 || quantity > availabilityCount
@@ -126,9 +142,9 @@ export default function ProductPurchaseSection({
             repeats it next to the buttons. */}
         <div className="shrink-0 md:hidden">
           <PriceTag
-            price={price}
+            price={shown.price}
             currency={currency}
-            originalPrice={originalPrice}
+            originalPrice={shown.wasPrice}
             size="sm"
           />
         </div>

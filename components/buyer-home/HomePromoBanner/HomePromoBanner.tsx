@@ -1,72 +1,53 @@
-import { PROMO_TICKET_HEIGHT, PromoArt, PromoTicket } from "@/components/_atomic/molecules";
 import { AdCard } from "@/components/ads";
 import { Carousel } from "@/components/ui/Carousel";
 import { alpha, colors, spacing } from "@/constants/tokens";
 import React, { useState } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
-import { buildPromoSlides } from "./buildPromoSlides";
 import type { HomePromoBannerProps } from "./HomePromoBanner.types";
 
+/** Posters are cropped 3:1 by the admin panel (1080×360). */
+const POSTER_RATIO = 3;
+
 /**
- * Home section 4 — promo banner. Pages through live admin ads, then the
- * free-delivery campaign (when running) and the Thrift Coin card, with dots
- * laid over the ticket.
+ * The poster carousel on buyer Home and Store Home: live campaign posters
+ * first, then the admin's posters, with dots laid over the image. Hidden
+ * when nothing is live.
  */
-export function HomePromoBanner({
-  campaign,
-  coins,
-  ads,
-  imageUris,
-  onShop,
-  onCoins,
-  adPress,
-}: HomePromoBannerProps) {
+export function HomePromoBanner({ posters, spot, posterPress }: HomePromoBannerProps) {
   const { width } = useWindowDimensions();
-  const slides = buildPromoSlides(campaign, coins, ads);
   const itemWidth = width - spacing.gutter * 2;
-  // The page on screen, so an ad only counts a view while it's actually shown.
+  const itemHeight = Math.round(itemWidth / POSTER_RATIO);
+  // The page on screen, so a poster only counts a view while it's actually shown.
   const [current, setCurrent] = useState(0);
+
+  if (posters.length === 0) return null;
 
   return (
     <Carousel
-      data={slides}
+      data={posters}
       itemWidth={itemWidth}
-      itemHeight={PROMO_TICKET_HEIGHT}
+      itemHeight={itemHeight}
       contentInset={spacing.gutter}
       snapMode="item"
       autoPlayInterval={5000}
       onItemChange={setCurrent}
       containerStyle={styles.container}
+      showDots={posters.length > 1}
       dotsContainerClassName="flex-row justify-center items-center"
       dotsContainerStyle={styles.dots}
       activeDotStyle={styles.dotActive}
       inactiveDotStyle={styles.dot}
-      renderItem={(slide, index) =>
-        slide.type === "ad" ? (
-          <AdCard
-            key={slide.id}
-            ad={slide.ad}
-            placement="home_hero"
-            width={itemWidth}
-            height={PROMO_TICKET_HEIGHT}
-            imageUris={imageUris}
-            onPress={adPress(slide.ad)}
-            visible={index === current}
-          />
-        ) : (
-          <PromoTicket
-            key={slide.id}
-            label={slide.label}
-            eyebrow={slide.eyebrow}
-            headline={slide.headline}
-            highlight={slide.highlight}
-            ctaLabel={slide.ctaLabel}
-            caption={slide.caption}
-            art={<PromoArt variant={slide.art} imageUris={imageUris} />}
-            onPress={slide.action === "shop" ? onShop : onCoins}
-          />
-        )
-      }
+      renderItem={(poster, index) => (
+        <AdCard
+          key={poster.id}
+          poster={poster}
+          spot={spot}
+          width={itemWidth}
+          height={itemHeight}
+          onPress={posterPress(poster)}
+          visible={index === current}
+        />
+      )}
     />
   );
 }

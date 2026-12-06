@@ -7,6 +7,8 @@ export interface CircleIconButtonProps {
   accessibilityLabel: string;
   /** Shows the small amber attention dot (unread, order on its way). */
   showDot?: boolean;
+  /** Shows a red number badge instead of the dot when above 0 (capped at "99+"). */
+  count?: number;
   /** Diameter in px. Default controlHeights.iconButton (48). */
   size?: number;
   /** "canvas" (default) on white screens; "overlay" — white with a soft shadow — over photos. */
