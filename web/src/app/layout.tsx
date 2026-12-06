@@ -118,6 +118,10 @@ export default function RootLayout({
   return (
     <html lang={SITE_LANG}>
       <head>
+        <meta
+          name="facebook-domain-verification"
+          content="jm2ssvu1w8435if5ul0ibxugfv3i3p"
+        />
         <JsonLd data={[buildOrganizationSchema(), buildWebsiteSchema()]} />
         {/* Plain tag in <head> (not next/script) so AdSense's crawler finds it
             in the server-rendered HTML, exactly as Google's snippet specifies. */}
