@@ -23,9 +23,9 @@ module.exports = ({ config }) => {
 
   let next = plugins;
 
-  // Splash ground. colors.launch matches the terracotta circle baked into the
-  // splash PNG, and the root Stack's contentStyle reads the same token, so the
-  // native splash -> first React frame handoff has no visible seam.
+  // Splash ground. The native splash is just colors.launch (its image,
+  // splash-ground.png, is fully transparent); AnimatedSplash
+  // (components/app-launch) opens on the same color and fades the logo in.
   next = withPluginOptions(next, "expo-splash-screen", (o) => ({
     ...o,
     backgroundColor: colors.launch,

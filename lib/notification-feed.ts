@@ -44,6 +44,8 @@ const LOOK: Record<NotificationType, NotificationLook> = {
   price_offer_expired: { icon: "clock", tone: "neutral" },
   price_offer_closed: { icon: "tag", tone: "neutral" },
   price_offer_purchased: { icon: "bag", tone: "money" },
+  // A shopper is looking for something you sell — an opportunity, so it reads as good news.
+  buyer_request: { icon: "search", tone: "good" },
 };
 
 const DEFAULT_LOOK: NotificationLook = { icon: "bell", tone: "neutral" };

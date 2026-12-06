@@ -50,7 +50,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/logo/splash-screen.png",
+          "image": "./assets/logo/splash-ground.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#C08B7B"

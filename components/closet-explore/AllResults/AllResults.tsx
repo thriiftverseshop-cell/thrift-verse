@@ -1,5 +1,6 @@
-import { EmptyState, ProductGridCard, ProductGridCardSkeleton, SectionHeader } from "@/components/_atomic/molecules";
+import { ProductGridCard, ProductGridCardSkeleton, SectionHeader } from "@/components/_atomic/molecules";
 import { SkeletonLoader } from "@/components/atoms/SkeletonLoader";
+import { RequestEmptyState } from "@/components/buyer-requests/RequestEmptyState";
 import { ReelsRailSection } from "@/components/buyer-home/ReelsRailSection";
 import { colors, radius, spacing } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
@@ -24,7 +25,8 @@ const GAP = 12;
 /**
  * All tab: the top of every results tab in one scroll — products, then stores
  * and closets, then reels — each with "See all" to its own tab. A section with
- * no matches drops out; the empty state shows only when all three do.
+ * no matches drops out; the empty state, with its offer to make a request,
+ * shows only when all three do.
  */
 export function AllResults(props: AllResultsProps) {
   const { search, size, viewerId, onSeeAll, bottomPadding } = props;
@@ -69,9 +71,12 @@ export function AllResults(props: AllResultsProps) {
       }
     >
       {nothingFound ? (
-        <View style={styles.emptyWrap}>
-          <EmptyState title={`No results for "${query}"`} description="Try another word, a store name or @handle." />
-        </View>
+        <RequestEmptyState
+          source="app_explore_empty"
+          title={`No results for "${query}"`}
+          description="Try another word, a store name or @handle."
+          query={query}
+        />
       ) : (
         <>
           {showProducts ? (
@@ -152,7 +157,6 @@ export function AllResults(props: AllResultsProps) {
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { flexGrow: 1 },
-  emptyWrap: { flexGrow: 1, justifyContent: "center" },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",

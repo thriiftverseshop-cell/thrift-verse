@@ -11,9 +11,9 @@ import { consumeReturnTo } from "@/lib/auth-return";
 import { restorePendingEsewaIntent } from "@/lib/payments/esewaIntent";
 import { resolveOpenStoreResume } from "@/lib/open-store";
 import { enforceRememberMeOnLaunch } from "@/lib/auth/rememberMe";
+import { markLaunchReady } from "@/lib/launch";
 import { useAppDispatch } from "@/store/hooks";
 import { router } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -104,7 +104,7 @@ export default function Index() {
       // stopped at, whatever the closet resolver made of their account. Null
       // for every closet user, so nothing below changes for them.
       if (storeResume) {
-        await SplashScreen.hideAsync();
+        markLaunchReady();
         router.replace(storeResume as any);
         return;
       }
@@ -121,32 +121,32 @@ export default function Index() {
         //
         // Guest mode stays enabled either way, so "Start thrifting" and the
         // account-gated actions behind it keep working unchanged.
-        await SplashScreen.hideAsync();
+        markLaunchReady();
         router.replace("/(auth)/welcome");
       } else if (appStatus === "oauth_profile_setup") {
-        await SplashScreen.hideAsync();
+        markLaunchReady();
         router.replace("/(auth)/google-profile-setup");
       } else if (appStatus === "signup_incomplete") {
         // resumeStep comes from the onboarding resolver (single source of truth).
         const nextStep = resumeStep ?? 2;
-        await SplashScreen.hideAsync();
+        markLaunchReady();
         router.replace(`/(auth)/signup-step${nextStep}` as any);
       } else if (appStatus === "verification_pending") {
         // Unconfirmed signup (draft exists, no session) — resume the OTP screen so
         // the user can finish verifying instead of being stranded in guest mode.
-        await SplashScreen.hideAsync();
+        markLaunchReady();
         router.replace("/(auth)/signup-step2");
       } else if (appStatus === "profile_incomplete") {
-        await SplashScreen.hideAsync();
+        markLaunchReady();
         router.replace("/(auth)/google-profile-setup");
       } else if (appStatus === "offline") {
         // Signed in but the server is unreachable: show the retry screen, keep the session.
-        await SplashScreen.hideAsync();
+        markLaunchReady();
       } else if (appStatus === "password_recovery") {
-        await SplashScreen.hideAsync();
+        markLaunchReady();
         router.replace("/(auth)/forgot-password-change");
       } else if (appStatus === "ready") {
-        await SplashScreen.hideAsync();
+        markLaunchReady();
         router.replace("/(tabs)/home");
         // Android closed the app while the buyer was in eSewa: go back to
         // where the top-up started (the campaign) and confirm it there,
@@ -179,6 +179,6 @@ export default function Index() {
     );
   }
 
-  // Native splash screen is visible while loading — no custom UI needed
+  // AnimatedSplash (app/_layout.tsx) covers this while start-up resolves.
   return <View />;
 }

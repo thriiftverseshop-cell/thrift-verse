@@ -12,7 +12,7 @@ function parseAmount(text: string): number | null {
 }
 
 /** Side-by-side Min / Max rupee inputs. */
-export function PriceRangeFields({ min, max, onChange }: PriceRangeFieldsProps) {
+export function PriceRangeFields({ min, max, onChange, minPlaceholder = "0", maxPlaceholder = "Any" }: PriceRangeFieldsProps) {
   const prefix = (label: string) => (
     <Typography variation="body-sm" style={styles.prefix}>
       {label}
@@ -27,7 +27,7 @@ export function PriceRangeFields({ min, max, onChange }: PriceRangeFieldsProps) 
       <View style={styles.field}>
         <Input
           leftIcon={prefix("Min Rs")}
-          placeholder="0"
+          placeholder={minPlaceholder}
           keyboardType="number-pad"
           value={min === null ? "" : String(min)}
           onChangeText={(text) => onChange({ min: parseAmount(text), max })}
@@ -37,7 +37,7 @@ export function PriceRangeFields({ min, max, onChange }: PriceRangeFieldsProps) 
       <View style={styles.field}>
         <Input
           leftIcon={prefix("Max Rs")}
-          placeholder="Any"
+          placeholder={maxPlaceholder}
           keyboardType="number-pad"
           value={max === null ? "" : String(max)}
           onChangeText={(text) => onChange({ min, max: parseAmount(text) })}

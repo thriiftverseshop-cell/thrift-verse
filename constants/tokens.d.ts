@@ -34,6 +34,14 @@ export declare const colors: {
   deal: string;
   dealWas: string;
   launch: string;
+  launchGlow: string;
+  launchEdge: string;
+  logo: {
+    terracotta: string;
+    teal: string;
+    orange: string;
+    cream: string;
+  };
   // Status
   success: string;
   successSurface: string;

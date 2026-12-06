@@ -44,7 +44,10 @@ export type NotificationType =
   | "price_offer_rejected"
   | "price_offer_expired"
   | "price_offer_closed"
-  | "price_offer_purchased";
+  | "price_offer_purchased"
+  // A buyer request reached the seller board in a category you sell in. Carries
+  // data.request_id and data.href (/buyer-requests/<id>).
+  | "buyer_request";
 
 // Store verification request state. `unverified` = never submitted,
 // `pending` = awaiting admin review, `approved`/`rejected` = admin decision.

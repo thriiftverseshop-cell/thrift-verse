@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
+import type { ScrollViewInstance } from "react-native";
 
 export interface SettingsPageProps {
   title: string;
@@ -9,5 +10,7 @@ export interface SettingsPageProps {
   /** Pull to refresh; omitted when the screen has nothing to reload. */
   onRefresh?: () => void;
   refreshing?: boolean;
+  /** The body's ScrollView — e.g. to scroll a form to its first error. */
+  scrollRef?: Ref<ScrollViewInstance>;
   children: ReactNode;
 }

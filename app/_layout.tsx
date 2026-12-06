@@ -22,6 +22,7 @@ import "../global.css";
 
 import { ClaritySync } from "@/components/analytics/ClaritySync";
 import { PostHogScreenTracker } from "@/components/analytics/PostHogScreenTracker";
+import { AnimatedSplash } from "@/components/app-launch";
 import { PostHogSync } from "@/components/analytics/PostHogSync";
 import { ForceUpdateModal } from "@/components/modals/ForceUpdateModal";
 import { PhoneRequiredGate } from "@/components/modals/PhoneRequiredGate";
@@ -211,7 +212,9 @@ function RootLayout() {
                     <StoreVerificationFrame>
                       <Stack
                         screenOptions={{
-                          contentStyle: { backgroundColor: colors.launch },
+                          // AnimatedSplash owns the native-splash handoff now,
+                          // so screens sit on the app's own ground.
+                          contentStyle: { backgroundColor: colors.canvas },
                         }}
                       >
                         <Stack.Screen
@@ -378,6 +381,10 @@ function RootLayout() {
                           options={{ headerShown: false }}
                         />
                         <Stack.Screen
+                          name="buyer-requests"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
                           name="purchase/[id]"
                           options={{ headerShown: false }}
                         />
@@ -409,6 +416,8 @@ function RootLayout() {
                   </ThemeProvider>
                   <TourOverlay />
                   <OfflineBanner />
+                  {/* Launch splash, over everything; unmounts after its exit. */}
+                  <AnimatedSplash />
                 </TourProvider>
               </ToastProvider>
             </AuthProvider>

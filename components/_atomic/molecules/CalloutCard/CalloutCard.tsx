@@ -10,11 +10,11 @@ import type { CalloutCardProps } from "./CalloutCard.types";
  * tap target. Styling lives on the inner View: NativeWind drops a Pressable
  * style function.
  */
-export function CalloutCard({ title, description, actionLabel, onPress }: CalloutCardProps) {
+export function CalloutCard({ title, description, actionLabel, onPress, style }: CalloutCardProps) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${description}. ${actionLabel}`}>
       {({ pressed }) => (
-        <View style={[styles.card, pressed && styles.pressed]}>
+        <View style={[styles.card, style, pressed && styles.pressed]}>
           <View style={styles.copy}>
             {/* h4 = 16/22 · label = 13/18 */}
             <Typography variation="h4" style={styles.title}>

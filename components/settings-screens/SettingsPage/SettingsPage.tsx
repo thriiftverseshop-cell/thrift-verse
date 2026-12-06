@@ -10,7 +10,7 @@ import type { SettingsPageProps } from "./SettingsPage.types";
  * Shared chrome for the screens behind the Settings gear: back disc, centred
  * title, a scrolling body that stays above the keyboard, and one docked action.
  */
-export function SettingsPage({ title, right, dock, onRefresh, refreshing = false, children }: SettingsPageProps) {
+export function SettingsPage({ title, right, dock, onRefresh, refreshing = false, scrollRef, children }: SettingsPageProps) {
   const router = useRouter();
 
   return (
@@ -19,6 +19,7 @@ export function SettingsPage({ title, right, dock, onRefresh, refreshing = false
       <BackTopBar title={title} onBack={() => router.back()} right={right} />
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
+          ref={scrollRef}
           style={styles.fill}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"

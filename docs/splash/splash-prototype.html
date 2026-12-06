@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thriftverse splash v2 — motion prototype</title>
+<style>
+@font-face{font-family:Jakarta;font-weight:800;src:url(PlusJakartaSans_800ExtraBold.ttf)}
+@font-face{font-family:Jakarta;font-weight:600;src:url(PlusJakartaSans_600SemiBold.ttf)}
+html,body{margin:0;background:#FAF9F7}
+#stage{position:relative;width:390px;height:844px;overflow:hidden;background:#FAF9F7}
+.abs{position:absolute;left:0;top:0}
+#splash{width:390px;height:844px;background:#2A1F1C}
+#vignette{width:390px;height:844px;background:radial-gradient(110% 65% at 50% 44%,#3E2D28 0%,#2A1F1C 60%,#1E1614 100%)}
+#glow{width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(192,139,123,.34) 0%,rgba(192,139,123,.10) 42%,rgba(192,139,123,0) 70%)}
+#logo{width:184px;height:184px}
+.badge{width:52px;height:52px;border-radius:50%;box-sizing:border-box;background:rgba(245,241,230,.07);border:1px solid rgba(245,241,230,.16);display:flex;align-items:center;justify-content:center}
+.badge svg{width:30px;height:30px;overflow:visible}
+#word{width:390px;text-align:center;font:800 34px/1 Jakarta;letter-spacing:-.6px;color:#F5F1E6}
+#rule{width:28px;height:2px;border-radius:2px;background:#C98F4E}
+#tag{width:390px;text-align:center;font:600 11px/1 Jakarta;letter-spacing:3px;text-transform:uppercase;color:rgba(245,241,230,.62)}
+#app{width:390px;height:844px;background:#FAF9F7}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="app" class="abs"></div>
+  <div id="splash" class="abs">
+    <div id="vignette" class="abs"></div>
+    <div id="glow" class="abs"></div>
+    <svg id="ringBack" class="abs" width="390" height="844" style="z-index:4"><path fill="none" stroke="#F5F1E6" stroke-opacity=".10" stroke-width="1"/></svg>
+    <div id="itemsBack"></div>
+    <img id="logo" class="abs" src="logo.png" style="z-index:10" alt="">
+    <svg id="ringFront" class="abs" width="390" height="844" style="z-index:15"><path fill="none" stroke="#F5F1E6" stroke-opacity=".16" stroke-width="1"/></svg>
+    <div id="itemsFront"></div>
+    <div id="word" class="abs" style="z-index:40">Thriftverse</div>
+    <div id="rule" class="abs" style="z-index:40"></div>
+    <div id="tag" class="abs" style="z-index:40">Reuse · Resell · Renew</div>
+  </div>
+</div>
+<script>
+const C = { teal:"#2E5E5A", orange:"#D17A2C", cream:"#F5F1E6" };
+const st = `stroke="${C.teal}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"`;
+const ac = `stroke="${C.orange}" stroke-width="3.6" stroke-linecap="round" fill="none"`;
+const ICONS = {
+  tee:`<path d="M23 9 L11 14 L4 27 L13 32 L18 25 V56 H46 V25 L51 32 L60 27 L53 14 L41 9 C39 14 36 16 32 16 C28 16 25 14 23 9 Z" fill="${C.cream}" ${st}/><path d="M19 38 H45 M19 45 H45" ${ac}/>`,
+  shades:`<path d="M6 28 H28 V34 C28 40 24 44 17 44 C10 44 6 40 6 34 Z M36 28 H58 V34 C58 40 54 44 47 44 C40 44 36 40 36 34 Z" fill="${C.orange}" ${st}/><path d="M28 30 C30 26 34 26 36 30 M6 29 L3 21 M58 29 L61 21" fill="none" ${st}/>`,
+  sneaker:`<path d="M7 46 C7 34 9 26 13 21 C16 23 19 24 22 23 C25 29 31 32 39 33 L50 35 C56 36 59 40 59 46 Z" fill="${C.cream}" ${st}/><path d="M5 46 H61 V49 C61 52 59 54 56 54 H10 C7 54 5 52 5 49 Z" fill="${C.orange}" ${st}/><path d="M25 27 L29 23 M30 30 L34 26 M35 32 L39 28" ${ac}/>`,
+  tag:`<path d="M33 6 H56 C57 6 58 7 58 8 V31 L31 58 C30 59 28 59 27 58 L6 37 C5 36 5 34 6 33 Z" fill="${C.cream}" ${st}/><circle cx="48" cy="16" r="4.5" fill="none" ${st}/><path d="M19 37 L32 24 M25 43 L38 30" ${ac}/>`,
+  dress:`<path d="M25 6 V15 L20 27 L11 58 H53 L44 27 L39 15 V6 C36 9 28 9 25 6 Z" fill="${C.cream}" ${st}/><path d="M21 27 H43 M15 50 H49" ${ac}/>`,
+  cap:`<path d="M9 42 C9 26 19 16 32 16 C45 16 53 26 53 42 Z" fill="${C.cream}" ${st}/><path d="M28 42 H60 C60 47 56 50 50 50 H28 Z" fill="${C.orange}" ${st}/><circle cx="32" cy="15" r="3" fill="${C.orange}"/>`,
+};
+const ORDER = ["tee","shades","sneaker","tag","dress","cap"];
+
+const W=390,H=844,CX=195,CY=380;
+const RING_DY=34, RX=156, RY=42, TILT=-6*Math.PI/180, OMEGA=2*Math.PI/14;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const eoc=x=>1-Math.pow(1-x,3);
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const $=id=>document.getElementById(id);
+
+function mk(layer){return ORDER.map((k,i)=>{const d=document.createElement("div");d.className="badge abs";d.innerHTML=`<svg viewBox="0 0 64 64">${ICONS[k]}</svg>`;$(layer).appendChild(d);return d})}
+const back=mk("itemsBack"), front=mk("itemsFront");
+
+let EXIT=3.0;
+function arc(cx,cy,f){
+  const p=a=>{const dx=RX*Math.cos(a),dy=RY*Math.sin(a);return [cx+dx*Math.cos(TILT)-dy*Math.sin(TILT), cy+dx*Math.sin(TILT)+dy*Math.cos(TILT)]};
+  const [x1,y1]=p(f?0:Math.PI),[x2,y2]=p(f?Math.PI:0);
+  return `M${x1} ${y1} A${RX} ${RY} ${TILT*180/Math.PI} 0 1 ${x2} ${y2}`;
+}
+function render(t){
+  const u=clamp((t-EXIT)/.6), out=eio(u);
+  $("splash").style.opacity=1-out;
+  $("splash").style.transform=`scale(${1+.03*out})`;
+
+  const g=eoc(clamp((t-.05)/.9));
+  $("vignette").style.opacity=g;
+  const float=Math.sin(2*Math.PI*t/4)*3*g;
+  $("glow").style.transform=`translate(${CX-210}px,${CY-210+float}px) scale(${.9+.1*g})`;
+  $("glow").style.opacity=g;
+
+  const lg=eoc(clamp((t-.15)/.8));
+  $("logo").style.opacity=lg;
+  $("logo").style.transform=`translate(${CX-92}px,${CY-92+float+(1-lg)*10}px) scale(${.92+.08*lg})`;
+
+  const ringY=CY+RING_DY+float, rg=eoc(clamp((t-.45)/.7));
+  for(const [id,f] of [["ringBack",0],["ringFront",1]]){const p=$(id).firstChild;p.setAttribute("d",arc(CX,ringY,f));p.style.opacity=rg}
+
+  ORDER.forEach((_,i)=>{
+    const e=eoc(clamp((t-.6-i*.08)/.7));
+    const th=-Math.PI/2+i*2*Math.PI/ORDER.length+OMEGA*t-(1-e)*.5;
+    const rf=.86+.14*e;
+    const dx=RX*Math.cos(th)*rf, dy=RY*Math.sin(th)*rf;
+    const px=CX+dx*Math.cos(TILT)-dy*Math.sin(TILT), py=ringY+dx*Math.sin(TILT)+dy*Math.cos(TILT);
+    const depth=Math.sin(th), n=(depth+1)/2;
+    const k=.74+.32*n;
+    const op=e*(.45+.55*n);
+    for(const [el,isF] of [[back[i],0],[front[i],1]]){
+      el.style.transform=`translate(${px-26}px,${py-26}px) perspective(400px) rotateY(${-Math.cos(th)*24}deg) scale(${k})`;
+      el.style.opacity=(isF?depth>0:depth<=0)?op:0;
+      el.style.zIndex=isF?20:1;
+    }
+  });
+
+  const wk=eoc(clamp((t-.95)/.7));
+  const wy=CY+150;
+  $("word").style.opacity=wk;
+  $("word").style.transform=`translateY(${wy+(1-wk)*12}px)`;
+  const rk=eoc(clamp((t-1.2)/.6));
+  $("rule").style.opacity=rk;
+  $("rule").style.transform=`translate(${CX-14}px,${wy+50}px) scaleX(${rk})`;
+  const tk=eoc(clamp((t-1.3)/.7));
+  $("tag").style.opacity=tk;
+  $("tag").style.transform=`translateY(${wy+68+(1-tk)*6}px)`;
+}
+window.render=render;window.setExit=v=>EXIT=v;
+if(!location.hash.includes("capture")){const t0=performance.now();(function loop(){render(((performance.now()-t0)/1000)%3.9);requestAnimationFrame(loop)})()}else render(0);
+</script>
+</body>
+</html>
