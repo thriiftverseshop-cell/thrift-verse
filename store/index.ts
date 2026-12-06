@@ -65,7 +65,7 @@ export {
 } from "./notificationsSlice";
 
 // Export categories slice
-export { clearCategories, fetchCategories } from "./categoriesSlice";
+export { clearCategories, fetchCategories, subcategoryAdded } from "./categoriesSlice";
 
 // Export initialization thunk
 export { initializeApp } from "./initializationThunk";

@@ -6,9 +6,11 @@ import AppNav from '@/_components/common/AppNav';
 import FadeImage from '@/_components/common/FadeImage';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import { shareProduct } from '@/_components/product/share';
+import { usePlatformOffers } from '@/hooks/usePlatformOffers';
 import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
+import { productBrandName } from '@/lib/brands';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
-import { formatProductPrice, getOriginalPrice } from '@/utils/formatPrice';
+import { formatProductPrice, getDisplayPrice } from '@/utils/formatPrice';
 import { Play, Share, Volume2, VolumeX } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -308,8 +310,13 @@ function Slide({
 }
 
 function ProductCard({ product, many }: { product: WatchProduct; many: boolean }) {
-  const original = getOriginalPrice(product.details, product.price);
-  const brand = product.details.brand;
+  // Same price as the site's ProductCard: a live Thriftverse offer, else the
+  // seller's deal; no offer on a sold piece.
+  const liveOffers = usePlatformOffers();
+  const shown = getDisplayPrice(product, product.availability_count > 0 ? liveOffers : null);
+  const original = shown.wasPrice;
+  // The picked brand (app migration 075), else the seller's old answer.
+  const brand = productBrandName(product, { legacyKeys: false });
   const meta = [product.details.size, product.condition].filter(Boolean).join(' · ');
 
   return (
@@ -328,7 +335,7 @@ function ProductCard({ product, many }: { product: WatchProduct; many: boolean }
           {brand && <span className="block truncate text-[11px] font-bold">{brand}</span>}
           <div className="truncate text-[15px] font-extrabold">{product.title}</div>
           <div className="truncate text-sm">
-            <b className="text-deal">{formatProductPrice(product.price, product.currency)}</b>{' '}
+            <b className="text-deal">{formatProductPrice(shown.price, product.currency)}</b>{' '}
             {original && (
               <s className="text-deal-was text-xs">{original.toLocaleString('en-US')}</s>
             )}{' '}

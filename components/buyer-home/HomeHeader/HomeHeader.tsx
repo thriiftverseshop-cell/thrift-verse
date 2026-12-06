@@ -11,8 +11,8 @@ const AVATAR = 52;
 
 /**
  * Home section 1 — greeting header: avatar, "Hey {name}" over the coin
- * balance, then My Orders (bag) and notifications (bell). The amber dot on
- * the bag means an order is on its way; on the bell, unread notifications.
+ * balance, then My Orders (bag) and notifications (bell). The bag's badge
+ * counts orders on their way; the bell's, unread notifications.
  * An unfinished profile puts a progress ring on the avatar; tapping it goes
  * to finish the profile.
  */
@@ -21,8 +21,8 @@ export function HomeHeader({
   avatarUrl,
   profileCompletion,
   coins,
-  hasOrderInTransit,
-  hasUnreadNotifications,
+  ordersInTransit,
+  unreadNotifications,
   onPressCoins,
   onPressOrders,
   onPressNotifications,
@@ -70,15 +70,21 @@ export function HomeHeader({
       <View style={styles.actions}>
         <CircleIconButton
           icon="bag"
-          showDot={hasOrderInTransit}
+          count={ordersInTransit}
           onPress={onPressOrders}
-          accessibilityLabel={hasOrderInTransit ? "My orders, an order is on its way" : "My orders"}
+          accessibilityLabel={
+            ordersInTransit > 0
+              ? `My orders, ${ordersInTransit} ${ordersInTransit === 1 ? "order" : "orders"} on the way`
+              : "My orders"
+          }
         />
         <CircleIconButton
           icon="bell"
-          showDot={hasUnreadNotifications}
+          count={unreadNotifications}
           onPress={onPressNotifications}
-          accessibilityLabel={hasUnreadNotifications ? "Notifications, unread" : "Notifications"}
+          accessibilityLabel={
+            unreadNotifications > 0 ? `Notifications, ${unreadNotifications} unread` : "Notifications"
+          }
         />
       </View>
     </View>

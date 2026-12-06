@@ -1,5 +1,6 @@
 import { getCategories, getProductById } from '@/actions'
 import LookingForCard from '@/_components/looking-for/LookingForCard'
+import { getBrands, getSubcategories } from '@/actions/categories'
 import { getMoreLikeThis } from '@/actions/more-like-this'
 import BackButton from '@/_components/BackButton'
 import FadeImage from '@/_components/common/FadeImage'
@@ -9,10 +10,16 @@ import FreeDeliveryBanner from '@/_components/FreeDeliveryBanner'
 import Footer from '@/_components/landing/Footer'
 import MoreLikeThis from '@/_components/product/MoreLikeThis'
 import ProductGallery from '@/_components/product/ProductGallery'
+import ProductPriceRow from '@/_components/product/ProductPriceRow'
 import ShareButtons from '@/_components/product/ShareButtons'
 import ProductPurchaseSection from '@/_components/ProductPurchaseSection'
 import TrackViewItem from '@/_components/analytics/TrackViewItem'
 import JsonLd from '@/_components/seo/JsonLd'
+import {
+  authenticityLabel,
+  legacyBrandKey,
+  productBrandName,
+} from '@/lib/brands'
 import { pinTint } from '@/lib/card-layout'
 import {
   buildBreadcrumbSchema,
@@ -31,7 +38,6 @@ import {
 import { SITE_NAME, SITE_OG_IMAGE, SITE_URL } from '@/lib/seo/site'
 import {
   formatProductPrice,
-  getDiscountPercent,
   getOriginalPrice,
 } from '@/utils/formatPrice'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
@@ -158,7 +164,8 @@ const CONDITION_NOTES: Record<string, string> = {
 }
 
 // Detail fields shown as pills under the price; the rest are tiles under
-// "About this piece". Brand and original price have their own places.
+// "About this piece". Brand and original price have their own places (and so
+// does an older listing's brand answer when it stands in for the brand).
 const CHIP_KEYS = ['size', 'color', 'colour', 'material']
 const OWN_PLACE_KEYS = ['brand', 'original_price']
 
@@ -197,12 +204,27 @@ export default async function ProductPage({ params }: ProductPageProps) {
       })
     }
   }
-  const brand = detailEntries.find((e) => e.key === 'brand')?.value
+  // The picked brand (app migration 075; its name is kept on the listing, so
+  // one waiting for approval shows too), else the seller's old free-text
+  // answer. An approved brand links to /shop?brand=, a waiting one doesn't;
+  // an old answer searches for itself, as before.
+  const brand = productBrandName(product)
+  const brandFromKey = legacyBrandKey(product)
+  const approvedBrand = product.brand_id
+    ? ((await getBrands()).find((b) => b.id === product.brand_id) ?? null)
+    : null
+  const brandHref = approvedBrand
+    ? `/shop?brand=${encodeURIComponent(approvedBrand.slug)}`
+    : brand && !product.brand_id
+      ? `/shop?q=${encodeURIComponent(brand)}`
+      : null
+  const authenticity = authenticityLabel(product.authenticity)
+  const ownPlaceKeys = brandFromKey ? [...OWN_PLACE_KEYS, brandFromKey] : OWN_PLACE_KEYS
   const chips = detailEntries
     .filter((e) => CHIP_KEYS.includes(e.key))
     .map((e) => ({ label: e.key === 'size' ? `Size ${e.value}` : e.value, phoneOnly: false }))
   const detailTiles = detailEntries.filter(
-    (e) => !CHIP_KEYS.includes(e.key) && !OWN_PLACE_KEYS.includes(e.key)
+    (e) => !CHIP_KEYS.includes(e.key) && !ownPlaceKeys.includes(e.key)
   )
 
   // First page of "More like this", in the HTML; the rest scrolls in.
@@ -229,9 +251,16 @@ export default async function ProductPage({ params }: ProductPageProps) {
   )
 
   const originalPrice = getOriginalPrice(product.details, product.price)
-  const discountPercent = originalPrice
-    ? getDiscountPercent(originalPrice, product.price)
-    : 0
+  // What the Thriftverse-offer sale price needs (ProductPriceRow works it out
+  // on the client, since offers change far more often than this page's cache).
+  const offerProduct = {
+    id: product.id,
+    price: product.price,
+    category_id: product.category_id ?? null,
+    subcategory_id: product.subcategory_id ?? null,
+    price_changed_at: product.price_changed_at ?? null,
+    details: product.details,
+  }
 
   const conditionGrade = product.condition
     ? CONDITION_GRADES.indexOf(product.condition)
@@ -259,11 +288,31 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const seoCategory = seoCategorySlug
     ? getSeoCategoryBySlug(seoCategorySlug)
     : undefined
+  // Its sub-category (app migration 071), linked to the category page's chip.
+  // A hidden one has no chip, so it isn't shown. One the seller suggested
+  // that's waiting for an admin (075) shows its name, without a link.
+  const subcategoryRow = product.subcategory_id
+    ? ((await getSubcategories()).find((sub) => sub.id === product.subcategory_id) ?? null)
+    : null
+  const subcategory = subcategoryRow?.is_active ? subcategoryRow : null
+  const waitingSubcategoryName =
+    !subcategory &&
+    product.subcategory_id &&
+    (!subcategoryRow || subcategoryRow.status === 'pending')
+      ? product.subcategory_name?.trim() || null
+      : null
+  const subcategoryPath =
+    seoCategory && subcategory
+      ? `/thrift/${seoCategory.slug}?sub=${encodeURIComponent(subcategory.slug)}`
+      : null
 
   const breadcrumbItems: Crumb[] = [
     { name: 'Thrift Nepal', path: '/' },
     ...(seoCategory
       ? [{ name: seoCategory.label, path: `/thrift/${seoCategory.slug}` }]
+      : []),
+    ...(subcategory && subcategoryPath
+      ? [{ name: subcategory.name, path: subcategoryPath }]
       : []),
     // storeUrl is a cross-host subdomain URL; absoluteUrl passes it through.
     ...(product.store?.name && storeUrl
@@ -335,38 +384,53 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </div>
 
             <div>
-              {brand && (
-                <Link
-                  href={`/shop?q=${encodeURIComponent(brand)}`}
-                  className="text-[13px] font-semibold underline md:text-sm"
+              {seoCategory &&
+                ((subcategory && subcategoryPath) || waitingSubcategoryName) && (
+                <nav
+                  aria-label="Breadcrumb"
+                  className="text-muted mb-1.5 text-[13px] font-semibold"
                 >
-                  {brand}
-                </Link>
+                  <Link href={`/thrift/${seoCategory.slug}`} className="hover:underline">
+                    {seoCategory.label}
+                  </Link>
+                  <span aria-hidden> › </span>
+                  {subcategory && subcategoryPath ? (
+                    <Link href={subcategoryPath} className="hover:underline">
+                      {subcategory.name}
+                    </Link>
+                  ) : (
+                    <span>{waitingSubcategoryName}</span>
+                  )}
+                </nav>
+              )}
+              {(brand || authenticity) && (
+                <p className="text-[13px] font-semibold md:text-sm">
+                  {brand &&
+                    (brandHref ? (
+                      <Link href={brandHref} className="underline">
+                        {brand}
+                      </Link>
+                    ) : (
+                      <span>{brand}</span>
+                    ))}
+                  {authenticity && (
+                    <span className="text-muted">
+                      {brand ? ' · ' : ''}
+                      {authenticity}
+                    </span>
+                  )}
+                </p>
               )}
               <h1 className="mt-1 text-[26px] leading-[1.12] font-extrabold tracking-[-0.03em] md:mt-1.5 md:text-[34px]">
                 {product.title}
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1.5">
-              <b
-                className={`text-2xl font-extrabold tracking-[-0.02em] tabular-nums md:text-[28px] ${
-                  originalPrice ? 'text-deal' : 'text-primary'
-                }`}
-              >
-                {formatProductPrice(product.price, currency)}
-              </b>
-              {originalPrice && (
-                <s className="text-deal-was text-[15px] md:text-base">
-                  {formatProductPrice(originalPrice, currency)}
-                </s>
-              )}
-              {originalPrice && discountPercent > 0 && (
-                <span className="bg-tint-sage text-primary rounded-full px-2.5 py-1 text-xs font-bold md:text-[13px]">
-                  Save {discountPercent}%
-                </span>
-              )}
-            </div>
+            <ProductPriceRow
+              product={offerProduct}
+              currency={currency}
+              isOutOfStock={isOutOfStock}
+            />
 
             {chips.length > 0 && (
               <ul
@@ -425,6 +489,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 productName={product.title}
                 price={product.price}
                 originalPrice={originalPrice}
+                offerProduct={offerProduct}
                 currency={currency}
                 availabilityCount={product.availability_count}
                 isOutOfStock={isOutOfStock}

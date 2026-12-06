@@ -1,3 +1,4 @@
+import { productBrandName } from '@/lib/brands'
 import { Product, ProductWithStore } from '@/types/database'
 import { getStorefrontUrl } from '@/utils/domainHelpers'
 import type { CatalogueStore } from './catalogue-types'
@@ -123,6 +124,7 @@ export function buildProductSchema(
   }
 ): JsonLdObject {
   const store = 'store' in product && product.store ? product.store : null
+  const productBrand = productBrandName(product, { legacyKeys: false })
   const images =
     opts.images && opts.images.length > 0
       ? opts.images
@@ -139,10 +141,12 @@ export function buildProductSchema(
     sku: product.id,
     category: product.category,
     itemCondition: 'https://schema.org/UsedCondition',
-    brand: store?.name
+    // The listing's own brand (app migration 075, else the seller's old
+    // free-text answer); the store's name when it has none.
+    brand: productBrand || store?.name
       ? {
           '@type': 'Brand',
-          name: store.name,
+          name: productBrand || store?.name,
         }
       : undefined,
     aggregateRating: opts.rating

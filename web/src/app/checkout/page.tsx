@@ -76,7 +76,10 @@ function CheckoutContent() {
   }
 
   const parsedQuantity = parseInt(quantity, 10);
-  const baseAmount = parseFloat(price) * parsedQuantity;
+  // Show the database price once the product loads. The URL's price is only a
+  // placeholder until then, and the server never charges from it.
+  const unitPrice = product?.price ?? parseFloat(price);
+  const baseAmount = unitPrice * parsedQuantity;
 
   const placeOrder = ({
     method,
@@ -116,7 +119,7 @@ function CheckoutContent() {
         {
           id: productId,
           name: product?.title || productName,
-          price: parseFloat(price),
+          price: unitPrice,
           quantity: parsedQuantity,
           image: product?.cover_image,
         },

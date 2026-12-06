@@ -179,7 +179,7 @@ export default function SignupStep5Screen() {
 
       track(Events.PAYMENT_METHOD_SAVED);
       // Seller setup reuses this screen after signup; only signup counts.
-      if (!isSellerSetup) track("signup_step_5");
+      if (!isSellerSetup) track(Events.SIGNUP_PAYMENT_DONE);
       if (isSellerSetup) {
         track(Events.SELLER_SETUP_COMPLETED);
         // Refresh so the Add Product gate sees seller_onboarding_completed=true.
@@ -243,7 +243,7 @@ export default function SignupStep5Screen() {
         })
         .eq("id", user.id);
 
-      track("signup_step_5");
+      track(Events.SIGNUP_PAYMENT_SKIPPED);
       if (referralStepEnabled) {
         router.push("/(auth)/signup-step6");
       } else {

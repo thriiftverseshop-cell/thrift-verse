@@ -142,6 +142,7 @@ export default function GoogleProfileSetupScreen() {
         .update({ signup_step: 2 })
         .eq("id", user.id);
 
+      track(Events.SIGNUP_OAUTH_PROFILE_DONE);
       router.replace("/(auth)/signup-step3");
     } catch (error) {
       console.error("💥 Error in google-profile-setup:", error);

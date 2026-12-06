@@ -3,6 +3,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 import { useMakeOfferEnabled, useMyProductOffer } from "@/hooks/usePriceOffers";
 import { Events, track } from "@/lib/analytics/events";
+import { categoryPath, findSubcategory } from "@/lib/categories";
 import { fetchSellerSummary, fetchSimilarProducts, type SellerSummary } from "@/lib/product-detail";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -104,6 +105,18 @@ export function useProductDetail(id: string | undefined) {
     unavailable: !product && selectedProductError === PRODUCT_UNAVAILABLE,
     isOwner,
     category: categories.find((c) => c.name === product?.category),
+    /**
+     * "Clothing › Jackets & Coats" — the sub-category (071) when the listing has
+     * one. One still waiting for approval (075) isn't in the loaded list, so its
+     * name comes from the listing itself.
+     */
+    categoryLabel: product
+      ? categoryPath(
+          product.category,
+          findSubcategory(categories, product.subcategory_id)?.name ??
+            (product.subcategory_id ? product.subcategory_name : null),
+        )
+      : "",
     seller: seller && seller.storeId === storeId ? seller.summary : null,
     similar: similar && similar.productId === product?.id ? similar.items : [],
     similarLoading: !!product && similar?.productId !== product.id,

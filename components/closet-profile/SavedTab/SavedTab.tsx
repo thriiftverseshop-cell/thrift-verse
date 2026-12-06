@@ -1,4 +1,5 @@
 import { ProductGridCard } from "@/components/_atomic/molecules";
+import { cardBrandName } from "@/lib/brands";
 import { productImageUri } from "@/lib/home-feed";
 import { productDiscount } from "@/lib/product-discount";
 import { countSaved, filterAndSortSaved, isSoldListing, type SavedFilter } from "@/lib/saved-filters";
@@ -57,8 +58,10 @@ export function SavedTab({
             <ProductGridCard
               width={width}
               title={product.title}
+              brand={cardBrandName(product)}
               price={product.price}
               discount={productDiscount(product.details, product.price)}
+              offerProduct={product}
               imageUri={productImageUri(product)}
               condition={product.condition}
               status={sold ? "sold" : undefined}

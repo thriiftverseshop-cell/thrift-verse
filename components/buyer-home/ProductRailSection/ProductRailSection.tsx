@@ -38,6 +38,7 @@ export function ProductRailSection({
                 title={product.title}
                 price={product.price}
                 discount={productDiscount(product.details, product.price)}
+                offerProduct={product}
                 imageUri={productImageUri(product)}
                 condition={product.condition}
                 onPress={() => onPressProduct(product)}

@@ -1,6 +1,7 @@
 import { EmptyState, ProductGridCard, ProductGridCardSkeleton, ResultSummary } from "@/components/_atomic/molecules";
 import { colors, spacing } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
+import { cardBrandName } from "@/lib/brands";
 import { Events, track } from "@/lib/analytics/events";
 import { searchProducts } from "@/lib/explore-search";
 import { productImageUri } from "@/lib/home-feed";
@@ -66,8 +67,10 @@ export function ProductResults(props: ProductResultsProps) {
                     key={product.id}
                     width={cardWidth}
                     title={product.title}
+                    brand={cardBrandName(product)}
                     price={product.price}
                     discount={productDiscount(product.details, product.price)}
+                    offerProduct={product}
                     imageUri={productImageUri(product)}
                     condition={product.condition}
                     sellerHandle={product.store?.store_username}

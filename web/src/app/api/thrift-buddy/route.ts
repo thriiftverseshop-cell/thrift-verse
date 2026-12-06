@@ -9,6 +9,7 @@ import {
   EmotionType,
 } from '@/lib/vertex';
 import { isSellerVisible } from '@/lib/seller-visibility';
+import { selectWithOfferColumns } from '@/lib/db/offer-columns';
 
 export const maxDuration = 30;
 export const dynamic = 'force-dynamic';
@@ -33,7 +34,16 @@ interface ProductResult {
   category: string;
   cover_image: string | null;
   store_id: string;
+  availability_count?: number;
   similarity: number;
+}
+
+/** The Thriftverse-offer columns (app migrations 071/072), for the sale price. */
+interface OfferColumnsRow {
+  id: string;
+  category_id?: string | null;
+  subcategory_id?: string | null;
+  price_changed_at?: string | null;
 }
 
 interface ThriftBuddyResponse {
@@ -46,6 +56,10 @@ interface ThriftBuddyResponse {
     price: number;
     category: string;
     cover_image: string | null;
+    availability_count?: number;
+    category_id?: string | null;
+    subcategory_id?: string | null;
+    price_changed_at?: string | null;
     store?: {
       id: string;
       name: string;
@@ -120,7 +134,9 @@ export async function POST(request: NextRequest) {
         (trimmedMessage.split(' ').length <= 3 && trimmedMessage.length >= 3)
       );
 
-    let productsWithStores: Array<ProductResult & { storeName?: string; store?: any }> = [];
+    let productsWithStores: Array<
+      ProductResult & Partial<OfferColumnsRow> & { storeName?: string; store?: any }
+    > = [];
 
     // Only do vector search if shopping intent detected
     if (hasShoppingIntent) {
@@ -147,18 +163,32 @@ export async function POST(request: NextRequest) {
         // Fetch store info
         if (products && products.length > 0) {
           const storeIds = [...new Set(products.map((p: any) => p.store_id))];
-          const { data: stores } = await supabase
-            .from('profiles')
-            .select('id, name, store_username, currency, listing_visible')
-            .in('id', storeIds);
+          const [{ data: stores }, { data: offerData }] = await Promise.all([
+            supabase
+              .from('profiles')
+              .select('id, name, store_username, currency, listing_visible')
+              .in('id', storeIds),
+            // The RPC's row has no category or price date; read them for the
+            // result cards' Thriftverse-offer sale price, once 071/072 add them.
+            selectWithOfferColumns('id', (columns) =>
+              supabase
+                .from('products')
+                .select(columns)
+                .in('id', products.map((p: { id: string }) => p.id))
+            ),
+          ]);
 
           const storeMap = new Map(stores?.map((s) => [s.id, s]) || []);
+          const offerMap = new Map(
+            ((offerData ?? []) as unknown as OfferColumnsRow[]).map((row) => [row.id, row])
+          );
 
           // Unverified stores' listings stay hidden from buyers, as in the app.
           productsWithStores = products
             .filter((product: { store_id: string }) => isSellerVisible(storeMap.get(product.store_id)))
             .map((product: any) => ({
               ...product,
+              ...offerMap.get(product.id),
               storeName: storeMap.get(product.store_id)?.name || 'Unknown Store',
               store: storeMap.get(product.store_id) || null,
             }));
@@ -239,6 +269,10 @@ export async function POST(request: NextRequest) {
         price: p.price,
         category: p.category,
         cover_image: p.cover_image,
+        availability_count: p.availability_count,
+        category_id: p.category_id ?? null,
+        subcategory_id: p.subcategory_id ?? null,
+        price_changed_at: p.price_changed_at ?? null,
         store: p.store,
       })),
     };

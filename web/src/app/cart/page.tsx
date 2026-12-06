@@ -56,11 +56,15 @@ export default function CartPage() {
       sum + cart.items.reduce((total, item) => total + item.price * item.quantity, 0),
     0
   );
+  // A Thriftverse offer wins over the seller's original-price deal, as on the
+  // cards. Offers are a hint here: checkout prices the whole order.
   const saved = stores.reduce(
     (sum, cart) =>
       sum +
       cart.items.reduce((total, item) => {
-        const original = details?.products[item.productId]?.originalPrice;
+        const product = details?.products[item.productId];
+        if (product?.offer) return total + product.offer.unitDiscount * item.quantity;
+        const original = product?.originalPrice;
         return original ? total + (original - item.price) * item.quantity : total;
       }, 0),
     0
@@ -223,15 +227,36 @@ export default function CartPage() {
                               </div>
                             </div>
                             <div className="shrink-0 text-right">
-                              <b className="text-deal text-[17px]">
-                                {money(item.price * item.quantity, cart.currency)}
-                              </b>
-                              {product?.originalPrice && (
+                              {product?.offer ? (
                                 <>
+                                  <b className="text-deal text-[17px]">
+                                    {money(
+                                      Math.max(item.price - product.offer.unitDiscount, 1) * item.quantity,
+                                      cart.currency
+                                    )}
+                                  </b>
                                   <br />
                                   <s className="text-deal-was text-[13px]">
-                                    {(product.originalPrice * item.quantity).toLocaleString('en-US')}
+                                    {(item.price * item.quantity).toLocaleString('en-US')}
                                   </s>
+                                  <br />
+                                  <span className="text-deal-was text-xs font-bold">
+                                    {product.offer.badge}
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <b className="text-deal text-[17px]">
+                                    {money(item.price * item.quantity, cart.currency)}
+                                  </b>
+                                  {product?.originalPrice && (
+                                    <>
+                                      <br />
+                                      <s className="text-deal-was text-[13px]">
+                                        {(product.originalPrice * item.quantity).toLocaleString('en-US')}
+                                      </s>
+                                    </>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -294,6 +319,13 @@ export default function CartPage() {
                       </div>
                     )}
                   </dl>
+                  {stores.some((cart) =>
+                    cart.items.some((item) => details?.products[item.productId]?.offer)
+                  ) && (
+                    <p className="text-muted text-[13px] leading-normal">
+                      Thriftverse offer prices are confirmed at checkout. One offer per order.
+                    </p>
+                  )}
                   {stores.length === 1 ? (
                     soldOutIn(stores[0]) ? (
                       <span className="bg-fill text-muted flex h-[54px] items-center justify-center rounded-full text-base font-bold">

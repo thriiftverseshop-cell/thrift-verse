@@ -4,12 +4,15 @@ import type { HomeReel } from '@/actions/reels';
 import TrackOnView from '@/_components/analytics/TrackOnView';
 import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { fetchHomeReels } from '@/lib/home-reels';
+import { fetchPosters, type Poster } from '@/lib/posters';
 import { loadCached, peekCached } from '@/lib/session-cache';
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
 import {
   EXPLORE_URL_EVENT,
+  readBrandUrl,
   readExploreUrl,
   readFilterUrl,
+  writeBrandUrl,
   writeExploreUrl,
   writeFilterUrl,
 } from '@/lib/explore-url';
@@ -37,15 +40,7 @@ import StoreCard, { StoreCardSkeleton } from '../StoreCard';
 import FeedPromoCard, { FEED_PROMO_HEIGHT, FEED_PROMOS } from './FeedPromoCard';
 import StoreFilterBar from './StoreFilterBar';
 import StoresHeroArt from './StoresHeroArt';
-import {
-  DEMO_CAMPAIGN_HEIGHT,
-  DEMO_OFFER_HEIGHT,
-  DEMO_SPONSORED_HEIGHT,
-  DemoCampaignCard,
-  DemoOfferCard,
-  DemoSponsoredCard,
-  SHOW_DEMO_ADS,
-} from './feed/DemoAdCards';
+import PosterTile, { POSTER_TILE_HEIGHT } from './feed/PosterTile';
 import {
   GUEST_CARD_HEIGHT,
   GuestCard,
@@ -70,6 +65,22 @@ import SearchFilters, {
   type ProductFilters,
 } from './SearchFilters';
 import CategoryChips from './CategoryChips';
+import SubcategoryPills from './SubcategoryPills';
+import {
+  chipSubcategories,
+  countBySubcategory,
+  inSubcategory,
+  type ProductSubcategoryMap,
+  type SubcategoryLike,
+} from '@/lib/subcategories';
+import {
+  brandBySlug,
+  chipBrands,
+  countByBrand,
+  inBrand,
+  splitTopBrands,
+  type BrandLike,
+} from '@/lib/brands';
 import LookingForCard from '@/_components/looking-for/LookingForCard';
 import RequestModal from './RequestModal';
 import SellBanner from './SellBanner';
@@ -86,6 +97,7 @@ function districtOf(store: CatalogueStore) {
 }
 
 const REELS_CACHE_KEY = 'home-reels';
+const POSTERS_CACHE_KEY = 'posters-web_feed';
 
 // How many products and stores the feed had shown, kept across remounts for
 // the visit. Empty on the first page load, so hydration starts at one page.
@@ -109,6 +121,12 @@ interface ExploreContentProps {
   seoHeader?: React.ReactNode;
   seoFooter?: React.ReactNode;
   /** Seeds search from ?q= so the WebSite SearchAction target actually works. */
+  /** Active sub-categories (app migration 071) by category name, in order. */
+  subcategoriesByCategory?: Record<string, SubcategoryLike[]>;
+  /** Which sub-category each live product is in. */
+  productSubcategories?: ProductSubcategoryMap;
+  /** Approved brands (app migration 075), for the ?brand= pills. */
+  brands?: BrandLike[];
 }
 
 export default function ExploreContent({
@@ -117,6 +135,9 @@ export default function ExploreContent({
   initialCategories,
   seoHeader,
   seoFooter,
+  subcategoriesByCategory,
+  productSubcategories,
+  brands,
 }: ExploreContentProps) {
 
   /**
@@ -146,6 +167,32 @@ export default function ExploreContent({
   const [activeTab, setActiveTab] = useState<ExploreTab>('products');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  // Sub-category pills show under ONE picked category, and only for the
+  // sub-categories that have stock. A pick from another category stops
+  // counting by itself. Not kept in the URL.
+  const [subcategoryPick, setSubcategoryPick] = useState<string | null>(null);
+  const subcategoryMap = useMemo(() => productSubcategories ?? {}, [productSubcategories]);
+  const subcategoryStock = useMemo(
+    () => countBySubcategory(initialProducts, subcategoryMap),
+    [initialProducts, subcategoryMap]
+  );
+  const subcategoryOptions =
+    selectedCategories.length === 1
+      ? chipSubcategories(subcategoriesByCategory?.[selectedCategories[0]] ?? [], subcategoryStock, null)
+      : [];
+  const activeSubcategory = subcategoryOptions.some((sub) => sub.id === subcategoryPick)
+    ? subcategoryPick
+    : null;
+  // The brand pick (app migration 075) is ?brand=<slug>, so the product
+  // page's brand link opens the feed already narrowed. A slug that isn't an
+  // approved brand narrows nothing.
+  const [brandPick, setBrandPick] = useState<string | null>(null);
+  const brandList = useMemo(() => brands ?? [], [brands]);
+  const activeBrand = brandBySlug(brandList, brandPick);
+  const changeBrand = (slug: string | null) => {
+    setBrandPick(slug);
+    writeBrandUrl(slug);
+  };
 
   const syncUrl = (
     next: {
@@ -204,10 +251,15 @@ export default function ExploreContent({
       setSearchQuery(query);
       setSelectedCategories(categories);
     };
+    const syncBrandFromUrl = () => setBrandPick(readBrandUrl());
 
     syncFromUrl({ onMount: true });
+    syncBrandFromUrl();
 
-    const onUrlChange = () => syncFromUrl();
+    const onUrlChange = () => {
+      syncFromUrl();
+      syncBrandFromUrl();
+    };
     window.addEventListener('popstate', onUrlChange);
     window.addEventListener(EXPLORE_URL_EVENT, onUrlChange);
     return () => {
@@ -239,6 +291,19 @@ export default function ExploreContent({
       .then(setReels)
       .catch(() => {
         /* the feed simply has no reels */
+      });
+  }, []);
+
+  // The admin's web_feed posters (migration 070), fetched the same way.
+  const [posters, setPosters] = useState<Poster[]>(
+    () => peekCached<Poster[]>(POSTERS_CACHE_KEY) ?? []
+  );
+
+  useEffect(() => {
+    loadCached(POSTERS_CACHE_KEY, () => fetchPosters('web_feed'))
+      .then(setPosters)
+      .catch(() => {
+        /* the feed simply has no posters */
       });
   }, []);
 
@@ -385,17 +450,41 @@ export default function ExploreContent({
     [storeDistrict, videoIds]
   );
 
-  const matchedProducts = useMemo(
+  // Everything but the brand, which the brand pills count.
+  const unbrandedMatch = useMemo(
     () =>
-      sortProducts(
+      inSubcategory(
         filterProductsByCategory(
           filterProductsBySearch(initialProducts, searchQuery),
           selectedCategories
         ),
-        'newest'
+        subcategoryMap,
+        activeSubcategory
       ),
-    [initialProducts, searchQuery, selectedCategories]
+    [initialProducts, searchQuery, selectedCategories, subcategoryMap, activeSubcategory]
   );
+  const matchedProducts = useMemo(
+    () => sortProducts(inBrand(unbrandedMatch, activeBrand?.id), 'newest'),
+    [unbrandedMatch, activeBrand]
+  );
+  // Brand pills: approved brands with stock in what the other filters left,
+  // most stock first, top 12 then "More brands". Shown under one picked
+  // category (like the sub-category pills), or while a brand is picked.
+  const brandCounts = useMemo(() => countByBrand(unbrandedMatch), [unbrandedMatch]);
+  const brandChips = useMemo(
+    () =>
+      splitTopBrands(chipBrands(brandList, brandCounts, activeBrand?.id), activeBrand?.id),
+    [brandList, brandCounts, activeBrand]
+  );
+  const showBrandPills =
+    (selectedCategories.length === 1 || Boolean(activeBrand)) && brandChips.top.length > 0;
+  const brandPill = (brand: BrandLike) => ({
+    key: brand.id,
+    label: brand.name,
+    count: brandCounts[brand.id] ?? 0,
+    active: activeBrand?.id === brand.id,
+    onClick: () => changeBrand(activeBrand?.id === brand.id ? null : brand.slug),
+  });
   const filteredProducts = useMemo(
     () => applyFilters(matchedProducts, filters, filterContext),
     [matchedProducts, filters, filterContext]
@@ -483,7 +572,7 @@ export default function ExploreContent({
         );
   }, [initialStores, searchQuery, storeCity, storeTag, storeTags, storeSort, itemCounts]);
 
-  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}|${JSON.stringify(filters)}`;
+  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}|${activeBrand?.id ?? ''}|${JSON.stringify(filters)}`;
   const storeFilterKey = `${searchQuery}|${storeCity}|${storeTag}|${storeSort}`;
   // Start from how far the shopper had scrolled last time, so going back
   // from a product lands on the same cards instead of the first page.
@@ -564,12 +653,14 @@ export default function ExploreContent({
     setStoreTag(null);
     setSearchQuery('');
     setSelectedCategories([]);
+    changeBrand(null);
     syncUrl({ query: '', categories: [] });
   };
 
   const hasActiveFilters =
     Boolean(searchQuery) ||
     selectedCategories.length > 0 ||
+    Boolean(activeBrand) ||
     filtersApplied(filters);
 
   const displayedProducts = filteredProducts.slice(0, visibleProductCount);
@@ -622,8 +713,8 @@ export default function ExploreContent({
 
   const heading = searchQuery
     ? `“${searchQuery}”`
-    : selectedCategories.length > 0
-      ? selectedCategories.join(' & ')
+    : selectedCategories.length > 0 || activeBrand
+      ? [selectedCategories.join(' & '), activeBrand?.name].filter(Boolean).join(' · ')
       : ALL_PIECES;
   const resultStoreCount = useMemo(
     () => new Set(filteredProducts.map((p) => p.store_id)).size,
@@ -662,11 +753,9 @@ export default function ExploreContent({
         />
       )
     );
-    if (SHOW_DEMO_ADS) {
-      add('demo-sponsored', DEMO_SPONSORED_HEIGHT, <DemoSponsoredCard />);
-      add('demo-campaign', DEMO_CAMPAIGN_HEIGHT, <DemoCampaignCard />);
-      add('demo-offer', DEMO_OFFER_HEIGHT, <DemoOfferCard />);
-    }
+    posters.forEach((poster) =>
+      add(`poster-${poster.id}`, POSTER_TILE_HEIGHT, <PosterTile poster={poster} />)
+    );
   }
   const extras = scatter(cards, feedSeed);
 
@@ -734,6 +823,41 @@ export default function ExploreContent({
               categories={categoryNames}
               selected={selectedCategories}
               onChange={changeCategories}
+            />
+          )}
+          {activeTab === 'products' && subcategoryOptions.length > 0 && (
+            <SubcategoryPills
+              className="pt-2"
+              pills={[
+                {
+                  key: 'all',
+                  label: `All ${selectedCategories[0]}`,
+                  active: !activeSubcategory,
+                  onClick: () => setSubcategoryPick(null),
+                },
+                ...subcategoryOptions.map((sub) => ({
+                  key: sub.id,
+                  label: sub.name,
+                  active: activeSubcategory === sub.id,
+                  onClick: () => setSubcategoryPick(activeSubcategory === sub.id ? null : sub.id),
+                })),
+              ]}
+            />
+          )}
+          {activeTab === 'products' && showBrandPills && (
+            <SubcategoryPills
+              className="pt-2"
+              label="Brands"
+              pills={[
+                {
+                  key: 'all',
+                  label: 'All brands',
+                  active: !activeBrand,
+                  onClick: () => changeBrand(null),
+                },
+                ...brandChips.top.map(brandPill),
+              ]}
+              more={{ label: 'More brands', pills: brandChips.more.map(brandPill) }}
             />
           )}
         </div>

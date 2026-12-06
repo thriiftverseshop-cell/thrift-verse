@@ -19,18 +19,26 @@ import {
   type FonepayPaymentParams,
 } from '@/lib/fonepay/utils';
 import { createServiceRoleClient } from '@/lib/supabase/server';
+import { quoteCheckoutLines, shippingFeeFor } from '@/lib/checkout/server-pricing';
+import {
+  appliedPlatformOffer,
+  orderDiscountFields,
+  paymentMetadataDiscountFields,
+  HOLD_TTL_SECONDS,
+  recordCodeUsageForOrder,
+  releasePlatformOfferHold,
+  resolveCheckoutDiscount,
+} from '@/lib/checkout/checkout-discount';
+import {
+  checkPlatformOfferSnapshot,
+  lineDiscountMap,
+} from '@/lib/checkout/offer-stacking';
 import { PAYMENT_METHOD } from '@/lib/payment-method';
 import { CartItem } from '@/types/cart';
 import type { ShippingAddress } from '@/types/database';
 import { headers } from 'next/headers';
-import {
-  recordOfferCodeUsage,
-  resolveAppliedOfferForCheckout,
-} from './offer-codes';
-import {
-  recordAdminOfferCodeUsage,
-  resolveCheckoutOfferForPayment,
-} from './admin-offer-codes';
+import { recordOfferCodeUsage } from './offer-codes';
+import { recordAdminOfferCodeUsage } from './admin-offer-codes';
 import {
   recordFreeDeliveryUsage,
   resolveFreeDeliveryForCheckout,
@@ -152,10 +160,20 @@ export async function initiateEsewaPayment(
     const protocol = host.includes('localhost') ? 'http' : 'https';
     const baseUrl = `${protocol}://${host}`;
 
-    // Calculate total amount
-    const taxAmount = params.taxAmount || 0;
-    const deliveryCharge = params.deliveryCharge || 0;
-    const itemsSubtotal = params.amount;
+    // Price, stock and delivery fee come from the database and the chosen
+    // option, never from the request (params.amount / deliveryCharge are ignored).
+    const taxAmount = 0;
+    const deliveryCharge = shippingFeeFor(params.shippingOption);
+    if (deliveryCharge === null) {
+      return { success: false, error: 'Please choose a delivery option.' };
+    }
+    const quote = await quoteCheckoutLines({
+      lines: [{ productId: params.productId, quantity: params.quantity }],
+    });
+    if (!quote.ok) {
+      return { success: false, error: quote.error };
+    }
+    const itemsSubtotal = quote.itemsSubtotal;
 
     // Get product details to find seller
     const product = await getProductById({ id: params.productId });
@@ -166,24 +184,24 @@ export async function initiateEsewaPayment(
       };
     }
 
-    // Resolve seller-first, then platform-wide admin code (one code per order).
-    const offerResult = params.offerCode
-      ? await resolveCheckoutOfferForPayment({
-          sellerId: product.store_id,
-          code: params.offerCode,
-          itemsSubtotal,
-        })
-      : { success: true as const, offer: undefined };
+    // One item discount: a typed code (seller → Thriftverse code → promo code)
+    // vs the best automatic Thriftverse offer, the bigger wins (072).
+    const discountResult = await resolveCheckoutDiscount({
+      sellerId: product.store_id,
+      lines: [{ productId: params.productId, quantity: params.quantity }],
+      itemsSubtotal,
+      code: params.offerCode,
+      buyerEmail: params.buyer_email,
+      // Hold the Thriftverse offer for the payment window (074), keyed by
+      // the transaction id the settle step will see.
+      hold: { key: transactionUuid, ttlSeconds: HOLD_TTL_SECONDS.gateway },
+    });
 
-    if (!offerResult.success) {
-      return {
-        success: false,
-        error: offerResult.error || 'Failed to apply offer code',
-      };
+    if (!discountResult.ok) {
+      return { success: false, error: discountResult.error };
     }
 
-    const discountedItemsTotal =
-      offerResult.offer?.discountedItemsTotal ?? itemsSubtotal;
+    const discountedItemsTotal = discountResult.result.discountedItemsTotal;
 
     // Free delivery, resolved server-side from the cart (no code involved).
     // eSewa is book-then-settle, so the waiver is decided HERE, at the moment
@@ -221,17 +239,13 @@ export async function initiateEsewaPayment(
         quantity: params.quantity,
         shipping_option: params.shippingOption || null,
         buyer_notes: params.buyer_notes || null,
-        offer_code_id: offerResult.offer?.offerCodeId || null,
-        offer_code_text: offerResult.offer?.code || null,
-        offer_discount_percent: offerResult.offer?.discountPercent ?? null,
-        offer_discount_amount: offerResult.offer?.discountAmount || null,
-        offer_source: offerResult.offer?.source ?? null,
-        admin_offer_code_id: offerResult.offer?.adminOfferCodeId || null,
+        ...paymentMetadataDiscountFields(discountResult.result),
         free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
         delivery_discount_amount: deliveryDiscount || null,
       });
 
     if (metadataError) {
+      await releasePlatformOfferHold(transactionUuid);
       console.error('Error storing payment metadata:', metadataError);
       return {
         success: false,
@@ -694,26 +708,49 @@ export async function createOrderFromPayment(
       }
     }
 
-    const discountedItemsTotal =
-      appliedOfferSnapshot || appliedAdminSnapshot
-        ? rawDiscountedItemsTotal
-        : itemsSubtotal;
+    // Thriftverse offer snapshot (072) — platform-funded, never alongside a
+    // code or an accepted offer price. As with the codes, the booked snapshot
+    // decides: the offer may have ended or run out since, but the buyer paid.
+    let appliedPlatformSnapshot: {
+      platform_offer_id: string;
+      discount: number;
+      lineDiscounts: Map<string, number>;
+    } | null = null;
 
-    // Admin codes are single-product only in this iteration — never combine
-    // them with a multi-item cart.
-    if (
-      appliedAdminSnapshot &&
-      metadata.cart_items &&
-      Array.isArray(metadata.cart_items)
-    ) {
-      console.error('Admin offer code on a multi-item order is unsupported', {
-        transactionUuid,
+    if (metadata.platform_offer_id != null) {
+      const checked = checkPlatformOfferSnapshot({
+        discount: metadata.platform_offer_discount,
+        lines: metadata.platform_offer_lines,
+        itemsSubtotal,
+        discountedItemsTotal: rawDiscountedItemsTotal,
       });
-      return {
-        success: false,
-        error: 'Payment metadata is invalid. Please contact support.',
+      if (
+        !checked ||
+        appliedOfferSnapshot ||
+        appliedAdminSnapshot ||
+        metadata.price_offer_id ||
+        !amountsMatch(finalAmount, rawDiscountedItemsTotal + shippingFee)
+      ) {
+        console.error('Invalid Thriftverse offer snapshot in payment_metadata', {
+          transactionUuid,
+          platform_offer_id: metadata.platform_offer_id,
+        });
+        return {
+          success: false,
+          error: 'Payment metadata is invalid. Please contact support.',
+        };
+      }
+      appliedPlatformSnapshot = {
+        platform_offer_id: String(metadata.platform_offer_id),
+        discount: checked.discount,
+        lineDiscounts: lineDiscountMap(checked.lines),
       };
     }
+
+    const discountedItemsTotal =
+      appliedOfferSnapshot || appliedAdminSnapshot || appliedPlatformSnapshot
+        ? rawDiscountedItemsTotal
+        : itemsSubtotal;
 
     // Check if this is a multi-product order (cart_items exists)
     let orderResult;
@@ -723,8 +760,15 @@ export async function createOrderFromPayment(
       console.log('Creating multi-product order from payment');
 
       orderResult = await createMultiProductOrder({
+        platform_offer_hold_key: transactionUuid,
         seller_id: metadata.seller_id,
-        items: metadata.cart_items,
+        items: appliedPlatformSnapshot
+          ? metadata.cart_items.map((item: { product_id: string }) => ({
+              ...item,
+              discount_amount:
+                appliedPlatformSnapshot?.lineDiscounts.get(item.product_id) ?? 0,
+            }))
+          : metadata.cart_items,
         buyer_email: metadata.buyer_email,
         buyer_name: metadata.buyer_name,
         shipping_address: metadata.shipping_address,
@@ -738,19 +782,35 @@ export async function createOrderFromPayment(
         payment_method: metadata.payment_method || 'eSewa',
         buyer_notes: metadata.buyer_notes || null,
         offer_code_id: appliedOfferSnapshot?.offer_code_id ?? null,
-        offer_code_text: appliedOfferSnapshot?.offer_code_text ?? null,
+        offer_code_text:
+          appliedAdminSnapshot?.offer_code_text ??
+          appliedOfferSnapshot?.offer_code_text ??
+          null,
         offer_discount_percent:
-          appliedOfferSnapshot?.offer_discount_percent ?? null,
+          appliedAdminSnapshot?.offer_discount_percent ??
+          appliedOfferSnapshot?.offer_discount_percent ??
+          null,
         offer_discount_amount:
-          appliedOfferSnapshot?.offer_discount_amount ?? null,
+          appliedAdminSnapshot?.offer_discount_amount ??
+          appliedOfferSnapshot?.offer_discount_amount ??
+          null,
+        offer_source: appliedAdminSnapshot
+          ? 'admin'
+          : appliedOfferSnapshot
+            ? 'seller'
+            : null,
+        admin_offer_code_id: appliedAdminSnapshot?.admin_offer_code_id ?? null,
         free_delivery_campaign_id: freeDeliveryCampaignId,
         delivery_discount_amount: deliveryDiscount || null,
+        platform_offer_id: appliedPlatformSnapshot?.platform_offer_id ?? null,
+        platform_offer_discount: appliedPlatformSnapshot?.discount ?? null,
       });
     } else {
       // Single product order (legacy flow)
       console.log('Creating single-product order from payment');
 
       orderResult = await createOrder({
+        platform_offer_hold_key: transactionUuid,
         seller_id: metadata.seller_id,
         product_id: metadata.product_id,
         quantity: metadata.quantity || 1,
@@ -792,6 +852,10 @@ export async function createOrderFromPayment(
         // code discount; the book route refuses one). createOrder links the
         // offer and marks it used, and never fails the paid order over it.
         price_offer_id: metadata.price_offer_id ?? null,
+        // Thriftverse offer (072): createOrder records its use once the order
+        // exists (idempotent per order).
+        platform_offer_id: appliedPlatformSnapshot?.platform_offer_id ?? null,
+        platform_offer_discount: appliedPlatformSnapshot?.discount ?? null,
       });
     }
 
@@ -987,6 +1051,20 @@ export async function createCodOrder(
   params: CodOrderParams
 ): Promise<CodOrderResult> {
   try {
+    // Price, stock and delivery fee come from the database and the chosen
+    // option, never from the request (params.amount / shippingFee are ignored).
+    const listShippingFee = shippingFeeFor(params.shippingOption);
+    if (listShippingFee === null) {
+      return { success: false, error: 'Please choose a delivery option.' };
+    }
+    const quote = await quoteCheckoutLines({
+      lines: [{ productId: params.productId, quantity: params.quantity }],
+    });
+    if (!quote.ok) {
+      return { success: false, error: quote.error };
+    }
+    const itemsSubtotal = quote.itemsSubtotal;
+
     // Get product details to find seller
     const product = await getProductById({ id: params.productId });
     if (!product) {
@@ -996,23 +1074,25 @@ export async function createCodOrder(
       };
     }
 
-    const offerResult = params.offerCode
-      ? await resolveAppliedOfferForCheckout({
-          sellerId: product.store_id,
-          code: params.offerCode,
-          itemsSubtotal: params.amount,
-        })
-      : { success: true as const, offer: undefined };
+    // One item discount: a typed code (seller → Thriftverse code → promo code)
+    // vs the best automatic Thriftverse offer, the bigger wins (072).
+    // Holds the Thriftverse offer until the order exists (074), so two
+    // buyers can't both take its last use.
+    const holdKey = crypto.randomUUID();
+    const discountResult = await resolveCheckoutDiscount({
+      sellerId: product.store_id,
+      lines: [{ productId: params.productId, quantity: params.quantity }],
+      itemsSubtotal,
+      code: params.offerCode,
+      buyerEmail: params.buyer_email,
+      hold: { key: holdKey, ttlSeconds: HOLD_TTL_SECONDS.cod },
+    });
 
-    if (!offerResult.success) {
-      return {
-        success: false,
-        error: offerResult.error || 'Failed to apply offer code',
-      };
+    if (!discountResult.ok) {
+      return { success: false, error: discountResult.error };
     }
 
-    const discountedItemsTotal =
-      offerResult.offer?.discountedItemsTotal ?? params.amount;
+    const discountedItemsTotal = discountResult.result.discountedItemsTotal;
 
     // Free delivery is code-less and platform-funded, so it is resolved from
     // the cart rather than from anything the buyer typed — and independently of
@@ -1020,25 +1100,26 @@ export async function createCodOrder(
     // discounts SHIPPING. Resolved here on the server, never trusted from the
     // client: the browser sends the full list fee and we decide what is payable.
     const freeDelivery = await resolveFreeDeliveryForCheckout({
-      itemsSubtotal: params.amount,
+      itemsSubtotal,
       shippingOption: params.shippingOption,
-      shippingFee: params.shippingFee,
+      shippingFee: listShippingFee,
     });
     const payableShippingFee =
-      freeDelivery?.payableShippingFee ?? params.shippingFee;
+      freeDelivery?.payableShippingFee ?? listShippingFee;
     const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
 
     const totalAmount = discountedItemsTotal + payableShippingFee;
 
     // Create order directly (no transaction code/uuid needed for COD)
     const orderResult = await createOrder({
+      platform_offer_hold_key: holdKey,
       product_id: params.productId,
       seller_id: product.store_id,
       buyer_name: params.buyer_name,
       buyer_email: params.buyer_email,
       shipping_address: params.shipping_address,
       amount: totalAmount,
-      items_subtotal: params.amount,
+      items_subtotal: itemsSubtotal,
       discounted_items_total: discountedItemsTotal,
       // What the BUYER pays, so 0 under a campaign; the waived amount is booked
       // separately as the platform's subsidy.
@@ -1048,42 +1129,34 @@ export async function createCodOrder(
       payment_method: PAYMENT_METHOD.COD,
       status: 'pending',
       buyer_notes: params.buyer_notes,
-      offer_code_id: offerResult.offer?.offerCodeId || null,
-      offer_code_text: offerResult.offer?.code || null,
-      offer_discount_percent: offerResult.offer?.discountPercent || null,
-      offer_discount_amount: offerResult.offer?.discountAmount || null,
+      // Seller code, promo code (platform-funded) or Thriftverse offer
+      // (platform-funded; createOrder records its use).
+      ...orderDiscountFields(discountResult.result),
       free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
       delivery_discount_amount: deliveryDiscount || null,
     });
 
     if (!orderResult.success || !orderResult.order) {
+      await releasePlatformOfferHold(holdKey);
       return {
         success: false,
         error: orderResult.error || 'Failed to create COD order',
       };
     }
 
-    if (orderResult.success && orderResult.order && offerResult.offer) {
-      const usageResult = await recordOfferCodeUsage({
-        offerCodeId: offerResult.offer.offerCodeId,
-        ownerUserId: product.store_id,
-        clientEmail: params.buyer_email,
-        orderId: orderResult.order.id,
-        itemsSubtotal: params.amount,
-        discountPercent: offerResult.offer.discountPercent,
-        discountAmount: offerResult.offer.discountAmount,
-        discountedItemsTotal: offerResult.offer.discountedItemsTotal,
-        finalAmount: totalAmount,
-        metadata: {
-          payment_method: PAYMENT_METHOD.COD,
-          shipping_option: params.shippingOption,
-        },
-      });
-
-      if (!usageResult.success) {
-        console.error('Failed to record COD offer usage:', usageResult.error);
-      }
-    }
+    // Seller code → offer_code_usages; promo code → record_admin_offer_code_usage.
+    await recordCodeUsageForOrder({
+      result: discountResult.result,
+      orderId: orderResult.order.id,
+      sellerId: product.store_id,
+      buyerEmail: params.buyer_email,
+      itemsSubtotal,
+      finalAmount: totalAmount,
+      metadata: {
+        payment_method: PAYMENT_METHOD.COD,
+        shipping_option: params.shippingOption,
+      },
+    });
 
     // Burn a campaign slot. Independent of the offer-code block above — an
     // order can use both — and idempotent per order inside the RPC. A failure
@@ -1095,7 +1168,7 @@ export async function createCodOrder(
         campaignId: freeDelivery.campaignId,
         orderId: orderResult.order.id,
         clientEmail: params.buyer_email,
-        itemsSubtotal: params.amount,
+        itemsSubtotal,
         shippingOption: params.shippingOption,
         deliveryDiscountAmount: freeDelivery.deliveryDiscountAmount,
         finalAmount: totalAmount,
@@ -1178,53 +1251,72 @@ export async function createMultiProductCodOrder(
   params: MultiProductCodOrderParams
 ): Promise<CodOrderResult> {
   try {
-    // Calculate items total
-    const itemsTotal = params.items.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    );
-    const offerResult = params.offerCode
-      ? await resolveAppliedOfferForCheckout({
-          sellerId: params.storeId,
-          code: params.offerCode,
-          itemsSubtotal: itemsTotal,
-        })
-      : { success: true as const, offer: undefined };
+    // Prices, stock and the delivery fee come from the database and the chosen
+    // option, never from the request (CartItem.price / shippingFee are ignored).
+    const listShippingFee = shippingFeeFor(params.shippingOption);
+    if (listShippingFee === null) {
+      return { success: false, error: 'Please choose a delivery option.' };
+    }
+    const quote = await quoteCheckoutLines({
+      lines: params.items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+      })),
+      sellerId: params.storeId,
+    });
+    if (!quote.ok) {
+      return { success: false, error: quote.error };
+    }
+    const items = quote.lines;
+    const itemsTotal = quote.itemsSubtotal;
+    // One item discount for the whole order (072 stacking rule).
+    // Holds the Thriftverse offer until the order exists (074), so two
+    // buyers can't both take its last use.
+    const holdKey = crypto.randomUUID();
+    const discountResult = await resolveCheckoutDiscount({
+      sellerId: params.storeId,
+      lines: items,
+      itemsSubtotal: itemsTotal,
+      code: params.offerCode,
+      buyerEmail: params.buyer_email,
+      hold: { key: holdKey, ttlSeconds: HOLD_TTL_SECONDS.cod },
+    });
 
-    if (!offerResult.success) {
-      return {
-        success: false,
-        error: offerResult.error || 'Failed to apply offer code',
-      };
+    if (!discountResult.ok) {
+      return { success: false, error: discountResult.error };
     }
 
-    const discountedItemsTotal =
-      offerResult.offer?.discountedItemsTotal ?? itemsTotal;
+    const discountedItemsTotal = discountResult.result.discountedItemsTotal;
+    const lineDiscounts = lineDiscountMap(
+      appliedPlatformOffer(discountResult.result)?.lines
+    );
 
     // Free delivery is per-ORDER, not per-item, so a multi-item cart resolves it
     // exactly like a single-product one — one delivery, one waiver.
     const freeDelivery = await resolveFreeDeliveryForCheckout({
       itemsSubtotal: itemsTotal,
       shippingOption: params.shippingOption,
-      shippingFee: params.shippingFee,
+      shippingFee: listShippingFee,
     });
     const payableShippingFee =
-      freeDelivery?.payableShippingFee ?? params.shippingFee;
+      freeDelivery?.payableShippingFee ?? listShippingFee;
     const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
 
     const totalAmount = discountedItemsTotal + payableShippingFee;
 
     // Prepare order items
-    const orderItems = params.items.map((item) => ({
+    const orderItems = items.map((item) => ({
       product_id: item.productId,
       product_name: item.productName,
       quantity: item.quantity,
       price: item.price,
       cover_image: item.coverImage || null,
+      discount_amount: lineDiscounts.get(item.productId) ?? 0,
     }));
 
     // Create multi-product order
     const orderResult = await createMultiProductOrder({
+      platform_offer_hold_key: holdKey,
       seller_id: params.storeId,
       items: orderItems,
       buyer_name: params.buyer_name,
@@ -1238,46 +1330,33 @@ export async function createMultiProductCodOrder(
       payment_method: PAYMENT_METHOD.COD,
       status: 'pending',
       buyer_notes: params.buyer_notes,
-      offer_code_id: offerResult.offer?.offerCodeId || null,
-      offer_code_text: offerResult.offer?.code || null,
-      offer_discount_percent: offerResult.offer?.discountPercent || null,
-      offer_discount_amount: offerResult.offer?.discountAmount || null,
+      ...orderDiscountFields(discountResult.result),
       free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
       delivery_discount_amount: deliveryDiscount || null,
     });
 
     if (!orderResult.success || !orderResult.order) {
+      await releasePlatformOfferHold(holdKey);
       return {
         success: false,
         error: orderResult.error || 'Failed to create COD order',
       };
     }
 
-    if (orderResult.success && orderResult.order && offerResult.offer) {
-      const usageResult = await recordOfferCodeUsage({
-        offerCodeId: offerResult.offer.offerCodeId,
-        ownerUserId: params.storeId,
-        clientEmail: params.buyer_email,
-        orderId: orderResult.order.id,
-        itemsSubtotal: itemsTotal,
-        discountPercent: offerResult.offer.discountPercent,
-        discountAmount: offerResult.offer.discountAmount,
-        discountedItemsTotal: offerResult.offer.discountedItemsTotal,
-        finalAmount: totalAmount,
-        metadata: {
-          payment_method: PAYMENT_METHOD.COD,
-          shipping_option: params.shippingOption,
-          items_count: params.items.length,
-        },
-      });
-
-      if (!usageResult.success) {
-        console.error(
-          'Failed to record multi-product COD offer usage:',
-          usageResult.error
-        );
-      }
-    }
+    // Seller code → offer_code_usages; promo code → record_admin_offer_code_usage.
+    await recordCodeUsageForOrder({
+      result: discountResult.result,
+      orderId: orderResult.order.id,
+      sellerId: params.storeId,
+      buyerEmail: params.buyer_email,
+      itemsSubtotal: itemsTotal,
+      finalAmount: totalAmount,
+      metadata: {
+        payment_method: PAYMENT_METHOD.COD,
+        shipping_option: params.shippingOption,
+        items_count: items.length,
+      },
+    });
 
     // Separate from the offer-code block: an order can consume both a code and
     // a campaign slot. Logged rather than surfaced — the order is already placed.
@@ -1315,8 +1394,8 @@ export async function createMultiProductCodOrder(
       const sellerEmail = authUser?.user?.email;
 
       if (seller && sellerEmail) {
-        const itemsCount = params.items.length;
-        const firstItemName = params.items[0].productName;
+        const itemsCount = items.length;
+        const firstItemName = items[0].productName;
         const itemName =
           itemsCount > 1
             ? `${firstItemName} and ${itemsCount - 1} more item${itemsCount > 2 ? 's' : ''}`
@@ -1342,7 +1421,7 @@ export async function createMultiProductCodOrder(
             currency: seller.currency || 'NPR',
             // What was charged, not the list fee.
             shippingFee: payableShippingFee,
-            orderItems: params.items.map((item) => ({
+            orderItems: items.map((item) => ({
               productName: item.productName,
               quantity: item.quantity,
               price: item.price,
@@ -1391,28 +1470,42 @@ export async function initiateMultiProductEsewaPayment(
     const protocol = host.includes('localhost') ? 'http' : 'https';
     const baseUrl = `${protocol}://${host}`;
 
-    // Calculate totals
-    const itemsTotal = params.items.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    );
-    const offerResult = params.offerCode
-      ? await resolveAppliedOfferForCheckout({
-          sellerId: params.storeId,
-          code: params.offerCode,
-          itemsSubtotal: itemsTotal,
-        })
-      : { success: true as const, offer: undefined };
+    // Prices, stock and the delivery fee come from the database and the chosen
+    // option, never from the request (CartItem.price / shippingFee are ignored).
+    const listShippingFee = shippingFeeFor(params.shippingOption);
+    if (listShippingFee === null) {
+      return { success: false, error: 'Please choose a delivery option.' };
+    }
+    const quote = await quoteCheckoutLines({
+      lines: params.items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+      })),
+      sellerId: params.storeId,
+    });
+    if (!quote.ok) {
+      return { success: false, error: quote.error };
+    }
+    const items = quote.lines;
+    const itemsTotal = quote.itemsSubtotal;
+    // One item discount for the whole order (072 stacking rule), snapshotted
+    // below so the settle step charges exactly what was booked.
+    const discountResult = await resolveCheckoutDiscount({
+      sellerId: params.storeId,
+      lines: items,
+      itemsSubtotal: itemsTotal,
+      code: params.offerCode,
+      buyerEmail: params.buyer_email,
+      // Hold the Thriftverse offer for the payment window (074), keyed by
+      // the transaction id the settle step will see.
+      hold: { key: transactionUuid, ttlSeconds: HOLD_TTL_SECONDS.gateway },
+    });
 
-    if (!offerResult.success) {
-      return {
-        success: false,
-        error: offerResult.error || 'Failed to apply offer code',
-      };
+    if (!discountResult.ok) {
+      return { success: false, error: discountResult.error };
     }
 
-    const discountedItemsTotal =
-      offerResult.offer?.discountedItemsTotal ?? itemsTotal;
+    const discountedItemsTotal = discountResult.result.discountedItemsTotal;
 
     // Free delivery: one waiver per ORDER regardless of item count, resolved
     // server-side and snapshotted into payment_metadata so the settle path
@@ -1420,16 +1513,16 @@ export async function initiateMultiProductEsewaPayment(
     const freeDelivery = await resolveFreeDeliveryForCheckout({
       itemsSubtotal: itemsTotal,
       shippingOption: params.shippingOption,
-      shippingFee: params.shippingFee,
+      shippingFee: listShippingFee,
     });
     const payableShippingFee =
-      freeDelivery?.payableShippingFee ?? params.shippingFee;
+      freeDelivery?.payableShippingFee ?? listShippingFee;
     const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
 
     const totalAmount = discountedItemsTotal + payableShippingFee;
 
     // Prepare cart items for storage (convert CartItem to storable format)
-    const cartItemsForStorage = params.items.map((item) => ({
+    const cartItemsForStorage = items.map((item) => ({
       product_id: item.productId,
       product_name: item.productName,
       quantity: item.quantity,
@@ -1451,19 +1544,17 @@ export async function initiateMultiProductEsewaPayment(
         amount: totalAmount,
         items_subtotal: itemsTotal,
         discounted_items_total: discountedItemsTotal,
-        quantity: params.items.reduce((sum, item) => sum + item.quantity, 0),
+        quantity: items.reduce((sum, item) => sum + item.quantity, 0),
         shipping_option: params.shippingOption,
         buyer_notes: params.buyer_notes || null,
         cart_items: cartItemsForStorage, // Store cart items as JSONB
-        offer_code_id: offerResult.offer?.offerCodeId || null,
-        offer_code_text: offerResult.offer?.code || null,
-        offer_discount_percent: offerResult.offer?.discountPercent || null,
-        offer_discount_amount: offerResult.offer?.discountAmount || null,
+        ...paymentMetadataDiscountFields(discountResult.result),
         free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
         delivery_discount_amount: deliveryDiscount || null,
       });
 
     if (metadataError) {
+      await releasePlatformOfferHold(transactionUuid);
       console.error('Error storing payment metadata:', metadataError);
       return {
         success: false,
@@ -1593,28 +1684,42 @@ export async function initiateMultiProductFonepayPayment(
     const protocol = host.includes('localhost') ? 'http' : 'https';
     const baseUrl = `${protocol}://${host}`;
 
-    // Calculate totals
-    const itemsTotal = params.items.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    );
-    const offerResult = params.offerCode
-      ? await resolveAppliedOfferForCheckout({
-          sellerId: params.storeId,
-          code: params.offerCode,
-          itemsSubtotal: itemsTotal,
-        })
-      : { success: true as const, offer: undefined };
+    // Prices, stock and the delivery fee come from the database and the chosen
+    // option, never from the request (CartItem.price / shippingFee are ignored).
+    const listShippingFee = shippingFeeFor(params.shippingOption);
+    if (listShippingFee === null) {
+      return { success: false, error: 'Please choose a delivery option.' };
+    }
+    const quote = await quoteCheckoutLines({
+      lines: params.items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+      })),
+      sellerId: params.storeId,
+    });
+    if (!quote.ok) {
+      return { success: false, error: quote.error };
+    }
+    const items = quote.lines;
+    const itemsTotal = quote.itemsSubtotal;
+    // One item discount for the whole order (072 stacking rule), snapshotted
+    // below so the settle step charges exactly what was booked.
+    const discountResult = await resolveCheckoutDiscount({
+      sellerId: params.storeId,
+      lines: items,
+      itemsSubtotal: itemsTotal,
+      code: params.offerCode,
+      buyerEmail: params.buyer_email,
+      // Hold the Thriftverse offer for the payment window (074), keyed by
+      // the transaction id the settle step will see.
+      hold: { key: paymentReferenceNumber, ttlSeconds: HOLD_TTL_SECONDS.gateway },
+    });
 
-    if (!offerResult.success) {
-      return {
-        success: false,
-        error: offerResult.error || 'Failed to apply offer code',
-      };
+    if (!discountResult.ok) {
+      return { success: false, error: discountResult.error };
     }
 
-    const discountedItemsTotal =
-      offerResult.offer?.discountedItemsTotal ?? itemsTotal;
+    const discountedItemsTotal = discountResult.result.discountedItemsTotal;
 
     // Free delivery: one waiver per ORDER regardless of item count, resolved
     // server-side and snapshotted into payment_metadata so the settle path
@@ -1622,16 +1727,16 @@ export async function initiateMultiProductFonepayPayment(
     const freeDelivery = await resolveFreeDeliveryForCheckout({
       itemsSubtotal: itemsTotal,
       shippingOption: params.shippingOption,
-      shippingFee: params.shippingFee,
+      shippingFee: listShippingFee,
     });
     const payableShippingFee =
-      freeDelivery?.payableShippingFee ?? params.shippingFee;
+      freeDelivery?.payableShippingFee ?? listShippingFee;
     const deliveryDiscount = freeDelivery?.deliveryDiscountAmount ?? 0;
 
     const totalAmount = discountedItemsTotal + payableShippingFee;
 
     // Prepare cart items for storage
-    const cartItemsForStorage = params.items.map((item) => ({
+    const cartItemsForStorage = items.map((item) => ({
       product_id: item.productId,
       product_name: item.productName,
       quantity: item.quantity,
@@ -1653,20 +1758,18 @@ export async function initiateMultiProductFonepayPayment(
         amount: totalAmount,
         items_subtotal: itemsTotal,
         discounted_items_total: discountedItemsTotal,
-        quantity: params.items.reduce((sum, item) => sum + item.quantity, 0),
+        quantity: items.reduce((sum, item) => sum + item.quantity, 0),
         payment_method: 'FonePay',
         shipping_option: params.shippingOption,
         buyer_notes: params.buyer_notes || null,
         cart_items: cartItemsForStorage,
-        offer_code_id: offerResult.offer?.offerCodeId || null,
-        offer_code_text: offerResult.offer?.code || null,
-        offer_discount_percent: offerResult.offer?.discountPercent || null,
-        offer_discount_amount: offerResult.offer?.discountAmount || null,
+        ...paymentMetadataDiscountFields(discountResult.result),
         free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
         delivery_discount_amount: deliveryDiscount || null,
       });
 
     if (metadataError) {
+      await releasePlatformOfferHold(paymentReferenceNumber);
       console.error('Error storing payment metadata:', metadataError);
       return {
         success: false,
@@ -1680,11 +1783,11 @@ export async function initiateMultiProductFonepayPayment(
     const paymentMode = 'P';
     const date = getFonepayDate();
     const returnUrl = `${baseUrl}/payment/success`;
-    const itemsCount = params.items.length;
+    const itemsCount = items.length;
     const r1 =
       itemsCount > 1
         ? `${params.storeName} - ${itemsCount} items`
-        : params.items[0].productName;
+        : items[0].productName;
     const r2 = params.buyer_email;
 
     // Generate signature
@@ -1826,9 +1929,19 @@ export async function initiateFonepayPayment(
     const protocol = host.includes('localhost') ? 'http' : 'https';
     const baseUrl = `${protocol}://${host}`;
 
-    // Calculate total amount including shipping
-    const shippingFee = params.shippingFee || 0;
-    const itemsSubtotal = params.amount;
+    // Price, stock and delivery fee come from the database and the chosen
+    // option, never from the request (params.amount / shippingFee are ignored).
+    const shippingFee = shippingFeeFor(params.shippingOption);
+    if (shippingFee === null) {
+      return { success: false, error: 'Please choose a delivery option.' };
+    }
+    const quote = await quoteCheckoutLines({
+      lines: [{ productId: params.productId, quantity: params.quantity }],
+    });
+    if (!quote.ok) {
+      return { success: false, error: quote.error };
+    }
+    const itemsSubtotal = quote.itemsSubtotal;
 
     // Get product details to find seller
     const product = await getProductById({ id: params.productId });
@@ -1839,23 +1952,23 @@ export async function initiateFonepayPayment(
       };
     }
 
-    const offerResult = params.offerCode
-      ? await resolveAppliedOfferForCheckout({
-          sellerId: product.store_id,
-          code: params.offerCode,
-          itemsSubtotal,
-        })
-      : { success: true as const, offer: undefined };
+    // One item discount (072 stacking rule), snapshotted below.
+    const discountResult = await resolveCheckoutDiscount({
+      sellerId: product.store_id,
+      lines: [{ productId: params.productId, quantity: params.quantity }],
+      itemsSubtotal,
+      code: params.offerCode,
+      buyerEmail: params.buyer_email,
+      // Hold the Thriftverse offer for the payment window (074), keyed by
+      // the transaction id the settle step will see.
+      hold: { key: paymentReferenceNumber, ttlSeconds: HOLD_TTL_SECONDS.gateway },
+    });
 
-    if (!offerResult.success) {
-      return {
-        success: false,
-        error: offerResult.error || 'Failed to apply offer code',
-      };
+    if (!discountResult.ok) {
+      return { success: false, error: discountResult.error };
     }
 
-    const discountedItemsTotal =
-      offerResult.offer?.discountedItemsTotal ?? itemsSubtotal;
+    const discountedItemsTotal = discountResult.result.discountedItemsTotal;
 
     // Free delivery, resolved server-side and snapshotted below — FonePay is
     // book-then-settle like eSewa, so the order must later settle at the price
@@ -1888,15 +2001,13 @@ export async function initiateFonepayPayment(
         payment_method: 'FonePay',
         shipping_option: params.shippingOption || null,
         buyer_notes: params.buyer_notes || null,
-        offer_code_id: offerResult.offer?.offerCodeId || null,
-        offer_code_text: offerResult.offer?.code || null,
-        offer_discount_percent: offerResult.offer?.discountPercent || null,
-        offer_discount_amount: offerResult.offer?.discountAmount || null,
+        ...paymentMetadataDiscountFields(discountResult.result),
         free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
         delivery_discount_amount: deliveryDiscount || null,
       });
 
     if (metadataError) {
+      await releasePlatformOfferHold(paymentReferenceNumber);
       console.error('Error storing payment metadata:', metadataError);
       return {
         success: false,

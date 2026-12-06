@@ -12,12 +12,48 @@ import { setClaritySessionTag, trackClarityEvent } from "./clarity";
  *   a name or a tag. Tags take a fixed set of values (see EventTags).
  */
 export const Events = {
-  // Sign up and log in
+  // Welcome screen: which button a signed-out visitor chose
+  WELCOME_START_THRIFTING: "welcome_start_thrifting",
+  WELCOME_SIGN_IN: "welcome_sign_in",
+  WELCOME_OPEN_STORE: "welcome_open_store",
+  // The sheet "Start thrifting" opens
+  WELCOME_EMAIL: "welcome_email",
+  WELCOME_GOOGLE: "welcome_google",
+  WELCOME_APPLE: "welcome_apple",
+  WELCOME_GUEST: "welcome_guest",
+
+  // Sign up. Steps are named for what they are, not numbered: the email and
+  // Google/Apple paths go through different screens, so numbers would not line
+  // up across them. Email path: started → details_done → email_verified →
+  // completed. Google/Apple path: started → oauth_profile_done →
+  // account_type_chosen → completed.
   SIGNUP_STARTED: "signup_started",
+  SIGNUP_DETAILS_DONE: "signup_details_done",
+  SIGNUP_EMAIL_TAKEN: "signup_email_taken",
+  SIGNUP_USERNAME_TAKEN: "signup_username_taken",
+  SIGNUP_CODE_SEND_FAILED: "signup_code_send_failed",
+  SIGNUP_CODE_FAILED: "signup_code_failed", // wrong or expired email code
+  SIGNUP_CODE_RESENT: "signup_code_resent",
+  SIGNUP_EMAIL_CHANGED: "signup_email_changed", // "Change email" on the code screen
+  SIGNUP_EMAIL_VERIFIED: "signup_email_verified",
+  SIGNUP_OAUTH_PROFILE_DONE: "signup_oauth_profile_done",
+  SIGNUP_ACCOUNT_TYPE_CHOSEN: "signup_account_type_chosen",
+  // The older store wizard, reached only by Google/Apple stores and resumed
+  // half-finished accounts.
+  SIGNUP_STORE_DETAILS_DONE: "signup_store_details_done",
+  SIGNUP_PAYMENT_DONE: "signup_payment_done",
+  SIGNUP_PAYMENT_SKIPPED: "signup_payment_skipped",
+  SIGNUP_REFERRAL_DONE: "signup_referral_done",
+  SIGNUP_REFERRAL_SKIPPED: "signup_referral_skipped",
   SIGNUP_COMPLETED: "signup_completed",
+
+  // Log in. login_success counts returning accounts only: a first Google or
+  // Apple sign-in is a signup and fires signup_started instead.
   LOGIN_SUCCESS: "login_success",
   LOGIN_FAILED: "login_failed",
+  // Which door, fired for new and returning accounts alike.
   GOOGLE_LOGIN: "google_login",
+  APPLE_LOGIN: "apple_login",
   FORGOT_PASSWORD_STARTED: "forgot_password_started",
   PASSWORD_RESET_DONE: "password_reset_done",
   LOGOUT: "logout",
@@ -128,8 +164,8 @@ export const Events = {
   EMPTY_STATE_SEEN: "empty_state_seen",
 } as const;
 
-/** Numbered steps of a multi-screen flow, e.g. signup_step_3. */
-type StepEvent = `signup_step_${1 | 2 | 3 | 4 | 5 | 6}` | `store_open_step_${string}`;
+/** Steps of the open-a-store flow, e.g. store_open_step_payout. */
+type StepEvent = `store_open_step_${string}`;
 
 export type AppEvent = (typeof Events)[keyof typeof Events] | StepEvent;
 

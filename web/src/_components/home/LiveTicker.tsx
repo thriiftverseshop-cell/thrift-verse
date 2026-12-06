@@ -1,6 +1,7 @@
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
-import { formatProductPrice } from '@/utils/formatPrice';
 import Link from 'next/link';
+import { TickerPrice } from './HomePrices';
+import { priceFields } from './price-fields';
 
 interface LiveTickerProps {
   items: { product: CatalogueProduct; city: string | null }[];
@@ -37,10 +38,8 @@ export default function LiveTicker({ items, className = '' }: LiveTickerProps) {
               {product.title}
             </span>
             <span className="text-muted">
-              {formatProductPrice(
-                product.price,
-                product.store?.currency || 'NPR'
-              )}
+              {/* Follows live Thriftverse offers (client side). */}
+              <TickerPrice product={priceFields(product)} />
               {city ? ` · ${city}` : ''}
             </span>
           </Link>

@@ -16,7 +16,7 @@ import { PhoneCountryPrefix } from "@/components/atoms/PhoneCountryPrefix";
 import { INPUT_COLORS } from "@/constants/theme";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
-import { track } from "@/lib/analytics/events";
+import { Events, track } from "@/lib/analytics/events";
 import { previousOnboardingRoute } from "@/lib/onboarding";
 import { districtsOfNepal } from "@/lib/constants/districts";
 import {
@@ -261,7 +261,7 @@ export default function SignupStep4Screen() {
       await dispatch(fetchUserProfile(user.id));
 
       // Seller setup reuses this screen after signup; only signup counts.
-      if (!isSellerSetup) track("signup_step_4");
+      if (!isSellerSetup) track(Events.SIGNUP_STORE_DETAILS_DONE);
       router.push(
         isSellerSetup
           ? "/(auth)/signup-step5?mode=seller-setup"

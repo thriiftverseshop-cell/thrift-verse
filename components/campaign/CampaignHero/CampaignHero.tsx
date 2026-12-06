@@ -8,11 +8,11 @@ import { StyleSheet, View } from "react-native";
 import type { CampaignHeroProps } from "./CampaignHero.types";
 
 /**
- * The campaign's ticket: the same ink gradient and dashed stitch as the home
- * PromoTicket, so tapping the banner reads as the ticket opening up.
+ * The campaign's ticket: an ink gradient with a dashed stitch, the look the
+ * old home promo ticket had.
  */
-export function CampaignHero({ campaign }: CampaignHeroProps) {
-  const { countdown, deadline } = campaignTimeLabels(campaign);
+export function CampaignHero({ campaign, labels }: CampaignHeroProps) {
+  const { countdown, deadline } = labels ?? campaignTimeLabels(campaign);
 
   return (
     <LinearGradient

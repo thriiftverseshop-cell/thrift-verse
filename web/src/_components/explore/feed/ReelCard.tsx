@@ -1,7 +1,8 @@
 'use client';
 
 import type { HomeReel } from '@/actions/reels';
-import { formatProductPrice } from '@/utils/formatPrice';
+import { usePlatformOffers } from '@/hooks/usePlatformOffers';
+import { formatProductPrice, getDisplayPrice } from '@/utils/formatPrice';
 import FadeImage from '@/_components/common/FadeImage';
 import Link from 'next/link';
 
@@ -12,6 +13,10 @@ export const REEL_CARD_HEIGHT = 15 / 9;
 /** "Watch & shop" tile: the reel's poster with its first tagged listing. */
 export default function ReelCard({ reel }: { reel: HomeReel }) {
   const product = reel.products[0];
+  // Same price as ProductCard: a live Thriftverse offer, else the seller's
+  // deal. Reels only carry pieces still for sale.
+  const liveOffers = usePlatformOffers();
+  const shown = getDisplayPrice(product, liveOffers);
 
   return (
     <Link prefetch={false}
@@ -40,7 +45,12 @@ export default function ReelCard({ reel }: { reel: HomeReel }) {
       <span className="bg-surface text-primary absolute inset-x-2 bottom-2 block rounded-xl px-3 py-2.5 sm:inset-x-3 sm:bottom-3">
         <b className="block truncate text-xs sm:text-[13px]">{product.title}</b>
         <span className="text-xs font-bold sm:text-[13px]">
-          {formatProductPrice(product.price, 'NPR')}
+          <span className={shown.wasPrice ? 'text-deal' : ''}>{formatProductPrice(shown.price, 'NPR')}</span>
+          {shown.wasPrice && (
+            <s className="text-deal-was ml-1 font-medium">
+              {formatProductPrice(shown.wasPrice, 'NPR').replace(/^NPR\s*/, '')}
+            </s>
+          )}
         </span>
       </span>
     </Link>

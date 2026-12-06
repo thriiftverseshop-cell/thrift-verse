@@ -1,7 +1,10 @@
 'use client';
 
 import { getCartDetails, type CartDetails } from '@/actions/cart';
-import { validateOfferCodeForCheckout } from '@/actions/offer-codes';
+import {
+  previewCheckoutDiscount,
+  type CheckoutDiscountPreview,
+} from '@/actions/platform-offers';
 import FadeImage from '@/_components/common/FadeImage';
 import { FormCombobox } from '@/_components/forms';
 import type { PaymentMethod } from '@/_components/PaymentMethodSelector';
@@ -19,13 +22,12 @@ import {
 } from '@/lib/free-delivery';
 import { CheckoutFormData, checkoutSchema } from '@/lib/validations/checkout';
 import type { ShippingAddress } from '@/types/database';
-import type { AppliedOfferCodeSummary } from '@/types/offer-codes';
 import { formatAmount } from '@/utils/formatPrice';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { ChevronLeft, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import FlowHeader from './FlowHeader';
@@ -151,9 +153,12 @@ export default function CheckoutView({
   const [shipping, setShipping] = useState<'home' | 'branch'>('home');
   const [processing, setProcessing] = useState(false);
   const [offerCode, setOfferCode] = useState('');
-  const [appliedOffer, setAppliedOffer] = useState<AppliedOfferCodeSummary | null>(null);
+  // The item discount as the server will work it out (072): the best automatic
+  // Thriftverse offer, or a typed code when it saves more. Never both.
+  const [discountPreview, setDiscountPreview] = useState<CheckoutDiscountPreview | null>(null);
   const [offerLoading, setOfferLoading] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
+  const [offerNotice, setOfferNotice] = useState<string | null>(null);
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [policyError, setPolicyError] = useState<string | null>(null);
   const [details, setDetails] = useState<CartDetails | null>(null);
@@ -202,22 +207,57 @@ export default function CheckoutView({
       });
   }, [lineIds]);
 
+  // The automatic offer (and any applied code) for these lines. Display only:
+  // the order actions re-resolve it before charging.
+  const lineKey = lines.map((line) => `${line.id}:${line.quantity}`).join(',');
+  const appliedCodeRef = useRef<string | null>(null);
+  const refreshDiscount = useCallback(
+    async (code: string | null) => {
+      if (!lineKey) return;
+      const refs = lineKey.split(',').map((part) => {
+        const [productId, quantity] = part.split(':');
+        return { productId, quantity: Number(quantity) };
+      });
+      const run = (withCode: string | null) =>
+        previewCheckoutDiscount({ lines: refs, sellerId, code: withCode });
+      let result = await run(code);
+      if (!result.ok && code) {
+        // The code stopped working (e.g. the cart changed): fall back to the offer.
+        appliedCodeRef.current = null;
+        result = await run(null);
+      }
+      setDiscountPreview(result.ok ? result.preview : null);
+    },
+    [lineKey, sellerId]
+  );
+  useEffect(() => {
+    refreshDiscount(appliedCodeRef.current).catch(() => {
+      /* no preview: the list price shows, and the server still applies offers */
+    });
+  }, [refreshDiscount]);
+
   const listShippingFee = getShippingFee(shipping);
   // Free delivery is per ORDER and shown as a preview: every server action
   // re-resolves it before charging, so this can only be optimistic on display.
   const delivery = quoteDelivery(campaign, shipping, itemsTotal, listShippingFee);
   const unlockAmount = amountToUnlockFreeDelivery(campaign, itemsTotal);
   const shippingFee = delivery.payableShippingFee;
-  const discountedItems = appliedOffer?.discountedItemsTotal ?? itemsTotal;
+  const applied = discountPreview?.applied ?? null;
+  const appliedCode = applied && applied.kind !== 'auto' ? applied : null;
+  const itemDiscount = Math.min(applied?.discount ?? 0, itemsTotal);
+  const unitDiscounts = applied?.unitDiscounts ?? {};
+  const discountedItems = Math.round((itemsTotal - itemDiscount) * 100) / 100;
   const total = discountedItems + shippingFee;
 
   const money = (amount: number) => formatAmount(amount, currency);
 
+  // A line under a Thriftverse offer shows the offer, not the seller's deal.
   const markedDown = lines.reduce((sum, line) => {
+    if (unitDiscounts[line.id]) return sum;
     const original = details?.products[line.id]?.originalPrice;
     return original ? sum + (original - line.price) * line.quantity : sum;
   }, 0);
-  const saved = markedDown + (appliedOffer?.discountAmount ?? 0);
+  const saved = markedDown + itemDiscount;
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
 
   const lineMeta = (line: CheckoutLine) => {
@@ -243,37 +283,55 @@ export default function CheckoutView({
       return;
     }
     setOfferError(null);
+    setOfferNotice(null);
     setOfferLoading(true);
     try {
-      const result = await validateOfferCodeForCheckout({
+      // Seller code → Thriftverse code → promo code, then compared with the
+      // automatic offer: only the bigger one applies.
+      const result = await previewCheckoutDiscount({
+        lines: lines.map((line) => ({ productId: line.id, quantity: line.quantity })),
         sellerId,
         code,
-        itemsSubtotal: itemsTotal,
+        buyerEmail: getValues('buyer_email') || null,
       });
-      if (!result.success || !result.offer) {
+      if (!result.ok) {
         trackClarity(ClarityEvents.OFFER_CODE_FAILED);
         setOfferError(result.error || 'Invalid offer code');
-        setAppliedOffer(null);
         return;
       }
-      setAppliedOffer(result.offer);
-      setOfferCode(result.offer.code);
+      setDiscountPreview(result.preview);
+      if (result.preview.codeLostToAuto) {
+        appliedCodeRef.current = null;
+        setOfferCode('');
+        setOfferNotice('Your code saves less than the current offer, so we kept the offer.');
+        return;
+      }
+      const won = result.preview.applied;
+      if (!won || won.kind === 'auto' || !won.code) {
+        setOfferError('Invalid offer code');
+        return;
+      }
+      appliedCodeRef.current = won.code;
+      setOfferCode(won.code);
       trackClarity(ClarityEvents.OFFER_CODE_APPLIED);
-      toast.success(`Offer applied: ${result.offer.discountPercent}% off`);
+      toast.success(`Offer applied: −${money(won.discount)}`);
     } catch (error) {
       console.error('Failed to apply offer code:', error);
       trackClarity(ClarityEvents.OFFER_CODE_FAILED);
       setOfferError('Could not apply offer code right now.');
-      setAppliedOffer(null);
     } finally {
       setOfferLoading(false);
     }
   };
 
   const clearOffer = () => {
-    setAppliedOffer(null);
+    appliedCodeRef.current = null;
     setOfferCode('');
     setOfferError(null);
+    setOfferNotice(null);
+    refreshDiscount(null).catch(() => {
+      /* keeps the last preview */
+    });
   };
 
   const fail = (message?: string, prefix = '') => {
@@ -281,7 +339,10 @@ export default function CheckoutView({
     if (isOfferFailure(message)) {
       trackClarity(ClarityEvents.OFFER_CODE_FAILED);
       setOfferError(message || 'Invalid offer code');
-      setAppliedOffer(null);
+      appliedCodeRef.current = null;
+      refreshDiscount(null).catch(() => {
+        /* keeps the last preview */
+      });
     }
     trackClarity(ClarityEvents.ERROR_SHOWN);
     toast.error(message ? `${prefix}${message}` : `${prefix}Something went wrong`);
@@ -348,7 +409,7 @@ export default function CheckoutView({
         },
         shippingOption: shipping,
         listShippingFee,
-        offerCode: appliedOffer?.code,
+        offerCode: appliedCode?.code ?? undefined,
       });
 
       if (method === 'cod') {
@@ -419,7 +480,17 @@ export default function CheckoutView({
                   <b className="line-clamp-2 text-sm">{line.name}</b>
                   {meta && <div className="text-muted truncate text-xs">{meta}</div>}
                 </div>
-                <b className="shrink-0 text-sm">{money(line.price * line.quantity)}</b>
+                {unitDiscounts[line.id] ? (
+                  <span className="shrink-0 text-right text-sm">
+                    <b className="text-deal">
+                      {money((line.price - unitDiscounts[line.id]) * line.quantity)}
+                    </b>
+                    <br />
+                    <s className="text-deal-was text-xs">{money(line.price * line.quantity)}</s>
+                  </span>
+                ) : (
+                  <b className="shrink-0 text-sm">{money(line.price * line.quantity)}</b>
+                )}
               </div>
             );
           })}
@@ -428,10 +499,10 @@ export default function CheckoutView({
 
   const offerField = (
     <div className="flex flex-col gap-2">
-      {appliedOffer ? (
+      {appliedCode ? (
         <div className="bg-tint-sage flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm">
           <span>
-            <b>{appliedOffer.code}</b> · {appliedOffer.discountPercent}% off
+            <b>{appliedCode.code}</b> · −{money(appliedCode.discount)}
           </span>
           <button type="button" onClick={clearOffer} className="cursor-pointer font-semibold underline">
             Remove
@@ -447,6 +518,7 @@ export default function CheckoutView({
               onChange={(e) => {
                 setOfferCode(e.target.value.toUpperCase());
                 if (offerError) setOfferError(null);
+                if (offerNotice) setOfferNotice(null);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -470,6 +542,7 @@ export default function CheckoutView({
         </div>
       )}
       <FieldError message={offerError ?? undefined} />
+      {offerNotice && <span className="text-muted text-[13px] font-medium">{offerNotice}</span>}
     </div>
   );
 
@@ -479,10 +552,12 @@ export default function CheckoutView({
         <dt className="text-muted">Items</dt>
         <dd className="font-semibold">{money(itemsTotal)}</dd>
       </div>
-      {appliedOffer && (
+      {applied && itemDiscount > 0 && (
         <div className="flex justify-between gap-3">
-          <dt className="text-muted">Offer {appliedOffer.code}</dt>
-          <dd className="text-deal font-semibold">−{money(appliedOffer.discountAmount)}</dd>
+          <dt className="text-muted">
+            {applied.kind === 'auto' ? 'Thriftverse offer' : `Offer ${applied.label}`}
+          </dt>
+          <dd className="text-deal font-semibold">−{money(itemDiscount)}</dd>
         </div>
       )}
       <div className="flex justify-between gap-3">

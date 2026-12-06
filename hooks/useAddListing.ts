@@ -1,7 +1,9 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
+import { useListingBrand } from "@/hooks/useListingBrand";
 import { useTabBack } from "@/hooks/useTabBack";
 import { Events, track } from "@/lib/analytics/events";
+import { categoryColumns, subcategoryChoices, subcategoryProblem } from "@/lib/categories";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { uploadImageToStorage } from "@/lib/upload-helpers";
@@ -93,6 +95,9 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
   // Category-driven field values and their inline errors, both keyed by field key.
   const [details, setDetails] = useState<Record<string, string>>({});
   const [detailErrors, setDetailErrors] = useState<Record<string, string>>({});
+  // Sub-category (071) — required for a new listing when the category has any.
+  const [subcategoryId, setSubcategoryId] = useState<string | null>(null);
+  const [subcategoryError, setSubcategoryError] = useState<string | undefined>(undefined);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsError, setTermsError] = useState<string | undefined>(undefined);
 
@@ -142,12 +147,19 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
 
   const categoryName = watch("category");
   const category = categories.find((c) => c.name === categoryName);
+  // Brand and "Is it original?" (075) — nothing until 075 is applied.
+  const brand = useListingBrand(category, true);
+  const resetBrand = brand.reset;
 
-  // A new category brings its own fields — the old answers no longer apply.
+  // A new category brings its own fields, sub-categories and brands — the old
+  // answers no longer apply.
   useEffect(() => {
     setDetails({});
     setDetailErrors({});
-  }, [categoryName]);
+    setSubcategoryId(null);
+    setSubcategoryError(undefined);
+    resetBrand();
+  }, [categoryName, resetBrand]);
 
   const setAnchor = (key: Anchor) => (e: LayoutChangeEvent) => {
     anchors.current[key] = e.nativeEvent.layout.y;
@@ -243,6 +255,14 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
     return Object.keys(next).length === 0;
   };
 
+  // The sub-category and the brand fields all sit in "basics".
+  const validateSubcategory = (): boolean => {
+    const problem = subcategoryProblem(category, subcategoryId, true);
+    setSubcategoryError(problem);
+    const brandOk = brand.validate();
+    return !problem && brandOk;
+  };
+
   const validateTerms = (): boolean => {
     if (acceptedTerms) {
       setTermsError(undefined);
@@ -256,7 +276,10 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
   // doesn't know about so nothing is left to discover on the next tap.
   const onInvalid = (errors: FieldErrors<ProductFormData>) => {
     const first = ERROR_ORDER.find((field) => errors[field]);
-    if (first) scrollTo(FIELD_ANCHOR[first]);
+    // The sub-category sits in "basics", so only a missing cover outranks it.
+    const subcategoryOk = validateSubcategory();
+    if (first && (subcategoryOk || first === "cover_image")) scrollTo(FIELD_ANCHOR[first]);
+    else if (!subcategoryOk) scrollTo("basics");
     validateDetails();
     validateTerms();
   };
@@ -267,6 +290,10 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
       return;
     }
     if (!validateTerms()) return;
+    if (!validateSubcategory()) {
+      scrollTo("basics");
+      return;
+    }
     if (category) {
       if (photoCount < category.min_photos) {
         Keyboard.dismiss();
@@ -320,6 +347,8 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
           cover_image: cover.url,
           other_images: extras.filter((r) => r.success && r.url).map((r) => r.url!),
           details: cleanDetails,
+          ...categoryColumns(category, subcategoryId),
+          ...brand.columns(),
           ...(offersEnabled ? { accepts_offers: data.accepts_offers ?? false } : {}),
         }),
       ).unwrap();
@@ -347,6 +376,9 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
     setPosted(null);
     setDetails({});
     setDetailErrors({});
+    setSubcategoryId(null);
+    setSubcategoryError(undefined);
+    resetBrand();
     setAcceptedTerms(false);
     setTermsError(undefined);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -386,6 +418,24 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
       description: c.description,
     })),
     category,
+    /** The sub-category chips for the picked category (none = no picker). */
+    subcategoryOptions: subcategoryChoices(category, subcategoryId),
+    subcategoryId,
+    subcategoryError,
+    setSubcategory: (id: string | null) => {
+      setSubcategoryId(id);
+      if (id) setSubcategoryError(undefined);
+    },
+    /** "Other…" under the sub-categories (075): sends the name and picks it. Undefined before 075. */
+    suggestSubcategory: brand.ready
+      ? async (name: string) => {
+          const id = await brand.suggestSubcategory(name);
+          setSubcategoryId(id);
+          setSubcategoryError(undefined);
+        }
+      : undefined,
+    /** Brand + "Is it original?" (075); `brand.ready` is false before 075. */
+    brand,
     details,
     detailErrors,
     setDetail: (key: string, value: string) => {

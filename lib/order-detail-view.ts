@@ -93,22 +93,57 @@ export interface MoneyRow {
 }
 
 /**
+ * Thriftverse paid this order's discount: a Thriftverse offer (072) or an
+ * admin promo code. The seller is paid on the full price either way.
+ */
+export function platformFunded(payment: Pick<OrderDetail["payment"], "platformOfferDiscount" | "offerSource">): boolean {
+  return (payment.platformOfferDiscount ?? 0) > 0 || payment.offerSource === "admin";
+}
+
+export const PLATFORM_DISCOUNT_NOTE = "Thriftverse discount — paid by Thriftverse, you're paid on full price";
+
+export interface OrderMoney {
+  rows: MoneyRow[];
+  totalLabel: string;
+  total: string;
+  /** A line above the total — the seller's "paid by Thriftverse" note. */
+  note?: string;
+}
+
+/**
  * The money card. Buyers end on what they paid (or pay on delivery); sellers
  * end on what they earn.
  */
-export function orderMoney(order: Pick<OrderDetail, "payment" | "shipping" | "paidWithThriftcoin" | "thriftcoinSpent">, role: OrderRole) {
+export function orderMoney(order: Pick<OrderDetail, "payment" | "shipping" | "paidWithThriftcoin" | "thriftcoinSpent">, role: OrderRole): OrderMoney {
   const { payment, shipping } = order;
   const rows: MoneyRow[] = [{ label: "Subtotal", value: formatRupees(payment.subtotal) }];
-  if (payment.offerDiscountAmount > 0) {
-    rows.push({ label: `Discount${payment.offerCode ? ` · ${payment.offerCode}` : ""}`, value: `− ${formatRupees(payment.offerDiscountAmount)}`, tone: "success" });
-  }
+  const thriftverseOffer = payment.platformOfferDiscount ?? 0;
 
-  // Seller: items → discount → fee → earnings. Delivery isn't theirs (it goes
-  // to NCM), so it stays out of this sum and shows on the payment card instead.
+  // Seller: items → fee → earnings. Delivery isn't theirs (it goes to NCM), so
+  // it stays out of this sum and shows on the payment card instead.
   if (role === "seller") {
+    if (platformFunded(payment)) {
+      // Thriftverse pays the discount, so it isn't taken off the seller's
+      // items; only the 5% fee on the full price is.
+      const covered = thriftverseOffer + payment.offerDiscountAmount;
+      if (covered > 0) rows.push({ label: "Thriftverse discount", value: formatRupees(covered) });
+      const fee = Math.round(payment.subtotal - payment.sellersEarning);
+      if (fee > 0) rows.push({ label: "Thriftverse fee", value: `− ${formatRupees(fee)}` });
+      return { rows, totalLabel: "You earn", total: formatRupees(payment.sellersEarning), note: PLATFORM_DISCOUNT_NOTE };
+    }
+    if (payment.offerDiscountAmount > 0) {
+      rows.push({ label: `Discount${payment.offerCode ? ` · ${payment.offerCode}` : ""}`, value: `− ${formatRupees(payment.offerDiscountAmount)}`, tone: "success" });
+    }
     const fee = Math.round(payment.discountedSubtotal - payment.sellersEarning);
     if (fee > 0) rows.push({ label: "Thriftverse fee", value: `− ${formatRupees(fee)}` });
     return { rows, totalLabel: "You earn", total: formatRupees(payment.sellersEarning) };
+  }
+
+  if (payment.offerDiscountAmount > 0) {
+    rows.push({ label: `Discount${payment.offerCode ? ` · ${payment.offerCode}` : ""}`, value: `− ${formatRupees(payment.offerDiscountAmount)}`, tone: "success" });
+  }
+  if (thriftverseOffer > 0) {
+    rows.push({ label: "Thriftverse offer", value: `− ${formatRupees(thriftverseOffer)}`, tone: "success" });
   }
 
   rows.push(

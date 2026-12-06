@@ -1,4 +1,9 @@
-import { resolveCheckoutOfferForPayment } from '@/actions/admin-offer-codes';
+import {
+  HOLD_TTL_SECONDS,
+  paymentMetadataDiscountFields,
+  releasePlatformOfferHold,
+  resolveCheckoutDiscount,
+} from '@/lib/checkout/checkout-discount';
 import { resolveFreeDeliveryForCheckout } from '@/actions/free-delivery';
 import { getProductById } from '@/actions/products';
 import { bookIntentPayment } from '@/lib/esewa/intent';
@@ -169,6 +174,9 @@ export async function GET(request: NextRequest) {
   const district = sp.get('district') ?? '';
   const buyerNotes = sp.get('buyerNotes') ?? null;
   const offerCode = sp.get('offerCode') ?? null;
+  // A code the app already resolved as a Thriftverse code offer (072), sent
+  // instead of offerCode. Optional: the automatic offer applies without it.
+  const platformOfferCode = sp.get('platformOfferCode') || null;
   const priceOfferId = sp.get('priceOfferId') || null;
   const appRedirectUrl = sp.get('redirectUrl');
 
@@ -180,7 +188,9 @@ export async function GET(request: NextRequest) {
   }
 
   if (priceOfferId) {
-    if (offerCode) return priceOfferError('OFFER_CODE_NOT_ALLOWED');
+    if (offerCode || platformOfferCode) {
+      return priceOfferError('OFFER_CODE_NOT_ALLOWED');
+    }
     if (!UUID_RE.test(priceOfferId)) return priceOfferError('OFFER_NOT_FOUND');
   }
 
@@ -214,24 +224,28 @@ export async function GET(request: NextRequest) {
 
   const deliveryCharge = SHIPPING_FEES[shippingOption];
 
-  // Resolve an offer code if supplied — seller-first, then platform-wide admin.
-  const offerResult = offerCode
-    ? await resolveCheckoutOfferForPayment({
-        sellerId: product.store_id,
-        code: offerCode,
-        itemsSubtotal,
-      })
-    : { success: true as const, offer: undefined };
+  // One item discount (072): a typed code (seller → Thriftverse code → promo
+  // code) vs the best automatic Thriftverse offer, the bigger wins, never both.
+  // At an accepted offer price there is no Thriftverse offer and no code.
+  // The transaction id doubles as the hold on a Thriftverse offer (074), so
+  // the status step that creates the order turns that hold into its usage.
+  const transactionUuid = makeTransactionUuid();
+  const discountResult = await resolveCheckoutDiscount({
+    sellerId: product.store_id,
+    lines: [{ productId, quantity: qty }],
+    itemsSubtotal,
+    code: offerCode,
+    platformCode: platformOfferCode,
+    buyerEmail: buyerEmail || null,
+    priceOfferId,
+    hold: { key: transactionUuid, ttlSeconds: HOLD_TTL_SECONDS.gateway },
+  });
 
-  if (!offerResult.success) {
-    return NextResponse.json(
-      { error: offerResult.error ?? 'Invalid offer code' },
-      { status: 400 }
-    );
+  if (!discountResult.ok) {
+    return NextResponse.json({ error: discountResult.error }, { status: 400 });
   }
 
-  const discountedItemsTotal =
-    offerResult.offer?.discountedItemsTotal ?? itemsSubtotal;
+  const discountedItemsTotal = discountResult.result.discountedItemsTotal;
 
   // Free delivery needs no parameter from the app: the campaign is code-less
   // and platform-wide, so the app sends the full fee and the waiver is decided
@@ -250,7 +264,6 @@ export async function GET(request: NextRequest) {
 
   // Store metadata keyed by transaction_uuid so /intent/status can create the
   // order once eSewa reports COMPLETE.
-  const transactionUuid = makeTransactionUuid();
   const supabase = createServiceRoleClient();
   const { error: metadataError } = await supabase
     .from('payment_metadata')
@@ -267,12 +280,9 @@ export async function GET(request: NextRequest) {
       quantity: qty,
       shipping_option: shippingOption,
       buyer_notes: buyerNotes,
-      offer_code_id: offerResult.offer?.offerCodeId ?? null,
-      offer_code_text: offerResult.offer?.code ?? null,
-      offer_discount_percent: offerResult.offer?.discountPercent ?? null,
-      offer_discount_amount: offerResult.offer?.discountAmount ?? null,
-      offer_source: offerResult.offer?.source ?? null,
-      admin_offer_code_id: offerResult.offer?.adminOfferCodeId ?? null,
+      // Seller / promo code columns; platform_offer_* only when a Thriftverse
+      // offer applies (they exist from migration 072).
+      ...paymentMetadataDiscountFields(discountResult.result),
       free_delivery_campaign_id: freeDelivery?.campaignId ?? null,
       delivery_discount_amount: deliveryDiscount || null,
       // Only sent for offer checkouts, so this insert keeps working unchanged
@@ -282,6 +292,7 @@ export async function GET(request: NextRequest) {
 
   if (metadataError) {
     console.error('Intent: failed to store payment metadata', metadataError);
+    await releasePlatformOfferHold(transactionUuid);
     return NextResponse.json(
       { error: 'Failed to initialize payment' },
       { status: 500 }
@@ -306,6 +317,7 @@ export async function GET(request: NextRequest) {
   });
 
   if (!booking.success || !booking.deeplink) {
+    await releasePlatformOfferHold(transactionUuid);
     return NextResponse.json(
       { error: booking.error ?? 'Failed to book payment' },
       { status: 502 }

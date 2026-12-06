@@ -1,6 +1,7 @@
 'use server';
 
 import { getSeoCatalogue } from '@/actions/catalogue';
+import { selectWithBrandColumns, selectWithOfferColumns } from '@/lib/db/offer-columns';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { isSellerVisible } from '@/lib/seller-visibility';
 import { createServiceRoleClient } from '@/lib/supabase/server';
@@ -10,6 +11,12 @@ export interface HomeReelProduct {
   title: string;
   price: number;
   cover_image: string | null;
+  // For the Thriftverse-offer sale price (lib/platform-offers). Filled by
+  // getWatchReels (Watch pages, home and feed reel tiles); absent from
+  // getProductReels and until app migrations 071/072 are applied.
+  category_id?: string | null;
+  subcategory_id?: string | null;
+  price_changed_at?: string | null;
 }
 
 export interface HomeReel {
@@ -118,6 +125,8 @@ export interface WatchProduct extends HomeReelProduct {
   category: string | null;
   availability_count: number;
   details: Record<string, string | number | null>;
+  /** The picked brand's name (app migration 075); absent before it. */
+  brand_name?: string | null;
   store_id: string;
   store_name: string;
   currency: string;
@@ -164,6 +173,10 @@ interface WatchProductRow {
   store_id: string;
   availability_count: number;
   details: WatchProduct['details'] | null;
+  category_id?: string | null;
+  subcategory_id?: string | null;
+  price_changed_at?: string | null;
+  brand_name?: string | null;
   store: {
     name: string | null;
     currency: string | null;
@@ -184,12 +197,18 @@ async function toWatchReels(raw: WatchReelJson[]): Promise<WatchReel[]> {
   if (ids.length === 0) return [];
 
   const supabase = createServiceRoleClient();
-  const { data, error } = await supabase
-    .from('products')
-    .select(
-      'id, store_id, availability_count, details, store:profiles!store_id(name, currency, listing_visible)'
-    )
-    .in('id', ids);
+  // Plus the Thriftverse-offer columns once migrations 071/072 add them, and
+  // the brand columns once 075 does.
+  const { data, error } = await selectWithOfferColumns(
+    'id, store_id, availability_count, details',
+    (withOffers) =>
+      selectWithBrandColumns(withOffers, (columns) =>
+        supabase
+          .from('products')
+          .select(`${columns}, store:profiles!store_id(name, currency, listing_visible)`)
+          .in('id', ids)
+      )
+  );
   if (error) throw error;
 
   const rows = new Map(
@@ -234,6 +253,10 @@ async function toWatchReels(raw: WatchReelJson[]): Promise<WatchReel[]> {
             category: product.category,
             availability_count: row.availability_count,
             details: row.details ?? {},
+            brand_name: row.brand_name ?? null,
+            category_id: row.category_id ?? null,
+            subcategory_id: row.subcategory_id ?? null,
+            price_changed_at: row.price_changed_at ?? null,
             store_id: row.store_id,
             store_name: row.store?.name ?? reel.author?.name ?? 'Thriftverse',
             currency: row.store?.currency ?? 'NPR',
