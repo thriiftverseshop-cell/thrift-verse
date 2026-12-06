@@ -16,7 +16,7 @@ import type { BuyerRequestDetailProps } from "./BuyerRequestDetail.types";
 
 /**
  * One buyer request: what they want, the budget, how soon, and the photos they
- * attached. "I have this" opens the listing picker. A seller who has already
+ * attached. "Make an offer" opens the listing picker. A seller who has already
  * answered sees where their response stands instead; a request that has ended
  * can be read but not answered. Nothing about the buyer themselves is shown.
  */
@@ -105,7 +105,7 @@ export function BuyerRequestDetail({ id }: BuyerRequestDetailProps) {
         )}
       </ScrollView>
 
-      {!answered && request.is_live ? <ActionDock label="I have this" onPress={detail.openSheet} /> : null}
+      {!answered && request.is_live ? <ActionDock label="Make an offer" onPress={detail.openSheet} /> : null}
 
       <RespondSheet form={detail} requestTitle={request.title} />
     </SafeAreaView>

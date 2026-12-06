@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/_atomic/molecules";
+import { RequestEmptyState } from "@/components/buyer-requests/RequestEmptyState";
 import { colors } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useReelFeed } from "@/hooks/useReelFeed";
@@ -82,18 +82,18 @@ export function DiscoveryView({
       >
         {header}
         {!list.loading && list.items.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <EmptyState
-              title="Nothing here yet"
-              description={
-                picks
-                  ? "Nothing matches your picks right now. Remove a chip to see more."
-                  : category
-                    ? `No ${category.toLowerCase()} listed right now.`
-                    : "New finds show up here as closets list them."
-              }
-            />
-          </View>
+          <RequestEmptyState
+            source="app_explore_empty"
+            title="Nothing here yet"
+            description={
+              picks
+                ? "Nothing matches your picks right now. Remove a chip to see more."
+                : category
+                  ? `No ${category.toLowerCase()} listed right now.`
+                  : "New finds show up here as closets list them."
+            }
+            category={picks ? null : category}
+          />
         ) : (
           <ProductMasonry
             products={list.items}
@@ -119,6 +119,5 @@ export function DiscoveryView({
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { flexGrow: 1 },
-  emptyWrap: { flexGrow: 1, justifyContent: "center" },
   footer: { paddingVertical: 20 },
 });

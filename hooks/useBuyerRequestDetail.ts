@@ -3,10 +3,10 @@ import { useTaggableListings } from "@/hooks/useTaggableListings";
 import {
   fetchRequest,
   parseOfferedPrice,
+  isOfferableListing,
   respondToRequest,
   type BuyerRequestDetail,
 } from "@/lib/buyer-requests";
-import { listingStatus } from "@/lib/listing-status";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
@@ -15,7 +15,7 @@ export const MAX_OFFERED_LISTINGS = 3;
 export const MESSAGE_MAX = 200;
 
 /**
- * One buyer request and the "I have this" flow: pick one to three of your own
+ * One buyer request and the "Make an offer" flow: pick one to three of your own
  * listings, add a short note and an optional price, send. Stores get search and
  * paging in the picker, closets one short list (as in the reel tag sheet).
  */
@@ -105,8 +105,8 @@ export function useBuyerRequestDetail(id: string | undefined) {
     picker,
     selectedIds,
     toggle,
-    /** A listing waiting for verification isn't visible to buyers, so it can't be offered. */
-    isOfferable: (product: Parameters<typeof listingStatus>[0]) => listingStatus(product) === "active",
+    /** In review, rejected, switched off or out of stock: the database would refuse it, so it's greyed out. */
+    isOfferable: isOfferableListing,
     message,
     setMessage,
     priceText,

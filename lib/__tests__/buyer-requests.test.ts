@@ -1,4 +1,11 @@
-import { attributeChips, budgetLabel, canWithdraw, parseOfferedPrice, timeLeftLabel } from "../buyer-requests";
+import {
+  attributeChips,
+  budgetLabel,
+  canWithdraw,
+  isOfferableListing,
+  parseOfferedPrice,
+  timeLeftLabel,
+} from "../buyer-requests";
 
 // lib/buyer-requests pulls in the Supabase client; only its pure helpers are used here.
 jest.mock("../supabase", () => ({ supabase: {} }));
@@ -53,5 +60,22 @@ describe("canWithdraw", () => {
     expect(canWithdraw("approved")).toBe(true);
     expect(canWithdraw("sent_to_buyer")).toBe(false);
     expect(canWithdraw("rejected")).toBe(false);
+  });
+});
+
+describe("isOfferableListing", () => {
+  const live = { is_active: true, status: "available", availability_count: 2, verification_status: "verified" };
+
+  it("allows a live, approved listing that is in stock", () => {
+    expect(isOfferableListing(live)).toBe(true);
+  });
+
+  it("refuses what respond_to_buyer_request refuses", () => {
+    // Sold out but still marked available — the products_unavailable case.
+    expect(isOfferableListing({ ...live, availability_count: 0 })).toBe(false);
+    expect(isOfferableListing({ ...live, is_active: false })).toBe(false);
+    expect(isOfferableListing({ ...live, status: "out_of_stock" })).toBe(false);
+    expect(isOfferableListing({ ...live, verification_status: "pending" })).toBe(false);
+    expect(isOfferableListing({ ...live, verification_status: "rejected" })).toBe(false);
   });
 });

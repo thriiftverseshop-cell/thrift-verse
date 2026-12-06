@@ -14,7 +14,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import type { RespondSheetProps } from "./RespondSheet.types";
 
 /**
- * "I have this" — offer one to three of your own listings for a request. The
+ * "Make an offer" — offer one to three of your own listings for a request. The
  * picker is the reel tag sheet's (search, paging, in-review listings dimmed);
  * a listing waiting for verification can't be offered because buyers can't see
  * it yet. The note and price are optional, and phone numbers or links in the
@@ -30,7 +30,7 @@ export function RespondSheet({ form, requestTitle }: RespondSheetProps) {
     <BottomSheet
       visible={form.sheetOpen}
       onClose={form.closeSheet}
-      title="Offer your listings"
+      title="Make an offer"
       subtitle={`For “${requestTitle}”. Pick up to ${MAX_OFFERED_LISTINGS}. We check every response before the buyer sees it.`}
       footer={
         <Button
@@ -89,7 +89,7 @@ export function RespondSheet({ form, requestTitle }: RespondSheetProps) {
         <Typography variation="caption" style={styles.note}>
           {atMax
             ? `That's the maximum of ${MAX_OFFERED_LISTINGS}. Untick one to swap it.`
-            : "Listings still in review can't be offered until they're approved."}
+            : "Listings in review or out of stock can't be offered."}
         </Typography>
 
         <Textarea

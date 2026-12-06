@@ -1,4 +1,4 @@
-import { BackTopBar, EmptyState, SegmentedTabs, type SegmentedTab } from "@/components/_atomic/molecules";
+import { BackTopBar, CircleIconButton, EmptyState, UnderlineTabs, type UnderlineTab } from "@/components/_atomic/molecules";
 import { InfoBox } from "@/components/atoms/InfoBox";
 import { SkeletonLoader } from "@/components/atoms/SkeletonLoader";
 import { GuestGate } from "@/components/guest/GuestGate";
@@ -6,18 +6,20 @@ import { Typography } from "@/components/ui/Typography";
 import { colors, radius, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBuyerRequests, type BuyerRequestsTab } from "@/hooks/useBuyerRequests";
+import { requestFormHref } from "@/lib/buyer-requests";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BuyerRequestCard } from "../BuyerRequestCard";
+import { MakeRequestCard } from "../MakeRequestCard";
 import { MyResponseRow } from "../MyResponseRow";
 
 /**
  * Buyer requests: shoppers who couldn't find an item, newest-and-most-urgent
- * first, and the responses you've sent. Tap a request to see it and offer your
- * listings. Buyers' contact details never appear here — Thriftverse checks each
- * response and passes it on.
+ * first (your own posts are left out), and the offers you've made (My offers).
+ * Tap a request to see it and offer your listings. Buyers' contact details
+ * never appear here — Thriftverse checks each offer and passes it on. The + in the top bar posts a request of your own.
  */
 export function BuyerRequestsScreen() {
   const router = useRouter();
@@ -38,9 +40,11 @@ export function BuyerRequestsScreen() {
     );
   }
 
-  const tabs: SegmentedTab<BuyerRequestsTab>[] = [
-    { value: "open", label: "Looking for?", count: board.loading ? undefined : board.count },
-    { value: "mine", label: "My responses", count: mine.loading ? undefined : mine.items.length },
+  // Same tabs as My Orders: icon, label, and the count in brackets once loaded.
+  const withCount = (label: string, count: number | null) => (count ? `${label} (${count})` : label);
+  const tabs: UnderlineTab<BuyerRequestsTab>[] = [
+    { value: "open", label: withCount("Looking for", board.loading ? null : board.count), icon: "search" },
+    { value: "mine", label: withCount("My offers", mine.loading ? null : mine.items.length), icon: "send" },
   ];
 
   const openRequest = (id: string) => router.push(`/buyer-requests/${id}` as never);
@@ -58,11 +62,19 @@ export function BuyerRequestsScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <StatusBar barStyle="dark-content" />
-      <BackTopBar title="Looking for?" onBack={() => router.back()} />
+      <BackTopBar
+        title="Looking for?"
+        onBack={() => router.back()}
+        right={
+          <CircleIconButton
+            icon="plus"
+            accessibilityLabel="Make a request"
+            onPress={() => router.push(requestFormHref({ source: "app_looking_for" }) as never)}
+          />
+        }
+      />
 
-      <View style={styles.tabs}>
-        <SegmentedTabs tabs={tabs} value={tab} onChange={setTab} accessibilityLabel="Looking for or my responses" />
-      </View>
+      <UnderlineTabs tabs={tabs} value={tab} onChange={setTab} fill />
 
       {tab === "open" ? (
         board.loading ? (
@@ -84,16 +96,19 @@ export function BuyerRequestsScreen() {
                 <Typography variation="caption" style={styles.intro}>
                   Buyers couldn&apos;t find these. Offer a listing and we&apos;ll check it before it reaches them.
                 </Typography>
-              ) : null
+              ) : undefined
             }
             ListEmptyComponent={
-              <EmptyState
-                icon="search"
-                title="Nothing here right now"
-                description="New posts from shoppers show up here. Check back soon."
-              />
+              <View>
+                <EmptyState
+                  icon="search"
+                  title="Nothing here right now"
+                  description="New posts from shoppers show up here. Check back soon."
+                />
+                <MakeRequestCard source="app_looking_for_empty" style={styles.flush} />
+              </View>
             }
-            ListFooterComponent={board.loadingMore ? <ActivityIndicator style={styles.spinner} color={colors.ink} /> : null}
+            ListFooterComponent={board.loadingMore ? <ActivityIndicator style={styles.spinner} color={colors.ink} /> : undefined}
           />
         )
       ) : mine.loading ? (
@@ -120,14 +135,14 @@ export function BuyerRequestsScreen() {
           refreshControl={<RefreshControl refreshing={mine.refreshing} onRefresh={mine.refresh} tintColor={colors.ink} />}
           ListHeaderComponent={
             mine.failed ? (
-              <InfoBox type="error" message="Couldn't load your responses. Pull down to try again." style={styles.error} />
-            ) : null
+              <InfoBox type="error" message="Couldn't load your offers. Pull down to try again." style={styles.error} />
+            ) : undefined
           }
           ListEmptyComponent={
             <EmptyState
               icon="send"
-              title="No responses yet"
-              description="Open a post and offer a listing. You'll follow it here."
+              title="No offers yet"
+              description="Tap Make an offer on a post in Looking for. Your offers show here so you can follow them: waiting for review, sent to the buyer, or sold."
             />
           }
         />
@@ -142,11 +157,12 @@ function Gap() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.white },
-  tabs: { paddingHorizontal: spacing.gutter, paddingBottom: spacing.sm },
-  content: { flexGrow: 1, paddingHorizontal: spacing.gutter, paddingTop: spacing.sm },
-  skeletons: { gap: 12, paddingTop: spacing.sm, paddingHorizontal: spacing.gutter },
+  content: { flexGrow: 1, paddingHorizontal: spacing.gutter, paddingTop: spacing.md },
+  skeletons: { gap: 12, paddingTop: spacing.md, paddingHorizontal: spacing.gutter },
   gap: { height: 12 },
   intro: { color: colors.inkFaint, paddingBottom: spacing.md },
   spinner: { paddingVertical: spacing.md },
   error: { marginBottom: spacing.md },
+  // The list already keeps the gutter.
+  flush: { marginHorizontal: 0 },
 });
