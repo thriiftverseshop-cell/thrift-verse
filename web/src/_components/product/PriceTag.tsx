@@ -3,7 +3,7 @@ import { formatProductPrice, getCurrencySymbol } from '@/utils/formatPrice';
 interface PriceTagProps {
   price: number;
   currency: string;
-  /** Seller-declared original price; marks the price as a deal. */
+  /** The struck-through price (the seller's original price, or the list price under a Thriftverse offer); marks the price as a deal. */
   originalPrice?: number | null;
   /** `lg` for the product page's price panel, `sm` for the phone buy bar. */
   size?: 'lg' | 'sm';

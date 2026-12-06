@@ -4,9 +4,10 @@ import { Input } from "@/components/ui/Input/Input";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { checkEmailExists, getUserAuthMethod } from "@/lib/database-helpers";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Modal, Pressable, View } from "react-native";
 
 /** One-off headline scale, matching sign-in. The `display` token stays 36/42. */
@@ -20,6 +21,10 @@ export default function ForgotPasswordScreen() {
   const [emailError, setEmailError] = useState("");
   const [loading, setLoading] = useState(false);
   const [isGoogleUser, setIsGoogleUser] = useState(false);
+
+  useEffect(() => {
+    track(Events.FORGOT_PASSWORD_STARTED);
+  }, []);
 
   const validateEmail = (text: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -95,6 +100,7 @@ export default function ForgotPasswordScreen() {
     try {
       const { error } = await signInWithGoogle();
       if (error) {
+        if (error.message !== "Sign in was cancelled") track(Events.LOGIN_FAILED);
         toast.error(error.message || "Google sign in failed");
       } else {
         router.replace("/(tabs)/home");

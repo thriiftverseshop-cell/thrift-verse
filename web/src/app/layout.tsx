@@ -1,4 +1,6 @@
+import Clarity from "@/_components/analytics/Clarity";
 import MetaPixel from "@/_components/analytics/MetaPixel";
+import TrackLinkClicks from "@/_components/analytics/TrackLinkClicks";
 import ProgressBar from "@/_components/common/ProgressBar";
 import JsonLd from "@/_components/seo/JsonLd";
 import { buildOrganizationSchema, buildWebsiteSchema } from "@/lib/seo/schemas";
@@ -132,6 +134,8 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <MetaPixel />
         </Suspense>
+        <Clarity />
+        <TrackLinkClicks />
         <Toaster
           position="top-right"
           toastOptions={{

@@ -1,4 +1,10 @@
 import { sendGAEvent } from "@next/third-parties/google";
+import {
+  ClarityEvents,
+  trackClarity,
+  type ClarityEvent,
+  type ClarityTags,
+} from "./clarity";
 
 // ──────────────────────────────────────────────
 // Event definitions
@@ -100,4 +106,32 @@ export function trackEvent<T extends EventName>(
   } catch {
     // Analytics should never block user functionality
   }
+  // Clarity takes the name only: it marks the moment in the recording so
+  // sessions can be filtered by it. The details stay in GA4.
+  const clarityEvent = GA_TO_CLARITY[event];
+  if (clarityEvent) trackClarity(clarityEvent, clarityTagsFor(params));
 }
+
+// The payment method is the one GA4 detail worth a Clarity label: it filters
+// recordings to "sessions that chose eSewa".
+function clarityTagsFor(params: object): ClarityTags | undefined {
+  const p = params as { method?: unknown; payment_method?: unknown };
+  const method = p.method ?? p.payment_method;
+  return method === "esewa" || method === "fonepay" || method === "cod"
+    ? { payment_method: method }
+    : undefined;
+}
+
+// GA4 names are fixed by Google's reports; Clarity uses the names the app
+// shares. null = GA4-only, already covered by another Clarity event.
+const GA_TO_CLARITY: Record<EventName, ClarityEvent | null> = {
+  [AnalyticsEvents.CHECKOUT_START]: ClarityEvents.CHECKOUT_STARTED,
+  [AnalyticsEvents.PAYMENT_METHOD_SELECT]: ClarityEvents.PAYMENT_METHOD_SELECTED,
+  [AnalyticsEvents.PLACE_ORDER]: ClarityEvents.PLACE_ORDER_CLICKED,
+  [AnalyticsEvents.REQUEST_STARTED]: ClarityEvents.REQUEST_ITEM_STARTED,
+  [AnalyticsEvents.REQUEST_SUBMITTED]: ClarityEvents.REQUEST_ITEM_SUBMITTED,
+  [AnalyticsEvents.VIEW_ITEM]: ClarityEvents.PRODUCT_VIEWED,
+  [AnalyticsEvents.ADD_TO_CART]: ClarityEvents.ADD_TO_CART,
+  [AnalyticsEvents.BEGIN_CHECKOUT]: null,
+  [AnalyticsEvents.SEARCH]: ClarityEvents.SEARCH,
+};

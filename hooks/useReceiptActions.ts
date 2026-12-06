@@ -1,4 +1,5 @@
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { paymentMethodLabel } from "@/lib/payment-method";
 import { downloadReceipt, type ReceiptData, shareReceipt } from "@/lib/receipt";
 import type { OrderDetail } from "@/lib/types/order";
@@ -7,6 +8,8 @@ import { useState } from "react";
 function toReceiptData(order: OrderDetail): ReceiptData {
   const quantity = order.quantity || 1;
   const subtotal = order.payment.subtotal;
+  // One discount per order: a code's, or a Thriftverse offer's (072).
+  const thriftverseOffer = order.payment.offerDiscountAmount > 0 ? 0 : (order.payment.platformOfferDiscount ?? 0);
   return {
     orderCode: order.orderCode,
     date: new Date(order.createdAt),
@@ -16,8 +19,8 @@ function toReceiptData(order: OrderDetail): ReceiptData {
     quantity,
     unitPrice: order.product.price || subtotal / Math.max(quantity, 1),
     subtotal,
-    offerCode: order.payment.offerCode,
-    discountAmount: order.payment.offerDiscountAmount,
+    offerCode: thriftverseOffer > 0 ? "Thriftverse offer" : order.payment.offerCode,
+    discountAmount: thriftverseOffer > 0 ? thriftverseOffer : order.payment.offerDiscountAmount,
     shippingFee: order.shipping.fee,
     deliveryDiscount: order.shipping.deliveryDiscount,
     total: order.payment.total,
@@ -34,7 +37,10 @@ export function useReceiptActions(order: OrderDetail) {
     setBusy("download");
     try {
       const result = await downloadReceipt(toReceiptData(order));
-      if (result.status === "saved") toast.success(`Receipt saved to ${result.location}`);
+      if (result.status === "saved") {
+        track(Events.RECEIPT_DOWNLOADED);
+        toast.success(`Receipt saved to ${result.location}`);
+      }
       else if (result.status === "denied") toast.error("Pick a folder to save the receipt");
       else toast.error("Saving isn't available on this device");
     } catch (e) {
@@ -49,7 +55,8 @@ export function useReceiptActions(order: OrderDetail) {
     if (busy) return;
     setBusy("share");
     try {
-      if (!(await shareReceipt(toReceiptData(order)))) toast.error("Sharing isn't available on this device");
+      if (await shareReceipt(toReceiptData(order))) track(Events.RECEIPT_SHARED);
+      else toast.error("Sharing isn't available on this device");
     } catch (e) {
       console.error("Receipt share failed:", e);
       toast.error("Couldn't generate the receipt");

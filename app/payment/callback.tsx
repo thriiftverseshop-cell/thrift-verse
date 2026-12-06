@@ -1,6 +1,7 @@
 import { WaitingDots } from "@/components/_atomic/atoms";
 import { Typography } from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import {
   checkEsewaIntentStatus,
   clearPendingEsewaIntent,
@@ -83,11 +84,17 @@ export default function PaymentCallbackScreen() {
 
           if (res.status === "SUCCESS") {
             clearPendingEsewaIntent();
+            // Tracked here, not on the pay button: SUCCESS is the server's word
+            // that eSewa settled (and, for an order, that the order now exists).
+            track(Events.PAYMENT_SUCCESS, { payment_method: "esewa" });
 
             // ThriftCoin top-up: no order/checkout — just confirm the credit and
             // return to Earnings (or the campaign that sent them), both of which
             // refetch on focus.
             if (booking.kind === "coin") {
+              track(Events.THRIFTCOIN_PURCHASED, { payment_method: "esewa" });
+              // returnTo is only ever a campaign screen (safeCoinReturnTo).
+              if (booking.returnTo) track(Events.CAMPAIGN_TOPUP_PAID);
               setCoinTopupUnpaid(false);
               const credited = res.coins ?? booking.coins ?? 0;
               toast.success(
@@ -100,6 +107,7 @@ export default function PaymentCallbackScreen() {
             }
 
             // Product order.
+            track(Events.ORDER_PLACED, { payment_method: "esewa" });
             dispatch(resetCheckout());
             toast.success("Payment successful — order placed!");
             // Mirror the COD/ThriftCoin checkout receipt nav (step3.tsx): dismiss
@@ -123,6 +131,9 @@ export default function PaymentCallbackScreen() {
             res.status === "REVERTED"
           ) {
             clearPendingEsewaIntent();
+            track(res.status === "CANCELED" ? Events.PAYMENT_CANCELLED : Events.PAYMENT_FAILED, {
+              payment_method: "esewa",
+            });
             if (booking.kind === "coin") {
               coinUnpaid("Payment not complete — nothing was charged. Load ThriftCoin again to continue.");
               return;
@@ -142,6 +153,7 @@ export default function PaymentCallbackScreen() {
       // Still not COMPLETE after retries. Usually eSewa was closed without
       // paying. The booking is kept, so "I've paid — check again" can re-ask.
       console.log("[eSewa] status not COMPLETE after retries");
+      track(Events.PAYMENT_UNCONFIRMED, { payment_method: "esewa" });
       if (booking.kind === "coin" && booking.returnTo) {
         coinUnpaid("Payment not complete. If you paid in eSewa, tap “I've paid — check again”.");
         return;

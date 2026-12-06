@@ -1,3 +1,4 @@
+import { brandMatchesSearch } from '@/lib/brands'
 import type {
   CatalogueProduct,
   CatalogueStore,
@@ -87,8 +88,11 @@ export function filterProductsBySearch(
     const storeMatch =
       product.store?.name?.toLowerCase().includes(searchLower) ||
       product.store?.store_username?.toLowerCase().includes(searchLower)
+    // The picked brand (app migration 075), so "nike" finds a Nike listing
+    // whose title doesn't say so.
+    const brandMatch = brandMatchesSearch(product, searchLower)
 
-    return titleMatch || descriptionMatch || categoryMatch || storeMatch
+    return titleMatch || descriptionMatch || categoryMatch || storeMatch || brandMatch
   })
 }
 
@@ -176,13 +180,13 @@ export function getPriceRange(products: CatalogueProduct[]): PriceRange {
 /**
  * Debounce function for search inputs
  */
-export function debounce<T extends (...args: any[]) => void>(
+export function debounce<T extends (...args: never[]) => void>(
   func: T,
   delay: number
 ): (...args: Parameters<T>) => void {
   let timeoutId: NodeJS.Timeout
 
-  return function (this: any, ...args: Parameters<T>) {
+  return function (this: unknown, ...args: Parameters<T>) {
     clearTimeout(timeoutId)
     timeoutId = setTimeout(() => func.apply(this, args), delay)
   }

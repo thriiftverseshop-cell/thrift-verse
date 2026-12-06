@@ -1,2 +1,2 @@
-export { Select } from "./Select";
-export type { SelectOption, SelectVariant } from "./Select";
+export { Select, SelectTrigger } from "./Select";
+export type { SelectOption, SelectTriggerProps, SelectVariant } from "./Select";

@@ -1,3 +1,4 @@
+import { Events, track } from "@/lib/analytics/events";
 import { deleteReel, fetchReel, setReelHidden } from "@/lib/reels";
 import type { Reel } from "@/lib/types/reels";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -44,7 +45,10 @@ export function useReelDetails(reelId: string) {
     setBusy(true);
     const ok = await deleteReel(reel.id);
     setBusy(false);
-    if (ok) router.back();
+    if (ok) {
+      track(Events.REEL_DELETED);
+      router.back();
+    }
     return ok;
   };
 

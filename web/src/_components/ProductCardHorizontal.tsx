@@ -4,7 +4,9 @@ import { Product, ProductWithStore } from '@/types/database'
 import { ShoppingCart, Heart } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useState } from 'react'
 import { formatProductPrice } from '@/utils/formatPrice'
+import { productBrandName } from '@/lib/brands'
 
 interface ProductCardHorizontalProps {
   product: Product | ProductWithStore
@@ -13,8 +15,12 @@ interface ProductCardHorizontalProps {
 
 const ProductCardHorizontal = ({ product, currency = 'USD' }: ProductCardHorizontalProps) => {
   const store = 'store' in product ? product.store : null
+  // The picked brand (app migration 075), else the seller's old answer.
+  const brand = productBrandName(product, { legacyKeys: false })
+  // Read once per mount: Date.now() in render isn't stable across renders.
+  const [now] = useState(() => Date.now())
   const isNew = product.created_at
-    ? new Date(product.created_at) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    ? new Date(product.created_at).getTime() > now - 7 * 24 * 60 * 60 * 1000
     : false
 
   return (
@@ -62,6 +68,9 @@ const ProductCardHorizontal = ({ product, currency = 'USD' }: ProductCardHorizon
       {/* Product Info */}
       <div className="flex flex-1 flex-col justify-between">
         <div>
+          {brand && (
+            <p className="mb-1 truncate text-xs font-semibold text-gray-500">{brand}</p>
+          )}
           <Link href={`/product/${product.id}`}>
             <h3 className="mb-2 line-clamp-2 text-base font-semibold text-gray-900 hover:text-blue-600 transition-colors">
               {product.title}

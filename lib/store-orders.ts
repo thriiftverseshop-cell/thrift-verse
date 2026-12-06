@@ -13,21 +13,23 @@ import dayjs from "dayjs";
  */
 
 export type StoreOrder = MyOrder &
-  Pick<Order, "quantity" | "offer_code_text" | "offer_discount_percent" | "offer_discount_amount">;
+  Pick<Order, "quantity" | "offer_code_text" | "offer_discount_percent" | "offer_discount_amount" | "offer_source" | "platform_offer_discount">;
 
-const STORE_ORDER_FIELDS = `${MY_ORDER_FIELDS}, quantity, offer_code_text, offer_discount_percent, offer_discount_amount`;
+const STORE_ORDER_FIELDS = `${MY_ORDER_FIELDS}, quantity, offer_code_text, offer_discount_percent, offer_discount_amount, offer_source`;
+// platform_offer_discount only exists once 072 is applied; asked for first,
+// dropped if the database doesn't have it yet.
+const STORE_ORDER_FIELDS_072 = `${STORE_ORDER_FIELDS}, platform_offer_discount`;
 
 // Stores sell far more than closets; this matches what the old Orders tab loaded.
 const LIMIT = 1000;
 
 /** Every order for the store's listings, newest first. null when the request fails. */
 export async function fetchStoreOrders(sellerId: string): Promise<StoreOrder[] | null> {
-  const { data, error } = await supabase
-    .from("orders")
-    .select(STORE_ORDER_FIELDS)
-    .eq("seller_id", sellerId)
-    .order("created_at", { ascending: false })
-    .limit(LIMIT);
+  const load = (fields: string) =>
+    supabase.from("orders").select(fields).eq("seller_id", sellerId).order("created_at", { ascending: false }).limit(LIMIT);
+  let { data, error } = await load(STORE_ORDER_FIELDS_072);
+  // 42703 = undefined column: 072 isn't applied yet.
+  if (error?.code === "42703") ({ data, error } = await load(STORE_ORDER_FIELDS));
   if (error) {
     console.error("Store orders load failed:", error);
     return null;

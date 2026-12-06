@@ -2,6 +2,8 @@
 
 import { sendProductNotReceivedEmail } from '@/lib/email/send';
 import { sendPushNotification } from '@/lib/expo-push';
+import { recordPlatformOfferUsage } from '@/lib/checkout/checkout-discount';
+import { platformFundedEarnings } from '@/lib/checkout/offer-stacking';
 import { orderAccessKey, samePhone } from '@/lib/order-access';
 import { rateLimit } from '@/lib/rateLimit';
 import { createServiceRoleClient } from '@/lib/supabase/server';
@@ -85,6 +87,15 @@ interface CreateOrderParams {
   // priced at. `items_subtotal` is then the negotiated price, and the caller
   // settles the offer (settle_price_offer_payment) once the order exists.
   price_offer_id?: string | null;
+  // Thriftverse offer (mobile migration 072): a discount Thriftverse pays for,
+  // automatic or by code. Platform-funded like an admin promo code: the seller
+  // earns on the full item subtotal. Usage is recorded here once the order
+  // exists (record_platform_offer_usage, idempotent per order).
+  platform_offer_id?: string | null;
+  platform_offer_discount?: number | null;
+  // The checkout's hold on that offer (migration 074): COD's own key, or the
+  // payment's transaction id. It becomes this order's usage.
+  platform_offer_hold_key?: string | null;
 }
 
 interface OrderItemInput {
@@ -93,6 +104,8 @@ interface OrderItemInput {
   quantity: number;
   price: number;
   cover_image?: string | null;
+  /** This line's Thriftverse offer discount (unit discount × quantity). */
+  discount_amount?: number | null;
 }
 
 interface CreateMultiProductOrderParams {
@@ -115,8 +128,15 @@ interface CreateMultiProductOrderParams {
   offer_code_text?: string | null;
   offer_discount_percent?: number | null;
   offer_discount_amount?: number | null;
+  // Admin promo code (platform-funded), as in CreateOrderParams.
+  offer_source?: 'seller' | 'admin' | null;
+  admin_offer_code_id?: string | null;
   free_delivery_campaign_id?: string | null;
   delivery_discount_amount?: number | null;
+  // Thriftverse offer (072); per-line discounts ride on items[].discount_amount.
+  platform_offer_id?: string | null;
+  platform_offer_discount?: number | null;
+  platform_offer_hold_key?: string | null;
 }
 
 function roundCurrency(value: number) {
@@ -189,16 +209,21 @@ export async function createOrder(
     // is applied before commission and shipping is excluded from the discount.
     const platformFeeRate = 0.05;
     const isAdminOffer = params.offer_source === 'admin';
+    const platformOfferDiscount = roundCurrency(
+      Number(params.platform_offer_discount ?? 0) || 0
+    );
+    const isPlatformOffer =
+      Boolean(params.platform_offer_id) && platformOfferDiscount > 0;
     let platformEarnings: number;
     let sellersEarning: number;
-    if (isAdminOffer) {
+    if (isAdminOffer || isPlatformOffer) {
       // Platform funds the discount: seller earns on the FULL subtotal, and the
       // discount is netted out of the platform's cut (can go negative).
-      const discountAmount = roundCurrency(itemsSubtotal - discountedItemsTotal);
-      sellersEarning = roundCurrency(itemsSubtotal - itemsSubtotal * platformFeeRate);
-      platformEarnings = roundCurrency(
-        itemsSubtotal * platformFeeRate - discountAmount
-      );
+      ({ sellersEarning, platformEarnings } = platformFundedEarnings({
+        itemsSubtotal,
+        discount: roundCurrency(itemsSubtotal - discountedItemsTotal),
+        feeRate: platformFeeRate,
+      }));
     } else {
       // Seller code (or no code): seller absorbs the discount (original math).
       platformEarnings = roundCurrency(discountedItemsTotal * platformFeeRate);
@@ -253,6 +278,13 @@ export async function createOrder(
         ...(params.price_offer_id
           ? { price_offer_id: params.price_offer_id }
           : {}),
+        // Same for a Thriftverse offer (072).
+        ...(isPlatformOffer
+          ? {
+              platform_offer_id: params.platform_offer_id,
+              platform_offer_discount: platformOfferDiscount,
+            }
+          : {}),
       })
       .select()
       .single();
@@ -263,6 +295,16 @@ export async function createOrder(
         success: false,
         error: error.message,
       };
+    }
+
+    if (isPlatformOffer) {
+      await recordPlatformOfferUsage({
+        offerId: params.platform_offer_id!,
+        orderId: data.id,
+        buyerEmail: params.buyer_email,
+        discount: platformOfferDiscount,
+        holdKey: params.platform_offer_hold_key,
+      });
     }
 
     // Settle a make-an-offer price BEFORE the stock decrement below. Taking
@@ -411,10 +453,27 @@ export async function createMultiProductOrder(
     }
 
     const platformFeeRate = 0.05;
-    let platformEarnings = roundCurrency(discountedItemsTotal * platformFeeRate);
-    const sellersEarning = roundCurrency(
-      discountedItemsTotal - platformEarnings
+    const isAdminOffer = params.offer_source === 'admin';
+    const platformOfferDiscount = roundCurrency(
+      Number(params.platform_offer_discount ?? 0) || 0
     );
+    const isPlatformOffer =
+      Boolean(params.platform_offer_id) && platformOfferDiscount > 0;
+    let platformEarnings: number;
+    let sellersEarning: number;
+    if (isAdminOffer || isPlatformOffer) {
+      // Platform-funded (promo code or Thriftverse offer): the seller earns on
+      // the FULL subtotal and the discount comes out of the platform's cut.
+      ({ sellersEarning, platformEarnings } = platformFundedEarnings({
+        itemsSubtotal,
+        discount: roundCurrency(itemsSubtotal - discountedItemsTotal),
+        feeRate: platformFeeRate,
+      }));
+    } else {
+      // Seller code (or no code): the seller absorbs the discount.
+      platformEarnings = roundCurrency(discountedItemsTotal * platformFeeRate);
+      sellersEarning = roundCurrency(discountedItemsTotal - platformEarnings);
+    }
 
     // A covered delivery is a platform subsidy — it comes out of the platform's
     // cut, never the seller's, so sellersEarning above is deliberately computed
@@ -447,12 +506,26 @@ export async function createMultiProductOrder(
         sellers_earning: sellersEarning,
         platform_earnings: platformEarnings,
         buyer_notes: params.buyer_notes || null,
-        offer_code_id: params.offer_code_id || null,
+        // offer_code_id only ever references a SELLER code (FK-safe); promo
+        // codes are tracked via admin_offer_code_id + offer_source.
+        offer_code_id: isAdminOffer ? null : params.offer_code_id || null,
         offer_code_text: params.offer_code_text || null,
         offer_discount_percent: params.offer_discount_percent ?? null,
         offer_discount_amount: params.offer_discount_amount ?? null,
+        admin_offer_code_id: isAdminOffer
+          ? params.admin_offer_code_id || null
+          : null,
+        offer_source: params.offer_source ?? null,
         free_delivery_campaign_id: params.free_delivery_campaign_id || null,
         delivery_discount_amount: deliveryDiscount > 0 ? deliveryDiscount : null,
+        // Only written when a Thriftverse offer applies, so a database without
+        // migration 072 keeps accepting every other order.
+        ...(isPlatformOffer
+          ? {
+              platform_offer_id: params.platform_offer_id,
+              platform_offer_discount: platformOfferDiscount,
+            }
+          : {}),
       })
       .select()
       .single();
@@ -465,7 +538,9 @@ export async function createMultiProductOrder(
       };
     }
 
-    // Create order items
+    // Create order items. discount_amount (072) is the line's Thriftverse
+    // offer discount; it is set on every row (0 for lines the offer doesn't
+    // cover), and only when an offer applies, for the same reason as above.
     const orderItems = params.items.map((item) => ({
       order_id: order.id,
       product_id: item.product_id,
@@ -473,6 +548,9 @@ export async function createMultiProductOrder(
       quantity: item.quantity,
       price: item.price,
       cover_image: item.cover_image || null,
+      ...(isPlatformOffer
+        ? { discount_amount: roundCurrency(Number(item.discount_amount ?? 0) || 0) }
+        : {}),
     }));
 
     const { error: itemsError } = await supabase
@@ -487,6 +565,17 @@ export async function createMultiProductOrder(
         success: false,
         error: 'Failed to create order items',
       };
+    }
+
+    // After the items, so a rolled-back order never holds an offer use.
+    if (isPlatformOffer) {
+      await recordPlatformOfferUsage({
+        offerId: params.platform_offer_id!,
+        orderId: order.id,
+        buyerEmail: params.buyer_email,
+        discount: platformOfferDiscount,
+        holdKey: params.platform_offer_hold_key,
+      });
     }
 
     // Decrement product availability for each item.

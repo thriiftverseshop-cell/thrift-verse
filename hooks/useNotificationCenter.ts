@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { Events, track } from "@/lib/analytics/events";
 import { groupNotifications, notificationHref } from "@/lib/notification-feed";
 import type { AppNotification } from "@/lib/types/database";
 import {
@@ -64,6 +65,7 @@ export function useNotificationCenter() {
     onRefresh,
 
     open: (item: AppNotification) => {
+      track(Events.NOTIFICATION_OPENED);
       if (!item.is_read) dispatch(markAsRead(item.id));
       const href = notificationHref(item);
       if (href) router.push(href as never);

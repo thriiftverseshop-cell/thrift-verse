@@ -47,7 +47,7 @@ export default function ThriftBuddyPage() {
 
       {/* Chat Interface */}
       <main className="flex-1 overflow-hidden">
-        <ChatInterface />
+        <ChatInterface assistant="thrift-buddy" />
       </main>
     </div>
   );

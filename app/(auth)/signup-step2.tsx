@@ -6,6 +6,7 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useOtpVerification } from "@/hooks/useOtpVerification";
+import { Events, track } from "@/lib/analytics/events";
 import { clearSignupDraft, getSignupDraft } from "@/lib/auth/signupDraft";
 import { checkUsernameExists } from "@/lib/database-helpers";
 import { maskEmail } from "@/lib/mask-email";
@@ -91,6 +92,7 @@ export default function SignupStep2Screen() {
 
   /** Abandon a verification that can never complete and offer the real door. */
   const leaveForSignIn = async () => {
+    track(Events.SIGNUP_EMAIL_TAKEN);
     await clearSignupDraft();
     dispatch(setFormData({ email: "", password: "" }));
     toast.info("This email is already registered. Please sign in.");
@@ -183,6 +185,7 @@ export default function SignupStep2Screen() {
   // return to step 1 to re-enter. The abandoned unconfirmed account self-expires
   // (migration 026), freeing the address for its real owner.
   const handleChangeEmail = async () => {
+    track(Events.SIGNUP_EMAIL_CHANGED);
     await clearSignupDraft();
     dispatch(setFormData({ email: "", password: "" }));
     router.replace("/(auth)/signup-step1");
@@ -217,6 +220,7 @@ export default function SignupStep2Screen() {
       });
 
       if (error || !data.user) {
+        track(Events.SIGNUP_CODE_FAILED);
         const isExpired =
           error?.message?.toLowerCase().includes("expired") ||
           error?.message?.toLowerCase().includes("invalid");
@@ -258,6 +262,7 @@ export default function SignupStep2Screen() {
         profileImageUrl = upload.success ? (upload.url ?? null) : null;
         if (!upload.success) {
           console.error("Profile image upload failed:", upload.error);
+          track(Events.UPLOAD_FAILED);
         }
       } else {
         profileImageUrl = localPhoto || null;
@@ -313,6 +318,7 @@ export default function SignupStep2Screen() {
       dispatch(setFormData({ password: "" }));
       await dispatch(fetchUserProfile(data.user.id));
 
+      track(Events.SIGNUP_EMAIL_VERIFIED);
       // Replace (not push): the email is now confirmed, so the OTP screen must not
       // remain in the back stack. Replacing also means a re-entrant call can't
       // stack a second copy of the success screen.
@@ -353,6 +359,8 @@ export default function SignupStep2Screen() {
         return;
       }
 
+      // Only the tap counts: the silent resend on resume is not a user choice.
+      track(Events.SIGNUP_CODE_RESENT);
       toast.success("A new verification code has been sent to your email.");
 
       restartTimer();

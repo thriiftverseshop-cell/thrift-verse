@@ -13,6 +13,10 @@ import type { Profile, ProductWithStore } from "@/lib/types/database";
 export interface ProductSearch {
   query: string;
   category: string | null;
+  /** A sub-category of `category` (071), or null for the whole category. */
+  subcategoryId?: string | null;
+  /** One brand (075), or null for every brand. */
+  brandId?: string | null;
   filters: ExploreFilters;
   /** The buyer's picks, from Home's "Picked for you › See all". */
   picks?: ShoppingPicks | null;
@@ -35,6 +39,50 @@ function likeTerm(query: string): string {
   return query.replace(/[%_,()\\*]/g, " ").replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Whether products have brand_name (075) for text search to look in. Unknown
+ * until a search finds out: a 42703 "no such column" answer means 075 isn't
+ * applied, and every later search leaves brand_name out.
+ */
+let brandNameColumn: boolean | null = null;
+
+/** Forget what the last search learned about brand_name — for tests. */
+export function resetBrandSearchForTests() {
+  brandNameColumn = null;
+}
+
+/** The text-search half of the filter: title, description, category and (075) brand. */
+export function textFilter(term: string, withBrand: boolean): string | null {
+  if (!term) return null;
+  const columns = ["title", "description", "category", ...(withBrand ? ["brand_name"] : [])];
+  return columns.map((column) => `${column}.ilike.%${term}%`).join(",");
+}
+
+/**
+ * Runs a products query, retrying once without brand_name if the column
+ * isn't there yet. Only a text search names the column, so only it can fail so.
+ */
+interface QueryResult {
+  data?: any;
+  count?: number | null;
+  error: { code?: string; message?: string } | null;
+}
+
+async function withBrandFallback(
+  search: ProductSearch,
+  run: (withBrand: boolean) => PromiseLike<QueryResult>,
+): Promise<QueryResult> {
+  const tryBrand = brandNameColumn !== false && !!likeTerm(search.query);
+  const result = await run(tryBrand);
+  if (!tryBrand) return result;
+  if (result.error?.code === "42703") {
+    brandNameColumn = false;
+    return run(false);
+  }
+  if (!result.error) brandNameColumn = true;
+  return result;
+}
+
 /** Store ids in a district, or null when there's no district filter. */
 async function storeIdsInDistrict(district: string | null): Promise<string[] | null> {
   if (!district) return null;
@@ -48,8 +96,14 @@ async function storeIdsInDistrict(district: string | null): Promise<string[] | n
  * Supabase builder is thenable, so returning it from an async function runs
  * it on the spot and hands back { data, error } instead of the builder.
  */
-function buildProductQuery(search: ProductSearch, storeIds: string[] | null, select: string, head: boolean) {
-  const { query, category, filters, picks } = search;
+function buildProductQuery(
+  search: ProductSearch,
+  storeIds: string[] | null,
+  select: string,
+  head: boolean,
+  withBrand: boolean,
+) {
+  const { query, category, subcategoryId, brandId, filters, picks } = search;
 
   let q: any = supabase
     .from("products")
@@ -62,12 +116,14 @@ function buildProductQuery(search: ProductSearch, storeIds: string[] | null, sel
   q = onlyVisibleSellers(q);
 
   const term = likeTerm(query);
-  const text = term ? `title.ilike.%${term}%,description.ilike.%${term}%,category.ilike.%${term}%` : null;
+  const text = textFilter(term, withBrand);
   const picked = picks ? picksFilter(picks) : null;
   // One `or` param holding both — text AND picks — rather than two `or` params.
   if (text && picked) q = q.or(`and(or(${text}),or(${picked}))`);
   else if (text || picked) q = q.or((text ?? picked) as string);
   if (category) q = q.eq("category", category);
+  if (subcategoryId) q = q.eq("subcategory_id", subcategoryId);
+  if (brandId) q = q.eq("brand_id", brandId);
   if (storeIds) q = q.in("store_id", storeIds.length ? storeIds : ["00000000-0000-0000-0000-000000000000"]);
   if (filters.minPrice !== null) q = q.gte("price", filters.minPrice);
   if (filters.maxPrice !== null) q = q.lte("price", filters.maxPrice);
@@ -86,11 +142,13 @@ function buildProductQuery(search: ProductSearch, storeIds: string[] | null, sel
 export async function searchProducts(search: ProductSearch, offset: number, limit: number): Promise<Page<ProductWithStore> | null> {
   try {
     const districtStoreIds = await storeIdsInDistrict(search.filters.district);
-    let q = buildProductQuery(search, districtStoreIds, "*", false);
     const { sort } = search.filters;
-    q = sort === "newest" ? q.order("created_at", { ascending: false }) : q.order("price", { ascending: sort === "price-asc" });
-    // Tied prices come back in any order per request; id pins it so pages don't overlap or skip.
-    const { data, error, count } = await q.order("id").range(offset, offset + limit - 1);
+    const { data, error, count } = await withBrandFallback(search, (withBrand) => {
+      let q = buildProductQuery(search, districtStoreIds, "*", false, withBrand);
+      q = sort === "newest" ? q.order("created_at", { ascending: false }) : q.order("price", { ascending: sort === "price-asc" });
+      // Tied prices come back in any order per request; id pins it so pages don't overlap or skip.
+      return q.order("id").range(offset, offset + limit - 1);
+    });
     if (error) throw error;
     return { data: await attachStores(data ?? []), count: count ?? 0 };
   } catch (error) {
@@ -103,7 +161,9 @@ export async function searchProducts(search: ProductSearch, offset: number, limi
 export async function countProducts(search: ProductSearch): Promise<number | null> {
   try {
     const districtStoreIds = await storeIdsInDistrict(search.filters.district);
-    const { count, error } = await buildProductQuery(search, districtStoreIds, "id", true);
+    const { count, error } = await withBrandFallback(search, (withBrand) =>
+      buildProductQuery(search, districtStoreIds, "id", true, withBrand),
+    );
     if (error) throw error;
     return count ?? 0;
   } catch (error) {

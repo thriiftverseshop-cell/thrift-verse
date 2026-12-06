@@ -5,6 +5,8 @@ export interface ProductHeadlineProps {
   price: number;
   /** Seller's original price vs `price` — shown struck through with a "-55%" pill. */
   discount?: ProductDiscount | null;
+  /** A live Thriftverse offer (useProductSale): its price leads, the list price is struck, "15% off" — wins over `discount`. */
+  sale?: { salePrice: number; listPrice: number; badge: string } | null;
   available: boolean;
   /** products.availability_count. */
   stock: number;

@@ -1,6 +1,7 @@
 'use client';
 
 import { findOrderByCodeOrId } from '@/actions/orders';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -28,9 +29,11 @@ export default function TrackOrderForm() {
     const result = await findOrderByCodeOrId(query, mobile);
 
     if (result) {
+      trackClarity(ClarityEvents.ORDER_TRACKED);
       router.push(`/order/${result.id}?view=buyer&k=${result.key}`);
     } else {
       setLoading(false);
+      trackClarity(ClarityEvents.ERROR_SHOWN);
       setError('No order matches that code and number. Please check them and try again.');
     }
   }

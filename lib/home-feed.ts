@@ -126,9 +126,14 @@ export function isOrderInTransit(order: {
   return !["cancelled", "refunded", "completed"].includes(order.status ?? "");
 }
 
-/** Whether the buyer has an order on its way — drives the dot on Home's bag button. */
-export async function fetchHasOrderInTransit(buyerEmail?: string): Promise<boolean> {
-  if (!buyerEmail) return false;
+/** How many of the buyer's orders are on their way — the number on Home's bag button. */
+export async function fetchOrdersInTransitCount(buyerEmail?: string): Promise<number> {
+  if (!buyerEmail) return 0;
   const result = await getOrdersByBuyer(buyerEmail);
-  return (result.data ?? []).some(isOrderInTransit);
+  return (result.data ?? []).filter(isOrderInTransit).length;
+}
+
+/** Whether the buyer has an order on its way — drives the dot on the closet profile's bag button. */
+export async function fetchHasOrderInTransit(buyerEmail?: string): Promise<boolean> {
+  return (await fetchOrdersInTransitCount(buyerEmail)) > 0;
 }

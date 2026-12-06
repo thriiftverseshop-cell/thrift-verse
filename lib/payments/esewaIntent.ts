@@ -27,6 +27,12 @@ export interface EsewaIntentBookParams {
   buyerNotes?: string;
   offerCode?: string | null;
   /**
+   * A Thriftverse code offer (072) the buyer typed. Sent instead of
+   * offerCode; the server compares it with the automatic offer and keeps
+   * the bigger one.
+   */
+  platformOfferCode?: string | null;
+  /**
    * Make an offer: pay the accepted offer's price. Sent with the buyer's
    * Supabase access token so the server can check the deal is theirs; the
    * server prices it and refuses (4xx) a deal that can't be used.
@@ -90,6 +96,7 @@ export async function bookEsewaIntent(
   ];
   if (p.buyerNotes) parts.push(`buyerNotes=${enc(p.buyerNotes)}`);
   if (p.offerCode) parts.push(`offerCode=${enc(p.offerCode)}`);
+  if (p.platformOfferCode) parts.push(`platformOfferCode=${enc(p.platformOfferCode)}`);
   if (p.priceOfferId) parts.push(`priceOfferId=${enc(p.priceOfferId)}`);
   if (p.redirectUrl) parts.push(`redirectUrl=${enc(p.redirectUrl)}`);
 

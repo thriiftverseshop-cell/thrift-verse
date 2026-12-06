@@ -1,6 +1,8 @@
 'use client';
 
+import TrackOnView from '@/_components/analytics/TrackOnView';
 import PageLayout from '@/_components/common/PageLayout';
+import { ClarityEvents } from '@/lib/analytics/clarity';
 import Link from 'next/link';
 import {
   Store,
@@ -97,6 +99,7 @@ export default function HelpCenterPage() {
       title="Help Center"
       description="Find guides, tutorials, and answers to help you succeed on Thriftverse"
     >
+      <TrackOnView event={ClarityEvents.HELP_OPENED} />
       <div className="py-12">
         {/* Search Bar */}
         <div className="mb-12">

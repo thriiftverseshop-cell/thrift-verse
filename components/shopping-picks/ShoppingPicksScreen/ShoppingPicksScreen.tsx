@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography";
 import { colors, spacing } from "@/constants/tokens";
 import { useShoppingPreferences } from "@/hooks/useShoppingPreferences";
+import { Events, track } from "@/lib/analytics/events";
 import { effectivePicks, type ShoppingPicks } from "@/lib/shopping-preferences";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, StatusBar, StyleSheet, View } from "react-native";
@@ -32,6 +33,7 @@ export function ShoppingPicksScreen({ onDone }: ShoppingPicksScreenProps) {
     setSaving(true);
     setError(false);
     const saved = await save(effectivePicks(picks));
+    if (saved) track(Events.PICKED_FOR_YOU_SET);
     setSaving(false);
     if (saved) onDone();
     else setError(true);

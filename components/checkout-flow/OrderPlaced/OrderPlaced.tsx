@@ -29,6 +29,9 @@ export function OrderPlaced({ order, subtitle, coinsOnDelivery, busy, onDownload
   if (payment.offerDiscountAmount > 0) {
     rows.push({ label: `Discount${payment.offerCode ? ` · ${payment.offerCode}` : ""}`, value: `− ${formatRupees(payment.offerDiscountAmount)}`, tone: "success" });
   }
+  if ((payment.platformOfferDiscount ?? 0) > 0) {
+    rows.push({ label: "Thriftverse offer", value: `− ${formatRupees(payment.platformOfferDiscount ?? 0)}`, tone: "success" });
+  }
   const deliveryLabel = `Delivery · ${shipping.method === "branch" ? "branch pickup" : "home"}, NCM`;
   rows.push(
     shipping.deliveryDiscount > 0

@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { loadFollows, toggleFollow as toggleFollowThunk } from "@/store/followsSlice";
 import * as Haptics from "expo-haptics";
@@ -53,6 +54,7 @@ export function useFollows() {
       if (follow) Haptics.selectionAsync().catch(() => {});
       dispatch(toggleFollowThunk({ userId, targetId, follow }))
         .unwrap()
+        .then(() => track(follow ? Events.FOLLOW : Events.UNFOLLOW))
         .catch(() => toast.error(follow ? "Couldn't follow. Try again." : "Couldn't unfollow. Try again."));
     },
     [userId, followedIds, dispatch, toast],

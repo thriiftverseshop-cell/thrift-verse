@@ -1,6 +1,7 @@
 import type { DeleteInfo } from "@/components/data-privacy/DeleteModal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { Events, track } from "@/lib/analytics/events";
 import { getOrdersBySeller } from "@/lib/database-helpers";
 import { supabase } from "@/lib/supabase";
 import { SUPPORT_EMAIL } from "@/lib/support";
@@ -123,6 +124,7 @@ export function useDataPrivacy() {
           .update({ name: "Deleted User", profile_image: null, payment_username: null, payment_qr_image: null, store_username: null })
           .eq("id", user.id);
       }
+      track(Events.ACCOUNT_DELETE_REQUESTED);
       await dispatch(signOutUser());
       dispatch(clearAuth());
       dispatch(clearProfile());

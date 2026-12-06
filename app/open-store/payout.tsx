@@ -4,6 +4,7 @@ import { OpenStoreStepLayout, OpenStoreUploadRow } from "@/components/open-store
 import { Typography } from "@/components/ui/Typography/Typography";
 import { openStoreRoute, OPEN_STORE_COMPLETE_MODE } from "@/constants/open-store";
 import { colors } from "@/constants/tokens";
+import { Events, track } from "@/lib/analytics/events";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { pickImage } from "@/lib/image-picker-helpers";
 import { saveOpenStoreStep } from "@/lib/open-store";
@@ -97,6 +98,7 @@ export default function OpenStorePayoutScreen() {
         const upload = await uploadPaymentQRImage(profile.id, qrImage);
         if (!upload.success || !upload.url) {
           console.error("Failed to upload QR image:", upload.error);
+          track(Events.UPLOAD_FAILED);
           setError("We couldn't upload your QR code. Please try again.");
           setLoading(false);
           return;
@@ -119,6 +121,9 @@ export default function OpenStorePayoutScreen() {
       // Refresh before leaving — the listing gates read
       // seller_onboarding_completed straight off the profile in Redux.
       await dispatch(fetchUserProfile(profile.id));
+      track(Events.PAYMENT_METHOD_SAVED);
+      // An existing store finishing its setup isn't opening a store.
+      if (!completing) track("store_open_step_payout");
       router.push(openStoreRoute("/open-store/verification", completing) as any);
     } catch (err) {
       console.error("Error in open-store payout step:", err);

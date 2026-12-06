@@ -2,6 +2,7 @@
 
 import type { WatchReel } from '@/actions/reels';
 import FadeImage from '@/_components/common/FadeImage';
+import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { useEffect, useRef, useState } from 'react';
 import { setVideoMuted, useVideoMuted } from './watch-utils';
 
@@ -51,6 +52,30 @@ export default function ReelMedia({
       ? 'object-contain'
       : 'object-cover';
 
+  // Analytics, once per time on screen: the video loops, so "watched in full"
+  // is the first pass reaching its end. Refs, as Strict Mode runs effects twice.
+  const counted = useRef({ viewed: false, full: false, last: 0 });
+  useEffect(() => {
+    if (!active) {
+      counted.current = { viewed: false, full: false, last: 0 };
+      return;
+    }
+    if (counted.current.viewed) return;
+    counted.current.viewed = true;
+    trackClarity(ClarityEvents.REEL_VIEWED);
+  }, [active]);
+  const noteProgress = (current: number, duration: number) => {
+    const seen = counted.current;
+    if (active && !seen.full && duration > 0) {
+      const looped = current < seen.last && seen.last >= duration * 0.8;
+      if (looped || current >= duration - 0.5) {
+        seen.full = true;
+        trackClarity(ClarityEvents.REEL_WATCHED_FULL);
+      }
+    }
+    seen.last = current;
+  };
+
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -97,12 +122,11 @@ export default function ReelMedia({
           onLoadedMetadata={(e) =>
             setTime({ current: 0, duration: e.currentTarget.duration })
           }
-          onTimeUpdate={(e) =>
-            setTime({
-              current: e.currentTarget.currentTime,
-              duration: e.currentTarget.duration,
-            })
-          }
+          onTimeUpdate={(e) => {
+            const { currentTime, duration } = e.currentTarget;
+            setTime({ current: currentTime, duration });
+            noteProgress(currentTime, duration);
+          }}
           className={`absolute inset-0 h-full w-full cursor-pointer ${fit}`}
         />
       )}

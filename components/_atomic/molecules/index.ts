@@ -37,8 +37,6 @@ export * from "./ProductRailCard";
 export * from "./ProfileCompletionCard";
 export * from "./ProfileStat";
 export * from "./ProgressSteps";
-export * from "./PromoArt";
-export * from "./PromoTicket";
 export * from "./QuantityRow";
 export * from "./RadioCard";
 export * from "./ReelGridCard";

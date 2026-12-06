@@ -1,4 +1,4 @@
-import { PRODUCT_CATEGORIES, type ProductCategory } from "@/constants/categories";
+import type { ProductCategory } from "@/constants/categories";
 import { type ClothingSize, isClothingSize, productMatchesSize } from "@/lib/size-preference";
 import type { ProductWithStore } from "@/lib/types/database";
 
@@ -13,10 +13,42 @@ import type { ProductWithStore } from "@/lib/types/database";
 export const SHOE_SIZES = ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45"] as const;
 export type ShoeSize = (typeof SHOE_SIZES)[number];
 
+/**
+ * The live categories (migration 014's names). Picks are saved by name on the
+ * profile, so this list is the set a saved pick may hold; picksFilter's
+ * "everything else" is built from it too.
+ */
+const SHOPPING_CATEGORIES = [
+  "Clothing",
+  "Shoes",
+  "Accessories & Jewelry",
+  "Bags",
+  "Electronics",
+  "Furniture",
+  "Books",
+  "Toys",
+  "Sports",
+  "Home & Garden",
+  "Beauty & Health",
+  "Automotive",
+  "Other",
+];
+
+/** Names 014 merged away — a pick saved under one carries over to its new home. */
+const RETIRED_CATEGORIES: Record<string, string> = {
+  Accessories: "Accessories & Jewelry",
+  Jewelry: "Accessories & Jewelry",
+  "Home & Decor": "Home & Garden",
+};
+
 /** Every category but "Other", which nobody sets out to shop for. */
-export const PICKABLE_CATEGORIES = PRODUCT_CATEGORIES.filter(
-  (category): category is Exclude<ProductCategory, "Other"> => category !== "Other",
-);
+export const PICKABLE_CATEGORIES = SHOPPING_CATEGORIES.filter((category) => category !== "Other");
+
+/** Saved or linked category names as picks: retired names moved on, unknown ones dropped, list order. */
+function knownCategories(names: unknown[]): ProductCategory[] {
+  const wanted = new Set(names.map((name) => (typeof name === "string" ? (RETIRED_CATEGORIES[name] ?? name) : name)));
+  return SHOPPING_CATEGORIES.filter((category) => wanted.has(category));
+}
 
 export interface ShoppingPicks {
   categories: ProductCategory[];
@@ -48,7 +80,7 @@ export function parsePreferences(raw: unknown): ShoppingPreferences {
   if (!raw || typeof raw !== "object") return NO_PICKS;
   const value = raw as Record<string, unknown>;
   const categories = Array.isArray(value.categories)
-    ? PRODUCT_CATEGORIES.filter((category) => (value.categories as unknown[]).includes(category))
+    ? knownCategories(value.categories)
     : [];
   return {
     categories,
@@ -187,7 +219,7 @@ function sizeClause(category: ProductCategory, pattern: string, operator: "imatc
  */
 export function picksFilter(picks: ShoppingPicks): string | null {
   const applied = effectivePicks(picks);
-  const categories = applied.categories.length ? applied.categories : PRODUCT_CATEGORIES;
+  const categories = applied.categories.length ? applied.categories : SHOPPING_CATEGORIES;
   const clauses: string[] = [];
   const open: ProductCategory[] = [];
 
@@ -226,7 +258,7 @@ export function picksToParams(picks: ShoppingPicks): PicksParams {
 /** Explore's route params back into picks; null when they carry none. */
 export function picksFromParams(params: PicksParams): ShoppingPicks | null {
   const picks = effectivePicks({
-    categories: PRODUCT_CATEGORIES.filter((category) => (params.cats ?? "").split(",").includes(category)),
+    categories: knownCategories((params.cats ?? "").split(",")),
     clothingSize: isClothingSize(params.size) ? params.size : null,
     shoeSize: isShoeSize(params.shoe) ? params.shoe : null,
   });

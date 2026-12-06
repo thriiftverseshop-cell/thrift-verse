@@ -1,9 +1,12 @@
+'use client';
+
 import AddToCartButton from '@/_components/AddToCartButton';
 import DiscountBadge from '@/_components/common/DiscountBadge';
 import FadeImage from '@/_components/common/FadeImage';
+import { usePlatformOffers } from '@/hooks/usePlatformOffers';
 import { pinTint } from '@/lib/card-layout';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
-import { formatProductPrice, getOriginalPrice } from '@/utils/formatPrice';
+import { formatProductPrice, getDisplayPrice } from '@/utils/formatPrice';
 import Link from 'next/link';
 
 interface RailCardProps {
@@ -15,12 +18,26 @@ interface RailCardProps {
 /**
  * A product in a homepage rail: photo with its saving and a quick-add button,
  * then category and city, name, and the price against the original.
+ *
+ * A client component for the live Thriftverse offers, as on ProductCard: the
+ * server renders the list price (or the seller's deal) and the sale price
+ * appears once the offers load.
  */
 export default function RailCard({ product, city }: RailCardProps) {
   const href = `/product/${product.id}`;
   const currency = product.store?.currency || 'NPR';
-  const original = getOriginalPrice(product.details, product.price);
-  const discount = original ? Math.round((1 - product.price / original) * 100) : 0;
+  const isSoldOut = product.availability_count === 0;
+  // Same price and saving as ProductCard: a live offer wins over a deal.
+  const liveOffers = usePlatformOffers();
+  const shown = getDisplayPrice(product, isSoldOut ? null : liveOffers);
+  const original = shown.wasPrice;
+  const discount = shown.percentOff;
+  // "Rs 200" for a fixed offer; percent offers and deals show the percent.
+  const badgeText =
+    shown.offerBadge && !shown.offerBadge.endsWith('% off')
+      ? shown.offerBadge.replace(/ off$/, '')
+      : undefined;
+  const showBadge = shown.offerBadge ? discount > 0 : discount >= 5;
 
   return (
     <article className="group flex w-[148px] shrink-0 snap-start flex-col gap-2 sm:w-[210px] sm:gap-2.5">
@@ -39,7 +56,9 @@ export default function RailCard({ product, city }: RailCardProps) {
               sizes="(max-width: 640px) 148px, 210px"
             />
           )}
-          {discount >= 5 && <DiscountBadge percent={discount} className="top-2 left-2 sm:top-2.5 sm:left-2.5" />}
+          {showBadge && (
+            <DiscountBadge percent={discount} text={badgeText} className="top-2 left-2 sm:top-2.5 sm:left-2.5" />
+          )}
         </Link>
         {product.store?.id && (
           <AddToCartButton
@@ -57,7 +76,7 @@ export default function RailCard({ product, city }: RailCardProps) {
           {product.title}
         </Link>
         <span className="mt-0.5 text-[13px] sm:text-[15px]">
-          <b className={discount >= 5 ? 'text-deal' : ''}>{formatProductPrice(product.price, currency)}</b>
+          <b className={showBadge ? 'text-deal' : ''}>{formatProductPrice(shown.price, currency)}</b>
           {original && (
             <s className="text-deal-was ml-1 text-[11px] sm:text-xs">
               {formatProductPrice(original, currency).replace(/^NPR\s*/, '')}

@@ -54,6 +54,10 @@ export interface OrderDetail {
     offerCode: string | null;
     offerDiscountPercent: number | null;
     offerDiscountAmount: number;
+    /** Which code system the discount came from (034); "admin" = paid by Thriftverse. */
+    offerSource?: "seller" | "admin" | null;
+    /** Thriftverse offer discount (072) — paid by Thriftverse; 0 when none. */
+    platformOfferDiscount?: number;
     total: number;
     sellersEarning: number;
   };

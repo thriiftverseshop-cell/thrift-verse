@@ -5,8 +5,10 @@ export interface HomeHeaderProps {
   profileCompletion?: number | null;
   /** Thrift Coin balance; null for guests (shows an invite instead). */
   coins: number | null;
-  hasOrderInTransit: boolean;
-  hasUnreadNotifications: boolean;
+  /** Orders on their way (processing / with the courier); 0 hides the badge. */
+  ordersInTransit: number;
+  /** Unread notifications; 0 hides the badge. */
+  unreadNotifications: number;
   onPressCoins: () => void;
   onPressOrders: () => void;
   onPressNotifications: () => void;

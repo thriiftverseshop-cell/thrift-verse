@@ -15,6 +15,7 @@ import { colors, spacing } from "@/constants/tokens";
 import { usePublicCloset } from "@/hooks/usePublicCloset";
 import { FOLLOW_AUTH_PROMPT, FOLLOW_LIST_AUTH_PROMPT } from "@/hooks/useFollows";
 import { SAVE_AUTH_PROMPT, useSavedProducts } from "@/hooks/useSavedProducts";
+import { cardBrandName } from "@/lib/brands";
 import { productImageUri } from "@/lib/home-feed";
 import { listingStatus } from "@/lib/listing-status";
 import { productDiscount } from "@/lib/product-discount";
@@ -159,8 +160,10 @@ export function PublicCloset({ closetId }: PublicClosetProps) {
                 <ProductGridCard
                   width={width}
                   title={product.title}
+                  brand={cardBrandName(product)}
                   price={product.price}
                   discount={productDiscount(product.details, product.price)}
+                  offerProduct={product}
                   imageUri={productImageUri(product)}
                   condition={product.condition}
                   status={status === "sold" ? "sold" : undefined}
