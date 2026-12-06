@@ -4,6 +4,7 @@ import { ReelsRailSection } from "@/components/buyer-home/ReelsRailSection";
 import { colors, radius, spacing } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useReelFeed } from "@/hooks/useReelFeed";
+import { cardBrandName } from "@/lib/brands";
 import { Events, track } from "@/lib/analytics/events";
 import { searchProducts, searchStores, type ExploreStore } from "@/lib/explore-search";
 import { productImageUri, toHomeReels } from "@/lib/home-feed";
@@ -89,8 +90,10 @@ export function AllResults(props: AllResultsProps) {
                         key={product.id}
                         width={cardWidth}
                         title={product.title}
+                        brand={cardBrandName(product)}
                         price={product.price}
                         discount={productDiscount(product.details, product.price)}
+                        offerProduct={product}
                         imageUri={productImageUri(product)}
                         condition={product.condition}
                         sellerHandle={product.store?.store_username}

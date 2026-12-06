@@ -8,6 +8,8 @@ import { useState } from "react";
 function toReceiptData(order: OrderDetail): ReceiptData {
   const quantity = order.quantity || 1;
   const subtotal = order.payment.subtotal;
+  // One discount per order: a code's, or a Thriftverse offer's (072).
+  const thriftverseOffer = order.payment.offerDiscountAmount > 0 ? 0 : (order.payment.platformOfferDiscount ?? 0);
   return {
     orderCode: order.orderCode,
     date: new Date(order.createdAt),
@@ -17,8 +19,8 @@ function toReceiptData(order: OrderDetail): ReceiptData {
     quantity,
     unitPrice: order.product.price || subtotal / Math.max(quantity, 1),
     subtotal,
-    offerCode: order.payment.offerCode,
-    discountAmount: order.payment.offerDiscountAmount,
+    offerCode: thriftverseOffer > 0 ? "Thriftverse offer" : order.payment.offerCode,
+    discountAmount: thriftverseOffer > 0 ? thriftverseOffer : order.payment.offerDiscountAmount,
     shippingFee: order.shipping.fee,
     deliveryDiscount: order.shipping.deliveryDiscount,
     total: order.payment.total,

@@ -45,6 +45,7 @@ export default function EsewaPaymentScreen() {
     district: string;
     buyerNotes?: string;
     offerCode?: string;
+    platformOfferCode?: string;
     priceOfferId?: string;
     amount?: string;
   }>();
@@ -69,6 +70,7 @@ export default function EsewaPaymentScreen() {
       district: params.district,
       buyerNotes: params.buyerNotes,
       offerCode: params.offerCode ?? null,
+      platformOfferCode: params.platformOfferCode ?? null,
       priceOfferId: params.priceOfferId ?? null,
       // exp://… in Expo Go, thriftverse://… in a dev or store build.
       redirectUrl: ExpoLinking.createURL("payment/callback"),

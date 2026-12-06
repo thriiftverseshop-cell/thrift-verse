@@ -1,5 +1,5 @@
 import { FilterGroup, SelectableChip } from "@/components/_atomic/molecules";
-import { CATEGORY_ICONS } from "@/components/buyer-home/HomeCategories";
+import { categoryIcon } from "@/components/buyer-home/HomeCategories";
 import { CLOTHING_SIZES } from "@/lib/size-preference";
 import { asksClothingSize, asksShoeSize, PICKABLE_CATEGORIES, SHOE_SIZES } from "@/lib/shopping-preferences";
 import React from "react";
@@ -24,7 +24,7 @@ export function ShoppingPicksForm({ picks, onChange }: ShoppingPicksFormProps) {
               key={category}
               role="checkbox"
               label={category}
-              icon={CATEGORY_ICONS[category]}
+              icon={categoryIcon(category)}
               selected={on}
               onPress={() =>
                 onChange({

@@ -4,6 +4,7 @@ import {
   SectionHeader,
 } from "@/components/_atomic/molecules";
 import { spacing } from "@/constants/tokens";
+import { cardBrandName } from "@/lib/brands";
 import { productImageUri } from "@/lib/home-feed";
 import { productDiscount } from "@/lib/product-discount";
 import React from "react";
@@ -49,8 +50,10 @@ export function ProductGridSection({
               <ProductGridCard
                 key={product.id}
                 title={product.title}
+                brand={cardBrandName(product)}
                 price={product.price}
                 discount={productDiscount(product.details, product.price)}
+                offerProduct={product}
                 imageUri={productImageUri(product)}
                 condition={product.condition}
                 sellerHandle={product.store?.store_username}

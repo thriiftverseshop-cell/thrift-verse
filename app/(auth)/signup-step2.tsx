@@ -92,6 +92,7 @@ export default function SignupStep2Screen() {
 
   /** Abandon a verification that can never complete and offer the real door. */
   const leaveForSignIn = async () => {
+    track(Events.SIGNUP_EMAIL_TAKEN);
     await clearSignupDraft();
     dispatch(setFormData({ email: "", password: "" }));
     toast.info("This email is already registered. Please sign in.");
@@ -184,6 +185,7 @@ export default function SignupStep2Screen() {
   // return to step 1 to re-enter. The abandoned unconfirmed account self-expires
   // (migration 026), freeing the address for its real owner.
   const handleChangeEmail = async () => {
+    track(Events.SIGNUP_EMAIL_CHANGED);
     await clearSignupDraft();
     dispatch(setFormData({ email: "", password: "" }));
     router.replace("/(auth)/signup-step1");
@@ -218,6 +220,7 @@ export default function SignupStep2Screen() {
       });
 
       if (error || !data.user) {
+        track(Events.SIGNUP_CODE_FAILED);
         const isExpired =
           error?.message?.toLowerCase().includes("expired") ||
           error?.message?.toLowerCase().includes("invalid");
@@ -315,7 +318,7 @@ export default function SignupStep2Screen() {
       dispatch(setFormData({ password: "" }));
       await dispatch(fetchUserProfile(data.user.id));
 
-      track("signup_step_2");
+      track(Events.SIGNUP_EMAIL_VERIFIED);
       // Replace (not push): the email is now confirmed, so the OTP screen must not
       // remain in the back stack. Replacing also means a re-entrant call can't
       // stack a second copy of the success screen.
@@ -356,6 +359,8 @@ export default function SignupStep2Screen() {
         return;
       }
 
+      // Only the tap counts: the silent resend on resume is not a user choice.
+      track(Events.SIGNUP_CODE_RESENT);
       toast.success("A new verification code has been sent to your email.");
 
       restartTimer();

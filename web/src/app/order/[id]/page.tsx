@@ -112,6 +112,8 @@ export default async function OrderDetailsPage({
     order.offer_discount_amount ??
     Math.max(0, itemsSubtotal - discountedItemsTotal);
   const hasOffer = Boolean(order.offer_code_text) && offerDiscountAmount > 0;
+  // A Thriftverse offer (072) has no code text; it gets its own line.
+  const platformOfferDiscount = Number(order.platform_offer_discount) || 0;
   // Canonical check — matches 'COD', legacy 'Cash on Delivery', 'cod', etc.
   const paymentMethod = normalizePaymentMethod(order.payment_method);
   const isCodOrder = paymentMethod === PAYMENT_METHOD.COD;
@@ -281,6 +283,12 @@ export default async function OrderDetailsPage({
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Offer {order.offer_code_text}</dt>
                 <dd className="text-deal font-semibold">−{money(offerDiscountAmount)}</dd>
+              </div>
+            )}
+            {!hasOffer && platformOfferDiscount > 0 && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">Thriftverse offer</dt>
+                <dd className="text-deal font-semibold">−{money(platformOfferDiscount)}</dd>
               </div>
             )}
             {(shippingFee > 0 || deliveryWasFree) && (

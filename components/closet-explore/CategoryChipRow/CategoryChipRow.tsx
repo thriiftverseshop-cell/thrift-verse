@@ -1,13 +1,14 @@
 import { SelectableChip } from "@/components/_atomic/molecules";
-import { PRODUCT_CATEGORIES } from "@/constants/categories";
 import { spacing } from "@/constants/tokens";
 import { Events, track } from "@/lib/analytics/events";
+import { useAppSelector } from "@/store/hooks";
 import React from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import type { CategoryChipRowProps } from "./CategoryChipRow.types";
 
-/** Explore discovery — "All" plus every product category as one sideways chip row. */
+/** Explore discovery — "All" plus every admin-managed category as one sideways chip row. */
 export function CategoryChipRow({ selected, onSelect }: CategoryChipRowProps) {
+  const categories = useAppSelector((state) => state.categories.categories);
   return (
     <ScrollView
       horizontal
@@ -17,15 +18,15 @@ export function CategoryChipRow({ selected, onSelect }: CategoryChipRowProps) {
       accessibilityRole="radiogroup"
     >
       <SelectableChip size="sm" label="All" selected={selected === null} onPress={() => onSelect(null)} />
-      {PRODUCT_CATEGORIES.map((category) => (
+      {categories.map(({ id, name }) => (
         <SelectableChip
-          key={category}
+          key={id}
           size="sm"
-          label={category}
-          selected={selected === category}
+          label={name}
+          selected={selected === name}
           onPress={() => {
             track(Events.CATEGORY_SELECTED);
-            onSelect(category);
+            onSelect(name);
           }}
         />
       ))}

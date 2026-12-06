@@ -13,8 +13,15 @@ import { STORE_ORDER_FILTERS, type StoreOrder, type StoreOrderFilter } from "@/l
 
 type Badge = { label: string; tone: StatusTone };
 
-/** "SAVE10 · 10% off" — the offer the buyer used, or null. */
+/**
+ * "SAVE10 · 10% off" — the offer the buyer used, or null. A discount
+ * Thriftverse paid for (a Thriftverse offer or a promo code) says so: the
+ * store is paid on the full price.
+ */
 export function offerNote(order: StoreOrder): string | null {
+  if ((Number(order.platform_offer_discount) || 0) > 0 || (order.offer_source === "admin" && order.offer_discount_amount)) {
+    return "Thriftverse discount · you're paid full price";
+  }
   if (!order.offer_code_text || !order.offer_discount_amount) return null;
   const off = order.offer_discount_percent
     ? `${order.offer_discount_percent}% off`

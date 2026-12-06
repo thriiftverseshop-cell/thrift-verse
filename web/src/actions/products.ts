@@ -1,6 +1,7 @@
 'use server';
 
 import { PRODUCT_CARD_COLUMNS } from '@/lib/db/columns';
+import { selectWithBrandColumns, selectWithOfferColumns } from '@/lib/db/offer-columns';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import {
@@ -315,35 +316,42 @@ export async function getProductsByStoreId(
 
     // Fetch products
     // Explicit columns, never '*': see lib/db/columns. This runs on every
-    // storefront render, which is currently uncached.
-    let query = supabase
-      .from('products')
-      .select(PRODUCT_CARD_COLUMNS, { count: 'exact' })
-      .eq('store_id', storeId)
-      .eq('is_active', true)
-      .order('created_at', { ascending: false });
+    // storefront render, which is currently uncached. Plus the
+    // Thriftverse-offer columns once migrations 071/072 add them, and the
+    // brand columns once 075 does.
+    const { data: products, error, count } = await selectWithOfferColumns(
+      PRODUCT_CARD_COLUMNS,
+      (withOffers) => selectWithBrandColumns(withOffers, (columns) => {
+        let query = supabase
+          .from('products')
+          .select(columns, { count: 'exact' })
+          .eq('store_id', storeId)
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
 
-    // Filter by status if provided
-    if (options?.status) {
-      query = query.eq('status', options.status);
+        // Filter by status if provided
+        if (options?.status) {
+          query = query.eq('status', options.status);
 
-      // Exclude sold-out items (stock 0) from "available" store listings.
-      if (options.status === 'available') {
-        query = query.gt('availability_count', 0);
-      }
-    }
+          // Exclude sold-out items (stock 0) from "available" store listings.
+          if (options.status === 'available') {
+            query = query.gt('availability_count', 0);
+          }
+        }
 
-    // Apply pagination
-    if (options?.limit) {
-      query = query.limit(options.limit);
-    }
+        // Apply pagination
+        if (options?.limit) {
+          query = query.limit(options.limit);
+        }
 
-    if (options?.offset) {
-      const rangeEnd = options.offset + (options.limit || 10) - 1;
-      query = query.range(options.offset, rangeEnd);
-    }
+        if (options?.offset) {
+          const rangeEnd = options.offset + (options.limit || 10) - 1;
+          query = query.range(options.offset, rangeEnd);
+        }
 
-    const { data: products, error, count } = await query;
+        return query;
+      })
+    );
 
     if (error) {
       console.error('Error fetching products by store ID:', error);

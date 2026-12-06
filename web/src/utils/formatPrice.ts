@@ -1,3 +1,11 @@
+import {
+  bestAutoOffer,
+  minOrderText,
+  offerBadgeText,
+  type LivePlatformOffer,
+  type OfferProduct,
+} from '@/lib/platform-offers'
+
 /**
  * Currency configuration with symbols
  */
@@ -140,4 +148,52 @@ export function formatAmount(amount: number, currency: string): string {
   return Number.isInteger(amount)
     ? formatProductPrice(amount, currency)
     : formatCheckoutPrice(amount, currency)
+}
+
+/**
+ * The price to show for a product, with any saving: a live Thriftverse offer
+ * (app migration 072) wins over the seller's "original price" deal, so a card
+ * never shows two different savings.
+ *
+ * - offer: `price` is the sale price, `wasPrice` the list price, `badge`
+ *   "15% off" / "Rs 200 off".
+ * - deal: `price` is the list price, `wasPrice` the seller's original price.
+ * - neither: just the list price.
+ */
+export interface DisplayPrice {
+  price: number
+  wasPrice: number | null
+  /** Whole-number % saved off `wasPrice` (0 when there is none). */
+  percentOff: number
+  /** Thriftverse offer badge text, or null for a seller deal / no saving. */
+  offerBadge: string | null
+  /** "On orders of Rs 1,000 or more" when the offer has a minimum order. */
+  offerNote: string | null
+}
+
+export function getDisplayPrice(
+  product: OfferProduct & {
+    details?: Record<string, string | number | null> | null
+  },
+  liveOffers: readonly LivePlatformOffer[] | null | undefined
+): DisplayPrice {
+  const listPrice = Number(product.price)
+  const best = bestAutoOffer(product, liveOffers)
+  if (best) {
+    return {
+      price: best.salePrice,
+      wasPrice: best.listPrice,
+      percentOff: getDiscountPercent(best.listPrice, best.salePrice),
+      offerBadge: offerBadgeText(best.offer),
+      offerNote: minOrderText(best.offer),
+    }
+  }
+  const original = getOriginalPrice(product.details, listPrice)
+  return {
+    price: listPrice,
+    wasPrice: original,
+    percentOff: original ? getDiscountPercent(original, listPrice) : 0,
+    offerBadge: null,
+    offerNote: null,
+  }
 }

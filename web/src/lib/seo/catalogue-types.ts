@@ -1,4 +1,4 @@
-import type { Profile } from '@/types/database'
+import type { Authenticity, Profile } from '@/types/database'
 
 /**
  * The product shape the catalogue carries.
@@ -26,6 +26,18 @@ export type CatalogueProduct = {
   details: Record<string, string | number | null>
   created_at: string
   updated_at: string
+  // Thriftverse offers (app migrations 071 / 072): what the sale-price math
+  // reads. Only present once those columns exist (see lib/db/offer-columns).
+  category_id?: string | null
+  subcategory_id?: string | null
+  price_changed_at?: string | null
+  // Brands (app migration 075): the picked brand, its name (kept by a trigger,
+  // so a brand waiting for approval still shows), the seller's "Is it
+  // original?" answer and a waiting sub-category's name. Absent before 075.
+  brand_id?: string | null
+  brand_name?: string | null
+  authenticity?: Authenticity | null
+  subcategory_name?: string | null
   store: Pick<Profile, 'id' | 'name' | 'store_username' | 'currency'> | null
 }
 

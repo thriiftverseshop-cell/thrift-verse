@@ -7,10 +7,11 @@ import Header from '@/_components/common/Header';
 import VerifiedBadge from '@/_components/common/VerifiedBadge';
 import { copyLink, shareProduct } from '@/_components/product/share';
 import { useCart } from '@/contexts/CartContext';
+import { usePlatformOffers } from '@/hooks/usePlatformOffers';
 import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { writeWatchQuery } from '@/lib/watch-url';
 import { getStorefrontUrl } from '@/utils/domainHelpers';
-import { formatProductPrice, getOriginalPrice } from '@/utils/formatPrice';
+import { formatProductPrice, getDisplayPrice } from '@/utils/formatPrice';
 import {
   ChevronDown,
   ChevronUp,
@@ -367,7 +368,11 @@ function PlayerSlide({
   const { paused, time, togglePlay } = playback;
   const duration = time.duration || reel.duration_ms / 1000;
   const [first] = reel.products;
-  const firstOriginal = getOriginalPrice(first.details, first.price);
+  // Same price as ProductCard: a live Thriftverse offer, else the seller's
+  // deal; no offer on a sold piece.
+  const liveOffers = usePlatformOffers();
+  const firstShown = getDisplayPrice(first, first.availability_count > 0 ? liveOffers : null);
+  const firstOriginal = firstShown.wasPrice;
   const { author } = reel;
   const authorMeta = [
     author.username && `@${author.username}`,
@@ -460,7 +465,7 @@ function PlayerSlide({
             <b className="truncate text-sm">{first.title}</b>
             <span className="text-[13px]">
               <b className={firstOriginal ? 'text-deal' : ''}>
-                {formatProductPrice(first.price, first.currency)}
+                {formatProductPrice(firstShown.price, first.currency)}
               </b>{' '}
               {firstOriginal && (
                 <s className="text-deal-was text-xs">{firstOriginal.toLocaleString('en-IN')}</s>
@@ -493,7 +498,9 @@ const productMeta = (product: WatchProduct, district?: string | null) =>
  * video stays the focus. */
 function ShopPanel({ reel, onSeeAll }: { reel: WatchReel; onSeeAll: () => void }) {
   const [first] = reel.products;
-  const original = getOriginalPrice(first.details, first.price);
+  const liveOffers = usePlatformOffers();
+  const shown = getDisplayPrice(first, first.availability_count > 0 ? liveOffers : null);
+  const original = shown.wasPrice;
   const count = reel.products.length;
 
   return (
@@ -524,9 +531,12 @@ function ShopPanel({ reel, onSeeAll }: { reel: WatchReel; onSeeAll: () => void }
         </Link>
         <span className="text-muted text-[13px]">{productMeta(first, reel.author.district)}</span>
         <span className="mt-1 text-lg">
-          <b className={original ? 'text-deal' : ''}>{formatProductPrice(first.price, first.currency)}</b>{' '}
+          <b className={original ? 'text-deal' : ''}>{formatProductPrice(shown.price, first.currency)}</b>{' '}
           {original && (
             <s className="text-deal-was text-sm">{formatProductPrice(original, first.currency)}</s>
+          )}
+          {shown.offerBadge && (
+            <span className="text-deal-was ml-1.5 text-[13px] font-bold">{shown.offerBadge}</span>
           )}
         </span>
       </div>
@@ -556,6 +566,7 @@ function ShopPanel({ reel, onSeeAll }: { reel: WatchReel; onSeeAll: () => void }
 function ShopSheet({ reel, onClose }: { reel: WatchReel; onClose: () => void }) {
   const { isInitialized, getTotalItemsCount } = useCart();
   const cartCount = isInitialized ? getTotalItemsCount() : 0;
+  const liveOffers = usePlatformOffers();
   const count = reel.products.length;
   const store = reel.author.name ?? reel.products[0].store_name;
 
@@ -592,7 +603,8 @@ function ShopSheet({ reel, onClose }: { reel: WatchReel; onClose: () => void }) 
         </div>
         <div className="hide-scrollbar flex flex-col gap-2.5 overflow-y-auto overscroll-contain px-[18px] pb-2">
           {reel.products.map((product) => {
-            const original = getOriginalPrice(product.details, product.price);
+            const shown = getDisplayPrice(product, product.availability_count > 0 ? liveOffers : null);
+            const original = shown.wasPrice;
             return (
               <div key={product.id} className="bg-panel flex items-center gap-3 rounded-[18px] p-2">
                 <Link
@@ -616,7 +628,7 @@ function ShopSheet({ reel, onClose }: { reel: WatchReel; onClose: () => void }) 
                   <span className="text-muted truncate text-xs">{productMeta(product)}</span>
                   <span className="text-sm">
                     <b className={original ? 'text-deal' : ''}>
-                      {formatProductPrice(product.price, product.currency)}
+                      {formatProductPrice(shown.price, product.currency)}
                     </b>{' '}
                     {original && (
                       <s className="text-deal-was text-xs">{original.toLocaleString('en-IN')}</s>

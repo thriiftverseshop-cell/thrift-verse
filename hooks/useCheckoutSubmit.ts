@@ -2,6 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { Events, track } from "@/lib/analytics/events";
 import { createBuyerCodOrder, createBuyerCoinOrder, validateCheckoutOfferCode } from "@/lib/database-helpers";
+import { formatRupees } from "@/lib/format-currency";
 import type { CheckoutTotals } from "@/lib/checkout-totals";
 import { isOfferGoneError } from "@/lib/price-offer-rules";
 import type { PriceOfferCheckout } from "@/lib/price-offers";
@@ -17,7 +18,9 @@ import { useEffect, useState } from "react";
  * Checkout step 3 behaviour (Flow 03 D): the offer code, and placing the order.
  * COD and Thrift Coins create the order here; eSewa hands off to the app-to-app
  * payment screen. Offer codes and coins never combine — picking coins clears
- * the code in state, not just on screen.
+ * the code in state, not just on screen. A code and the automatic Thriftverse
+ * offer never combine either: the bigger one counts (checkoutTotals), and a
+ * code that saves less says so.
  *
  * With an accepted offer (Make an offer, `priceOffer`) every method sends its
  * id instead of a code and the server charges the offer price. If the server
@@ -34,7 +37,7 @@ export function useCheckoutSubmit(
   const toast = useToast();
   const dispatch = useAppDispatch();
   const { user } = useAuth();
-  const { offerInput, appliedOffer } = useAppSelector((s) => s.checkout);
+  const { offerInput, appliedOffer, formData } = useAppSelector((s) => s.checkout);
   const [submitting, setSubmitting] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
   const [offerLoading, setOfferLoading] = useState(false);
@@ -52,7 +55,13 @@ export function useCheckoutSubmit(
     setOfferLoading(true);
     setOfferError(null);
     try {
-      const result = await validateCheckoutOfferCode({ sellerId: product.store_id, code, itemsSubtotal: totals.subtotal });
+      const result = await validateCheckoutOfferCode({
+        sellerId: product.store_id,
+        code,
+        itemsSubtotal: totals.subtotal,
+        items: [{ product_id: product.id, quantity }],
+        buyerEmail: formData.buyerEmail,
+      });
       if (!result.success || !result.offer) {
         track(Events.OFFER_CODE_FAILED);
         setOfferError(result.error ?? "That code isn't valid.");
@@ -101,7 +110,9 @@ export function useCheckoutSubmit(
           ...(priceOffer
             ? { priceOfferId: priceOffer.offerId }
             : totals.discount > 0 && appliedOffer?.code
-              ? { offerCode: appliedOffer.code }
+              ? appliedOffer.source === "platform"
+                ? { platformOfferCode: appliedOffer.code }
+                : { offerCode: appliedOffer.code }
               : {}),
         },
       });
@@ -163,6 +174,10 @@ export function useCheckoutSubmit(
     setOfferInput: (value: string) => dispatch(setCheckoutOfferInput(value)),
     appliedOffer: !priceOffer && totals.discount > 0 ? appliedOffer : null,
     offerError,
+    offerNotice:
+      !priceOffer && totals.codeKeptOffer && appliedOffer
+        ? `${appliedOffer.code} saves ${formatRupees(appliedOffer.discountAmount)}. Your Thriftverse offer saves ${formatRupees(totals.platformOfferDiscount)}, so we kept the offer.`
+        : null,
     offerLoading,
     applyOffer,
     removeOffer: () => {

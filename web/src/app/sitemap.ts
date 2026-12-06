@@ -1,3 +1,4 @@
+import { getLiveCampaignSlugs } from '@/actions/campaign-page'
 import { getSeoCatalogue } from '@/actions/catalogue'
 import { blogs } from '@/data/blogs'
 import { SEO_CATEGORIES } from '@/lib/seo/categories-seo'
@@ -49,7 +50,11 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
  * document, because Google reads an empty sitemap as "these URLs are gone".
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = [...STATIC_ROUTES, ...blogEntries()]
+  const entries: MetadataRoute.Sitemap = [
+    ...STATIC_ROUTES,
+    ...blogEntries(),
+    ...(await campaignEntries()),
+  ]
 
   try {
     const catalogue = await getSeoCatalogue()
@@ -69,6 +74,17 @@ function toDate(value: string | null | undefined): Date | undefined {
   if (!value) return undefined
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? undefined : date
+}
+
+/** Live campaign pages only (app migration 073); [] when none or on failure. */
+async function campaignEntries(): Promise<MetadataRoute.Sitemap> {
+  const campaigns = await getLiveCampaignSlugs()
+  return campaigns.map((campaign) => ({
+    url: absoluteUrl(`/campaign/${campaign.slug}`),
+    lastModified: toDate(campaign.updatedAt),
+    changeFrequency: 'daily',
+    priority: 0.8,
+  }))
 }
 
 function blogEntries(): MetadataRoute.Sitemap {

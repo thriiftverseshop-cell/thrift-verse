@@ -1,4 +1,4 @@
-import { courierLabel, displayOrderCode, orderHeadline, orderMoney } from "../order-detail-view";
+import { courierLabel, displayOrderCode, orderHeadline, orderMoney, PLATFORM_DISCOUNT_NOTE, platformFunded } from "../order-detail-view";
 
 // The buyer and seller order screens read the same order. These pin what each
 // side is told at every stage, and that the seller's money never includes the
@@ -82,9 +82,77 @@ describe("orderMoney", () => {
     expect(money.rows.some((r) => r.label.startsWith("Delivery"))).toBe(false);
   });
 
-  it("hides the fee when the platform funded the discount", () => {
+  it("hides a negative fee on an old order without its source", () => {
     const adminOffer = order({ payment: { ...order().payment, sellersEarning: 2850 } });
     expect(orderMoney(adminOffer, "seller").rows.some((r) => r.label === "Thriftverse fee")).toBe(false);
+  });
+});
+
+// A discount Thriftverse pays for — a Thriftverse offer (072) or an admin
+// promo code — never comes off the seller's items: they're paid on the full
+// price, minus the 5% fee on it. The rows must add up to sellers_earning.
+describe("orderMoney · discounts paid by Thriftverse", () => {
+  const rupees = (value: string) => Number(value.replace(/[^0-9.]/g, ""));
+  // Subtotal − fee = earnings; the discount row is shown, not subtracted.
+  const addsUp = (money: ReturnType<typeof orderMoney>) => {
+    const subtotal = rupees(money.rows[0].value);
+    const fee = rupees(money.rows.find((r) => r.label === "Thriftverse fee")?.value ?? "0");
+    return subtotal - fee === rupees(money.total);
+  };
+
+  const thriftverseOffer = order({
+    payment: {
+      ...order().payment,
+      offerCode: null,
+      offerDiscountPercent: null,
+      offerDiscountAmount: 0,
+      platformOfferDiscount: 450,
+      discountedSubtotal: 2550,
+      total: 2720,
+      sellersEarning: 2850,
+    },
+  });
+  const promoCode = order({
+    payment: { ...order().payment, offerCode: "DASHAIN", offerSource: "admin", sellersEarning: 2850 },
+  });
+
+  it("knows which discounts Thriftverse paid", () => {
+    expect(platformFunded(thriftverseOffer.payment)).toBe(true);
+    expect(platformFunded(promoCode.payment)).toBe(true);
+    expect(platformFunded(order().payment)).toBe(false);
+  });
+
+  it("pays the seller on full price for a Thriftverse offer", () => {
+    const money = orderMoney(thriftverseOffer, "seller");
+    expect(money.rows).toEqual([
+      { label: "Subtotal", value: "Rs 3,000" },
+      { label: "Thriftverse discount", value: "Rs 450" },
+      { label: "Thriftverse fee", value: "− Rs 150" },
+    ]);
+    expect(money.total).toBe("Rs 2,850");
+    expect(money.note).toBe(PLATFORM_DISCOUNT_NOTE);
+    expect(addsUp(money)).toBe(true);
+  });
+
+  it("pays the seller on full price for an admin promo code", () => {
+    const money = orderMoney(promoCode, "seller");
+    expect(money.rows.find((r) => r.label === "Thriftverse discount")?.value).toBe("Rs 600");
+    expect(money.rows.find((r) => r.label === "Thriftverse fee")?.value).toBe("− Rs 150");
+    expect(money.rows.some((r) => r.label.startsWith("Discount"))).toBe(false);
+    expect(addsUp(money)).toBe(true);
+  });
+
+  it("keeps the seller's own code coming off their items", () => {
+    const money = orderMoney(order(), "seller");
+    expect(money.rows.map((r) => r.label)).toEqual(["Subtotal", "Discount · RIMA20", "Thriftverse fee"]);
+    expect("note" in money).toBe(false);
+  });
+
+  it("shows the buyer the Thriftverse offer they got", () => {
+    const money = orderMoney(thriftverseOffer, "buyer");
+    expect(money.rows.map((r) => r.label)).toEqual(["Subtotal", "Thriftverse offer", "Delivery"]);
+    expect(money.rows[1].value).toBe("− Rs 450");
+    expect(money.total).toBe("Rs 2,720");
   });
 });
 

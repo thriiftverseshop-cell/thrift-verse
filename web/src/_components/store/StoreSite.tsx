@@ -7,13 +7,14 @@ import { CATEGORY_ICONS } from '@/lib/category-icons';
 import { copyLink, shareProduct } from '@/_components/product/share';
 import { useCart } from '@/contexts/CartContext';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
+import { usePlatformOffers } from '@/hooks/usePlatformOffers';
 import { ClarityEvents, trackClarity } from '@/lib/analytics/clarity';
 import { pinTint } from '@/lib/card-layout';
 import { freeDeliveryBadge } from '@/lib/free-delivery';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
 import { SITE_URL } from '@/lib/seo/site';
 import { filterProductsBySearch, sortProducts } from '@/utils/exploreHelpers';
-import { formatAmount, getOriginalPrice } from '@/utils/formatPrice';
+import { formatAmount, getDisplayPrice } from '@/utils/formatPrice';
 import { formatStoreUrl, getStoreInitials, getUniqueCategories } from '@/utils/storeHelpers';
 import {
   Check,
@@ -485,8 +486,17 @@ function StoreProductCard({
 }) {
   const { campaign } = useFreeDeliveryCampaign();
   const soldOut = product.availability_count <= 0;
-  const original = getOriginalPrice(product.details, product.price);
-  const off = original ? Math.round((1 - product.price / original) * 100) : 0;
+  // Same price and saving as ProductCard: a live Thriftverse offer wins over
+  // the seller's deal; a sold item shows no offer.
+  const liveOffers = usePlatformOffers();
+  const shownPrice = getDisplayPrice(product, soldOut ? null : liveOffers);
+  const original = shownPrice.wasPrice;
+  const off = shownPrice.percentOff;
+  // "Rs 200" for a fixed offer; percent offers and deals show the percent.
+  const offText =
+    shownPrice.offerBadge && !shownPrice.offerBadge.endsWith('% off')
+      ? shownPrice.offerBadge.replace(/ off$/, '')
+      : `${off}%`;
   const freeDelivery = !soldOut && freeDeliveryBadge(campaign, product.price)?.qualifies === true;
   const href = `/product/${product.id}`;
 
@@ -506,7 +516,7 @@ function StoreProductCard({
         <span className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1 lg:top-3 lg:left-3">
           {off > 0 && (
             <span className="bg-surface text-deal rounded-full px-2 py-[3px] text-[11px] font-extrabold lg:px-2.5 lg:py-[5px] lg:text-xs">
-              −{off}%
+              −{offText}
             </span>
           )}
           {freeDelivery && (
@@ -541,7 +551,7 @@ function StoreProductCard({
           {product.title}
         </Link>
         <span className="text-[13px] lg:text-[15px]">
-          <b className="text-deal">{formatAmount(product.price, currency)}</b>{' '}
+          <b className="text-deal">{formatAmount(shownPrice.price, currency)}</b>{' '}
           {original && (
             <s className="text-deal-was ml-0.5 text-[11px] lg:ml-1 lg:text-[13px]">
               {formatAmount(original, currency)}

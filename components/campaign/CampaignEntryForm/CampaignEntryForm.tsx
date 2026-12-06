@@ -89,6 +89,7 @@ export function CampaignEntryForm({
   topupUnpaid,
   source,
   header,
+  footer,
   refreshing,
   onRefresh,
   onLoadCoins,
@@ -517,6 +518,7 @@ export function CampaignEntryForm({
         </View>
 
         <CampaignRules campaign={campaign} />
+        {footer}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>

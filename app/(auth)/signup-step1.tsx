@@ -174,6 +174,7 @@ export default function SignupStep1Screen() {
       // The username becomes the closet's subdomain, so claim it before the
       // account exists — finding out it is taken three steps later is worse.
       if (await checkUsernameExists(username)) {
+        track(Events.SIGNUP_USERNAME_TAKEN);
         setError("username", {
           message: "That username is taken. Try another.",
         });
@@ -186,6 +187,7 @@ export default function SignupStep1Screen() {
       // on to an OTP screen where no code ever arrives. Answering here puts the
       // message on the field they typed it into.
       if (await isEmailTaken(email)) {
+        track(Events.SIGNUP_EMAIL_TAKEN);
         setError("email", {
           message: "That email already has an account.",
         });
@@ -208,11 +210,13 @@ export default function SignupStep1Screen() {
 
       // Empty identities means this email already belongs to an account.
       if (authData?.user && authData.user.identities?.length === 0) {
+        track(Events.SIGNUP_EMAIL_TAKEN);
         setErrorMessage("This email is already registered. Please sign in.");
         return;
       }
 
       if (authError) {
+        track(Events.SIGNUP_CODE_SEND_FAILED);
         const message = authError.message || "Failed to send verification code";
         setErrorMessage(message);
         return;
@@ -239,7 +243,7 @@ export default function SignupStep1Screen() {
       };
       dispatch(setFormData(formData));
 
-      track("signup_step_1");
+      track(Events.SIGNUP_DETAILS_DONE);
       router.push("/(auth)/signup-step2");
     } catch (error) {
       console.error("Unexpected signup error:", error);

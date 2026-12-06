@@ -1,6 +1,6 @@
 import { getCategories } from "@/lib/api-helpers";
-import { Category } from "@/lib/types/database";
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { Category, Subcategory } from "@/lib/types/database";
+import { createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 interface CategoriesState {
   // Last successfully loaded categories. Kept as a cache so the seller form
@@ -35,6 +35,15 @@ const categoriesSlice = createSlice({
       state.error = null;
       state.loaded = false;
     },
+    // A sub-category the seller just suggested (075) — shown and pickable on
+    // their form straight away, before the next categories refresh brings it.
+    subcategoryAdded: (state, action: PayloadAction<Subcategory>) => {
+      const sub = action.payload;
+      const category = state.categories.find((c) => c.id === sub.category_id);
+      if (!category || !Array.isArray(category.subcategories)) return;
+      // Already listed (it matched an existing one): keep the real row.
+      if (!category.subcategories.some((s) => s.id === sub.id)) category.subcategories.push(sub);
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(fetchCategories.pending, (state) => {
@@ -56,6 +65,6 @@ const categoriesSlice = createSlice({
   },
 });
 
-export const { clearCategories } = categoriesSlice.actions;
+export const { clearCategories, subcategoryAdded } = categoriesSlice.actions;
 
 export default categoriesSlice.reducer;

@@ -190,6 +190,10 @@ export const createProduct = createAsyncThunk(
       other_images: string[];
       details?: Record<string, string | number | null>;
       checklist_confirmations?: ChecklistConfirmation[];
+      // Sub-categories (071). Only sent once 071 is applied (lib/categories
+      // categoryColumns) — the trigger also fills category_id from the name.
+      category_id?: string;
+      subcategory_id?: string | null;
       // Make an offer (067). Only sent while the make-offer flag is on — the
       // column may not exist yet, and PostgREST rejects unknown columns.
       accepts_offers?: boolean;

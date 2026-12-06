@@ -1,6 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { useAdPress } from "@/hooks/useAdPress";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
+import { usePosterPress } from "@/hooks/usePosterPress";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { holdHomeOverlay, releaseHomeOverlay } from "@/lib/home-overlay";
 import type { HomeReel } from "@/lib/home-feed";
@@ -46,7 +46,7 @@ export function useBuyerHomeActions() {
   // Stable, so the ask-once timer in useAskShoppingPicks isn't reset by every render.
   const askPicks = useCallback(() => setPicksSheet("first"), []);
   const { completion, openEditProfile } = useProfileCompletion();
-  const adPress = useAdPress("home_hero");
+  const posterPress = usePosterPress("app_home");
 
   const requireAccount = (prompt: HomeAuthPrompt, href: string) => {
     if (!user) {
@@ -57,8 +57,8 @@ export function useBuyerHomeActions() {
   };
 
   return {
-    /** Tap handler for a home carousel ad; null when it goes nowhere. */
-    adPress,
+    /** Tap handler for a home carousel poster; null when it goes nowhere. */
+    posterPress,
     authPrompt,
     closeAuthPrompt: () => setAuthPrompt(null),
     openExplore,

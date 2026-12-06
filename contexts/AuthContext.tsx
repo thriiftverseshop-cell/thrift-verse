@@ -107,6 +107,36 @@ async function openOAuthSession(
   }
 }
 
+/**
+ * Analytics for a finished Google or Apple sign-in. The provider event always
+ * fires; login_success only for an account that already exists. A first
+ * sign-in has no finished profile yet and goes on to the profile setup screen,
+ * which reports it as a signup (signup_started), so counting it here as a login
+ * would inflate logins with signups. "Already exists" mirrors the onboarding
+ * resolver: a profile row past the OAuth profile step. Not awaited by callers,
+ * and it never throws, so it can't slow or break the sign-in.
+ */
+async function trackOAuthSignIn(provider: "google" | "apple") {
+  track(provider === "google" ? Events.GOOGLE_LOGIN : Events.APPLE_LOGIN);
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const userId = session?.user.id;
+    if (!userId) return;
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("auth_completed, signup_step")
+      .eq("id", userId)
+      .maybeSingle();
+    const returning =
+      !!profile && (profile.auth_completed || (profile.signup_step ?? 0) > 1);
+    if (returning) track(Events.LOGIN_SUCCESS);
+  } catch {
+    // Analytics only.
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
@@ -286,9 +316,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await setRememberMe(true);
 
-      // google_login says which door; login_success counts every sign-in.
-      track(Events.GOOGLE_LOGIN);
-      track(Events.LOGIN_SUCCESS);
+      void trackOAuthSignIn("google");
       return { error: null };
     } catch (error) {
       console.error("Unexpected Google sign in error:", error);
@@ -379,7 +407,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await setRememberMe(true);
 
-      track(Events.LOGIN_SUCCESS);
+      void trackOAuthSignIn("apple");
       return { error: null };
     } catch (error: any) {
       if (error.code === "ERR_REQUEST_CANCELED") {
@@ -467,7 +495,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await setRememberMe(true);
 
-      track(Events.LOGIN_SUCCESS);
+      void trackOAuthSignIn("apple");
       return { error: null };
     } catch (error) {
       console.error("Unexpected Apple OAuth error:", error);

@@ -9,4 +9,6 @@ export interface OfferCodeTicketProps {
   onRemove: () => void;
   loading: boolean;
   error: string | null;
+  /** A plain note under the field — e.g. a code that saves less than the Thriftverse offer, so the offer was kept. */
+  notice?: string | null;
 }

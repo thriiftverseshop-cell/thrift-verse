@@ -29,7 +29,7 @@ import type { CampaignScreenProps } from "./CampaignScreen.types";
  * (058), a sign-in invite for guests, and a notice when closed or coming
  * soon. Shoppers and store accounts enter the same way (migration 057).
  */
-export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
+export function CampaignScreen({ slug, source, onBack, header, footer }: CampaignScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isGuest, user } = useAuth();
@@ -85,9 +85,10 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
   const notice = (s: CampaignState, body: React.ReactNode, action?: React.ReactNode) => (
     <>
       <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
-        <CampaignHero campaign={s.campaign} />
+        {header ?? <CampaignHero campaign={s.campaign} />}
         {body}
         <CampaignRules campaign={s.campaign} defaultOpen />
+        {footer}
       </ScrollView>
       {action ? <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>{action}</View> : null}
     </>
@@ -139,7 +140,7 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
         source={source}
         header={
           <>
-            <CampaignHero campaign={campaign} />
+            {header ?? <CampaignHero campaign={campaign} />}
             {rejected ? (
               <NoticeCard
                 tone="error"
@@ -156,6 +157,7 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
         onEntered={onEntered}
         fixing={rejected}
         draftKey={user ? campaignDraftKey(campaign.slug, user.id, !!rejected) : null}
+        footer={footer}
       />
     );
 
@@ -166,7 +168,9 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
       }
       return (
         <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
+          {header}
           <CampaignRejected campaign={campaign} entry={state.entry} onResubmit={() => setFixing(true)} />
+          {footer}
         </ScrollView>
       );
     }
@@ -175,11 +179,13 @@ export function CampaignScreen({ slug, source, onBack }: CampaignScreenProps) {
     if (state.entry) {
       return (
         <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
+          {header}
           <CampaignEntered
             campaign={campaign}
             entry={state.entry}
             username={profile?.store_username ?? null}
           />
+          {footer}
         </ScrollView>
       );
     }

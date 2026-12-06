@@ -1,4 +1,3 @@
-import { PromoArt, PromoTicket } from "@/components/_atomic/molecules";
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, radius } from "@/constants/tokens";
 import { trackAdImpression } from "@/lib/ad-tracking";
@@ -7,53 +6,23 @@ import React, { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { AdCardProps } from "./AdCard.types";
 
-/** How long an ad must stay on screen before it counts as a view. */
+/** How long a poster must stay on screen before it counts as a view. */
 const IMPRESSION_DELAY_MS = 1000;
 
-const noop = () => {};
-
 /**
- * One admin ad. A text ad is drawn with PromoTicket, so it matches the
- * built-in slides; an image ad shows the admin's crop, which is already the
- * placement's exact ratio. Sponsored ads always carry the tag; a campaign
- * that hasn't opened yet reads "Coming soon".
+ * One poster: the admin's 3:1 image, tappable when it links somewhere. A
+ * campaign that hasn't opened yet carries a "Coming soon" tag. Only admin
+ * posters count views; campaign posters aren't ad rows.
  */
-export function AdCard({ ad, placement, width, height, imageUris, onPress, visible }: AdCardProps) {
+export function AdCard({ poster, spot, width, height, onPress, visible }: AdCardProps) {
+  const tracked = poster.source === "ad";
   useEffect(() => {
-    if (!visible) return;
-    const timer = setTimeout(() => trackAdImpression(ad.id, placement), IMPRESSION_DELAY_MS);
+    if (!visible || !tracked) return;
+    const timer = setTimeout(() => trackAdImpression(poster.id, spot), IMPRESSION_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [visible, ad.id, placement]);
+  }, [visible, tracked, poster.id, spot]);
 
-  // A text ad says "Coming soon" on its CTA; artwork can't, so it gets the tag.
-  const tagText = ad.sponsored ? "Sponsored" : ad.comingSoon && ad.style === "image" ? "Coming soon" : null;
-  const tag = tagText ? (
-    <View style={styles.tag} pointerEvents="none">
-      <Typography variation="overline" style={styles.tagText}>
-        {tagText}
-      </Typography>
-    </View>
-  ) : null;
-
-  if (ad.style === "ticket") {
-    return (
-      <View style={{ width }}>
-        <PromoTicket
-          label={ad.label}
-          eyebrow={ad.eyebrow ?? undefined}
-          headline={ad.headline}
-          highlight={ad.highlight ?? undefined}
-          ctaLabel={ad.comingSoon ? "Coming soon" : ad.ctaLabel}
-          caption={ad.caption ?? undefined}
-          art={<PromoArt variant="polaroids" imageUris={imageUris} />}
-          onPress={onPress ?? noop}
-        />
-        {tag}
-      </View>
-    );
-  }
-
-  const spoken = tagText ? `${tagText}. ${ad.altText}` : ad.altText;
+  const spoken = poster.comingSoon ? `Coming soon. ${poster.title}` : poster.title;
 
   return (
     <Pressable
@@ -64,14 +33,20 @@ export function AdCard({ ad, placement, width, height, imageUris, onPress, visib
       style={[styles.image, { width, height }]}
     >
       <Image
-        source={{ uri: ad.creative.url }}
+        source={{ uri: poster.imageUrl }}
         style={StyleSheet.absoluteFill}
         contentFit="cover"
         cachePolicy="memory-disk"
         transition={150}
         accessible={false}
       />
-      {tag}
+      {poster.comingSoon ? (
+        <View style={styles.tag} pointerEvents="none">
+          <Typography variation="overline" style={styles.tagText}>
+            Coming soon
+          </Typography>
+        </View>
+      ) : null}
     </Pressable>
   );
 }

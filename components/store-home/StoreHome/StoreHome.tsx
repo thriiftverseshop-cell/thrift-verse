@@ -1,15 +1,15 @@
-import { CalloutCard, PROMO_TICKET_HEIGHT, SearchPill } from "@/components/_atomic/molecules";
-import { AdCard } from "@/components/ads";
+import { CalloutCard, SearchPill } from "@/components/_atomic/molecules";
 import { FullScreenLoader } from "@/components/atoms/FullScreenLoader";
 import { InfoBox } from "@/components/atoms/InfoBox";
 import { RefreshScrollView } from "@/components/atoms/RefreshScrollView";
 import { useStoreTabBarClearance } from "@/components/navigation/StoreTabBar";
+import { HomePromoBanner } from "@/components/buyer-home/HomePromoBanner";
 import { colors, spacing } from "@/constants/tokens";
 import { useStorefrontLink } from "@/hooks/useStorefrontLink";
 import { useStoreHome } from "@/hooks/useStoreHome";
 import { useStoreHomeActions } from "@/hooks/useStoreHomeActions";
 import React, { useState } from "react";
-import { StatusBar, StyleSheet, useWindowDimensions, View } from "react-native";
+import { StatusBar, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MarketplaceSection } from "../MarketplaceSection";
 import { RecentOrdersSection } from "../RecentOrdersSection";
@@ -22,7 +22,7 @@ import type { StoreHomeProps } from "./StoreHome.types";
 
 /**
  * Store Home (store accounts in Seller view) — the store's desk, top to
- * bottom: greeting, search, setup or storefront, a running campaign, the
+ * bottom: greeting, search, setup or storefront, the poster carousel, the
  * money bento, today's work, recent orders and a peek at the marketplace.
  * Reels moved to My Shop.
  * Data lives in useStoreHome, navigation in useStoreHomeActions; this file
@@ -34,7 +34,6 @@ export function StoreHome({ scrollRef, searchRef, browseRef }: StoreHomeProps) {
   const link = useStorefrontLink(home.storefront?.username ?? "", home.storefront?.name ?? "");
   const bottomPadding = useStoreTabBarClearance(32);
   const [qrOpen, setQrOpen] = useState(false);
-  const { width } = useWindowDimensions();
 
   // Only the very first paint waits for the persisted view.
   if (!home.isViewReady) {
@@ -87,20 +86,9 @@ export function StoreHome({ scrollRef, searchRef, browseRef }: StoreHomeProps) {
           </View>
         ) : null}
 
-        {/* A running campaign (Lucky Lakh) — stores can enter too. Hidden
-            when none is live or coming soon. */}
-        {home.campaignAd ? (
-          <View style={[styles.block, styles.gutter]}>
-            <AdCard
-              ad={home.campaignAd}
-              placement="home_hero"
-              width={width - spacing.gutter * 2}
-              height={PROMO_TICKET_HEIGHT}
-              onPress={actions.adPress(home.campaignAd)}
-              visible
-            />
-          </View>
-        ) : null}
+        {/* Posters ticked for Store Home and any running campaign (stores can
+            enter too). Hidden when none is live. */}
+        <HomePromoBanner posters={home.posters} spot="store_home" posterPress={actions.posterPress} />
 
         {home.ordersFailed ? (
           <InfoBox type="error" message="Some orders couldn't load. Pull down to try again." style={styles.error} />

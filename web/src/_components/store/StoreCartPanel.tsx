@@ -4,10 +4,12 @@ import FadeImage from '@/_components/common/FadeImage';
 import { getShippingFee } from '@/_components/ShippingOptionSelector';
 import { useCart } from '@/contexts/CartContext';
 import { useFreeDeliveryCampaign } from '@/hooks/useFreeDeliveryCampaign';
+import { usePlatformOffers } from '@/hooks/usePlatformOffers';
 import { pinTint } from '@/lib/card-layout';
 import { trackCheckoutStart } from '@/lib/cart/track-checkout';
+import { bestAutoOffer, offerBadgeText } from '@/lib/platform-offers';
 import type { CatalogueProduct } from '@/lib/seo/catalogue-types';
-import { formatAmount, getOriginalPrice } from '@/utils/formatPrice';
+import { formatAmount, getDisplayPrice, getOriginalPrice } from '@/utils/formatPrice';
 import { Check, Minus, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
@@ -34,6 +36,7 @@ export default function StoreCartPanel({
 }: StoreCartPanelProps) {
   const { getStoreCart, removeItem, updateQuantity } = useCart();
   const { campaign } = useFreeDeliveryCampaign();
+  const liveOffers = usePlatformOffers();
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -55,11 +58,21 @@ export default function StoreCartPanel({
   const byId = new Map(products.map((product) => [product.id, product]));
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  // A live Thriftverse offer, the same way the cart page reads it
+  // (actions/cart getCartDetails): none on a sold item.
+  const offerFor = (productId: string) => {
+    const product = byId.get(productId);
+    return product && product.availability_count > 0 ? bestAutoOffer(product, liveOffers) : null;
+  };
+  // The offer wins over the seller's deal, as on the cart page.
   const saved = items.reduce((sum, item) => {
+    const offer = offerFor(item.productId);
+    if (offer) return sum + offer.discount * item.quantity;
     const product = byId.get(item.productId);
     const original = product && getOriginalPrice(product.details, item.price);
     return original ? sum + (original - item.price) * item.quantity : sum;
   }, 0);
+  const hasOffer = items.some((item) => offerFor(item.productId));
   const money = (amount: number) => formatAmount(amount, store.currency);
   const more = products
     .filter(
@@ -123,6 +136,7 @@ export default function StoreCartPanel({
             <>
               {items.map((item) => {
                 const product = byId.get(item.productId);
+                const offer = offerFor(item.productId);
                 const original = product && getOriginalPrice(product.details, item.price);
                 const meta = [
                   product?.category,
@@ -144,14 +158,26 @@ export default function StoreCartPanel({
                     <div className="min-w-0 flex-1">
                       <b className="line-clamp-2 text-sm leading-[1.35]">{item.productName}</b>
                       <div className="text-muted mt-0.5 text-xs">{meta}</div>
-                      <div className="mt-1.5 text-sm">
-                        <b className="text-deal">{money(item.price * item.quantity)}</b>{' '}
-                        {original && (
+                      {offer ? (
+                        <div className="mt-1.5 text-sm">
+                          <b className="text-deal">
+                            {money(Math.max(item.price - offer.discount, 1) * item.quantity)}
+                          </b>{' '}
                           <s className="text-deal-was text-xs">
-                            {(original * item.quantity).toLocaleString('en-US')}
-                          </s>
-                        )}
-                      </div>
+                            {(item.price * item.quantity).toLocaleString('en-US')}
+                          </s>{' '}
+                          <span className="text-deal-was text-xs font-bold">{offerBadgeText(offer.offer)}</span>
+                        </div>
+                      ) : (
+                        <div className="mt-1.5 text-sm">
+                          <b className="text-deal">{money(item.price * item.quantity)}</b>{' '}
+                          {original && (
+                            <s className="text-deal-was text-xs">
+                              {(original * item.quantity).toLocaleString('en-US')}
+                            </s>
+                          )}
+                        </div>
+                      )}
                       {item.availabilityCount > 1 && (
                         <div className="bg-fill mt-2 inline-flex items-center gap-1 rounded-full p-1">
                           <button
@@ -209,7 +235,7 @@ export default function StoreCartPanel({
                       )}
                     </span>
                     <span className="truncate text-xs font-semibold">{product.title}</span>
-                    <b className="text-deal text-xs">{money(product.price)}</b>
+                    <b className="text-deal text-xs">{money(getDisplayPrice(product, liveOffers).price)}</b>
                   </Link>
                 ))}
               </div>
@@ -243,6 +269,11 @@ export default function StoreCartPanel({
                 </div>
               )}
             </dl>
+            {hasOffer && (
+              <p className="text-muted text-xs leading-normal">
+                Thriftverse offer prices are confirmed at checkout. One offer per order.
+              </p>
+            )}
             <Link prefetch={false}
               href={`/checkout?storeId=${store.id}`}
               onClick={() => trackCheckoutStart(cart)}

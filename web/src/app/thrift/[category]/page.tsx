@@ -1,4 +1,5 @@
 import ExploreNavbar from '@/_components/explore/ExploreNavbar'
+import SubcategoryPills from '@/_components/explore/SubcategoryPills'
 import FaqBlock from '@/_components/seo/FaqBlock'
 import JsonLd from '@/_components/seo/JsonLd'
 import { LandingProductGrid } from '@/_components/seo/LandingGrids'
@@ -7,9 +8,23 @@ import SeoIntro from '@/_components/seo/SeoIntro'
 import Footer from '@/_components/landing/Footer'
 import { getSeoCatalogue } from '@/actions/catalogue'
 import {
+  getBrands,
+  getCategories,
+  getProductSubcategories,
+  getSubcategories,
+} from '@/actions/categories'
+import {
+  brandBySlug,
+  chipBrands,
+  countByBrand,
+  inBrand,
+  splitTopBrands,
+} from '@/lib/brands'
+import {
   CATEGORY_SLUGS,
   SEO_CATEGORIES,
   getSeoCategoryBySlug,
+  productMatchesCategory,
 } from '@/lib/seo/categories-seo'
 import { productsInCategory, productsInCity } from '@/lib/seo/landing'
 import { NEPAL_CITIES } from '@/lib/seo/locations'
@@ -23,6 +38,13 @@ import {
 } from '@/lib/seo/schemas'
 import { SITE_KEYWORDS } from '@/lib/seo/site'
 import { isCategoryIndexable, isComboIndexable } from '@/lib/seo/thresholds'
+import {
+  activeSubcategoriesOf,
+  chipSubcategories,
+  countBySubcategory,
+  inSubcategory,
+  subcategoryBySlug,
+} from '@/lib/subcategories'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
@@ -34,6 +56,11 @@ export async function generateStaticParams() {
 
 interface CategoryPageProps {
   params: Promise<{ category: string }>
+  /**
+   * ?sub=<sub-category slug> narrows the grid (app migration 071), and
+   * ?brand=<brand slug> narrows it further (075).
+   */
+  searchParams?: Promise<{ sub?: string | string[]; brand?: string | string[] }>
 }
 
 const titleFor = (label: string) =>
@@ -77,14 +104,89 @@ export async function generateMetadata({
   })
 }
 
-export default async function CategoryPage({ params }: CategoryPageProps) {
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: CategoryPageProps) {
   const { category: slug } = await params
   const category = getSeoCategoryBySlug(slug)
   if (!category) notFound()
 
-  const catalogue = await getSeoCatalogue()
+  const [catalogue, dbCategories, allSubcategories, productSubcategories, brands, query] =
+    await Promise.all([
+      getSeoCatalogue(),
+      getCategories(),
+      getSubcategories(),
+      getProductSubcategories(),
+      getBrands(),
+      searchParams,
+    ])
   const products = productsInCategory(catalogue.products, category)
   const sellerCount = new Set(products.map((p) => p.store_id)).size
+
+  // Sub-category chips: the live category row behind this page, its
+  // sub-categories that have stock here, and ?sub= to narrow the grid. The
+  // canonical URL stays the plain category page.
+  const dbCategory = dbCategories.find((c) => productMatchesCategory(c.name, category))
+  const subcategories = activeSubcategoriesOf(allSubcategories, dbCategory?.id)
+  const picked = subcategoryBySlug(subcategories, query?.sub)
+  const subCounts = countBySubcategory(products, productSubcategories)
+  const inPickedSub = inSubcategory(products, productSubcategories, picked?.id)
+  const chips = chipSubcategories(subcategories, subCounts, picked?.id)
+
+  // Brand pills (app migration 075): approved brands with stock in what the
+  // sub-category pill left, most stock first, top 12 then "More brands".
+  // They keep ?sub=; a sub-category pill starts the brand over.
+  const pickedBrand = brandBySlug(brands, query?.brand)
+  const brandCounts = countByBrand(inPickedSub)
+  const brandChips = splitTopBrands(
+    chipBrands(brands, brandCounts, pickedBrand?.id),
+    pickedBrand?.id
+  )
+  const shown = inBrand(inPickedSub, pickedBrand?.id)
+  const brandHref = (brandSlug?: string) => {
+    const params = new URLSearchParams()
+    if (picked) params.set('sub', picked.slug)
+    if (brandSlug) params.set('brand', brandSlug)
+    const search = params.toString()
+    return `${pathFor(category.slug)}${search ? `?${search}` : ''}`
+  }
+  const brandPill = (brand: { id: string; name: string; slug: string }) => ({
+    key: brand.id,
+    label: brand.name,
+    count: brandCounts[brand.id] ?? 0,
+    active: pickedBrand?.id === brand.id,
+    href: brandHref(brand.slug),
+  })
+  const brandPills = [
+    {
+      key: 'all',
+      label: 'All brands',
+      count: inPickedSub.length,
+      active: !pickedBrand,
+      href: brandHref(),
+    },
+    ...brandChips.top.map(brandPill),
+  ]
+  const pills = [
+    {
+      key: 'all',
+      label: 'All',
+      count: products.length,
+      active: !picked,
+      href: pathFor(category.slug),
+    },
+    ...chips.map((sub) => ({
+      key: sub.id,
+      label: sub.name,
+      count: subCounts[sub.id] ?? 0,
+      active: picked?.id === sub.id,
+      href: `${pathFor(category.slug)}?sub=${encodeURIComponent(sub.slug)}`,
+    })),
+  ]
+  const gridLabel = [pickedBrand?.name, (picked?.name ?? category.label).toLowerCase()]
+    .filter(Boolean)
+    .join(' ')
 
   // Only surface combo links that clear the indexable threshold - anything
   // thinner would be a link to a page we are telling Google to ignore.
@@ -145,10 +247,20 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         breadcrumbs={trail}
       />
 
+      {chips.length > 0 && <SubcategoryPills pills={pills} className="pt-6 sm:pt-8" />}
+      {brandChips.top.length > 0 && (
+        <SubcategoryPills
+          label="Brands"
+          pills={brandPills}
+          more={{ label: 'More brands', pills: brandChips.more.map(brandPill) }}
+          className={chips.length > 0 ? 'pt-2' : 'pt-6 sm:pt-8'}
+        />
+      )}
+
       <LandingProductGrid
-        heading={`Preloved ${category.label.toLowerCase()} available now`}
-        products={products}
-        emptyMessage={`No ${category.label.toLowerCase()} listed at the moment. New stock goes up daily. Browse the full marketplace in the meantime.`}
+        heading={`Preloved ${gridLabel} available now`}
+        products={shown}
+        emptyMessage={`No ${gridLabel} listed at the moment. New stock goes up daily. Browse the full marketplace in the meantime.`}
         moreHref="/"
         moreLabel="Browse the whole marketplace"
         lookingForCategory={category.dbNames[0]}

@@ -6,6 +6,10 @@ import {
   STORE_PROFILE_COLUMNS,
 } from '@/lib/db/columns'
 import { createServiceRoleClient } from '@/lib/supabase/server'
+import {
+  selectWithBrandColumns,
+  selectWithOfferColumns,
+} from '@/lib/db/offer-columns'
 import { resolveProfileCitySlug } from '@/lib/seo/locations'
 import { SEO_CATALOGUE_TAG } from '@/lib/revalidate'
 import { isSellerVisible } from '@/lib/seller-visibility'
@@ -40,15 +44,21 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
     const supabase = createServiceRoleClient()
 
     const [productsResult, profilesResult] = await Promise.all([
-      supabase
-        .from('products')
-        .select(PRODUCT_CARD_COLUMNS)
-        .eq('is_active', true)
-        .eq('verification_status', 'verified')
-        .eq('status', 'available')
-        // status can lag behind stock - a sold-out listing may still say "available".
-        .gt('availability_count', 0)
-        .order('created_at', { ascending: false }),
+      // Plus the Thriftverse-offer columns once migrations 071/072 add them,
+      // and the brand columns once 075 does.
+      selectWithOfferColumns(PRODUCT_CARD_COLUMNS, (withOffers) =>
+        selectWithBrandColumns(withOffers, (columns) =>
+          supabase
+            .from('products')
+            .select(columns)
+            .eq('is_active', true)
+            .eq('verification_status', 'verified')
+            .eq('status', 'available')
+            // status can lag behind stock - a sold-out listing may still say "available".
+            .gt('availability_count', 0)
+            .order('created_at', { ascending: false })
+        )
+      ),
       supabase
         .from('profiles')
         .select(STORE_PROFILE_COLUMNS)
