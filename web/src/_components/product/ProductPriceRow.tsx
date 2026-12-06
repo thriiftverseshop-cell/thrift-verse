@@ -2,7 +2,11 @@
 
 import { usePlatformOffers } from '@/hooks/usePlatformOffers'
 import type { OfferProduct } from '@/lib/platform-offers'
-import { formatProductPrice, getDisplayPrice } from '@/utils/formatPrice'
+import {
+  formatProductPrice,
+  getDisplayPrice,
+  getOriginalPriceRange,
+} from '@/utils/formatPrice'
 
 interface ProductPriceRowProps {
   product: OfferProduct & {
@@ -30,6 +34,9 @@ export default function ProductPriceRow({
   const liveOffers = usePlatformOffers()
   const shown = getDisplayPrice(product, isOutOfStock ? null : liveOffers)
 
+  const range = shown.offerBadge ? null : getOriginalPriceRange(product.details)
+  const showRange = !!shown.wasPrice && !!range && range.max > range.min
+
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1.5">
@@ -40,11 +47,18 @@ export default function ProductPriceRow({
         >
           {formatProductPrice(shown.price, currency)}
         </b>
-        {shown.wasPrice && (
-          <s className="text-deal-was text-[15px] md:text-base">
-            {formatProductPrice(shown.wasPrice, currency)}
-          </s>
-        )}
+        {shown.wasPrice &&
+          (showRange && range ? (
+            <span className="text-deal-was inline-flex items-baseline gap-1.5 text-[15px] md:text-base">
+              <s>{formatProductPrice(range.min, currency)}</s>
+              <span className="font-bold text-purple-600">–</span>
+              <s>{formatProductPrice(range.max, currency).replace(/^\D+/, '')}</s>
+            </span>
+          ) : (
+            <s className="text-deal-was text-[15px] md:text-base">
+              {formatProductPrice(shown.wasPrice, currency)}
+            </s>
+          ))}
         {shown.offerBadge ? (
           <span className="bg-deal-was rounded-full px-2.5 py-1 text-xs font-bold text-white md:text-[13px]">
             {shown.offerBadge}

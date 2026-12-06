@@ -1,7 +1,7 @@
 'use client';
 
 import { useCart } from '@/contexts/CartContext';
-import { Check, Plus, ShoppingBag } from 'lucide-react';
+import { Check, Plus, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 
@@ -14,7 +14,7 @@ interface AddToCartButtonProps {
     availability_count: number;
   };
   store: { id: string; name: string | null; currency: string | null };
-  /** `plus` on the home rails, `bag` on the explore pins. */
+  /** `plus` on the home rails, `bag` (a cart icon) on the explore pins. */
   icon?: 'plus' | 'bag';
   className?: string;
 }
@@ -62,7 +62,7 @@ export default function AddToCartButton({
     );
   };
 
-  const Icon = added ? Check : icon === 'bag' ? ShoppingBag : Plus;
+  const Icon = added ? Check : icon === 'bag' ? ShoppingCart : Plus;
 
   return (
     <button
