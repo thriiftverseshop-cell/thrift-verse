@@ -19,6 +19,7 @@ import type { StoreIdentityProps } from "./StoreIdentity.types";
 export function StoreIdentity({
   name,
   handle,
+  roleLabel,
   bio,
   avatarUri,
   isFounder,
@@ -33,7 +34,7 @@ export function StoreIdentity({
   onEditProfile,
   onShare,
 }: StoreIdentityProps) {
-  const subtitle = handle ? `@${handle} · Store` : "Store";
+  const subtitle = handle ? `@${handle} · ${roleLabel}` : roleLabel;
 
   return (
     <View>

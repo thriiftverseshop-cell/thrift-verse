@@ -9,6 +9,7 @@ import { ActionModal } from "@/components/ui/ActionModal";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
 import { useClosetSettings } from "@/hooks/useClosetSettings";
+import { useInfluencerView } from "@/hooks/useInfluencerView";
 import { useStartStore } from "@/hooks/useStartStore";
 import { formatCount } from "@/lib/format-count";
 import { useRouter } from "expo-router";
@@ -31,6 +32,7 @@ export function ClosetSettings() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const settings = useClosetSettings();
+  const influencer = useInfluencerView();
   const startStore = useStartStore();
   const go = (href: string) => () => router.push(href as never);
 
@@ -144,6 +146,21 @@ export function ClosetSettings() {
             label="Data & privacy"
             onPress={go("/settings/data-privacy")}
           />
+          <ListRow
+            icon="video"
+            label="Influencer"
+            value={influencer.isInfluencer ? "Active" : "Apply"}
+            valueTone={influencer.isInfluencer ? "faint" : "caramel"}
+            onPress={go("/settings/influencer")}
+          />
+          {influencer.isInfluencer ? (
+            <ListRow
+              icon="refresh"
+              label="Switch to Seller view"
+              value="Influencer"
+              onPress={() => influencer.switchTo("seller")}
+            />
+          ) : null}
           {settings.showFounderCircle ? (
             <ListRow
               icon="gem"

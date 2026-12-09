@@ -39,6 +39,7 @@ export function StoreProfile() {
         <StoreIdentity
           name={store.name}
           handle={store.handle}
+          roleLabel={store.roleLabel}
           bio={store.bio}
           avatarUri={store.avatarUri}
           isFounder={store.isFounder}

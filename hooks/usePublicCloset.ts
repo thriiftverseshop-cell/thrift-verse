@@ -3,6 +3,7 @@ import { useFollows } from "@/hooks/useFollows";
 import { useFollowStats } from "@/hooks/useFollowStats";
 import { Events, track } from "@/lib/analytics/events";
 import { getProductsByStoreId, getUserProfile } from "@/lib/database-helpers";
+import { profileRoleLabel } from "@/lib/profile-role";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { listingStatus } from "@/lib/listing-status";
 import { storeUrlFor } from "@/lib/open-store";
@@ -154,7 +155,7 @@ export function usePublicCloset(closetId: string | undefined) {
 
     name: profile?.name ?? "",
     handle: profile?.store_username ?? null,
-    roleLabel: profile?.seller_type === "store" ? "Store" : "Thrifter",
+    roleLabel: profileRoleLabel(profile?.seller_type, profile?.is_influencer),
     district: profile?.seller_data?.district ?? null,
     stats: {
       listings: listings.length - sold,
