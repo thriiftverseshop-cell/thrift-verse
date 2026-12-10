@@ -1,3 +1,4 @@
+import { departmentMatches } from "@/lib/departments";
 import { CONDITION_FILTERS, type ExploreFilters } from "@/lib/explore-filters";
 import { attachStores, onlyVisibleSellers, VISIBLE_SELLER_EMBED } from "@/lib/product-stores";
 import { picksFilter, type ShoppingPicks } from "@/lib/shopping-preferences";
@@ -125,6 +126,9 @@ function buildProductQuery(
   if (subcategoryId) q = q.eq("subcategory_id", subcategoryId);
   if (brandId) q = q.eq("brand_id", brandId);
   if (storeIds) q = q.in("store_id", storeIds.length ? storeIds : ["00000000-0000-0000-0000-000000000000"]);
+  // Women / Men take unisex pieces too (081). Only sent while a department is
+  // picked, and the picker only shows once 081 is applied.
+  if (filters.department) q = q.in("department", departmentMatches(filters.department));
   if (filters.minPrice !== null) q = q.gte("price", filters.minPrice);
   if (filters.maxPrice !== null) q = q.lte("price", filters.maxPrice);
   if (filters.conditions.length) {

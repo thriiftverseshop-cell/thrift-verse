@@ -25,7 +25,7 @@ export function HomeCategories({ onSelect }: HomeCategoriesProps) {
           highlighted={category === undefined}
           onPress={() => {
             // "All" isn't a category pick, just a way into Explore.
-            if (category) track(Events.CATEGORY_SELECTED);
+            if (category) track(Events.CATEGORY_SELECTED, { category, source: "home" });
             onSelect(category);
           }}
           accessibilityLabel={category ? `Browse ${category}` : "Browse all"}

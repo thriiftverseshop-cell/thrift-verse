@@ -2,10 +2,9 @@ import type { ProductCategory } from "@/constants/categories";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useFollows } from "@/hooks/useFollows";
 import { STORED_SETS, useStoredStringSet } from "@/hooks/useStoredStringSet";
-import { Events, track } from "@/lib/analytics/events";
 import { DEFAULT_FILTERS, type ExploreFilters } from "@/lib/explore-filters";
 import type { ShoppingPicks } from "@/lib/shopping-preferences";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export type ExploreTab = "all" | "products" | "stores" | "reels";
 
@@ -37,11 +36,8 @@ export function useExploreState(
   const savedSearches = useStoredStringSet(STORED_SETS.savedSearches);
   const follows = useFollows();
 
-  // One per settled (debounced) query — the same moment the results load.
-  // The query itself is user text and never goes to analytics.
-  useEffect(() => {
-    if (query) track(Events.SEARCH);
-  }, [query]);
+  // Searches are tracked by the results tabs once their results load, with the
+  // normalized term and the result count (lib/analytics/search.ts).
 
   return {
     text,

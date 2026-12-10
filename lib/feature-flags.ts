@@ -12,6 +12,11 @@ export const FeatureFlags = {
   // button, seller toggle, inbox), so the app can ship before 067 + 068 are
   // applied. Checkout still honours an accepted offer either way.
   MAKE_OFFER: 'make-offer',
+  // Influencer program (migration 080). OFF hides applying (Settings rows, the
+  // Founder Circle button, /settings/influencer), the Buyer/Seller view switch
+  // and the "· Influencer" label, and approved influencers get their account
+  // type's normal layout. Read it through useIsInfluencer / useInfluencerEnabled.
+  INFLUENCER: 'influencer',
 } as const;
 
 export type FeatureFlagKey = (typeof FeatureFlags)[keyof typeof FeatureFlags];
@@ -38,6 +43,7 @@ function envOverride(flag: FeatureFlagKey): boolean | undefined {
     "referral-code": process.env.EXPO_PUBLIC_FF_REFERRAL_CODE,
     "reels": process.env.EXPO_PUBLIC_FF_REELS,
     "make-offer": process.env.EXPO_PUBLIC_FF_MAKE_OFFER,
+    "influencer": process.env.EXPO_PUBLIC_FF_INFLUENCER,
   };
   const v = raw[flag]?.toLowerCase();
   if (v === "true") return true;

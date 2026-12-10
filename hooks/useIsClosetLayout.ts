@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { useAppSelector } from "@/store/hooks";
 
 /** Signed-in store accounts — they get the store (Seller view) screens. */
@@ -8,11 +9,20 @@ export function useIsStoreAccount(): boolean {
   return !isGuest && sellerType === "store";
 }
 
-/** Signed-in accounts an admin approved as influencers (migration 080). */
+/** The influencer program is switched on (feature flag "influencer"). */
+export function useInfluencerEnabled(): boolean {
+  return useFeatureFlag(FeatureFlags.INFLUENCER);
+}
+
+/**
+ * Signed-in accounts an admin approved as influencers (migration 080), while
+ * the influencer flag is on. With it off they're treated like everyone else.
+ */
 export function useIsInfluencer(): boolean {
   const { isGuest } = useAuth();
+  const enabled = useInfluencerEnabled();
   const isInfluencer = useAppSelector((state) => state.profile.profile?.is_influencer === true);
-  return !isGuest && isInfluencer;
+  return enabled && !isGuest && isInfluencer;
 }
 
 /**

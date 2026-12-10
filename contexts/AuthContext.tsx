@@ -131,7 +131,7 @@ async function trackOAuthSignIn(provider: "google" | "apple") {
       .maybeSingle();
     const returning =
       !!profile && (profile.auth_completed || (profile.signup_step ?? 0) > 1);
-    if (returning) track(Events.LOGIN_SUCCESS);
+    if (returning) track(Events.LOGIN_SUCCESS, { method: provider });
   } catch {
     // Analytics only.
   }
@@ -224,7 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       dispatch(setSession(data.session));
       dispatch(setUser(data.user));
-      track(Events.LOGIN_SUCCESS);
+      track(Events.LOGIN_SUCCESS, { method: "email" });
 
       if (data.user) {
         await dispatch(fetchUserProfile(data.user.id));
@@ -232,7 +232,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await savePushTokenToProfile(data.user.id);
       }
     } else {
-      track(Events.LOGIN_FAILED);
+      track(Events.LOGIN_FAILED, { method: "email", error_code: error?.code ?? "unknown" });
     }
 
     return { error };

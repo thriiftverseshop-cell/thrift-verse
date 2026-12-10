@@ -106,7 +106,7 @@ export default function SignupStep3Screen() {
       }
 
       dispatch(setFormData({ sellerType: selectedType }));
-      track(Events.SIGNUP_ACCOUNT_TYPE_CHOSEN);
+      track(Events.SIGNUP_ACCOUNT_TYPE_CHOSEN, { account_type: selectedType });
 
       if (isCloset) {
         // Refresh the profile so routing + home view reflect the new state.

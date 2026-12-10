@@ -1,14 +1,19 @@
 import { SelectableChip } from "@/components/_atomic/molecules";
 import { spacing } from "@/constants/tokens";
 import { Events, track } from "@/lib/analytics/events";
+import { usesDepartment } from "@/lib/departments";
 import { useAppSelector } from "@/store/hooks";
 import React from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import type { CategoryChipRowProps } from "./CategoryChipRow.types";
 
-/** Explore discovery — "All" plus every admin-managed category as one sideways chip row. */
-export function CategoryChipRow({ selected, onSelect }: CategoryChipRowProps) {
-  const categories = useAppSelector((state) => state.categories.categories);
+/**
+ * Explore discovery — "All" plus every admin-managed category as one sideways
+ * chip row; under Women / Men / Kids, only the categories that have them.
+ */
+export function CategoryChipRow({ selected, onSelect, onlyDepartments = false }: CategoryChipRowProps) {
+  const all = useAppSelector((state) => state.categories.categories);
+  const categories = onlyDepartments ? all.filter(usesDepartment) : all;
   return (
     <ScrollView
       horizontal
@@ -25,7 +30,7 @@ export function CategoryChipRow({ selected, onSelect }: CategoryChipRowProps) {
           label={name}
           selected={selected === name}
           onPress={() => {
-            track(Events.CATEGORY_SELECTED);
+            track(Events.CATEGORY_SELECTED, { category: name, source: "explore" });
             onSelect(name);
           }}
         />

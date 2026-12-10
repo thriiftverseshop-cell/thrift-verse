@@ -140,7 +140,7 @@ export function ProductDetailScreen({ id }: ProductDetailScreenProps) {
             onBack={() => router.back()}
             onShare={detail.share}
             saved={hearts.isSaved(product.id)}
-            onToggleSave={isOwner ? undefined : () => hearts.toggleSave(product.id)}
+            onToggleSave={isOwner ? undefined : () => hearts.toggleSave(product.id, product)}
             menuItems={
               isOwner
                 ? [

@@ -1,4 +1,5 @@
 import type { ClothingSize } from "@/lib/size-preference";
+import { SHOP_DEPARTMENTS, type ShopDepartment } from "@/lib/departments";
 import { formatRupees } from "@/lib/format-currency";
 
 /** Explore result filters (the Filters sheet + chip row). Pure data, no React. */
@@ -32,6 +33,8 @@ export const PRICE_RANGES: { label: string; min: number | null; max: number | nu
 ];
 
 export interface ExploreFilters {
+  /** Women / Men / Kids (081), or null for everyone. */
+  department: ShopDepartment | null;
   /** Ranks the buyer's saved size first; not a filter. */
   sizeFirst: boolean;
   sizes: ClothingSize[];
@@ -43,6 +46,7 @@ export interface ExploreFilters {
 }
 
 export const DEFAULT_FILTERS: ExploreFilters = {
+  department: null,
   sizeFirst: false,
   sizes: [],
   conditions: [],
@@ -55,6 +59,7 @@ export const DEFAULT_FILTERS: ExploreFilters = {
 /** Groups that differ from the defaults — the "Filters · N" count. */
 export function countActiveFilters(filters: ExploreFilters): number {
   return [
+    filters.department !== null,
     filters.sizeFirst,
     filters.sizes.length > 0,
     filters.conditions.length > 0,
@@ -75,6 +80,7 @@ export function filterChipLabels(filters: ExploreFilters) {
   const { minPrice: min, maxPrice: max } = filters;
 
   return {
+    department: SHOP_DEPARTMENTS.find((d) => d.value === filters.department)?.label ?? null,
     size: filters.sizes.length ? `Size · ${filters.sizes.join(", ")}` : null,
     condition: filters.conditions.length
       ? filters.conditions.length === 1

@@ -1,3 +1,4 @@
+import type { SavedProductInfo } from "@/hooks/useSavedProducts";
 import type { ProductSearch } from "@/lib/explore-search";
 import type { ClothingSize } from "@/lib/size-preference";
 
@@ -10,6 +11,6 @@ export interface ProductResultsProps {
   onOpenFilters: () => void;
   /** Heart state per product. */
   isSaved: (productId: string) => boolean;
-  onToggleSave: (productId: string) => void;
+  onToggleSave: (productId: string, product?: SavedProductInfo) => void;
   bottomPadding: number;
 }

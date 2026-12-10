@@ -12,6 +12,7 @@ import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, fonts, radius, spacing } from "@/constants/tokens";
 import { useToast } from "@/contexts/ToastContext";
 import { useInfluencerView } from "@/hooks/useInfluencerView";
+import { Events, track } from "@/lib/analytics/events";
 import { fetchMyInfluencerApplication, submitInfluencerApplication } from "@/lib/influencer-api";
 import type { InfluencerApplication } from "@/lib/types/database";
 import { INFLUENCER_NICHES, influencerSchema, type InfluencerFormData } from "@/lib/validations/influencer";
@@ -121,6 +122,12 @@ export function InfluencerScreen() {
         about: data.about,
       });
       setApplication(row);
+      // The creator profile is complete once the application is in (admins approve it later).
+      track(Events.CREATOR_PROFILE_COMPLETED, {
+        creator_id: userId ?? undefined,
+        status: row.status,
+        source: application ? "resubmit" : "first_application",
+      });
       reset(influencerFormDefaults(row));
       setEditing(false);
       toast.success("Application sent — we'll let you know.");

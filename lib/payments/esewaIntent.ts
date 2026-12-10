@@ -200,6 +200,9 @@ interface PendingEsewaIntent {
   /** Product being bought (order kind) — so the receipt nav can mirror the COD
    * flow (dismissTo /product/:id → push /purchase/:orderId). */
   productId?: string;
+  /** What the buyer pays and how many pieces (order kind) — for purchase analytics. */
+  amount?: number;
+  quantity?: number;
   /** Coins being bought (coin kind) — for the success toast. */
   coins?: number;
   /** Where a successful top-up returns to (coin kind). Defaults to Earnings;

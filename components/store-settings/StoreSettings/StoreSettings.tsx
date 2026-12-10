@@ -6,7 +6,7 @@ import { ActionModal } from "@/components/ui/ActionModal";
 import { colors, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInfluencerView } from "@/hooks/useInfluencerView";
-import { useIsStoreAccount } from "@/hooks/useIsClosetLayout";
+import { useInfluencerEnabled, useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useOpenTab } from "@/hooks/useOpenTab";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useSwitchToCloset } from "@/hooks/useSwitchToCloset";
@@ -35,6 +35,7 @@ export function StoreSettings() {
   const openTab = useOpenTab();
   const closet = useSwitchToCloset(useCallback(() => openTab("/(tabs)/home"), [openTab]));
   const influencer = useInfluencerView();
+  const influencerEnabled = useInfluencerEnabled();
   const isStoreAccount = useIsStoreAccount();
   const go = (href: string) => () => router.push(href as never);
   const policy = (href: string) => () => router.navigate(href as never);
@@ -51,7 +52,11 @@ export function StoreSettings() {
         <ListGroup label="Sales" style={styles.group}>
           <ListRow icon="wallet" label="Earnings" value={settings.earningsNote} onPress={() => openTab("/(tabs)/earnings")} />
           <ListRow icon="chart" label="Performance" onPress={go("/performance")} />
+<<<<<<< Updated upstream
           <ListRow icon="search" label="Looking for?" value="Items shoppers want" onPress={go("/buyer-requests")} />
+=======
+          <ListRow icon="coins" label="Coin history" onPress={go("/thriftcoin/history")} />
+>>>>>>> Stashed changes
           {settings.reelsEnabled ? (
             <ListRow icon="video" label="Reel studio" value={settings.reelsNote} onPress={go("/reel/studio")} />
           ) : null}
@@ -85,13 +90,15 @@ export function StoreSettings() {
             valueLabel={settings.verification.label}
             onPress={go("/settings/verify-store")}
           />
-          <ListRow
-            icon="video"
-            label="Influencer"
-            value={influencer.isInfluencer ? "Active" : "Apply"}
-            valueTone={influencer.isInfluencer ? "faint" : "caramel"}
-            onPress={go("/settings/influencer")}
-          />
+          {influencerEnabled ? (
+            <ListRow
+              icon="video"
+              label="Influencer"
+              value={influencer.isInfluencer ? "Active" : "Apply"}
+              valueTone={influencer.isInfluencer ? "faint" : "caramel"}
+              onPress={go("/settings/influencer")}
+            />
+          ) : null}
           {influencer.isInfluencer ? (
             <ListRow
               icon="refresh"

@@ -110,6 +110,30 @@ export function writeFilterUrl(filters: ProductFilters) {
   );
 }
 
+/** The ?dept= filter (app migration 081): women, men or kids, from the URL. */
+export function readDepartmentUrl(): string | null {
+  return new URLSearchParams(window.location.search).get('dept') || null;
+}
+
+/**
+ * Mirrors the Women / Men / Kids pick into the URL, so a shared link and
+ * coming back from a product both keep it. Replaces the entry and fires no
+ * event, like writeBrandUrl.
+ */
+export function writeDepartmentUrl(department: string | null) {
+  const params = new URLSearchParams(window.location.search);
+  if (department) params.set('dept', department);
+  else params.delete('dept');
+
+  const search = params.toString();
+  if (search === window.location.search.replace(/^\?/, '')) return;
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${window.location.pathname}${search ? `?${search}` : ''}`
+  );
+}
+
 /** The ?brand=<slug> filter (app migration 075), from the URL. */
 export function readBrandUrl(): string | null {
   return new URLSearchParams(window.location.search).get('brand') || null;

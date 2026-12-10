@@ -1,3 +1,4 @@
+import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { applyDefaultFromSellerType } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useEffect } from "react";
@@ -9,7 +10,9 @@ import { useEffect } from "react";
  * the same homeMode, so this runs for every account.
  *
  * Influencers (migration 080) may switch, so a view they picked themselves is
- * kept. If the admin revokes them, the default takes over again.
+ * kept — while the influencer flag is on. If the admin revokes them, or the
+ * flag is off, the default takes over again (their saved pick stays on the
+ * device for when it comes back on).
  */
 export function useHomeModeDefault() {
   const dispatch = useAppDispatch();
@@ -17,10 +20,14 @@ export function useHomeModeDefault() {
   const uiHydrated = useAppSelector((state) => state.ui.hydrated);
   const homeMode = useAppSelector((state) => state.ui.homeMode);
   const userOverride = useAppSelector((state) => state.ui.userOverride);
+  const influencerFlag = useFeatureFlagRaw(FeatureFlags.INFLUENCER);
 
   useEffect(() => {
     if (!uiHydrated || !profile) return;
-    if (profile.is_influencer === true && userOverride && homeMode) return;
+    if (profile.is_influencer === true && userOverride && homeMode) {
+      // Flags still loading: don't throw away an influencer's pick yet.
+      if (influencerFlag !== false) return;
+    }
     dispatch(applyDefaultFromSellerType(profile.seller_type));
-  }, [uiHydrated, homeMode, userOverride, profile, dispatch]);
+  }, [uiHydrated, homeMode, userOverride, profile, influencerFlag, dispatch]);
 }

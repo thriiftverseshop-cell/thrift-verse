@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { ChecklistConfirmation, Product, ProductWithStore } from "@/lib/types/database";
+import { ChecklistConfirmation, Department, Product, ProductWithStore } from "@/lib/types/database";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 interface ProductsState {
@@ -194,6 +194,9 @@ export const createProduct = createAsyncThunk(
       // categoryColumns) — the trigger also fills category_id from the name.
       category_id?: string;
       subcategory_id?: string | null;
+      // Who it's for (081). Only sent once 081 is applied (lib/departments
+      // departmentColumns).
+      department?: Department | null;
       // Make an offer (067). Only sent while the make-offer flag is on — the
       // column may not exist yet, and PostgREST rejects unknown columns.
       accepts_offers?: boolean;

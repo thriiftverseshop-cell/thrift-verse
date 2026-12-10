@@ -16,6 +16,7 @@ import {
   verifyProfileExists,
 } from "@/lib/database-helpers";
 import { Events, track } from "@/lib/analytics/events";
+import { markOnboardingStarted } from "@/lib/analytics/onboarding";
 import { supabase } from "@/lib/supabase";
 import { NEPAL_PHONE_REGEX } from "@/lib/validations/signup-step4";
 import { fetchUserProfile, setFormData } from "@/store";
@@ -73,7 +74,10 @@ export default function GoogleProfileSetupScreen() {
 
   // A first Google sign-in with no profile yet lands here, not on step 1.
   useEffect(() => {
-    track(Events.SIGNUP_STARTED);
+    const provider = user?.app_metadata?.provider ?? "google";
+    track(Events.SIGNUP_STARTED, { entry_source: provider, method: provider });
+    void markOnboardingStarted("signup");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!user) return null;

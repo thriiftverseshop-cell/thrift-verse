@@ -8,6 +8,7 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
 import { Events, track } from "@/lib/analytics/events";
+import { markOnboardingStarted } from "@/lib/analytics/onboarding";
 import { isEmailTaken } from "@/lib/auth/emailAvailability";
 import { getSignupDraft, saveSignupDraft } from "@/lib/auth/signupDraft";
 import { checkUsernameExists } from "@/lib/database-helpers";
@@ -93,7 +94,10 @@ export default function SignupStep1Screen() {
   // Once per visit, and only for a fresh signup — a signed-in user landing here
   // is a resume that the effect above bounces forward.
   useEffect(() => {
-    if (!authUser) track(Events.SIGNUP_STARTED);
+    if (!authUser) {
+      track(Events.SIGNUP_STARTED, { entry_source: "email", method: "email" });
+      void markOnboardingStarted("signup");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

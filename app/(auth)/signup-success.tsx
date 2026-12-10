@@ -6,6 +6,8 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { colors } from "@/constants/tokens";
 import { useTour } from "@/contexts/TourContext";
 import { Events, track } from "@/lib/analytics/events";
+import { finishOnboarding } from "@/lib/analytics/onboarding";
+import { accountTypeFor } from "@/lib/analytics/session";
 import { useAppSelector } from "@/store/hooks";
 import { router } from "expo-router";
 import React, { useEffect } from "react";
@@ -37,6 +39,7 @@ function DashedRing() {
 export default function SignupSuccessScreen() {
   const { startTour } = useTour();
   const profile = useAppSelector((state) => state.profile.profile) as any;
+  const provider = useAppSelector((state) => state.auth.user?.app_metadata?.provider) ?? "email";
 
   const handle = profile?.store_username;
   // The joining grant is admin-configured (thriftcoin_settings.onboarding_bonus)
@@ -47,8 +50,20 @@ export default function SignupSuccessScreen() {
 
   // Every signup path lands here only after auth_completed is saved, so this
   // screen is the one place onboarding is known to be done.
+  // onboarding_completed (with how long signup took), sign_up (how), and
+  // user_role_selected (what the new account is).
   useEffect(() => {
-    track(Events.SIGNUP_COMPLETED);
+    const accountType = accountTypeFor({ signedIn: true, sellerType: profile?.seller_type });
+    track(Events.SIGN_UP, { method: provider });
+    track(Events.USER_ROLE_SELECTED, {
+      role: accountType === "store" ? "seller" : "buyer",
+      account_type: accountType,
+      source: "signup",
+    });
+    void finishOnboarding("signup").then((seconds) =>
+      track(Events.SIGNUP_COMPLETED, { method: provider, status: "completed", duration_sec: seconds }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleStartThrifting = async () => {

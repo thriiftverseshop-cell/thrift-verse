@@ -8,8 +8,10 @@ import {
 import { ActionModal } from "@/components/ui/ActionModal";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
+import { useAuth } from "@/contexts/AuthContext";
 import { useClosetSettings } from "@/hooks/useClosetSettings";
 import { useInfluencerView } from "@/hooks/useInfluencerView";
+import { useInfluencerEnabled } from "@/hooks/useIsClosetLayout";
 import { useStartStore } from "@/hooks/useStartStore";
 import { formatCount } from "@/lib/format-count";
 import { useRouter } from "expo-router";
@@ -33,7 +35,9 @@ export function ClosetSettings() {
   const insets = useSafeAreaInsets();
   const settings = useClosetSettings();
   const influencer = useInfluencerView();
+  const influencerEnabled = useInfluencerEnabled();
   const startStore = useStartStore();
+  const { user } = useAuth();
   const go = (href: string) => () => router.push(href as never);
 
   return (
@@ -65,6 +69,7 @@ export function ClosetSettings() {
             }
             onPress={go("/thriftcoin/buy")}
           />
+          <ListRow icon="clock" label="Coin history" onPress={go("/thriftcoin/history")} />
           <ListRow
             icon="pin"
             label="Address"
@@ -129,6 +134,15 @@ export function ClosetSettings() {
             label="Edit profile"
             onPress={go("/settings/edit-profile")}
           />
+          {/* Your own page as everyone else sees it — the public closet screen. */}
+          {user ? (
+            <ListRow
+              icon="eye"
+              label="Public profile"
+              value="See how others see you"
+              onPress={go(`/store/${user.id}`)}
+            />
+          ) : null}
           <ListRow
             icon="heart"
             label="Shopping picks"
@@ -152,13 +166,15 @@ export function ClosetSettings() {
             label="Data & privacy"
             onPress={go("/settings/data-privacy")}
           />
-          <ListRow
-            icon="video"
-            label="Influencer"
-            value={influencer.isInfluencer ? "Active" : "Apply"}
-            valueTone={influencer.isInfluencer ? "faint" : "caramel"}
-            onPress={go("/settings/influencer")}
-          />
+          {influencerEnabled ? (
+            <ListRow
+              icon="video"
+              label="Influencer"
+              value={influencer.isInfluencer ? "Active" : "Apply"}
+              valueTone={influencer.isInfluencer ? "faint" : "caramel"}
+              onPress={go("/settings/influencer")}
+            />
+          ) : null}
           {influencer.isInfluencer ? (
             <ListRow
               icon="refresh"

@@ -358,6 +358,9 @@ export interface Category {
   // A new listing must name its brand, or say it's unbranded (075). Missing
   // until 075 is applied — its presence is how the forms know brands exist.
   brand_required?: boolean;
+  // Listings here say who they're for — Men / Women / Kids / Unisex (081).
+  // Missing until 081 is applied, so the forms and Explore leave it out.
+  has_department?: boolean;
 }
 
 // A sub-category under a category (Clothing → Jackets & Coats). Migration 071.
@@ -386,6 +389,9 @@ export interface Brand {
 // What the seller says about a listing's brand (075). Copies aren't allowed,
 // so there is no "copy" value — 'unbranded' means no brand at all.
 export type Authenticity = 'original' | 'unbranded' | 'not_sure';
+
+// Who a listing is for (081).
+export type Department = 'men' | 'women' | 'kids' | 'unisex';
 
 export interface Product {
   id: string;
@@ -419,6 +425,8 @@ export interface Product {
   brand_name?: string | null;
   authenticity?: Authenticity | null;
   subcategory_name?: string | null;
+  // Who it's for (081). Optional: rows read before 081 is applied don't have it.
+  department?: Department | null;
   // When the price was last set (072, kept by a trigger) — Thriftverse offers
   // skip items repriced after the offer started. Optional: rows read before
   // 072 is applied don't have it.

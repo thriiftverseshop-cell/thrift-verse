@@ -2,7 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { FOLLOW_AUTH_PROMPT, useFollows } from "@/hooks/useFollows";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useSavedProducts } from "@/hooks/useSavedProducts";
-import { Events, track } from "@/lib/analytics/events";
+import { creatorParams, Events, track } from "@/lib/analytics/events";
 import { storeUrlFor } from "@/lib/open-store";
 import type { Reel, ReelProduct } from "@/lib/types/reels";
 import { useRouter } from "expo-router";
@@ -47,7 +47,7 @@ export function useReelActions() {
   const saveFirstProduct = useCallback(
     (reel: Reel) => {
       const product = reel.products[0];
-      if (product) hearts.toggleSave(product.id);
+      if (product) hearts.toggleSave(product.id, product);
     },
     [hearts]
   );
@@ -64,7 +64,14 @@ export function useReelActions() {
         .filter(Boolean)
         .join(" · "),
     });
-    if (result.action === Share.sharedAction) track(Events.REEL_SHARED, { share_target: "reel" });
+    if (result.action === Share.sharedAction) {
+      track(Events.REEL_SHARED, {
+        ...creatorParams(),
+        share_target: "reel",
+        item_id: reel.products[0]?.id,
+        share_channel: result.activityType ?? "system_share",
+      });
+    }
   }, []);
 
   const openAuthor = useCallback(

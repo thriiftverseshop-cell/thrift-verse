@@ -20,7 +20,7 @@ import { useEffect } from "react";
 import "react-native-reanimated";
 import "../global.css";
 
-import { ClaritySync } from "@/components/analytics/ClaritySync";
+import { AnalyticsSync } from "@/components/analytics/AnalyticsSync";
 import { PostHogScreenTracker } from "@/components/analytics/PostHogScreenTracker";
 import { AnimatedSplash } from "@/components/app-launch";
 import { PostHogSync } from "@/components/analytics/PostHogSync";
@@ -62,8 +62,15 @@ if (!__DEV__) {
   Sentry.init({
     dsn: "https://ab2b2f8db939702cd141915db19a54eb@o4510834233114624.ingest.us.sentry.io/4510834234425344",
 
-    sendDefaultPii: true,
+    // No IP address, cookies or request bodies on events: the analytics doc
+    // rules out personal data in error reports. The user is still known by id.
+    sendDefaultPii: false,
     enableLogs: true,
+
+    // Performance: a sample of sessions records app start and each screen's
+    // load (time to initial display, per route), for the slowest-screens
+    // report. Crash-free users / sessions come from release health, on by default.
+    tracesSampleRate: 0.2,
 
     // Configure Session Replay
     replaysSessionSampleRate: 0.1,
@@ -71,6 +78,7 @@ if (!__DEV__) {
     integrations: [
       Sentry.mobileReplayIntegration(),
       Sentry.feedbackIntegration(),
+      Sentry.expoRouterIntegration({ enableTimeToInitialDisplay: true }),
     ],
   });
 }
@@ -194,7 +202,7 @@ function RootLayout() {
           <Provider store={store}>
             <PostHogSync />
             <PostHogScreenTracker />
-            <ClaritySync />
+            <AnalyticsSync />
             <AuthProvider>
               <ToastProvider>
                 <NotificationSync />
@@ -290,6 +298,11 @@ function RootLayout() {
                         />
                         <Stack.Screen
                           name="order/custom-order"
+                          options={{ headerShown: false }}
+                        />
+                        {/* Draws its own header via SettingsPage. */}
+                        <Stack.Screen
+                          name="thriftcoin/history"
                           options={{ headerShown: false }}
                         />
                         <Stack.Screen

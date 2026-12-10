@@ -54,7 +54,7 @@ export function SaleDetailView({ detail }: SaleDetailViewProps) {
   useEffect(() => {
     if (!orderId || openedId.current === orderId) return;
     openedId.current = orderId;
-    track(Events.SELLER_ORDER_OPENED);
+    track(Events.SELLER_ORDER_OPENED, { order_id: orderId });
   }, [orderId]);
 
   const pending = !!order && order.type === "order" && order.status === "pending";

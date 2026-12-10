@@ -77,7 +77,7 @@ export function ProductMasonry({
                     imageUri={productImageUri(tile.product)}
                     height={heights[row % 3]}
                     saved={isSaved(tile.product.id)}
-                    onToggleSave={() => onToggleSave(tile.product.id)}
+                    onToggleSave={() => onToggleSave(tile.product.id, tile.product)}
                     onPress={() => onPressProduct(tile.product)}
                   />
                 ),

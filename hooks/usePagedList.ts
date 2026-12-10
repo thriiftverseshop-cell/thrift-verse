@@ -8,6 +8,8 @@ interface Loaded<T> {
   offset: number;
   count: number;
   done: boolean;
+  /** The first page's request failed (null), so the empty list means nothing. */
+  failed: boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ export function usePagedList<T extends { id: string }>(
       offset,
       count: result?.count ?? items.length,
       done: !result || result.data.length < pageSize || offset >= result.count,
+      failed: !result && offset === 0,
     }),
     [key, pageSize],
   );
@@ -73,8 +76,12 @@ export function usePagedList<T extends { id: string }>(
     items: current?.items ?? [],
     count: current?.count ?? 0,
     loading: current === null,
+<<<<<<< Updated upstream
     /** Every page is in — nothing more will load. */
     done: current?.done ?? false,
+=======
+    failed: current?.failed ?? false,
+>>>>>>> Stashed changes
     loadingMore,
     refreshing,
     loadMore,

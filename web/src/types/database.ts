@@ -209,6 +209,8 @@ export interface Product {
   brand_name?: string | null;
   authenticity?: Authenticity | null;
   subcategory_name?: string | null;
+  // App migration 081: who it's for. Absent before 081 is applied.
+  department?: 'men' | 'women' | 'kids' | 'unisex' | null;
   created_at: string;
   updated_at: string;
 }

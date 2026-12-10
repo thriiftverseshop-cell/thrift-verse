@@ -4,6 +4,7 @@ import { getSeoCatalogue } from '@/actions/catalogue';
 import {
   getBrands,
   getCategories,
+  getProductDepartments,
   getProductSubcategories,
   getSubcategories,
 } from '@/actions/categories';
@@ -33,12 +34,13 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function ShopPage() {
-  const [catalogue, categories, subcategories, productSubcategories, brands] =
+  const [catalogue, categories, subcategories, productSubcategories, productDepartments, brands] =
     await Promise.all([
       getSeoCatalogue(),
       getCategories(),
       getSubcategories(),
       getProductSubcategories(),
+      getProductDepartments(),
       getBrands(),
     ]);
   // Sub-category pills (app migration 071), by category name like the chips.
@@ -63,6 +65,7 @@ export default async function ShopPage() {
         }))}
         subcategoriesByCategory={subcategoriesByCategory}
         productSubcategories={productSubcategories}
+        productDepartments={productDepartments}
         brands={brands}
       />
     </>

@@ -8,6 +8,7 @@ import { Typography } from "@/components/ui/Typography/Typography";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
 import { Events, track } from "@/lib/analytics/events";
+import { finishOnboarding } from "@/lib/analytics/onboarding";
 import { previousOnboardingRoute } from "@/lib/onboarding";
 import { FeatureFlags, useFeatureFlagRaw } from "@/lib/feature-flags";
 import { uploadPaymentQRImage } from "@/lib/storage-helpers";
@@ -181,7 +182,9 @@ export default function SignupStep5Screen() {
       // Seller setup reuses this screen after signup; only signup counts.
       if (!isSellerSetup) track(Events.SIGNUP_PAYMENT_DONE);
       if (isSellerSetup) {
-        track(Events.SELLER_SETUP_COMPLETED);
+        void finishOnboarding("seller").then((seconds) =>
+          track(Events.SELLER_SETUP_COMPLETED, { seller_type: "closet", duration_sec: seconds }),
+        );
         // Refresh so the Add Product gate sees seller_onboarding_completed=true.
         await dispatch(fetchUserProfile(user.id));
         router.replace("/(tabs)/product");

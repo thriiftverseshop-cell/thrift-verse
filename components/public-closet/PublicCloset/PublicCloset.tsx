@@ -169,7 +169,7 @@ export function PublicCloset({ closetId }: PublicClosetProps) {
                   status={status === "sold" ? "sold" : undefined}
                   saved={hearts.isSaved(product.id)}
                   // Sold pieces can't be bought, so there's nothing to save.
-                  onToggleSave={status === "sold" ? undefined : () => hearts.toggleSave(product.id)}
+                  onToggleSave={status === "sold" ? undefined : () => hearts.toggleSave(product.id, product)}
                   onPress={() => router.push(`/product/${product.id}` as never)}
                 />
               );
