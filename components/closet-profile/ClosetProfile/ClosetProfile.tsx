@@ -31,6 +31,7 @@ import { CreateSheet } from "@/components/store-create";
 import { ReelsTab } from "../ReelsTab";
 import { SavedSortSheet } from "../SavedSortSheet";
 import { SavedTab } from "../SavedTab";
+import { profileRoleLabel } from "@/lib/profile-role";
 
 type ProfileTab = "listings" | "reels" | "saved";
 
@@ -102,7 +103,7 @@ export function ClosetProfile() {
         <ProfileHeader
           name={data.profile?.name ?? ""}
           handle={data.profile?.store_username}
-          roleLabel="Thrifter"
+          roleLabel={profileRoleLabel("closet", data.profile?.is_influencer)}
           shareLabel="Share closet"
           avatarUri={data.profile?.profile_image ? getProfileImageUrl(data.profile.profile_image) : null}
           stats={data.stats}

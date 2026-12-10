@@ -12,6 +12,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="change-password" options={{ headerShown: false }} />
       <Stack.Screen name="founder-circle" options={{ headerShown: false }} />
       <Stack.Screen name="help-support" options={{ headerShown: false }} />
+      <Stack.Screen name="influencer" options={{ headerShown: false }} />
       <Stack.Screen name="referral-code" options={{ headerShown: false }} />
       <Stack.Screen name="faq-category" options={{ headerShown: false }} />
       <Stack.Screen name="report-issue" options={{ headerShown: false }} />

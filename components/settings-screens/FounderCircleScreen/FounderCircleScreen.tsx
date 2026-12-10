@@ -1,7 +1,8 @@
-import { CheckList, NoticeCard } from "@/components/_atomic/molecules";
+import { ActionDock, CheckList, NoticeCard } from "@/components/_atomic/molecules";
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, fonts, radius, spacing } from "@/constants/tokens";
 import { useAppSelector } from "@/store/hooks";
+import { useRouter } from "expo-router";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { SettingsPage } from "../SettingsPage";
@@ -14,12 +15,20 @@ const BENEFITS = [
 
 /** The Founder Circle: what members get, and where you stand. */
 export function FounderCircleScreen() {
+  const router = useRouter();
   const profile = useAppSelector((s) => s.profile.profile);
   const isFounder = !!profile?.is_founder;
-  const roles = [profile?.is_founder_creator && "Creator", profile?.is_founder_seller && "Seller"].filter(Boolean);
+  const roles = [
+    profile?.is_influencer && "Influencer",
+    !profile?.is_influencer && profile?.is_founder_creator && "Creator",
+    profile?.is_founder_seller && "Seller",
+  ].filter(Boolean);
 
   return (
-    <SettingsPage title="Founder Circle">
+    <SettingsPage
+      title="Founder Circle"
+      dock={isFounder ? undefined : <ActionDock label="Apply as an influencer" onPress={() => router.push("/settings/influencer")} />}
+    >
       {isFounder ? (
         <>
           <View style={styles.badge}>
@@ -40,9 +49,9 @@ export function FounderCircleScreen() {
       ) : (
         <NoticeCard
           tone="neutral"
-          title="Founder Circle is invite-only"
+          title="Join as an influencer"
           lines={[
-            "Founding members are invited by email as we open new rounds.",
+            "Approved Thriftverse influencers join the Founder Circle. Apply from the Influencer page and we'll review it.",
             "If you were invited and don't see your badge yet, write to us from Help & support.",
           ]}
         />

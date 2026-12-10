@@ -34,6 +34,10 @@ export type NotificationType =
   | "payment_released"
   | "store_verification_approved"
   | "store_verification_rejected"
+  // Influencer review (migration 080). data.href = /settings/influencer.
+  | "influencer_approved"
+  | "influencer_rejected"
+  | "influencer_revoked"
   // Custom message sent from the admin panel's Notifications page. Carries
   // data.broadcast_id (and data.href when the admin picked a screen to open).
   | "admin_announcement"
@@ -187,8 +191,34 @@ export interface Profile {
   is_founder_creator: boolean;
   is_founder_seller: boolean;
   founder_verified_at: string | null;
+  // Influencer (migration 080) — set only by the admin's review RPCs; a guard
+  // trigger puts back any change the app sends. Absent until 080 is applied.
+  is_influencer?: boolean;
+  influencer_approved_at?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// ── Influencer types (migration 080) ────────────────────────────────────────
+
+/** pending → approved | rejected; an approved influencer can be revoked. */
+export type InfluencerStatus = "pending" | "approved" | "rejected" | "revoked";
+
+/** The signed-in user's own application — one row per user, re-used on resubmit. */
+export interface InfluencerApplication {
+  id: string;
+  user_id: string;
+  instagram_url: string | null;
+  tiktok_url: string | null;
+  other_url: string | null;
+  follower_count: number;
+  niche: string;
+  about: string | null;
+  status: InfluencerStatus;
+  /** Shown to the user when the admin rejects or revokes. */
+  rejection_reason: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
 }
 
 // ── Referral types ──────────────────────────────────────────────────────────
