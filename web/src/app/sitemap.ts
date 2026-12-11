@@ -1,6 +1,6 @@
 import { getLiveCampaignSlugs } from '@/actions/campaign-page'
 import { getSeoCatalogue } from '@/actions/catalogue'
-import { blogs } from '@/data/blogs'
+import { getAllBlogs } from '@/lib/blogs-data'
 import { SEO_CATEGORIES } from '@/lib/seo/categories-seo'
 import { productsInCategory, productsInCity } from '@/lib/seo/landing'
 import { NEPAL_CITIES } from '@/lib/seo/locations'
@@ -52,7 +52,7 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     ...STATIC_ROUTES,
-    ...blogEntries(),
+    ...(await blogEntries()),
     ...(await campaignEntries()),
   ]
 
@@ -87,13 +87,19 @@ async function campaignEntries(): Promise<MetadataRoute.Sitemap> {
   }))
 }
 
-function blogEntries(): MetadataRoute.Sitemap {
-  return blogs.map((post) => ({
-    url: absoluteUrl(`/blogs/${post.slug}`),
-    lastModified: toDate(post.publishedAt),
-    changeFrequency: 'monthly',
-    priority: 0.7,
-  }))
+/** Published posts from the blogs table. If it can't be read, they're left out this time (the static routes still go out). */
+async function blogEntries(): Promise<MetadataRoute.Sitemap> {
+  try {
+    const posts = await getAllBlogs()
+    return posts.map((post) => ({
+      url: absoluteUrl(`/blogs/${post.slug}`),
+      lastModified: toDate(post.updatedAt ?? post.publishedAt),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    }))
+  } catch {
+    return []
+  }
 }
 
 type Catalogue = Awaited<ReturnType<typeof getSeoCatalogue>>

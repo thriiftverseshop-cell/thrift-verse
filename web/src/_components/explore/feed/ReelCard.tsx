@@ -26,7 +26,8 @@ export default function ReelCard({ reel }: { reel: HomeReel }) {
     >
       <FadeImage
         src={reel.thumbnail_url}
-        alt=""
+        // The link's aria-label names it for screen readers; the alt is for Google Images.
+        alt={`${product.title} video`}
         pulseClassName="bg-surface/10"
         className="object-cover group-hover:opacity-90"
         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"

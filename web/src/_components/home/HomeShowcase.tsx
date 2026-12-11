@@ -133,7 +133,7 @@ export function Highlights({ products, newest, stores, buddyHref }: HighlightsPr
                   className={`border-surface absolute box-border overflow-visible rounded-[22px] border-[6px] shadow-[0_14px_34px_rgba(51,37,34,0.16)] ${collageSlots[i]}`}
                 >
                   <span className="bg-tint-sand absolute inset-0 overflow-hidden rounded-2xl">
-                    <FadeImage src={product.cover_image} alt="" className="object-cover" sizes="260px" />
+                    <FadeImage src={product.cover_image} alt={product.title} className="object-cover" sizes="260px" />
                   </span>
                   {/* The saving and price follow live Thriftverse offers (client side). */}
                   {i === 1 && <SavingBubble product={priceFields(product)} />}

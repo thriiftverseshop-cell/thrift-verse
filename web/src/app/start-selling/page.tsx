@@ -12,12 +12,16 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import Link from 'next/link';
+import { buildPageMetadata } from '@/lib/seo/metadata';
 
-export const metadata = {
-  title: 'Start Your Thrift Store in Nepal',
+// /home owns "sell preloved clothes online in Nepal"; this page targets the
+// app itself, so the two stop competing for the same query.
+export const metadata = buildPageMetadata({
+  title: 'Thrift Store App for Sellers in Nepal',
   description:
-    'Download the Thriftverse mobile app to create your thrift store, add products, and manage orders on the go.',
-};
+    'Get the Thriftverse app for iPhone or Android and open a free thrift store in minutes. List preloved clothes, take orders and ship with NCM from your phone.',
+  path: '/start-selling',
+});
 
 export default function StartSellingPage() {
   return (

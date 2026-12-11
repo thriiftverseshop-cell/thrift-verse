@@ -70,12 +70,10 @@ export const metadata: Metadata = {
   other: {
     "google-adsense-account": ADSENSE_CLIENT_ID,
   },
+  // index/follow is the default, so it is not stated: stating it made every
+  // 404 page ship "index, follow" next to the not-found "noindex".
   robots: {
-    index: true,
-    follow: true,
     googleBot: {
-      index: true,
-      follow: true,
       "max-image-preview": "large",
       "max-snippet": -1,
       "max-video-preview": -1,

@@ -17,35 +17,88 @@ import Image from 'next/image';
 import Header from '@/_components/common/Header';
 import Footer from '@/_components/landing/Footer';
 import JsonLd from '@/_components/seo/JsonLd';
-import { blogs, getBlogBySlug } from '@/data/blogs';
+import BlogCover from '@/_components/blog/BlogCover';
+import BlogCard from '@/_components/blog/BlogCard';
+import {
+  blogDateLabel,
+  blogImageUrls,
+  readTimeLabel,
+  type Blog,
+  type BlogSummary,
+} from '@/lib/blogs';
+import { getAllBlogs, getBlogBySlug } from '@/lib/blogs-data';
 import {
   buildBlogPostingSchema,
   buildBreadcrumbSchema,
   buildFaqSchema,
 } from '@/lib/seo/schemas';
 import {
+  absoluteUrl,
   SITE_LOCALE,
   SITE_NAME,
   SITE_OG_IMAGE,
   SITE_URL,
 } from '@/lib/seo/site';
 
+const RELATED_COUNT = 3;
+
+/**
+ * Up to three other guides, same category first, newest first within each.
+ * This is the journal's main internal-link path between articles, so a
+ * failure to read the list only hides the block — it never breaks the post.
+ */
+async function relatedPosts(blog: Blog): Promise<BlogSummary[]> {
+  try {
+    const others = (await getAllBlogs()).filter((post) => post.slug !== blog.slug);
+    const sameCategory = others.filter((post) => post.category === blog.category);
+    const rest = others.filter((post) => post.category !== blog.category);
+    return [...sameCategory, ...rest].slice(0, RELATED_COUNT);
+  } catch {
+    return [];
+  }
+}
+
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
+// Posts come from the database: rebuild a page at most hourly (the data cache
+// is hourly too), and render posts published after the build on first visit.
+export const revalidate = 3600;
+
+/**
+ * Pre-renders the published posts at build time. If the database can't be
+ * read then, the build still succeeds and each post renders on first visit.
+ */
 export async function generateStaticParams() {
-  return blogs.map((blog) => ({ slug: blog.slug }));
+  try {
+    return (await getAllBlogs()).map((blog) => ({ slug: blog.slug }));
+  } catch {
+    return [];
+  }
+}
+
+/** The post, or null when it doesn't exist or can't be read (the page itself shows the error). */
+async function loadForMetadata(slug: string): Promise<Blog | null> {
+  try {
+    return await getBlogBySlug(slug);
+  } catch {
+    return null;
+  }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const blog = getBlogBySlug(slug);
+  const blog = await loadForMetadata(slug);
   if (!blog) return {};
 
   const url = `${SITE_URL}/blogs/${blog.slug}`;
 
   const metaTitle = blog.metaTitle ?? blog.title;
+  // The cover is the share image; the site image until one is uploaded.
+  const image = blog.coverImageUrl
+    ? { url: blog.coverImageUrl, alt: blog.coverImageAlt || blog.title }
+    : { url: SITE_OG_IMAGE, width: 1200, height: 630, alt: blog.title };
 
   return {
     title: metaTitle,
@@ -60,28 +113,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       locale: SITE_LOCALE,
       publishedTime: blog.publishedAt,
       authors: [blog.author],
-      images: [
-        { url: SITE_OG_IMAGE, width: 1200, height: 630, alt: blog.title },
-      ],
+      images: [image],
     },
     twitter: {
       card: 'summary_large_image',
       title: blog.title,
       description: blog.excerpt,
-      images: [SITE_OG_IMAGE],
+      images: [image.url],
     },
   };
 }
 
+/**
+ * One guide. A slug with no published post is a 404; a database failure
+ * throws to ../error.tsx ("Try again") rather than a 404, so a hiccup never
+ * tells search engines the article is gone. ./loading.tsx shows meanwhile.
+ */
 export default async function BlogDetailPage({ params }: Props) {
   const { slug } = await params;
-  const blog = getBlogBySlug(slug);
+  const blog = await getBlogBySlug(slug);
 
   if (!blog) notFound();
 
+  const related = await relatedPosts(blog);
   const url = `${SITE_URL}/blogs/${blog.slug}`;
-  // publishedAt is authored as a human-readable string; fall back to omitting
-  // the date rather than emitting an Invalid Date into structured data.
+  // Fall back to omitting the date rather than emitting an Invalid Date into
+  // structured data.
   const published = new Date(blog.publishedAt);
   const datePublished = Number.isNaN(published.getTime())
     ? undefined
@@ -107,6 +164,7 @@ export default async function BlogDetailPage({ params }: Props) {
                   datePublished,
                   dateModified: dateModified || datePublished,
                   author: blog.author,
+                  images: blogImageUrls(blog).map((src) => absoluteUrl(src)),
                 }),
               ]
             : []),
@@ -142,11 +200,13 @@ export default async function BlogDetailPage({ params }: Props) {
             {blog.category}
           </span>
 
-          {/* Cover emoji + title */}
+          {/* Title, with the emoji beside it until the post has a cover image */}
           <div className="flex items-start gap-5">
-            <div className="flex-shrink-0 hidden sm:flex h-20 w-20 items-center justify-center rounded-2xl bg-secondary/10 text-4xl">
-              {blog.coverEmoji}
-            </div>
+            {!blog.coverImageUrl && blog.coverEmoji ? (
+              <div className="flex-shrink-0 hidden sm:flex h-20 w-20 items-center justify-center rounded-2xl bg-secondary/10 text-4xl">
+                {blog.coverEmoji}
+              </div>
+            ) : null}
             <h1 className="font-heading text-3xl font-bold text-primary sm:text-4xl lg:text-5xl leading-tight">
               {blog.title}
             </h1>
@@ -160,15 +220,30 @@ export default async function BlogDetailPage({ params }: Props) {
             </span>
             <span className="flex items-center gap-1.5">
               <Calendar className="h-4 w-4" />
-              {blog.publishedAt}
+              <time dateTime={blog.publishedAt}>{blogDateLabel(blog.publishedAt)}</time>
             </span>
             <span className="flex items-center gap-1.5">
               <Clock className="h-4 w-4" />
-              {blog.readTime}
+              {readTimeLabel(blog.readMinutes)}
             </span>
           </div>
         </div>
       </div>
+
+      {/* Cover image */}
+      {blog.coverImageUrl ? (
+        <div className="mx-auto max-w-4xl px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
+          <BlogCover
+            slug={blog.slug}
+            title={blog.title}
+            imageUrl={blog.coverImageUrl}
+            imageAlt={blog.coverImageAlt}
+            emoji={blog.coverEmoji}
+            priority
+            className="aspect-[16/9] w-full rounded-3xl"
+          />
+        </div>
+      ) : null}
 
       {/* Content */}
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 sm:py-16">
@@ -216,6 +291,26 @@ export default async function BlogDetailPage({ params }: Props) {
                     </p>
                   );
                 })}
+
+                {/* Section photo. Plain <img>: images are unoptimized
+                    site-wide (next.config.ts). Only present once uploaded. */}
+                {step.image && (
+                  <figure className="mt-5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={step.image.src}
+                      alt={step.image.alt}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full rounded-xl border border-border/50 object-cover max-h-112"
+                    />
+                    {step.image.caption && (
+                      <figcaption className="mt-2 text-sm text-primary/55">
+                        {step.image.caption}
+                      </figcaption>
+                    )}
+                  </figure>
+                )}
 
                 {/* Price/comparison table. A real <table> rather than a
                     styled grid: table snippets and AI extraction both key off
@@ -341,9 +436,9 @@ export default async function BlogDetailPage({ params }: Props) {
 
         {/* Conclusion */}
         <div className="mt-12 rounded-2xl bg-gradient-to-br from-secondary/10 to-accent-2/10 border border-secondary/20 p-8">
-          <h3 className="font-heading text-xl font-bold text-primary mb-3">
-            🎉 You&apos;re all set!
-          </h3>
+          <h2 className="font-heading text-xl font-bold text-primary mb-3">
+            The short version
+          </h2>
           <p className="text-primary/75 leading-relaxed">{blog.conclusion}</p>
         </div>
 
@@ -368,6 +463,20 @@ export default async function BlogDetailPage({ params }: Props) {
                     {faq.answer}
                   </p>
                 </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Related guides */}
+        {related.length > 0 && (
+          <section className="mt-12">
+            <h2 className="font-heading text-2xl font-bold text-primary mb-6">
+              Keep reading
+            </h2>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((post) => (
+                <BlogCard key={post.slug} blog={post} />
               ))}
             </div>
           </section>

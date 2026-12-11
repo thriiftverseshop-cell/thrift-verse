@@ -1,10 +1,12 @@
+import { buildPageMetadata } from '@/lib/seo/metadata';
 import PageLayout from '@/_components/common/PageLayout';
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: 'Business Information | व्यवसाय विवरण',
   description:
-    'Official business registration details for Thriftverse as registered under Nepal e-Commerce regulations.',
-};
+    'Official registration details for Thriftverse, an e-commerce business registered in Butwal, Nepal: registration number, address and complaint contact.',
+  path: '/business-info',
+});
 
 interface DetailRow {
   labelNp: string;

@@ -1,6 +1,7 @@
 import HomePage from '@/_components/home/HomePage';
 import { getSeoCatalogue } from '@/actions/catalogue';
 import { getCategories } from '@/actions/categories';
+import { getLatestBlogs } from '@/lib/blogs-data';
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import {
@@ -36,7 +37,7 @@ export const revalidate = 86400;
 // suffix itself. Kept under ~62 characters so Google does not truncate it.
 const MAIN_TITLE = 'Online Thrift Store Nepal | Preloved Clothes | Thriftverse';
 const MAIN_DESCRIPTION =
-  'Nepal’s online thrift store and marketplace. Buy preloved clothes, secondhand shoes, bags and vintage fashion from independent thrift sellers in Kathmandu, Pokhara, Butwal and across Nepal. eSewa checkout, NCM delivery nationwide.';
+  'Nepal’s online thrift store. Buy preloved clothes, secondhand shoes, bags and vintage from thrift sellers in Kathmandu, Pokhara, Butwal and all of Nepal.';
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -74,12 +75,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const [catalogue, categories] = await Promise.all([
+  const [catalogue, categories, guides] = await Promise.all([
     getSeoCatalogue(),
     getCategories(),
+    // "Learn to thrift". If the journal can't be read, the home page still
+    // renders, just without that section.
+    getLatestBlogs('Buyer Guide', 4).catch(() => []),
   ]);
   const categoryNames = categories.length
     ? categories.map((category) => category.name)
     : PRODUCT_CATEGORIES;
-  return <HomePage catalogue={catalogue} categories={categoryNames} />;
+  return <HomePage catalogue={catalogue} categories={categoryNames} guides={guides} />;
 }

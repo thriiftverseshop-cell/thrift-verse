@@ -35,7 +35,11 @@ const DISALLOW = [
  * every social bio link and must stay crawlable, so it is allowed back
  * explicitly - Google and Bing resolve a conflict by the most specific match.
  *
- * Campaign-scoped: drop the second entry when the campaign ends.
+ * Campaign-scoped. The campaign has ended and the page is noindex since
+ * 2026-12-10, but the Allow stays until Google has re-crawled it and dropped
+ * it: a page blocked here can't be fetched, so its noindex would never be
+ * seen and the URL would linger as "Indexed, though blocked by robots.txt".
+ * Remove the entry once Search Console shows the URL as excluded.
  */
 const ALLOW = ['/', '/discover-thriftverse']
 

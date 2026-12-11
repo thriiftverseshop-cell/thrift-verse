@@ -177,7 +177,6 @@ export function DiscoveryView({
       >
         {header}
         {!list.loading && list.items.length === 0 ? (
-<<<<<<< Updated upstream
           <RequestEmptyState
             source="app_explore_empty"
             title="Nothing here yet"
@@ -187,29 +186,13 @@ export function DiscoveryView({
                 : category
                   ? brandId
                     ? `No ${brands.find((brand) => brand.id === brandId)?.name ?? "listings of this brand"} here right now.`
-                    : `No ${(subcategories.find((sub) => sub.id === subcategoryId)?.name ?? category).toLowerCase()} listed right now.`
-                  : "New finds show up here as closets list them."
+                    : `No ${(subcategories.find((sub) => sub.id === subcategoryId)?.name ?? category).toLowerCase()}${departmentName ? ` for ${departmentName}` : ""} listed right now.`
+                  : departmentName
+                    ? `Nothing for ${departmentName} listed right now.`
+                    : "New finds show up here as closets list them."
             }
             category={picks ? null : category}
           />
-=======
-          <View style={styles.emptyWrap}>
-            <EmptyState
-              title="Nothing here yet"
-              description={
-                picks
-                  ? "Nothing matches your picks right now. Remove a chip to see more."
-                  : category
-                    ? brandId
-                      ? `No ${brands.find((brand) => brand.id === brandId)?.name ?? "listings of this brand"} here right now.`
-                      : `No ${(subcategories.find((sub) => sub.id === subcategoryId)?.name ?? category).toLowerCase()}${departmentName ? ` for ${departmentName}` : ""} listed right now.`
-                    : departmentName
-                      ? `Nothing for ${departmentName} listed right now.`
-                      : "New finds show up here as closets list them."
-              }
-            />
-          </View>
->>>>>>> Stashed changes
         ) : (
           <ProductMasonry
             products={list.items}

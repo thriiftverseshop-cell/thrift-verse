@@ -11,7 +11,7 @@ import type { Metadata } from 'next';
 export const revalidate = 300;
 
 export const metadata: Metadata = buildPageMetadata({
-  title: 'Watch & shop: seller videos of preloved fashion',
+  title: 'Watch & Shop: Preloved Fashion Videos',
   description:
     'Short videos from Nepal’s thrift sellers showing the real fit, fabric and flaws. Tap a tagged piece to buy it, with cash on delivery or eSewa.',
   path: '/watch',

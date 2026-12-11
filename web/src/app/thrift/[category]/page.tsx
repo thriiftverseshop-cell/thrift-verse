@@ -72,9 +72,10 @@ const titleFor = (label: string) =>
 
 const pathFor = (slug: string) => `/thrift/${slug}`
 
+/** Near Google's ~160-character snippet; reads as a sentence with or without a count. */
 function descriptionFor(term: string, count: number) {
-  const inventory = count > 0 ? `${count} ${count === 1 ? 'item' : 'items'} ` : ''
-  return `Buy preloved ${term} in Nepal from independent thrift sellers. ${inventory}listed across Kathmandu, Pokhara, Butwal and beyond, with eSewa checkout and NCM delivery nationwide.`
+  const inventory = count > 0 ? `${count} ${count === 1 ? 'piece' : 'pieces'} listed` : 'Listed'
+  return `Buy preloved ${term} in Nepal from independent thrift sellers. ${inventory} in Kathmandu, Pokhara, Butwal and beyond. eSewa or cash on delivery.`
 }
 
 export async function generateMetadata({

@@ -52,11 +52,8 @@ export function StoreSettings() {
         <ListGroup label="Sales" style={styles.group}>
           <ListRow icon="wallet" label="Earnings" value={settings.earningsNote} onPress={() => openTab("/(tabs)/earnings")} />
           <ListRow icon="chart" label="Performance" onPress={go("/performance")} />
-<<<<<<< Updated upstream
           <ListRow icon="search" label="Looking for?" value="Items shoppers want" onPress={go("/buyer-requests")} />
-=======
           <ListRow icon="coins" label="Coin history" onPress={go("/thriftcoin/history")} />
->>>>>>> Stashed changes
           {settings.reelsEnabled ? (
             <ListRow icon="video" label="Reel studio" value={settings.reelsNote} onPress={go("/reel/studio")} />
           ) : null}

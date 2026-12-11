@@ -27,9 +27,9 @@ import { Metadata } from 'next';
 export const revalidate = 86400;
 
 export const metadata: Metadata = buildPageMetadata({
-  title: 'Shop Preloved Clothes, Shoes & More in Nepal',
+  title: 'Shop Preloved Clothes & Shoes in Nepal',
   description:
-    'Browse every piece on Thriftverse: preloved clothes, shoes, bags, books, home and electronics from verified sellers across Nepal. Filter by price, city and size. eSewa or cash on delivery, NCM delivery nationwide.',
+    'Shop preloved clothes, shoes, bags and more from verified thrift sellers across Nepal. Filter by price, city and size; pay by eSewa or cash on delivery.',
   path: '/shop',
 });
 

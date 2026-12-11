@@ -391,7 +391,8 @@ export function buildBlogPostingSchema(opts: {
   datePublished: string
   dateModified?: string
   author?: string
-  image?: string
+  /** Absolute URLs, cover first. Google picks from several when it has them. */
+  images?: string[]
 }): JsonLdObject {
   return {
     '@context': 'https://schema.org',
@@ -402,7 +403,7 @@ export function buildBlogPostingSchema(opts: {
     mainEntityOfPage: { '@type': 'WebPage', '@id': opts.url },
     datePublished: opts.datePublished,
     dateModified: opts.dateModified || opts.datePublished,
-    image: opts.image || SITE_LOGO,
+    image: opts.images?.length ? opts.images : SITE_LOGO,
     inLanguage: 'en-NP',
     author: {
       '@type': 'Organization',

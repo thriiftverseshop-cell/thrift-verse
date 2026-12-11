@@ -51,9 +51,14 @@ const titleFor = (cityName: string) =>
 
 const pathFor = (slug: string) => `/thrift-store/${slug}`
 
+/**
+ * Kept near Google's ~160-character snippet. The district is named only when
+ * it differs from the city ("Butwal, Rupandehi"), never "Kathmandu, Kathmandu".
+ */
 function descriptionFor(cityName: string, district: string, count: number) {
-  const inventory = count > 0 ? `${count} items listed. ` : ''
-  return `Thrift shopping in ${cityName}, ${district}. ${inventory}Buy preloved clothes, shoes, bags and accessories from independent ${cityName} thrift sellers on Thriftverse. eSewa checkout, cash on delivery, and NCM delivery across Nepal.`
+  const place = district && district !== cityName ? `${cityName}, ${district}` : cityName
+  const inventory = count > 0 ? `${count} preloved clothes, shoes and bags` : 'Preloved clothes, shoes and bags'
+  return `Thrift shopping in ${place}: ${inventory} from local thrift sellers. Pay by eSewa or cash on delivery, NCM delivery across Nepal.`
 }
 
 export async function generateMetadata({
