@@ -34,6 +34,9 @@ const LOOK: Record<NotificationType, NotificationLook> = {
   payment_released: { icon: "coins", tone: "money" },
   store_verification_approved: { icon: "shield", tone: "good" },
   store_verification_rejected: { icon: "shield", tone: "bad" },
+  influencer_approved: { icon: "gem", tone: "good" },
+  influencer_rejected: { icon: "gem", tone: "bad" },
+  influencer_revoked: { icon: "gem", tone: "bad" },
   // A message from the ThriftVerse team — news, not a verdict on anything yours.
   admin_announcement: { icon: "mail", tone: "neutral" },
   // Make an offer — every step opens the offer thread (data.href).

@@ -3,10 +3,13 @@ import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 import { useListingBrand } from "@/hooks/useListingBrand";
 import { useTabBack } from "@/hooks/useTabBack";
 import { Events, track } from "@/lib/analytics/events";
+import { productParams } from "@/lib/analytics/params";
 import { categoryColumns, subcategoryChoices, subcategoryProblem } from "@/lib/categories";
+import { departmentColumns, departmentProblem, usesDepartment } from "@/lib/departments";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { uploadImageToStorage } from "@/lib/upload-helpers";
+import type { Department } from "@/lib/types/database";
 import { PRODUCT_CONDITIONS, type ProductFormData, productSchema } from "@/lib/validations/product";
 import { fetchCategories, fetchUserProfile } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -98,6 +101,10 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
   // Sub-category (071) — required for a new listing when the category has any.
   const [subcategoryId, setSubcategoryId] = useState<string | null>(null);
   const [subcategoryError, setSubcategoryError] = useState<string | undefined>(undefined);
+  // Who it's for (081) — required for a new listing when the category asks.
+  // Kept when the category changes: a shirt moved to Shoes is still for women.
+  const [department, setDepartment] = useState<Department | null>(null);
+  const [departmentError, setDepartmentError] = useState<string | undefined>(undefined);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsError, setTermsError] = useState<string | undefined>(undefined);
 
@@ -114,8 +121,9 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
     useCallback(() => {
       if (startedRef.current) return;
       startedRef.current = true;
-      track(Events.LISTING_STARTED);
-    }, []),
+      // No category yet: the seller picks it in the form.
+      track(Events.LISTING_STARTED, { seller_id: user?.id, seller_type: profile?.seller_type ?? undefined });
+    }, [user?.id, profile?.seller_type]),
   );
 
   const {
@@ -255,12 +263,14 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
     return Object.keys(next).length === 0;
   };
 
-  // The sub-category and the brand fields all sit in "basics".
+  // The department, sub-category and brand fields all sit in "basics".
   const validateSubcategory = (): boolean => {
     const problem = subcategoryProblem(category, subcategoryId, true);
     setSubcategoryError(problem);
+    const departmentIssue = departmentProblem(category, department, true);
+    setDepartmentError(departmentIssue);
     const brandOk = brand.validate();
-    return !problem && brandOk;
+    return !problem && !departmentIssue && brandOk;
   };
 
   const validateTerms = (): boolean => {
@@ -348,12 +358,17 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
           other_images: extras.filter((r) => r.success && r.url).map((r) => r.url!),
           details: cleanDetails,
           ...categoryColumns(category, subcategoryId),
+          ...departmentColumns(category, department),
           ...brand.columns(),
           ...(offersEnabled ? { accepts_offers: data.accepts_offers ?? false } : {}),
         }),
       ).unwrap();
 
-      track(Events.LISTING_PUBLISHED);
+      track(Events.LISTING_PUBLISHED, {
+        ...productParams({ ...result, category: result.category ?? data.category }),
+        seller_type: profile?.seller_type ?? undefined,
+        stock_quantity: data.availability_count,
+      });
       setPosted({
         id: result.id,
         title: data.title,
@@ -378,6 +393,8 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
     setDetailErrors({});
     setSubcategoryId(null);
     setSubcategoryError(undefined);
+    setDepartment(null);
+    setDepartmentError(undefined);
     resetBrand();
     setAcceptedTerms(false);
     setTermsError(undefined);
@@ -418,6 +435,14 @@ export function useAddListing(scrollRef: RefObject<ScrollViewInstance | null>) {
       description: c.description,
     })),
     category,
+    /** "Who is it for?" (081) — only for a category that asks. */
+    showDepartment: usesDepartment(category),
+    department,
+    departmentError,
+    setDepartment: (value: Department | null) => {
+      setDepartment(value);
+      if (value) setDepartmentError(undefined);
+    },
     /** The sub-category chips for the picked category (none = no picker). */
     subcategoryOptions: subcategoryChoices(category, subcategoryId),
     subcategoryId,

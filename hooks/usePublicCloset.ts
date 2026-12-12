@@ -1,8 +1,9 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useFollows } from "@/hooks/useFollows";
 import { useFollowStats } from "@/hooks/useFollowStats";
-import { Events, track } from "@/lib/analytics/events";
+import { creatorParams, Events, track } from "@/lib/analytics/events";
 import { getProductsByStoreId, getUserProfile } from "@/lib/database-helpers";
+import { profileRoleLabel } from "@/lib/profile-role";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { listingStatus } from "@/lib/listing-status";
 import { storeUrlFor } from "@/lib/open-store";
@@ -48,6 +49,7 @@ export function usePublicCloset(closetId: string | undefined) {
   const follows = useFollows();
   const followStats = useFollowStats(closetId);
   const reelsEnabled = useFeatureFlag(FeatureFlags.REELS);
+  const influencerEnabled = useFeatureFlag(FeatureFlags.INFLUENCER);
 
   const [state, setState] = useState<ClosetState | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -154,7 +156,7 @@ export function usePublicCloset(closetId: string | undefined) {
 
     name: profile?.name ?? "",
     handle: profile?.store_username ?? null,
-    roleLabel: profile?.seller_type === "store" ? "Store" : "Thrifter",
+    roleLabel: profileRoleLabel(profile?.seller_type, influencerEnabled && profile?.is_influencer),
     district: profile?.seller_data?.district ?? null,
     stats: {
       listings: listings.length - sold,
@@ -169,7 +171,9 @@ export function usePublicCloset(closetId: string | undefined) {
       const result = await Share.share({
         message: `Check out ${profile.name}'s ${noun} on Thriftverse: ${storeUrlFor(profile.store_username)}`,
       });
-      if (result.action === Share.sharedAction) track(Events.STORE_SHARED, { share_target: "store" });
+      if (result.action === Share.sharedAction) {
+        track(Events.STORE_SHARED, { ...creatorParams(), share_target: "store", seller_id: profile.id, share_channel: result.activityType ?? "system_share" });
+      }
     },
   };
 }

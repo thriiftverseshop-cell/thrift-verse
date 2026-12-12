@@ -15,6 +15,7 @@ import {
 } from "@/constants/open-store";
 import { colors, fonts } from "@/constants/tokens";
 import { Events, track } from "@/lib/analytics/events";
+import { markOnboardingStarted } from "@/lib/analytics/onboarding";
 import { resolveOpenStoreResume } from "@/lib/open-store";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
@@ -78,7 +79,8 @@ export default function OpenStoreIntroScreen() {
   const [resumeRoute, setResumeRoute] = useState<string | null>(null);
 
   useEffect(() => {
-    track(Events.STORE_OPEN_STARTED);
+    track(Events.STORE_OPEN_STARTED, { seller_type: "store" });
+    void markOnboardingStarted("seller");
   }, []);
 
   useEffect(() => {

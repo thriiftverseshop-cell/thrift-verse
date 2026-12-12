@@ -55,6 +55,13 @@
         "buildConfiguration": "Release"
       }
     },
+    "staging-apk": {
+      "extends": "staging",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "channel": "production",

@@ -46,7 +46,8 @@ function truncateWords(text: string, max: number): string {
   // Prefer a word boundary fairly aggressively: "Coverage…" reads better than
   // "Coverage Foundati…". Only hard-clip when the first word alone overflows.
   const body = lastSpace > max * 0.35 ? clipped.slice(0, lastSpace) : clipped
-  return `${body.replace(/[\s.,–—-]+$/, '')}…`
+  // Also drop a dangling joiner: "Straight /…" reads as broken.
+  return `${body.replace(/[\s.,–—\-/|&+(]+$/, '')}…`
 }
 
 export interface ProductMetaInput {
@@ -64,10 +65,12 @@ export interface ProductMetaInput {
  * they are the parts a shopper scans for.
  */
 export function buildProductTitle({
-  name,
+  name: rawName,
   category,
   formattedPrice,
 }: ProductMetaInput): string {
+  // Seller titles arrive with doubled spaces ("Washed Black  Ripped").
+  const name = rawName.replace(/\s+/g, ' ').trim()
   const withCategory = category ? ` - ${category} ${formattedPrice}` : null
   const withoutCategory = ` - ${formattedPrice}`
 

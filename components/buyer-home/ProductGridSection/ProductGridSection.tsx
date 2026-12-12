@@ -58,7 +58,7 @@ export function ProductGridSection({
                 condition={product.condition}
                 sellerHandle={product.store?.store_username}
                 saved={isSaved(product.id)}
-                onToggleSave={() => onToggleSave(product.id)}
+                onToggleSave={() => onToggleSave(product.id, product)}
                 width={cardWidth}
                 onPress={() => onPressProduct(product)}
               />

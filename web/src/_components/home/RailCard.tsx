@@ -51,7 +51,8 @@ export default function RailCard({ product, city }: RailCardProps) {
           {product.cover_image && (
             <FadeImage
               src={product.cover_image}
-              alt=""
+              // aria-hidden link: read by Google Images, not by screen readers.
+              alt={product.title}
               className="object-cover transition-transform duration-500 ease-out hover:scale-105"
               sizes="(max-width: 640px) 148px, 210px"
             />

@@ -1,3 +1,4 @@
+import type { SavedProductInfo } from "@/hooks/useSavedProducts";
 import type { ProductWithStore } from "@/lib/types/database";
 
 export interface ProductGridSectionProps {
@@ -13,5 +14,5 @@ export interface ProductGridSectionProps {
   onPressProduct: (product: ProductWithStore) => void;
   /** Heart state per product. */
   isSaved: (productId: string) => boolean;
-  onToggleSave: (productId: string) => void;
+  onToggleSave: (productId: string, product?: SavedProductInfo) => void;
 }

@@ -6,6 +6,8 @@ import { Typography } from "@/components/ui/Typography";
 import { colors, fonts } from "@/constants/tokens";
 import { useMatchCount } from "@/hooks/useMatchCount";
 import { Events, track } from "@/lib/analytics/events";
+import { trackFilterChanges } from "@/lib/analytics/filters";
+import { departmentsReady, SHOP_DEPARTMENTS } from "@/lib/departments";
 import {
   CONDITION_FILTERS,
   DEFAULT_FILTERS,
@@ -15,7 +17,8 @@ import {
   toggleValue,
 } from "@/lib/explore-filters";
 import { CLOTHING_SIZES } from "@/lib/size-preference";
-import React, { useState } from "react";
+import { useAppSelector } from "@/store/hooks";
+import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { DISTRICT_OPTIONS } from "./districtOptions";
 import type { FiltersSheetProps } from "./FiltersSheet.types";
@@ -28,7 +31,17 @@ import type { FiltersSheetProps } from "./FiltersSheet.types";
 export function FiltersSheet({ search, size, onApply, onClose }: FiltersSheetProps) {
   const [draft, setDraft] = useState<ExploreFilters>(search.filters);
   const count = useMatchCount({ ...search, filters: draft }, true);
+  // The applied filters' count, for filter_applied's results_before.
+  const appliedCount = useMatchCount(search, true);
   const update = (patch: Partial<ExploreFilters>) => setDraft((current) => ({ ...current, ...patch }));
+  // Women / Men / Kids (081) — not before it's applied.
+  const showDepartments = departmentsReady(useAppSelector((state) => state.categories.categories));
+
+  // Mounted only while open, so once per opening.
+  useEffect(() => {
+    track(Events.FILTER_OPENED, { screen: "explore", category: search.category ?? search.filters.department ?? undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <BottomSheet
@@ -47,14 +60,33 @@ export function FiltersSheet({ search, size, onApply, onClose }: FiltersSheetPro
           size="hero"
           label={count === null ? "Show finds" : `Show ${count.toLocaleString()} ${count === 1 ? "find" : "finds"}`}
           onPress={() => {
-            track(Events.FILTER_APPLIED);
-            if (draft.district && draft.district !== search.filters.district) track(Events.DISTRICT_SELECTED);
+            trackFilterChanges({
+              before: search.filters,
+              after: draft,
+              resultsBefore: appliedCount,
+              resultsAfter: count,
+              category: search.category,
+              screen: "explore",
+            });
             onApply(draft);
             onClose();
           }}
         />
       }
     >
+      {showDepartments ? (
+        <FilterGroup label="Who it's for">
+          {SHOP_DEPARTMENTS.map((option) => (
+            <SelectableChip
+              key={option.value}
+              label={option.label}
+              selected={draft.department === option.value}
+              onPress={() => update({ department: draft.department === option.value ? null : option.value })}
+            />
+          ))}
+        </FilterGroup>
+      ) : null}
+
       <ToggleRow
         label="My size first"
         description={size ? `Size ${size}, from your picks` : "Add your size in Settings › Shopping picks to turn this on"}

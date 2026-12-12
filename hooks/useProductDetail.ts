@@ -2,8 +2,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
 import { useMakeOfferEnabled, useMyProductOffer } from "@/hooks/usePriceOffers";
-import { Events, track } from "@/lib/analytics/events";
+import { creatorParams, Events, track } from "@/lib/analytics/events";
+import { productParams } from "@/lib/analytics/params";
+import { withReferral } from "@/lib/analytics/referral";
+import { getPreviousScreen } from "@/lib/analytics/session";
 import { categoryPath, findSubcategory } from "@/lib/categories";
+import { departmentLabel } from "@/lib/departments";
 import { fetchSellerSummary, fetchSimilarProducts, type SellerSummary } from "@/lib/product-detail";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -66,7 +70,9 @@ export function useProductDetail(id: string | undefined) {
   useEffect(() => {
     if (!product?.id || isOwner || viewedId.current === product.id) return;
     viewedId.current = product.id;
-    track(Events.PRODUCT_VIEWED);
+    // source: the screen the buyer came from (home, explore, store/[id], reel/[id]…).
+    track(Events.PRODUCT_VIEWED, { ...productParams(product), source: getPreviousScreen() ?? "direct" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id, isOwner]);
 
   const storeId = product?.store_id;
@@ -106,16 +112,22 @@ export function useProductDetail(id: string | undefined) {
     isOwner,
     category: categories.find((c) => c.name === product?.category),
     /**
-     * "Clothing › Jackets & Coats" — the sub-category (071) when the listing has
-     * one. One still waiting for approval (075) isn't in the loaded list, so its
-     * name comes from the listing itself.
+     * "Women · Clothing › Jackets & Coats" — who it's for (081) and the
+     * sub-category (071) when the listing has them. A sub-category still
+     * waiting for approval (075) isn't in the loaded list, so its name comes
+     * from the listing itself.
      */
     categoryLabel: product
-      ? categoryPath(
-          product.category,
-          findSubcategory(categories, product.subcategory_id)?.name ??
-            (product.subcategory_id ? product.subcategory_name : null),
-        )
+      ? [
+          departmentLabel(product.department),
+          categoryPath(
+            product.category,
+            findSubcategory(categories, product.subcategory_id)?.name ??
+              (product.subcategory_id ? product.subcategory_name : null),
+          ),
+        ]
+          .filter(Boolean)
+          .join(" · ")
       : "",
     seller: seller && seller.storeId === storeId ? seller.summary : null,
     similar: similar && similar.productId === product?.id ? similar.items : [],
@@ -143,13 +155,24 @@ export function useProductDetail(id: string | undefined) {
     },
     share: async () => {
       if (!product) return;
+      // An influencer's link carries their referral, so what it brings in is credited.
+      const creator = creatorParams();
+      const url = withReferral(productUrl, creator.creator_id);
       await Share.share({
-        message: `Check out "${product.title}" on Thriftverse!\n\n${productUrl}`,
-        url: productUrl,
+        message: `Check out "${product.title}" on Thriftverse!\n\n${url}`,
+        url,
         title: product.title,
       })
         .then((result) => {
-          if (result.action === Share.sharedAction) track(Events.PRODUCT_SHARED, { share_target: "product" });
+          if (result.action === Share.sharedAction) {
+            track(Events.PRODUCT_SHARED, {
+              ...productParams(product),
+              ...creator,
+              share_target: "product",
+              // iOS names the app picked (e.g. com.apple.UIKit.activity.Message); Android doesn't say.
+              share_channel: result.activityType ?? "system_share",
+            });
+          }
         })
         .catch(() => {});
     },
@@ -162,7 +185,7 @@ export function useProductDetail(id: string | undefined) {
     viewStore: () => product && router.push(`/store/${product.store_id}` as never),
     buyNow: () => {
       if (!product) return;
-      track(Events.BUY_NOW);
+      track(Events.BUY_NOW, { ...productParams(product), quantity: acceptedOffer ? 1 : quantity });
       const href = acceptedOffer
         ? `/checkout?productId=${product.id}&quantity=1&priceOfferId=${acceptedOffer.id}`
         : `/checkout?productId=${product.id}&quantity=${quantity}`;
@@ -172,7 +195,7 @@ export function useProductDetail(id: string | undefined) {
       if (!product || !user) return false;
       try {
         await dispatch(deleteProduct({ productId: product.id, storeId: user.id })).unwrap();
-        track(Events.LISTING_DELETED);
+        track(Events.LISTING_DELETED, { item_id: product.id });
         toast.success("Listing deleted");
         router.back();
         return true;

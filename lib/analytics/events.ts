@@ -1,17 +1,41 @@
+import { Platform } from "react-native";
 import { setClaritySessionTag, trackClarityEvent } from "./clarity";
+import { CLARITY_TAG_KEYS, cleanParams, type ActiveRole, type EventParams } from "./params";
+import { currentSessionId, enqueueEvent } from "./sink";
+
+export type { ActiveRole, EventParams } from "./params";
 
 /**
  * Every event the app tracks, in one place. Screens call `track()` with one of
  * these names, never a string of their own, so a typo fails the type check
  * and the website (web/src/lib/analytics/clarity.ts) can share the same names.
  *
+ * Each event goes to two places:
+ * - Microsoft Clarity: the name only (plus the few session labels in
+ *   CLARITY_TAG_KEYS), to mark the moment in a session recording.
+ * - Supabase, table analytics_events (migration 083): the name with its
+ *   details (EventParams), for the weekly report in "Thriftverse — Mobile App
+ *   Analytics Tracking" (queries: supabase/analytics-weekly-report.sql).
+ *   Where the doc names the same moment differently, the table gets the
+ *   doc's name (REPORT_NAMES); Clarity keeps the name it shares with the
+ *   website.
+ *
  * Rules for adding to it:
  * - snake_case, past tense for something that happened ("listing_published").
  * - Fire on success, not on the tap: `order_placed` after the order exists.
- * - Never put an email, phone, address, amount or anything the user typed into
- *   a name or a tag. Tags take a fixed set of values (see EventTags).
+ * - Details go in EventParams. Never an email, phone, address, password,
+ *   message text or other private content; search terms are normalized and
+ *   redacted by normalizeSearchTerm.
  */
 export const Events = {
+  // App usage. app_open fires on launch and on every return from the
+  // background; screen views go through trackScreen().
+  APP_OPEN: "app_open",
+  // Buyer / seller / influencer: chosen at the end of signup, changed by the
+  // influencer Buyer/Seller view switch or by a closet opening a store.
+  USER_ROLE_SELECTED: "user_role_selected",
+  USER_ROLE_CHANGED: "user_role_changed",
+
   // Welcome screen: which button a signed-out visitor chose
   WELCOME_START_THRIFTING: "welcome_start_thrifting",
   WELCOME_SIGN_IN: "welcome_sign_in",
@@ -46,6 +70,8 @@ export const Events = {
   SIGNUP_REFERRAL_DONE: "signup_referral_done",
   SIGNUP_REFERRAL_SKIPPED: "signup_referral_skipped",
   SIGNUP_COMPLETED: "signup_completed",
+  // Fired with signup_completed, carrying the method (email / google / apple).
+  SIGN_UP: "sign_up",
 
   // Log in. login_success counts returning accounts only: a first Google or
   // Apple sign-in is a signup and fires signup_started instead.
@@ -58,10 +84,16 @@ export const Events = {
   PASSWORD_RESET_DONE: "password_reset_done",
   LOGOUT: "logout",
 
-  // Browsing and search
+  // Browsing and search. Search events go through lib/analytics/search.ts,
+  // which adds the normalized term and result counts.
   SEARCH: "search",
   SEARCH_NO_RESULTS: "search_no_results",
+  SEARCH_RESULT_SELECTED: "search_result_selected",
+  SEARCH_REFINED: "search_refined",
+  FILTER_OPENED: "filter_opened",
   FILTER_APPLIED: "filter_applied",
+  FILTER_CLEARED: "filter_cleared",
+  SORT_SELECTED: "sort_selected",
   CATEGORY_SELECTED: "category_selected",
   DISTRICT_SELECTED: "district_selected",
   AD_CLICKED: "ad_clicked",
@@ -102,6 +134,9 @@ export const Events = {
   // Checkout and payment (the app has no cart: Buy now goes straight to checkout)
   BUY_NOW: "buy_now",
   CHECKOUT_STARTED: "checkout_started",
+  // The order could not be created (COD / coins) — the server said no or the
+  // request failed. eSewa problems are payment_failed.
+  CHECKOUT_FAILED: "checkout_failed",
   CHECKOUT_STEP_1: "checkout_step_1",
   CHECKOUT_STEP_2: "checkout_step_2",
   CHECKOUT_STEP_3: "checkout_step_3",
@@ -132,16 +167,28 @@ export const Events = {
   LISTING_STARTED: "listing_started",
   LISTING_PHOTO_ADDED: "listing_photo_added",
   LISTING_PUBLISHED: "listing_published",
+  LISTING_EDIT_STARTED: "listing_edit_started",
   LISTING_EDITED: "listing_edited",
+  // An edit changed how many pieces are in stock.
+  INVENTORY_UPDATED: "inventory_updated",
   LISTING_DELETED: "listing_deleted",
+  // Fired on the buyer's phone the moment an order exists, once per order:
+  // the seller may not open the app for hours. seller_id says whose it is.
+  SELLER_ORDER_RECEIVED: "seller_order_received",
   SELLER_ORDER_OPENED: "seller_order_opened",
   SELLER_ORDER_SHIPPED: "seller_order_shipped",
   PAYOUT_REQUESTED: "payout_requested",
-  // A closet finishing the deferred seller setup (payment details) to list.
+  // A closet starting / finishing the deferred seller setup (payment details) to list.
+  SELLER_SETUP_STARTED: "seller_setup_started",
   SELLER_SETUP_COMPLETED: "seller_setup_completed",
   STORE_OPEN_STARTED: "store_open_started",
   STORE_OPEN_COMPLETED: "store_open_completed",
   VERIFY_STORE_SUBMITTED: "verify_store_submitted",
+
+  // Influencers. Referral links carry ?ref=<creator id>; see lib/analytics/referral.ts.
+  CREATOR_PROFILE_COMPLETED: "creator_profile_completed",
+  REFERRAL_LINK_CLICKED: "referral_link_clicked",
+  REFERRAL_PURCHASE: "referral_purchase",
 
   // Campaigns (Lucky Lakh)
   CAMPAIGN_VIEWED: "campaign_viewed",
@@ -160,6 +207,8 @@ export const Events = {
 
   // Things going wrong
   ERROR_SHOWN: "error_shown",
+  // A Supabase request that failed (network or HTTP 5xx/4xx), by endpoint group.
+  API_FAILED: "api_failed",
   UPLOAD_FAILED: "upload_failed",
   EMPTY_STATE_SEEN: "empty_state_seen",
 } as const;
@@ -170,23 +219,110 @@ type StepEvent = `store_open_step_${string}`;
 export type AppEvent = (typeof Events)[keyof typeof Events] | StepEvent;
 
 /**
- * Session labels an event may set, each with its allowed values. They help
- * filter recordings ("sessions that paid with eSewa"), so they hold only
- * fixed choices, never free text.
+ * The stored name for events the tracking doc calls something else. Several
+ * app events can be one doc event (a closet's seller setup and a new store
+ * both finish seller onboarding); seller_type tells them apart.
  */
-export type EventTags = {
-  payment_method?: "esewa" | "fonepay" | "cod" | "thriftcoin";
-  ad_placement?: string; // a placement key such as "home_hero"
-  share_target?: "product" | "store" | "reel";
-  entry_point?: string; // a fixed code-side name like "home_banner", never user text
+export const REPORT_NAMES: Partial<Record<AppEvent, string>> = {
+  [Events.SEARCH]: "search_performed",
+  [Events.PRODUCT_SAVED]: "wishlist_added",
+  [Events.PRODUCT_UNSAVED]: "wishlist_removed",
+  [Events.ORDER_PLACED]: "purchase_completed",
+  [Events.LOGIN_SUCCESS]: "login",
+  [Events.SIGNUP_STARTED]: "onboarding_started",
+  [Events.SIGNUP_COMPLETED]: "onboarding_completed",
+  [Events.SELLER_SETUP_STARTED]: "seller_onboarding_started",
+  [Events.STORE_OPEN_STARTED]: "seller_onboarding_started",
+  [Events.SELLER_SETUP_COMPLETED]: "seller_onboarding_completed",
+  [Events.STORE_OPEN_COMPLETED]: "seller_onboarding_completed",
+  [Events.LISTING_EDITED]: "listing_edit_completed",
+  [Events.SELLER_ORDER_SHIPPED]: "seller_order_fulfilled",
 };
 
-/** Marks a moment in the Clarity recording. Never throws. */
-export function track(event: AppEvent, tags?: EventTags) {
-  if (tags) {
-    for (const [key, value] of Object.entries(tags)) {
-      if (value) setClaritySessionTag(key, value);
+export function reportEventName(event: AppEvent): string {
+  return REPORT_NAMES[event] ?? event;
+}
+
+/**
+ * Who and where, stored with every event: the doc asks for platform,
+ * app_version and active_role on each one, and for users with several roles.
+ * Kept up to date by AnalyticsSync. (user_id is stamped by the database.)
+ */
+type AnalyticsContext = {
+  platform: string;
+  appVersion: string | null;
+  activeRole: ActiveRole;
+  accountType: string | null;
+  roles: string | null;
+  screen: string | null;
+  userId: string | null;
+  isInfluencer: boolean;
+};
+
+const context: AnalyticsContext = {
+  platform: Platform.OS,
+  appVersion: null,
+  activeRole: "guest",
+  accountType: null,
+  roles: null,
+  screen: null,
+  userId: null,
+  isInfluencer: false,
+};
+
+export function setAnalyticsContext(next: Partial<AnalyticsContext>) {
+  Object.assign(context, next);
+}
+
+export function getAnalyticsContext(): Readonly<AnalyticsContext> {
+  return context;
+}
+
+/** creator_id for something an approved influencer shares; nothing for anyone else. */
+export function creatorParams(): EventParams {
+  return context.isInfluencer && context.userId ? { creator_id: context.userId } : {};
+}
+
+/**
+ * Records one event. Never throws: analytics must not break a screen.
+ * `params` are the event's details; the few that are Clarity session labels
+ * (payment_method, ad_placement, share_target, entry_point) also go there.
+ */
+export function track(event: AppEvent, params?: EventParams) {
+  try {
+    if (params) {
+      for (const key of CLARITY_TAG_KEYS) {
+        const value = params[key];
+        if (value) setClaritySessionTag(key, value);
+      }
     }
+    trackClarityEvent(event);
+    storeEvent(reportEventName(event), params);
+  } catch {
+    // Analytics only.
   }
-  trackClarityEvent(event);
+}
+
+/**
+ * Stores an event in Supabase only (no Clarity), with the who-and-where
+ * columns. trackScreen uses it for screen_view; everything else goes
+ * through track().
+ */
+export function storeEvent(name: string, params?: EventParams) {
+  try {
+    enqueueEvent({
+      event_name: name,
+      params: cleanParams(params),
+      session_id: currentSessionId(),
+      platform: context.platform,
+      app_version: context.appVersion,
+      active_role: context.activeRole,
+      account_type: context.accountType,
+      roles: context.roles,
+      screen: params?.screen ?? context.screen,
+      client_ts: new Date().toISOString(),
+    });
+  } catch {
+    // Analytics only.
+  }
 }

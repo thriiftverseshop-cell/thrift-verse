@@ -4,6 +4,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { useCheckoutForm } from "@/hooks/useCheckoutForm";
 import { useAutoOfferQuote } from "@/hooks/usePlatformOffers";
 import { Events, track } from "@/lib/analytics/events";
+import { productParams } from "@/lib/analytics/params";
 import { checkoutPricing, offerPriceLine } from "@/lib/checkout-totals";
 import { formatRupees } from "@/lib/format-currency";
 import { offerErrorMessage } from "@/lib/price-offer-rules";
@@ -20,7 +21,7 @@ import {
 import { useAppDispatch } from "@/store/hooks";
 import { fetchProductById } from "@/store/productsSlice";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 
 /**
  * Checkout step 1 — your details (Flow 03 B). This IS `/checkout`, and each
@@ -57,12 +58,28 @@ export default function CheckoutDetailsStep() {
   const autoOffer = useAutoOfferQuote(priceOfferId ? null : product, quantity, checkout.formData.buyerEmail);
 
   useEffect(() => {
-    track(Events.CHECKOUT_STARTED);
     dispatch(resetCheckout());
     dispatch(setCheckoutQuantity(quantity));
     if (priceOfferId) dispatch(setCheckoutPriceOfferId(priceOfferId));
     if (productId && selected?.id !== productId) dispatch(fetchProductById(productId));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Once the listing is here, so the cart value is known. The app has no
+  // cart: checkout is one listing, `quantity` pieces of it.
+  const startedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!product || startedFor.current === product.id) return;
+    startedFor.current = product.id;
+    track(Events.CHECKOUT_STARTED, {
+      ...productParams(product),
+      item_count: quantity,
+      quantity,
+      value: product.price * quantity,
+      currency: "NPR",
+      source: priceOfferId ? "accepted_offer" : "buy_now",
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
 
   useEffect(() => {
     if (!priceOfferId) return;

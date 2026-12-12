@@ -3,6 +3,7 @@
 import { unstable_cache } from 'next/cache';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { SEO_CATALOGUE_TAG } from '@/lib/revalidate';
+import type { ProductDepartmentMap } from '@/lib/departments';
 import type { ProductSubcategoryMap } from '@/lib/subcategories';
 import { Brand, Category, Subcategory } from '@/types/database';
 
@@ -136,6 +137,49 @@ const cachedProductSubcategories = unstable_cache(
 
 export async function getProductSubcategories(): Promise<ProductSubcategoryMap> {
   return cachedProductSubcategories();
+}
+
+/**
+ * Who each live product is for (product id -> department, app migration 081),
+ * for the Women / Men / Kids pills on /shop. Kept out of the shared catalogue
+ * columns like the sub-categories, so a database without 081 still renders.
+ */
+async function fetchProductDepartments(): Promise<ProductDepartmentMap> {
+  try {
+    const supabase = createServiceRoleClient();
+    const { data, error } = await supabase
+      .from('products')
+      .select('id, department')
+      .eq('is_active', true)
+      .eq('verification_status', 'verified')
+      .eq('status', 'available')
+      .gt('availability_count', 0)
+      .not('department', 'is', null);
+
+    if (error) {
+      // 42703: the column isn't there until 081 is applied.
+      if (error.code !== '42703') console.error('Error fetching product departments:', error);
+      return {};
+    }
+    const map: ProductDepartmentMap = {};
+    for (const row of (data ?? []) as unknown as { id: string; department: ProductDepartmentMap[string] }[]) {
+      map[row.id] = row.department;
+    }
+    return map;
+  } catch (error) {
+    console.error('Failed to fetch product departments:', error);
+    return {};
+  }
+}
+
+const cachedProductDepartments = unstable_cache(
+  fetchProductDepartments,
+  ['product-departments'],
+  { revalidate: 86400, tags: [SEO_CATALOGUE_TAG] }
+);
+
+export async function getProductDepartments(): Promise<ProductDepartmentMap> {
+  return cachedProductDepartments();
 }
 
 /**

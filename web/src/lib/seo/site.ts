@@ -32,6 +32,7 @@ export const SITE_SAME_AS = [
   'https://www.facebook.com/profile.php?id=61576514767983',
   'https://www.youtube.com/@thriftverse_shop',
   'https://apps.apple.com/us/app/thriftverse/id6758267809',
+  'https://play.google.com/store/apps/details?id=com.thriftverse.app',
 ]
 
 export const SITE_KEYWORDS = [

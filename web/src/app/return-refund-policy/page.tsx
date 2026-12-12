@@ -13,13 +13,14 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react';
-import type { Metadata } from 'next';
+import { buildPageMetadata } from '@/lib/seo/metadata';
 
-export const metadata: Metadata = {
+export const metadata = buildPageMetadata({
   title: 'Return & Refund Policy',
   description:
-    'Category-specific return windows, eligible return conditions, refund exclusions, and refund processing timelines for every product category on Thriftverse.',
-};
+    'Return windows by category, which items qualify, what is excluded and how fast refunds arrive when you buy preloved on Thriftverse in Nepal.',
+  path: '/return-refund-policy',
+});
 
 const GENERAL_RULES = [
   {

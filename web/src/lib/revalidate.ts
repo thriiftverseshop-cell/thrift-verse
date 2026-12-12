@@ -1,3 +1,4 @@
+import { BLOGS_CACHE_TAG } from '@/lib/blogs';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 /** Cache tag for the shared SEO catalogue snapshot (see actions/catalogue.ts). */
@@ -101,4 +102,24 @@ export function revalidateStorefront(storeUsername: string) {
 export function revalidateStore(storeUsername?: string) {
   if (storeUsername) revalidateStorefront(storeUsername);
   revalidateCatalogue();
+}
+
+/**
+ * The journal changed (a post was written, edited, published, unpublished or
+ * deleted in admin). Purges every cached blog read (lib/blogs-data.ts) and
+ * the pages that show posts: /blogs, the post itself (old and new slug when
+ * it was renamed), the home page's "Learn to thrift" and the sitemap.
+ */
+export function revalidateBlogs(slugs: (string | null | undefined)[] = []) {
+  try {
+    revalidateTag(BLOGS_CACHE_TAG, 'max');
+  } catch (error) {
+    console.error('Failed to revalidate the blogs tag:', error);
+  }
+  safeRevalidate('/blogs');
+  for (const slug of new Set(slugs.filter((s): s is string => !!s))) {
+    safeRevalidate(`/blogs/${slug}`);
+  }
+  safeRevalidate('/');
+  safeRevalidate('/sitemap.xml');
 }

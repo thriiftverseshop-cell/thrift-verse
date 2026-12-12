@@ -20,6 +20,7 @@ import {
   legacyBrandKey,
   productBrandName,
 } from '@/lib/brands'
+import { departmentLabel } from '@/lib/departments'
 import { pinTint } from '@/lib/card-layout'
 import {
   buildBreadcrumbSchema,
@@ -220,9 +221,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
       : null
   const authenticity = authenticityLabel(product.authenticity)
   const ownPlaceKeys = brandFromKey ? [...OWN_PLACE_KEYS, brandFromKey] : OWN_PLACE_KEYS
-  const chips = detailEntries
-    .filter((e) => CHIP_KEYS.includes(e.key))
-    .map((e) => ({ label: e.key === 'size' ? `Size ${e.value}` : e.value, phoneOnly: false }))
+  // Who it's for (app migration 081) leads the chips: "Women", "Size M"...
+  const department = departmentLabel(product.department)
+  const chips = [
+    ...(department ? [{ label: department, phoneOnly: false }] : []),
+    ...detailEntries
+      .filter((e) => CHIP_KEYS.includes(e.key))
+      .map((e) => ({ label: e.key === 'size' ? `Size ${e.value}` : e.value, phoneOnly: false })),
+  ]
   const detailTiles = detailEntries.filter(
     (e) => !CHIP_KEYS.includes(e.key) && !ownPlaceKeys.includes(e.key)
   )

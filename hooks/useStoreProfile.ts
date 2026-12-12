@@ -1,11 +1,13 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useFollowStats } from "@/hooks/useFollowStats";
+import { useInfluencerEnabled } from "@/hooks/useIsClosetLayout";
 import { getProductsByStoreId } from "@/lib/database-helpers";
 import { revenueOf } from "@/lib/seller-earnings";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import { fetchStoreOrders, weeklySales } from "@/lib/store-orders";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
+import { profileRoleLabel } from "@/lib/profile-role";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
@@ -33,6 +35,7 @@ export function useStoreProfile() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const follows = useFollowStats(userId);
+  const influencerEnabled = useInfluencerEnabled();
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -81,6 +84,8 @@ export function useStoreProfile() {
     handle: username,
     bio: profile?.bio?.trim() || null,
     avatarUri: profile?.profile_image ? getProfileImageUrl(profile.profile_image) : null,
+    /** "Store", "Store · Influencer", or "Thrifter · Influencer" for a closet influencer in Seller view. */
+    roleLabel: profileRoleLabel(profile?.seller_type, influencerEnabled && profile?.is_influencer),
     isFounder: Boolean(profile?.is_founder),
     isVerified: profile?.verification_status === "approved",
     hasUnreadNotifications: unreadCount > 0,

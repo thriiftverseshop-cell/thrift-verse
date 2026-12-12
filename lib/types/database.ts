@@ -34,6 +34,10 @@ export type NotificationType =
   | "payment_released"
   | "store_verification_approved"
   | "store_verification_rejected"
+  // Influencer review (migration 080). data.href = /settings/influencer.
+  | "influencer_approved"
+  | "influencer_rejected"
+  | "influencer_revoked"
   // Custom message sent from the admin panel's Notifications page. Carries
   // data.broadcast_id (and data.href when the admin picked a screen to open).
   | "admin_announcement"
@@ -187,8 +191,34 @@ export interface Profile {
   is_founder_creator: boolean;
   is_founder_seller: boolean;
   founder_verified_at: string | null;
+  // Influencer (migration 080) — set only by the admin's review RPCs; a guard
+  // trigger puts back any change the app sends. Absent until 080 is applied.
+  is_influencer?: boolean;
+  influencer_approved_at?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// ── Influencer types (migration 080) ────────────────────────────────────────
+
+/** pending → approved | rejected; an approved influencer can be revoked. */
+export type InfluencerStatus = "pending" | "approved" | "rejected" | "revoked";
+
+/** The signed-in user's own application — one row per user, re-used on resubmit. */
+export interface InfluencerApplication {
+  id: string;
+  user_id: string;
+  instagram_url: string | null;
+  tiktok_url: string | null;
+  other_url: string | null;
+  follower_count: number;
+  niche: string;
+  about: string | null;
+  status: InfluencerStatus;
+  /** Shown to the user when the admin rejects or revokes. */
+  rejection_reason: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
 }
 
 // ── Referral types ──────────────────────────────────────────────────────────
@@ -328,6 +358,9 @@ export interface Category {
   // A new listing must name its brand, or say it's unbranded (075). Missing
   // until 075 is applied — its presence is how the forms know brands exist.
   brand_required?: boolean;
+  // Listings here say who they're for — Men / Women / Kids / Unisex (081).
+  // Missing until 081 is applied, so the forms and Explore leave it out.
+  has_department?: boolean;
 }
 
 // A sub-category under a category (Clothing → Jackets & Coats). Migration 071.
@@ -356,6 +389,9 @@ export interface Brand {
 // What the seller says about a listing's brand (075). Copies aren't allowed,
 // so there is no "copy" value — 'unbranded' means no brand at all.
 export type Authenticity = 'original' | 'unbranded' | 'not_sure';
+
+// Who a listing is for (081).
+export type Department = 'men' | 'women' | 'kids' | 'unisex';
 
 export interface Product {
   id: string;
@@ -389,6 +425,8 @@ export interface Product {
   brand_name?: string | null;
   authenticity?: Authenticity | null;
   subcategory_name?: string | null;
+  // Who it's for (081). Optional: rows read before 081 is applied don't have it.
+  department?: Department | null;
   // When the price was last set (072, kept by a trigger) — Thriftverse offers
   // skip items repriced after the offer started. Optional: rows read before
   // 072 is applied don't have it.

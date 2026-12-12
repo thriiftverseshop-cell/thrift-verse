@@ -1,18 +1,23 @@
 import { SelectableChip } from "@/components/_atomic/molecules";
 import { spacing } from "@/constants/tokens";
+import { departmentsReady } from "@/lib/departments";
 import { countActiveFilters, filterChipLabels } from "@/lib/explore-filters";
+import { useAppSelector } from "@/store/hooks";
 import React from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import type { FilterChipRowProps } from "./FilterChipRow.types";
 
 /**
- * Product results filter bar: "Filters · N", then Size / Condition / Price /
- * District chips that show the chosen value once set. All open the sheet.
+ * Product results filter bar: "Filters · N", then Who it's for (081, once
+ * applied) / Size / Condition / Price / District chips that show the chosen
+ * value once set. All open the sheet.
  */
 export function FilterChipRow({ filters, onOpenFilters }: FilterChipRowProps) {
   const active = countActiveFilters(filters);
   const labels = filterChipLabels(filters);
+  const showDepartments = departmentsReady(useAppSelector((state) => state.categories.categories));
   const chips = [
+    ...(showDepartments ? [{ key: "department", placeholder: "Who it's for", value: labels.department }] : []),
     { key: "size", placeholder: "Size", value: labels.size },
     { key: "condition", placeholder: "Condition", value: labels.condition },
     { key: "price", placeholder: "Price", value: labels.price },

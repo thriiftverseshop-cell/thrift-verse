@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { alpha, colors, fonts } from "@/constants/tokens";
 import { Events, track } from "@/lib/analytics/events";
+import { finishOnboarding } from "@/lib/analytics/onboarding";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useEffect } from "react";
@@ -33,7 +34,10 @@ export default function OpenStoreSuccessScreen() {
 
   // Only the end of a new store's setup lands here (verification.tsx).
   useEffect(() => {
-    track(Events.STORE_OPEN_COMPLETED);
+    void finishOnboarding("seller").then((seconds) =>
+      track(Events.STORE_OPEN_COMPLETED, { seller_type: "store", duration_sec: seconds }),
+    );
+    track(Events.USER_ROLE_SELECTED, { role: "seller", account_type: "store", source: "open_store" });
   }, []);
 
   const username = profile?.store_username ?? "";

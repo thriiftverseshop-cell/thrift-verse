@@ -3,11 +3,14 @@ import Footer from '@/_components/landing/Footer'
 import LookingForCard from '@/_components/looking-for/LookingForCard'
 import Link from 'next/link'
 import TrackOrderForm from './TrackOrderForm'
+import { buildPageMetadata } from '@/lib/seo/metadata'
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: 'Track Your Order',
-  description: 'Enter your order code to track the status of your Thriftverse order.',
-}
+  description:
+    'Track a Thriftverse order with the code from your confirmation email. No account needed: see where your preloved find is, from packing to NCM delivery.',
+  path: '/track-order',
+})
 
 export default function TrackOrderPage() {
   return (

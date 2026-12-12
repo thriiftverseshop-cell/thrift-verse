@@ -1,8 +1,10 @@
 export interface StoreIdentityProps {
   /** Store name. */
   name: string;
-  /** Store username without the "@"; the subtitle reads just "Store" without it. */
+  /** Store username without the "@"; the subtitle reads just the role without it. */
   handle: string | null;
+  /** "Store", or for influencers "Store · Influencer" / "Thrifter · Influencer". */
+  roleLabel: string;
   /** Shown under the handle, up to three lines; hidden when empty. */
   bio: string | null;
   avatarUri: string | null;

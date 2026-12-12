@@ -32,6 +32,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { BrandPicker } from "../BrandPicker";
+import { DepartmentPicker } from "../DepartmentPicker";
 import { ListingPhotos } from "../ListingPhotos";
 import { ListingPostedModal } from "../ListingPostedModal";
 import { OfferChoice } from "../OfferChoice";
@@ -112,6 +113,13 @@ export function AddListing() {
                 options={listing.categoryOptions}
                 modalTitle="Pick a category"
               />
+              {listing.showDepartment ? (
+                <DepartmentPicker
+                  value={listing.department}
+                  onChange={listing.setDepartment}
+                  error={listing.departmentError}
+                />
+              ) : null}
               <SubcategoryPicker
                 options={listing.subcategoryOptions}
                 value={listing.subcategoryId}

@@ -5,6 +5,7 @@ import {
   RHFTextarea,
 } from "@/components/forms/ReactHookForm";
 import { BrandPicker } from "@/components/add-listing/BrandPicker";
+import { DepartmentPicker } from "@/components/add-listing/DepartmentPicker";
 import { OfferChoice } from "@/components/add-listing/OfferChoice";
 import { OriginalChoice } from "@/components/add-listing/OriginalChoice";
 import { SubcategoryPicker } from "@/components/add-listing/SubcategoryPicker";
@@ -16,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useListingBrand } from "@/hooks/useListingBrand";
 import { Events, track } from "@/lib/analytics/events";
+import { productParams } from "@/lib/analytics/params";
 import { brandChoiceOf, originalAnswerOf } from "@/lib/brands";
 import {
   activeSubcategories,
@@ -23,11 +25,12 @@ import {
   subcategoryChoices,
   validSubcategoryId,
 } from "@/lib/categories";
+import { departmentColumns, usesDepartment } from "@/lib/departments";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
 import { getProductImageUrl } from "@/lib/storage-helpers";
 import { Input } from "@/components/ui/Input/Input";
 import { Textarea } from "@/components/ui/TextareaInput/TextareaInput";
-import { Product } from "@/lib/types/database";
+import { Department, Product } from "@/lib/types/database";
 import { uploadImageToStorage } from "@/lib/upload-helpers";
 import {
   PRODUCT_CONDITIONS,
@@ -40,7 +43,7 @@ import { updateProduct as updateProductAction } from "@/store/productsSlice";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import {
   Alert,
@@ -81,6 +84,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // Sub-category (071). Optional when editing — older listings have none.
   const [subcategoryId, setSubcategoryId] = useState<string | null>(null);
+  // Who it's for (081). Optional when editing — older listings have none.
+  const [department, setDepartment] = useState<Department | null>(null);
 
   const categoryOptions = categories.map((cat) => ({
     label: cat.name,
@@ -166,6 +171,14 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
     description: c.description,
   }));
 
+  // listing_edit_started, once per listing opened for editing.
+  const editStartedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!product || editStartedFor.current === product.id) return;
+    editStartedFor.current = product.id;
+    track(Events.LISTING_EDIT_STARTED, productParams(product));
+  }, [product]);
+
   // Initialize the form with the product being edited
   useEffect(() => {
     if (!product) return;
@@ -186,6 +199,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
     setNewOtherImageIndices(new Set());
     setSavedDetails(product.details || {});
     setSubcategoryId(product.subcategory_id ?? null);
+    setDepartment(product.department ?? null);
     resetBrand(brandChoiceOf(product), originalAnswerOf(product));
   }, [product, reset, resetBrand]);
 
@@ -416,6 +430,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
             other_images: finalOtherImages,
             details: selectedCategory ? cleanDetails : savedDetails,
             ...categoryColumns(selectedCategory, pickedSubcategoryId),
+            ...departmentColumns(selectedCategory, department),
             ...brand.columns(),
             ...(offersEnabled && {
               accepts_offers: pendingData.accepts_offers ?? false,
@@ -431,7 +446,19 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
         }),
       ).unwrap();
 
-      track(Events.LISTING_EDITED);
+      track(Events.LISTING_EDITED, {
+        ...productParams({ ...product, category: pendingData.category, price: pendingData.price }),
+        stock_quantity: pendingData.availability_count,
+      });
+      if (pendingData.availability_count !== product.availability_count) {
+        track(Events.INVENTORY_UPDATED, {
+          item_id: product.id,
+          seller_id: product.store_id,
+          category: pendingData.category,
+          stock_quantity: pendingData.availability_count,
+          previous_stock_quantity: product.availability_count,
+        });
+      }
       setShowConfirmModal(false);
       toast.success(
         isResubmit
@@ -498,6 +525,18 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
               options={categoryOptions}
               modalTitle="Select Category"
             />
+
+            {usesDepartment(selectedCategory) ? (
+              <DepartmentPicker
+                value={department}
+                onChange={setDepartment}
+                hint={
+                  department
+                    ? undefined
+                    : "Optional here, but it helps buyers find this listing."
+                }
+              />
+            ) : null}
 
             <SubcategoryPicker
               options={subcategoryChoices(selectedCategory, pickedSubcategoryId)}

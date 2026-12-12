@@ -59,7 +59,7 @@ export function useSaleActions(order: OrderDetail | null, loadOrder: () => void)
         loadOrder();
         return;
       }
-      track(Events.SELLER_ORDER_SHIPPED);
+      track(Events.SELLER_ORDER_SHIPPED, { order_id: order.id, seller_id: order.sellerId, method: "manual_bill" });
       // The net moves into the pending balance in the database, once per order
       // (seller_revenue_add_pending, migration 046) — never read-modify-write here.
       await addPendingRevenue(order.id);
@@ -75,7 +75,7 @@ export function useSaleActions(order: OrderDetail | null, loadOrder: () => void)
     if (!order) return;
     const result = await updateOrderWithNCM(order.id, incomingNcmOrderId, deliveryType);
     if (result.success) {
-      track(Events.SELLER_ORDER_SHIPPED);
+      track(Events.SELLER_ORDER_SHIPPED, { order_id: order.id, seller_id: order.sellerId, method: "ncm" });
       setShowNCMModal(false);
       setNcmOrderId(incomingNcmOrderId);
       setShowSuccessModal(true);

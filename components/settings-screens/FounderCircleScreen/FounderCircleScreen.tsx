@@ -1,7 +1,9 @@
-import { CheckList, NoticeCard } from "@/components/_atomic/molecules";
+import { ActionDock, CheckList, NoticeCard } from "@/components/_atomic/molecules";
 import { Typography } from "@/components/ui/Typography";
 import { alpha, colors, fonts, radius, spacing } from "@/constants/tokens";
+import { useInfluencerEnabled } from "@/hooks/useIsClosetLayout";
 import { useAppSelector } from "@/store/hooks";
+import { useRouter } from "expo-router";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { SettingsPage } from "../SettingsPage";
@@ -14,12 +16,24 @@ const BENEFITS = [
 
 /** The Founder Circle: what members get, and where you stand. */
 export function FounderCircleScreen() {
+  const router = useRouter();
   const profile = useAppSelector((s) => s.profile.profile);
   const isFounder = !!profile?.is_founder;
-  const roles = [profile?.is_founder_creator && "Creator", profile?.is_founder_seller && "Seller"].filter(Boolean);
+  // With the influencer flag off there's nothing to apply for; an approved
+  // influencer reads as the Founder creator they also are.
+  const influencerEnabled = useInfluencerEnabled();
+  const isInfluencer = influencerEnabled && !!profile?.is_influencer;
+  const roles = [
+    isInfluencer && "Influencer",
+    !isInfluencer && profile?.is_founder_creator && "Creator",
+    profile?.is_founder_seller && "Seller",
+  ].filter(Boolean);
 
   return (
-    <SettingsPage title="Founder Circle">
+    <SettingsPage
+      title="Founder Circle"
+      dock={isFounder || !influencerEnabled ? undefined : <ActionDock label="Apply as an influencer" onPress={() => router.push("/settings/influencer")} />}
+    >
       {isFounder ? (
         <>
           <View style={styles.badge}>
@@ -37,14 +51,20 @@ export function FounderCircleScreen() {
             lines={[roles.length ? `Recognised as a founding ${roles.join(" and ").toLowerCase()}.` : "Thanks for being here from the start."]}
           />
         </>
+      ) : influencerEnabled ? (
+        <NoticeCard
+          tone="neutral"
+          title="Join as an influencer"
+          lines={[
+            "Approved Thriftverse influencers join the Founder Circle. Apply from the Influencer page and we'll review it.",
+            "If you were invited and don't see your badge yet, write to us from Help & support.",
+          ]}
+        />
       ) : (
         <NoticeCard
           tone="neutral"
-          title="Founder Circle is invite-only"
-          lines={[
-            "Founding members are invited by email as we open new rounds.",
-            "If you were invited and don't see your badge yet, write to us from Help & support.",
-          ]}
+          title="Invite only for now"
+          lines={["If you were invited and don't see your badge yet, write to us from Help & support."]}
         />
       )}
 

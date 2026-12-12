@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import {
+  revalidateBlogs,
   revalidateCatalogue,
   revalidateProduct,
   revalidateStore,
@@ -30,7 +31,10 @@ export const dynamic = 'force-dynamic';
 //   URL:    https://www.thriftverse.shop/api/revalidate
 //   Header: x-revalidate-secret: $REVALIDATE_SECRET
 //
-// Repeat for `profiles` (a store going verified/unverified changes /explore).
+// Repeat for `profiles` (a store going verified/unverified changes /explore)
+// and for `blogs` (app migration 078): a post saved in admin then shows on
+// /blogs, its page, the home page and the sitemap within seconds instead of
+// after the hour-long cache.
 //
 // Manual trigger:
 //   curl -X POST https://www.thriftverse.shop/api/revalidate \
@@ -188,6 +192,19 @@ export async function POST(request: NextRequest) {
   }
 
   const table = payload.table;
+
+  // The journal. Its pages don't touch the catalogue, so this returns before
+  // the product/profile handling (and its catalogue purge) below.
+  if (table === 'blogs') {
+    const slugs = [payload.record?.slug, payload.old_record?.slug].map((s) =>
+      typeof s === 'string' ? s : null
+    );
+    revalidateBlogs(slugs);
+    return NextResponse.json({
+      revalidated: ['/blogs', ...slugs.filter(Boolean).map((s) => `/blogs/${s}`), '/', '/sitemap.xml'],
+      table,
+    });
+  }
 
   if (isInvisibleUpdate(payload)) {
     return NextResponse.json({ revalidated: [], table, skipped: true });

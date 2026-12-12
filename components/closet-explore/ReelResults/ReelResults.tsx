@@ -4,9 +4,10 @@ import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
 import { useOpenTab } from "@/hooks/useOpenTab";
 import { useReelFeed } from "@/hooks/useReelFeed";
+import { reportSearchResults, reportSearchResultSelected } from "@/lib/analytics/search";
 import { isNearEnd } from "@/lib/scroll-helpers";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
 import {
   ActivityIndicator,
   RefreshControl,
@@ -33,6 +34,12 @@ export function ReelResults({ query, onSeeProducts }: ReelResultsProps) {
   const { width } = useWindowDimensions();
   const cardWidth = (width - spacing.gutter * 2 - COLUMN_GAP) / 2;
   const feed = useReelFeed({ scope: "search", query });
+
+  // A search that starts on this tab (lib/analytics/search.ts reports a term once).
+  useEffect(() => {
+    if (!feed.loading) reportSearchResults({ query, scope: "reels", resultCount: feed.reels.length });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feed.loading, query]);
 
   return (
     <ScrollView
@@ -71,7 +78,7 @@ export function ReelResults({ query, onSeeProducts }: ReelResultsProps) {
             {feed.exhausted ? "" : "+"} reels tagged &quot;{query}&quot;
           </Typography>
           <View style={styles.grid}>
-            {feed.reels.map((reel) => (
+            {feed.reels.map((reel, index) => (
               <ReelGridCard
                 key={reel.id}
                 width={cardWidth}
@@ -79,11 +86,18 @@ export function ReelResults({ query, onSeeProducts }: ReelResultsProps) {
                 views={reel.viewCount}
                 price={reel.products[0]?.price}
                 durationMs={reel.durationMs}
-                onPress={() =>
+                onPress={() => {
+                  reportSearchResultSelected({
+                    query,
+                    scope: "reels",
+                    resultType: "reel",
+                    itemId: reel.id,
+                    position: index + 1,
+                  });
                   router.push(
                     `/reel/${reel.id}?source=search&q=${encodeURIComponent(query)}` as never
-                  )
-                }
+                  );
+                }}
               />
             ))}
           </View>

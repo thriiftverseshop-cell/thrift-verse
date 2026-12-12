@@ -1,3 +1,4 @@
+import type { SavedProductInfo } from "@/hooks/useSavedProducts";
 import type { ProductWithStore } from "@/lib/types/database";
 import type { Reel } from "@/lib/types/reels";
 
@@ -11,5 +12,5 @@ export interface ProductMasonryProps {
   onPressReel?: (reel: Reel) => void;
   /** Heart state per product. */
   isSaved: (productId: string) => boolean;
-  onToggleSave: (productId: string) => void;
+  onToggleSave: (productId: string, product?: SavedProductInfo) => void;
 }

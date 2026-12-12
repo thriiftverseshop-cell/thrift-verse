@@ -49,6 +49,9 @@ const ALLOWED_FOLDERS: Record<string, string[] | null> = {
   // "ads" holds ad creatives cropped by the admin panel (migration 050). The
   // cropper exports at the placement's exact size as JPEG or WebP only.
   ads: ["jpg", "webp"],
+  // "blogs" holds journal cover images uploaded by the admin Blogs editor
+  // (migration 078).
+  blogs: ["jpg", "jpeg", "png", "webp"],
 };
 
 const corsHeaders = {

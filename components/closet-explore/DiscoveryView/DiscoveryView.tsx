@@ -2,9 +2,11 @@ import { RequestEmptyState } from "@/components/buyer-requests/RequestEmptyState
 import { colors } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useReelFeed } from "@/hooks/useReelFeed";
+import { Events, track } from "@/lib/analytics/events";
 import { getBrandCounts } from "@/lib/brand-api";
 import type { BrandCount } from "@/lib/brands";
 import { activeSubcategories, validSubcategoryId } from "@/lib/categories";
+import { SHOP_DEPARTMENTS, usesDepartment } from "@/lib/departments";
 import { DEFAULT_FILTERS } from "@/lib/explore-filters";
 import { searchProducts } from "@/lib/explore-search";
 import { isNearEnd } from "@/lib/scroll-helpers";
@@ -16,6 +18,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { BrandChipRow } from "../BrandChipRow";
 import { CategoryChipRow } from "../CategoryChipRow";
+import { DepartmentTabs } from "../DepartmentTabs";
 import { PicksChipRow } from "../PicksChipRow";
 import { ProductMasonry } from "../ProductMasonry";
 import { SubcategoryChipRow } from "../SubcategoryChipRow";
@@ -27,12 +30,15 @@ const PAGE_SIZE = 20;
  * Explore before a search: category chips over an endless staggered mosaic of
  * listings, with reels mixed in. A picked category with sub-categories adds a
  * second chip row that narrows it further, and a third row of the brands
- * listed there (075) narrows it by brand. Opened with the buyer's picks,
+ * listed there (075) narrows it by brand. Women / Men / Kids tabs (081) sit
+ * over it all and narrow every row below. Opened with the buyer's picks,
  * their chips replace the category rows and narrow the mosaic until removed.
  */
 export function DiscoveryView({
   category,
   onSelectCategory,
+  department,
+  onSelectDepartment,
   picks,
   onChangePicks,
   isSaved,
@@ -68,26 +74,47 @@ export function DiscoveryView({
   const brands = brandScope && brandCounts?.scope === brandScope ? brandCounts.brands : [];
   const brandId = brandScope && brandPick?.scope === brandScope ? brandPick.id : null;
 
-  // Picks win over a category: the category row isn't showing while they are.
+  // Picks win over a category and a department: their rows aren't showing while they are.
+  const shopDepartment = picks ? null : department;
   const fetchPage = useCallback(
     (offset: number, limit: number) =>
       searchProducts(
-        { query: "", category: picks ? null : category, subcategoryId, brandId, filters: DEFAULT_FILTERS, picks },
+        {
+          query: "",
+          category: picks ? null : category,
+          subcategoryId,
+          brandId,
+          filters: { ...DEFAULT_FILTERS, department: shopDepartment },
+          picks,
+        },
         offset,
         limit,
       ),
-    [category, subcategoryId, brandId, picks],
+    [category, subcategoryId, brandId, shopDepartment, picks],
   );
   const listKey = picks
     ? `discovery:picks:${JSON.stringify(picks)}`
-    : `discovery:${category}:${subcategoryId ?? "all"}:${brandId ?? "any"}`;
+    : `discovery:${shopDepartment ?? "everyone"}:${category}:${subcategoryId ?? "all"}:${brandId ?? "any"}`;
+  const departmentName = SHOP_DEPARTMENTS.find((d) => d.value === shopDepartment)?.label.toLowerCase();
+  // A category without departments (Books) has nothing under Women, so picking
+  // one goes back to All categories.
+  const selectDepartment = (next: typeof department) => {
+    track(next ? Events.FILTER_APPLIED : Events.FILTER_CLEARED, {
+      screen: "explore",
+      filter_name: "department",
+      filter_value: next ?? undefined,
+      category: category ?? undefined,
+    });
+    onSelectDepartment(next);
+    if (next && categoryRow && !usesDepartment(categoryRow)) onSelectCategory(null);
+  };
   const list = usePagedList<ProductWithStore>(listKey, fetchPage, PAGE_SIZE);
   const reelFeed = useReelFeed({ scope: "for_you" });
   // A reel has no category of its own; it belongs to its tagged items'
-  // categories. Its items carry no sub-category or brand, so picking one shows no reels.
+  // categories. Its items carry no sub-category, brand or department, so picking one shows no reels.
   const reels = picks
     ? reelFeed.reels.filter((reel) => reel.products.some((product) => productInPickedCategories(product, picks)))
-    : subcategoryId || brandId
+    : subcategoryId || brandId || shopDepartment
       ? []
       : category
         ? reelFeed.reels.filter((reel) => reel.products.some((product) => product.category === category))
@@ -110,12 +137,33 @@ export function DiscoveryView({
         <PicksChipRow picks={picks} onChange={onChangePicks} />
       ) : (
         <>
-          <CategoryChipRow selected={category} onSelect={onSelectCategory} />
-          <SubcategoryChipRow options={subcategories} selected={subcategoryId} onSelect={setSubcategoryPick} />
+          <DepartmentTabs selected={shopDepartment} onSelect={selectDepartment} />
+          <CategoryChipRow selected={category} onSelect={onSelectCategory} onlyDepartments={shopDepartment !== null} />
+          <SubcategoryChipRow
+            options={subcategories}
+            selected={subcategoryId}
+            onSelect={(id) => {
+              track(id ? Events.FILTER_APPLIED : Events.FILTER_CLEARED, {
+                screen: "explore",
+                filter_name: "sub_category",
+                filter_value: subcategories.find((sub) => sub.id === id)?.name,
+                category: category ?? undefined,
+              });
+              setSubcategoryPick(id);
+            }}
+          />
           <BrandChipRow
             brands={brands}
             selected={brandId}
-            onSelect={(id) => setBrandPick(id && brandScope ? { scope: brandScope, id } : null)}
+            onSelect={(id) => {
+              track(id ? Events.FILTER_APPLIED : Events.FILTER_CLEARED, {
+                screen: "explore",
+                filter_name: "brand",
+                filter_value: brands.find((brand) => brand.id === id)?.name,
+                category: category ?? undefined,
+              });
+              setBrandPick(id && brandScope ? { scope: brandScope, id } : null);
+            }}
           />
         </>
       )}
@@ -138,8 +186,10 @@ export function DiscoveryView({
                 : category
                   ? brandId
                     ? `No ${brands.find((brand) => brand.id === brandId)?.name ?? "listings of this brand"} here right now.`
-                    : `No ${(subcategories.find((sub) => sub.id === subcategoryId)?.name ?? category).toLowerCase()} listed right now.`
-                  : "New finds show up here as closets list them."
+                    : `No ${(subcategories.find((sub) => sub.id === subcategoryId)?.name ?? category).toLowerCase()}${departmentName ? ` for ${departmentName}` : ""} listed right now.`
+                  : departmentName
+                    ? `Nothing for ${departmentName} listed right now.`
+                    : "New finds show up here as closets list them."
             }
             category={picks ? null : category}
           />

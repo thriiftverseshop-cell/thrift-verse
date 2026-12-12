@@ -1,3 +1,4 @@
+import type { SavedProductInfo } from "@/hooks/useSavedProducts";
 import type { ExploreTab } from "@/hooks/useExploreState";
 import type { ExploreStore, ProductSearch } from "@/lib/explore-search";
 import type { ClothingSize } from "@/lib/size-preference";
@@ -10,7 +11,7 @@ export interface AllResultsProps {
   viewerId?: string;
   /** Heart state per product. */
   isSaved: (productId: string) => boolean;
-  onToggleSave: (productId: string) => void;
+  onToggleSave: (productId: string, product?: SavedProductInfo) => void;
   isFollowing: (storeId: string) => boolean;
   onToggleFollow: (storeId: string) => void;
   onPressStore: (store: ExploreStore) => void;

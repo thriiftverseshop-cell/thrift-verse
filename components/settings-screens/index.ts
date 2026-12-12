@@ -5,6 +5,7 @@ export * from "./EditProfileScreen";
 export * from "./FaqCategoryScreen";
 export * from "./FounderCircleScreen";
 export * from "./HelpSupportScreen";
+export * from "./InfluencerScreen";
 export * from "./OfferCodeScreen";
 export * from "./PaymentMethodScreen";
 export * from "./ReferralScreen";

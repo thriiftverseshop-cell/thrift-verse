@@ -9,6 +9,7 @@ import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
 import { colors } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClosetProfile } from "@/hooks/useClosetProfile";
+import { useInfluencerEnabled } from "@/hooks/useIsClosetLayout";
 import { useMyReels } from "@/hooks/useMyReels";
 import { useReelPicker } from "@/hooks/useReelPicker";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
@@ -31,6 +32,7 @@ import { CreateSheet } from "@/components/store-create";
 import { ReelsTab } from "../ReelsTab";
 import { SavedSortSheet } from "../SavedSortSheet";
 import { SavedTab } from "../SavedTab";
+import { profileRoleLabel } from "@/lib/profile-role";
 
 type ProfileTab = "listings" | "reels" | "saved";
 
@@ -51,6 +53,7 @@ export function ClosetProfile() {
   const { isGuest } = useAuth();
   const [tab, setTab] = useState<ProfileTab>("listings");
   const data = useClosetProfile();
+  const influencerEnabled = useInfluencerEnabled();
   const hearts = useSavedProducts();
   const saved = useSavedListings(hearts.savedIds, hearts.ready, tab === "saved");
   const savedTab = useSavedTab(hearts.toggleSave);
@@ -102,7 +105,7 @@ export function ClosetProfile() {
         <ProfileHeader
           name={data.profile?.name ?? ""}
           handle={data.profile?.store_username}
-          roleLabel="Thrifter"
+          roleLabel={profileRoleLabel("closet", influencerEnabled && data.profile?.is_influencer)}
           shareLabel="Share closet"
           avatarUri={data.profile?.profile_image ? getProfileImageUrl(data.profile.profile_image) : null}
           stats={data.stats}

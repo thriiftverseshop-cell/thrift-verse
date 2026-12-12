@@ -17,7 +17,8 @@ export const metadata: Metadata = {
   // here would render "... | Thriftverse | Thriftverse".
   // This page targets seller intent, so the title leads with the action rather
   // than the brand name.
-  title: 'Sell Preloved Clothes Online in Nepal - Start Your Thrift Store',
+  // 37 chars + " | Thriftverse": the old 63-char title ran to 77 and was cut off.
+  title: 'Sell Preloved Clothes Online in Nepal',
   description:
     'Open a free online thrift store in Nepal. List preloved clothes, get your own storefront address, take eSewa payments, and ship with NCM. No listing fee, no monthly fee.',
   keywords: [

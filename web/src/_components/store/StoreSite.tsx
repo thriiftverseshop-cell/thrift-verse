@@ -507,7 +507,8 @@ function StoreProductCard({
           {product.cover_image && (
             <FadeImage
               src={product.cover_image}
-              alt=""
+              // The link's aria-label names it for screen readers; the alt is for Google Images.
+              alt={product.title}
               className="object-cover group-hover:opacity-90"
               sizes="(max-width: 1024px) 50vw, 300px"
             />

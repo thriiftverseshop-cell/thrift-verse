@@ -3,7 +3,7 @@ import { RequestEmptyState } from "@/components/buyer-requests/RequestEmptyState
 import { colors, spacing } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
 import { cardBrandName } from "@/lib/brands";
-import { Events, track } from "@/lib/analytics/events";
+import { reportSearchResults, reportSearchResultSelected } from "@/lib/analytics/search";
 import { searchProducts } from "@/lib/explore-search";
 import { productImageUri } from "@/lib/home-feed";
 import { productDiscount } from "@/lib/product-discount";
@@ -37,10 +37,19 @@ export function ProductResults(props: ProductResultsProps) {
   const ranked = search.filters.sizeFirst && size ? rankBySize(products.items, size) : products.items;
   const nothingFound = !products.loading && ranked.length === 0;
 
-  // Once per query + filter set that finds nothing.
+  // A search that starts on this tab is reported here; one that started on
+  // All already was (lib/analytics/search.ts reports a term once).
   useEffect(() => {
-    if (nothingFound) track(Events.SEARCH_NO_RESULTS);
-  }, [nothingFound, key]);
+    // A failed request isn't a search that found nothing.
+    if (products.loading || products.failed) return;
+    reportSearchResults({
+      query: search.query,
+      scope: "products",
+      resultCount: products.count,
+      category: search.category ?? search.filters.department,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products.loading, products.failed, key]);
 
   return (
     <>
@@ -71,7 +80,7 @@ export function ProductResults(props: ProductResultsProps) {
           <View style={styles.grid}>
             {products.loading
               ? Array.from({ length: 4 }, (_, i) => <ProductGridCardSkeleton key={i} width={cardWidth} />)
-              : ranked.map((product) => (
+              : ranked.map((product, index) => (
                   <ProductGridCard
                     key={product.id}
                     width={cardWidth}
@@ -84,8 +93,18 @@ export function ProductResults(props: ProductResultsProps) {
                     condition={product.condition}
                     sellerHandle={product.store?.store_username}
                     saved={props.isSaved(product.id)}
-                    onToggleSave={() => props.onToggleSave(product.id)}
-                    onPress={() => router.push(`/product/${product.id}` as never)}
+                    onToggleSave={() => props.onToggleSave(product.id, product)}
+                    onPress={() => {
+                      reportSearchResultSelected({
+                        query: search.query,
+                        scope: "products",
+                        resultType: "product",
+                        itemId: product.id,
+                        position: index + 1,
+                        category: product.category,
+                      });
+                      router.push(`/product/${product.id}` as never);
+                    }}
                   />
                 ))}
           </View>

@@ -5,6 +5,8 @@ import { SwitchToClosetSheet } from "@/components/open-store";
 import { ActionModal } from "@/components/ui/ActionModal";
 import { colors, spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
+import { useInfluencerView } from "@/hooks/useInfluencerView";
+import { useInfluencerEnabled, useIsStoreAccount } from "@/hooks/useIsClosetLayout";
 import { useOpenTab } from "@/hooks/useOpenTab";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useSwitchToCloset } from "@/hooks/useSwitchToCloset";
@@ -32,6 +34,9 @@ export function StoreSettings() {
   // Settings is pushed over the tabs: go back down to them, don't stack more.
   const openTab = useOpenTab();
   const closet = useSwitchToCloset(useCallback(() => openTab("/(tabs)/home"), [openTab]));
+  const influencer = useInfluencerView();
+  const influencerEnabled = useInfluencerEnabled();
+  const isStoreAccount = useIsStoreAccount();
   const go = (href: string) => () => router.push(href as never);
   const policy = (href: string) => () => router.navigate(href as never);
 
@@ -48,6 +53,7 @@ export function StoreSettings() {
           <ListRow icon="wallet" label="Earnings" value={settings.earningsNote} onPress={() => openTab("/(tabs)/earnings")} />
           <ListRow icon="chart" label="Performance" onPress={go("/performance")} />
           <ListRow icon="search" label="Looking for?" value="Items shoppers want" onPress={go("/buyer-requests")} />
+          <ListRow icon="coins" label="Coin history" onPress={go("/thriftcoin/history")} />
           {settings.reelsEnabled ? (
             <ListRow icon="video" label="Reel studio" value={settings.reelsNote} onPress={go("/reel/studio")} />
           ) : null}
@@ -81,7 +87,27 @@ export function StoreSettings() {
             valueLabel={settings.verification.label}
             onPress={go("/settings/verify-store")}
           />
-          <ListRow icon="refresh" label="Switch to a Closet" value="Not a store?" onPress={closet.openSheet} />
+          {influencerEnabled ? (
+            <ListRow
+              icon="video"
+              label="Influencer"
+              value={influencer.isInfluencer ? "Active" : "Apply"}
+              valueTone={influencer.isInfluencer ? "faint" : "caramel"}
+              onPress={go("/settings/influencer")}
+            />
+          ) : null}
+          {influencer.isInfluencer ? (
+            <ListRow
+              icon="refresh"
+              label="Switch to Buyer view"
+              value="Influencer"
+              onPress={() => influencer.switchTo("buyer")}
+            />
+          ) : null}
+          {/* An influencer's closet in Seller view isn't a store — nothing to switch back. */}
+          {isStoreAccount ? (
+            <ListRow icon="refresh" label="Switch to a Closet" value="Not a store?" onPress={closet.openSheet} />
+          ) : null}
           {settings.referralCode ? (
             <DetailRow
               icon="refer"

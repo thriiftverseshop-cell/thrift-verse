@@ -102,6 +102,8 @@ export function ExploreScreen({ initialCategory, initialPicks, onBack, initialTa
         <DiscoveryView
           category={explore.category}
           onSelectCategory={explore.setCategory}
+          department={explore.filters.department}
+          onSelectDepartment={(department) => explore.setFilters({ ...explore.filters, department })}
           picks={explore.picks}
           onChangePicks={explore.setPicks}
           isSaved={hearts.isSaved}

@@ -82,6 +82,8 @@ export default function EsewaPaymentScreen() {
       bookingId: booking.bookingId,
       correlationId: booking.correlationId,
       productId: params.productId,
+      amount: params.amount ? Number(params.amount) : undefined,
+      quantity: Number(params.quantity ?? "1"),
     });
     await Linking.openURL(booking.deeplink);
     // params are stable for the life of this screen.
@@ -102,7 +104,12 @@ export default function EsewaPaymentScreen() {
       },
       (e: any) => {
         if (!active) return;
-        track(Events.PAYMENT_FAILED, { payment_method: "esewa" });
+        track(Events.PAYMENT_FAILED, {
+          payment_method: "esewa",
+          error_code: typeof e?.code === "string" ? e.code : "booking_failed",
+          error_category: "booking",
+          item_id: params.productId,
+        });
         if (params.priceOfferId && isOfferGoneError(e?.code)) {
           // The deal can't be bought any more; full price is their choice from the product page.
           toast.error(e.message);

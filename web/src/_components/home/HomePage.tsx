@@ -4,13 +4,14 @@ import Footer from '@/_components/landing/Footer';
 import FaqAccordion from '@/_components/seo/FaqAccordion';
 import JsonLd from '@/_components/seo/JsonLd';
 import StoreCard from '@/_components/StoreCard';
-import { blogs } from '@/data/blogs';
+import BlogCover from '@/_components/blog/BlogCover';
+import type { BlogSummary } from '@/lib/blogs';
 import type { CatalogueProduct, SeoCatalogue } from '@/lib/seo/catalogue-types';
 import { cityStats } from '@/lib/seo/landing';
 import { NEPAL_CITIES } from '@/lib/seo/locations';
 import { buildFaqSchema, buildProductItemListSchema } from '@/lib/seo/schemas';
 import { SHOW_THRIFT_BUDDY } from '@/lib/thrift-buddy';
-import { ChevronRight, BookOpen, MapPin } from 'lucide-react';
+import { ChevronRight, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import HomeReels from './HomeReels';
 import LiveTicker from './LiveTicker';
@@ -27,17 +28,6 @@ import Reveal from './Reveal';
 const BUDDY_HREF = '/thrift-buddy';
 const APP_STORE_URL = 'https://apps.apple.com/np/app/thriftverse/id6758267809';
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.thriftverse.app';
-
-const TINTS = [
-  'bg-tint-rose',
-  'bg-tint-sky',
-  'bg-tint-peach',
-  'bg-tint-lilac',
-  'bg-tint-sage',
-  'bg-tint-butter',
-  'bg-tint-slate',
-  'bg-tint-sand',
-];
 
 // The categories a fashion-only shopper already expects; everything else goes
 // in the "Beyond fashion" rail.
@@ -154,6 +144,8 @@ interface HomePageProps {
   catalogue: SeoCatalogue;
   /** Admin-managed category names, in the admin's order. */
   categories: string[];
+  /** "Learn to thrift": the newest Buyer Guides from the blogs table; empty hides the section. */
+  guides: BlogSummary[];
 }
 
 /**
@@ -161,7 +153,7 @@ interface HomePageProps {
  * day-cached catalogue snapshot, except the videos, which load in the browser.
  * The marketplace feed itself lives at /shop.
  */
-export default function HomePage({ catalogue, categories }: HomePageProps) {
+export default function HomePage({ catalogue, categories, guides }: HomePageProps) {
   const { products, stores, storeCity } = catalogue;
   const stats = cityStats(catalogue);
   const cityName = new Map(NEPAL_CITIES.map((city) => [city.slug, city.name]));
@@ -224,8 +216,6 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
     .filter((p) => p.cover_image)
     .slice(0, 12)
     .map((product) => ({ product, city: cityOf(product) }));
-
-  const guides = blogs.filter((blog) => blog.category === 'Buyer Guide').slice(0, 4);
 
   return (
     <div className="bg-background text-primary min-h-screen pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-0">
@@ -413,18 +403,20 @@ export default function HomePage({ catalogue, categories }: HomePageProps) {
                 cta="Journal"
               />
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(240px,1fr))] sm:gap-4">
-                {guides.map((guide, i) => (
+                {guides.map((guide) => (
                   <Link prefetch={false} key={guide.slug} href={`/blogs/${guide.slug}`} className="group flex flex-col gap-2.5">
-                    <span
-                      className={`${TINTS[(i * 3 + 2) % TINTS.length]} flex aspect-[16/10] items-center justify-center rounded-[18px] sm:rounded-[22px]`}
-                    >
-                      <span className="bg-surface flex h-12 w-12 items-center justify-center rounded-full transition-transform group-hover:scale-105">
-                        <BookOpen className="h-5 w-5" strokeWidth={1.9} aria-hidden />
-                      </span>
-                    </span>
+                    {/* The cover image, or the post's emoji on a tint until it has one. */}
+                    <BlogCover
+                      slug={guide.slug}
+                      title={guide.title}
+                      imageUrl={guide.coverImageUrl}
+                      imageAlt={guide.coverImageAlt}
+                      emoji={guide.coverEmoji}
+                      className="aspect-[16/10] w-full rounded-[18px] sm:rounded-[22px]"
+                    />
                     <span className="px-1">
                       <span className="text-muted text-xs font-bold">
-                        {guide.category} · {guide.readTime.replace(' read', '')}
+                        {guide.category} · {guide.readMinutes} min
                       </span>
                       <b className="mt-1 block text-sm leading-[1.35] sm:text-base">{guide.title}</b>
                     </span>

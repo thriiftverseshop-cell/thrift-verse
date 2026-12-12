@@ -10,9 +10,11 @@ import { PRODUCT_CATEGORIES } from '@/lib/constants/categories';
 import {
   EXPLORE_URL_EVENT,
   readBrandUrl,
+  readDepartmentUrl,
   readExploreUrl,
   readFilterUrl,
   writeBrandUrl,
+  writeDepartmentUrl,
   writeExploreUrl,
   writeFilterUrl,
 } from '@/lib/explore-url';
@@ -74,6 +76,13 @@ import {
   type SubcategoryLike,
 } from '@/lib/subcategories';
 import {
+  SHOP_DEPARTMENTS,
+  inDepartment,
+  parseShopDepartment,
+  type ProductDepartmentMap,
+  type ShopDepartment,
+} from '@/lib/departments';
+import {
   brandBySlug,
   chipBrands,
   countByBrand,
@@ -125,6 +134,8 @@ interface ExploreContentProps {
   subcategoriesByCategory?: Record<string, SubcategoryLike[]>;
   /** Which sub-category each live product is in. */
   productSubcategories?: ProductSubcategoryMap;
+  /** Who each live product is for (app migration 081). */
+  productDepartments?: ProductDepartmentMap;
   /** Approved brands (app migration 075), for the ?brand= pills. */
   brands?: BrandLike[];
 }
@@ -137,6 +148,7 @@ export default function ExploreContent({
   seoFooter,
   subcategoriesByCategory,
   productSubcategories,
+  productDepartments,
   brands,
 }: ExploreContentProps) {
 
@@ -187,6 +199,16 @@ export default function ExploreContent({
   // page's brand link opens the feed already narrowed. A slug that isn't an
   // approved brand narrows nothing.
   const [brandPick, setBrandPick] = useState<string | null>(null);
+  // Women / Men / Kids (app migration 081) is ?dept=, like the brand. The
+  // pills only show once some live listing says who it's for.
+  const [departmentPick, setDepartmentPick] = useState<ShopDepartment | null>(null);
+  const departmentMap = useMemo(() => productDepartments ?? {}, [productDepartments]);
+  const showDepartmentPills = Object.keys(departmentMap).length > 0;
+  const activeDepartment = showDepartmentPills ? departmentPick : null;
+  const changeDepartment = (department: ShopDepartment | null) => {
+    setDepartmentPick(department);
+    writeDepartmentUrl(department);
+  };
   const brandList = useMemo(() => brands ?? [], [brands]);
   const activeBrand = brandBySlug(brandList, brandPick);
   const changeBrand = (slug: string | null) => {
@@ -251,7 +273,10 @@ export default function ExploreContent({
       setSearchQuery(query);
       setSelectedCategories(categories);
     };
-    const syncBrandFromUrl = () => setBrandPick(readBrandUrl());
+    const syncBrandFromUrl = () => {
+      setBrandPick(readBrandUrl());
+      setDepartmentPick(parseShopDepartment(readDepartmentUrl()));
+    };
 
     syncFromUrl({ onMount: true });
     syncBrandFromUrl();
@@ -450,18 +475,38 @@ export default function ExploreContent({
     [storeDistrict, videoIds]
   );
 
+  // The search, narrowed to Women / Men / Kids when one is picked.
+  const departmentProducts = useMemo(
+    () =>
+      inDepartment(
+        filterProductsBySearch(initialProducts, searchQuery),
+        departmentMap,
+        activeDepartment
+      ),
+    [initialProducts, searchQuery, departmentMap, activeDepartment]
+  );
+  // Under Women / Men / Kids, only the categories that have pieces for them
+  // (plus any already picked, so they can be unpicked).
+  const departmentCategoryNames = useMemo(() => {
+    if (!activeDepartment) return categoryNames;
+    const stocked = new Set(departmentProducts.map((product) => product.category));
+    return categoryNames.filter(
+      (name) => stocked.has(name) || selectedCategories.includes(name)
+    );
+  }, [activeDepartment, categoryNames, departmentProducts, selectedCategories]);
+
   // Everything but the brand, which the brand pills count.
   const unbrandedMatch = useMemo(
     () =>
       inSubcategory(
         filterProductsByCategory(
-          filterProductsBySearch(initialProducts, searchQuery),
+          departmentProducts,
           selectedCategories
         ),
         subcategoryMap,
         activeSubcategory
       ),
-    [initialProducts, searchQuery, selectedCategories, subcategoryMap, activeSubcategory]
+    [departmentProducts, selectedCategories, subcategoryMap, activeSubcategory]
   );
   const matchedProducts = useMemo(
     () => sortProducts(inBrand(unbrandedMatch, activeBrand?.id), 'newest'),
@@ -572,7 +617,7 @@ export default function ExploreContent({
         );
   }, [initialStores, searchQuery, storeCity, storeTag, storeTags, storeSort, itemCounts]);
 
-  const productFilterKey = `${searchQuery}|${selectedCategories.join(',')}|${activeBrand?.id ?? ''}|${JSON.stringify(filters)}`;
+  const productFilterKey = `${searchQuery}|${activeDepartment ?? ''}|${selectedCategories.join(',')}|${activeBrand?.id ?? ''}|${JSON.stringify(filters)}`;
   const storeFilterKey = `${searchQuery}|${storeCity}|${storeTag}|${storeSort}`;
   // Start from how far the shopper had scrolled last time, so going back
   // from a product lands on the same cards instead of the first page.
@@ -660,6 +705,7 @@ export default function ExploreContent({
   const hasActiveFilters =
     Boolean(searchQuery) ||
     selectedCategories.length > 0 ||
+    Boolean(activeDepartment) ||
     Boolean(activeBrand) ||
     filtersApplied(filters);
 
@@ -711,10 +757,11 @@ export default function ExploreContent({
     [featuredStores, storeListings]
   );
 
+  const departmentName = SHOP_DEPARTMENTS.find((d) => d.value === activeDepartment)?.label;
   const heading = searchQuery
     ? `“${searchQuery}”`
-    : selectedCategories.length > 0 || activeBrand
-      ? [selectedCategories.join(' & '), activeBrand?.name].filter(Boolean).join(' · ')
+    : selectedCategories.length > 0 || activeBrand || departmentName
+      ? [departmentName, selectedCategories.join(' & '), activeBrand?.name].filter(Boolean).join(' · ')
       : ALL_PIECES;
   const resultStoreCount = useMemo(
     () => new Set(filteredProducts.map((p) => p.store_id)).size,
@@ -818,9 +865,30 @@ export default function ExploreContent({
               storesCount={filteredStores.length}
             />
           </div>
+          {activeTab === 'products' && showDepartmentPills && (
+            <SubcategoryPills
+              className="pb-2"
+              label="Who it's for"
+              pills={[
+                {
+                  key: 'all',
+                  label: 'Everyone',
+                  active: !activeDepartment,
+                  onClick: () => changeDepartment(null),
+                },
+                ...SHOP_DEPARTMENTS.map((department) => ({
+                  key: department.value,
+                  label: department.label,
+                  active: activeDepartment === department.value,
+                  onClick: () =>
+                    changeDepartment(activeDepartment === department.value ? null : department.value),
+                })),
+              ]}
+            />
+          )}
           {activeTab === 'products' && (
             <CategoryChips
-              categories={categoryNames}
+              categories={departmentCategoryNames}
               selected={selectedCategories}
               onChange={changeCategories}
             />

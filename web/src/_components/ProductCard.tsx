@@ -86,7 +86,9 @@ const ProductCard = ({
           {product.cover_image ? (
             <FadeImage
               src={product.cover_image}
-              alt=""
+              // The link is aria-hidden, so this alt never reaches a screen
+              // reader twice; it is what Google Images indexes the photo by.
+              alt={product.title}
               className="object-cover group-hover:opacity-90"
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
             />

@@ -2,8 +2,9 @@ import { EmptyState, ResultSummary } from "@/components/_atomic/molecules";
 import { SkeletonLoader } from "@/components/atoms/SkeletonLoader";
 import { colors, radius, spacing } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
+import { reportSearchResults, reportSearchResultSelected } from "@/lib/analytics/search";
 import { searchStores, type ExploreStore } from "@/lib/explore-search";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import { StoreRow } from "../StoreRow";
 import type { StoreResultsProps } from "./StoreResults.types";
@@ -27,6 +28,12 @@ export function StoreResults({
   const list = usePagedList<ExploreStore>(`stores:${query}:${viewerId}`, fetchPage, PAGE_SIZE);
   const summary = list.loading ? "Searching…" : `${list.count.toLocaleString()} stores & closets for "${query}"`;
 
+  // A search that starts on this tab (lib/analytics/search.ts reports a term once).
+  useEffect(() => {
+    if (!list.loading && !list.failed) reportSearchResults({ query, scope: "stores", resultCount: list.count });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list.loading, list.failed, query]);
+
   return (
     <FlatList
       data={list.loading ? [] : list.items}
@@ -38,13 +45,22 @@ export function StoreResults({
       refreshing={list.refreshing}
       onRefresh={list.refresh}
       ListHeaderComponent={<ResultSummary text={summary} />}
-      renderItem={({ item }) => (
+      renderItem={({ item, index }) => (
         <View style={styles.item}>
           <StoreRow
             store={item}
             following={isFollowing(item.id)}
             onToggleFollow={() => onToggleFollow(item.id)}
-            onPress={() => onPressStore(item)}
+            onPress={() => {
+              reportSearchResultSelected({
+                query,
+                scope: "stores",
+                resultType: "store",
+                itemId: item.id,
+                position: index + 1,
+              });
+              onPressStore(item);
+            }}
           />
         </View>
       )}

@@ -2,6 +2,7 @@ import { WaitingDots } from "@/components/_atomic/atoms";
 import { Typography } from "@/components/ui/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import { Events, track } from "@/lib/analytics/events";
+import { trackPurchase } from "@/lib/analytics/purchase";
 import {
   checkEsewaIntentStatus,
   clearPendingEsewaIntent,
@@ -9,7 +10,7 @@ import {
   setCoinTopupUnpaid,
   setEsewaConfirmActive,
 } from "@/lib/payments/esewaIntent";
-import { resetCheckout } from "@/store";
+import { resetCheckout, store } from "@/store";
 import { useAppDispatch } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef } from "react";
@@ -106,8 +107,21 @@ export default function PaymentCallbackScreen() {
               return;
             }
 
-            // Product order.
-            track(Events.ORDER_PLACED, { payment_method: "esewa" });
+            // Product order. The listing is still the one checkout read.
+            const listing = store.getState().products.selectedProduct;
+            const product = listing?.id === booking.productId ? listing : null;
+            if (res.orderId) {
+              void trackPurchase({
+                orderId: res.orderId,
+                productIds: booking.productId ? [booking.productId] : [],
+                sellerId: product?.store_id,
+                value: booking.amount,
+                quantity: booking.quantity ?? 1,
+                paymentMethod: "esewa",
+                category: product?.category,
+                brand: product?.brand_name,
+              });
+            }
             dispatch(resetCheckout());
             toast.success("Payment successful — order placed!");
             // Mirror the COD/ThriftCoin checkout receipt nav (step3.tsx): dismiss
@@ -133,6 +147,9 @@ export default function PaymentCallbackScreen() {
             clearPendingEsewaIntent();
             track(res.status === "CANCELED" ? Events.PAYMENT_CANCELLED : Events.PAYMENT_FAILED, {
               payment_method: "esewa",
+              error_code: res.status.toLowerCase(),
+              error_category: "esewa",
+              item_id: booking.productId,
             });
             if (booking.kind === "coin") {
               coinUnpaid("Payment not complete — nothing was charged. Load ThriftCoin again to continue.");

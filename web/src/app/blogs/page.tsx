@@ -1,112 +1,85 @@
+import BlogCard from '@/_components/blog/BlogCard';
+import BlogPagination from '@/_components/blog/BlogPagination';
+import BlogsHero from '@/_components/blog/BlogsHero';
 import Header from '@/_components/common/Header';
 import Footer from '@/_components/landing/Footer';
-import { blogs } from '@/data/blogs';
-import {
-  SITE_LOCALE,
-  SITE_NAME,
-  SITE_OG_IMAGE,
-  SITE_URL,
-} from '@/lib/seo/site';
-import { ChevronRight, BookOpen, Clock } from 'lucide-react';
+import { blogPageHref, parseBlogPage } from '@/lib/blogs';
+import { getBlogPage } from '@/lib/blogs-data';
+import { SITE_LOCALE, SITE_NAME, SITE_OG_IMAGE, SITE_URL } from '@/lib/seo/site';
+import { BookOpen } from 'lucide-react';
 import { Metadata } from 'next';
-import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
 
-export const metadata: Metadata = {
-  title: 'Thrift Guides & Updates',
-  description:
-    'Guides to thrifting in Nepal: where to thrift in Kathmandu, Butwal and Pokhara, what preloved clothes cost, and how to run your own thrift store on Thriftverse.',
-  alternates: { canonical: `${SITE_URL}/blogs` },
-  openGraph: {
-    title: 'Thrift Guides & Updates | Thriftverse',
-    description:
-      'Guides to thrifting in Nepal: where to thrift, what things cost, and how to sell preloved clothes online.',
-    url: `${SITE_URL}/blogs`,
-    siteName: SITE_NAME,
-    type: 'website',
-    locale: SITE_LOCALE,
-    images: [{ url: SITE_OG_IMAGE, width: 1200, height: 630, alt: 'Thriftverse' }],
-  },
-};
+interface Props {
+  searchParams: Promise<{ page?: string | string[] }>;
+}
 
-export default function BlogsPage() {
+const DESCRIPTION =
+  'Guides to thrifting in Nepal: where to thrift, what preloved clothes cost, how to wash, measure and check branded pieces, and how to sell your own.';
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const page = parseBlogPage((await searchParams).page) ?? 1;
+  // Each page is its own URL; page 1 is plain /blogs.
+  const url = `${SITE_URL}${blogPageHref(page)}`;
+  const title = page > 1 ? `Thrifting in Nepal: Guides & Tips – Page ${page}` : 'Thrifting in Nepal: Guides, Tips & Prices';
+
+  return {
+    title,
+    description: DESCRIPTION,
+    alternates: { canonical: url },
+    openGraph: {
+      title: `${title} | Thriftverse`,
+      description:
+        'Guides to thrifting in Nepal: where to thrift, what things cost, and how to sell preloved clothes online.',
+      url,
+      siteName: SITE_NAME,
+      type: 'website',
+      locale: SITE_LOCALE,
+      images: [{ url: SITE_OG_IMAGE, width: 1200, height: 630, alt: 'Thriftverse' }],
+    },
+  };
+}
+
+/**
+ * The journal: newest posts first, BLOGS_PAGE_SIZE to a page (?page=N), from
+ * the blogs table. While it loads, loading.tsx shows a skeleton grid; if the
+ * database can't be read, getBlogPage throws and error.tsx offers "Try again".
+ * A malformed ?page goes back to the first page; one past the end is a 404.
+ */
+export default async function BlogsPage({ searchParams }: Props) {
+  const page = parseBlogPage((await searchParams).page);
+  if (page === null) redirect('/blogs');
+
+  const { items, pageCount, total } = await getBlogPage(page);
+  if (page > 1 && page > pageCount) notFound();
+
   return (
     <div className="bg-background min-h-screen">
       <Header />
+      <BlogsHero />
 
-      {/* Hero */}
-      <div className="from-background via-surface to-secondary/10 relative overflow-hidden bg-linear-to-br pt-16 md:pt-20 lg:pt-[113px]">
-        <div className="absolute inset-0 opacity-20">
-          <div className="bg-secondary/30 absolute top-20 right-10 h-72 w-72 rounded-full blur-3xl" />
-          <div className="bg-accent-1/20 absolute bottom-10 left-10 h-96 w-96 rounded-full blur-3xl" />
-        </div>
-
-        <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-14 lg:px-8 lg:py-20">
-          <div className="text-center">
-            <div className="bg-secondary/10 border-secondary/20 mb-6 inline-flex items-center gap-2 rounded-full border px-4 py-2">
-              <BookOpen className="text-secondary h-4 w-4" />
-              <span className="text-primary text-sm font-semibold">
-                Thriftverse Blog
-              </span>
-            </div>
-
-            <h1 className="font-heading text-primary mb-4 text-4xl font-bold sm:text-5xl">
-              Guides & Updates
-            </h1>
-            <p className="text-primary/70 mx-auto max-w-xl text-lg">
-              Everything you need to know to run your thrift store like a pro -
-              from handling orders to growing your store.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Blog Grid */}
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-16 lg:px-8">
-        {blogs.length === 0 ? (
-          <p className="text-primary/60 text-center">
-            No posts yet. Check back soon!
-          </p>
-        ) : (
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {blogs.map((blog) => (
-              <Link
-                key={blog.slug}
-                href={`/blogs/${blog.slug}`}
-                className="group border-border/50 bg-surface hover:border-secondary/40 flex flex-col rounded-2xl border p-8 transition-all hover:shadow-xl"
-              >
-                {/* Cover emoji */}
-                <div className="bg-secondary/10 mb-6 flex h-16 w-16 items-center justify-center rounded-2xl text-3xl">
-                  {blog.coverEmoji}
-                </div>
-
-                {/* Category */}
-                <span className="bg-secondary/10 text-secondary mb-3 inline-block w-fit rounded-full px-3 py-1 text-xs font-semibold">
-                  {blog.category}
-                </span>
-
-                {/* Title */}
-                <h2 className="font-heading text-primary group-hover:text-secondary mb-3 text-xl leading-snug font-bold transition-colors">
-                  {blog.title}
-                </h2>
-
-                {/* Excerpt */}
-                <p className="text-primary/70 flex-1 text-sm leading-relaxed">
-                  {blog.excerpt}
-                </p>
-
-                {/* Footer meta */}
-                <div className="mt-6 flex items-center justify-between">
-                  <div className="text-primary/50 flex items-center gap-1 text-xs">
-                    <Clock className="h-3.5 w-3.5" />
-                    <span>{blog.readTime}</span>
-                  </div>
-                  <span className="text-secondary flex items-center gap-1 text-sm font-medium transition-all group-hover:gap-2">
-                    Read more <ChevronRight className="h-4 w-4" />
-                  </span>
-                </div>
-              </Link>
-            ))}
+        {total === 0 ? (
+          <div className="flex flex-col items-center py-10 text-center">
+            <div className="bg-secondary/10 mb-5 flex h-16 w-16 items-center justify-center rounded-2xl">
+              <BookOpen className="text-secondary h-7 w-7" />
+            </div>
+            <h2 className="font-heading text-primary text-2xl font-bold">No posts yet</h2>
+            <p className="text-primary/60 mt-2">New guides are on the way. Check back soon!</p>
           </div>
+        ) : (
+          <>
+            <p className="text-primary/50 mb-6 text-sm" aria-live="polite">
+              {pageCount > 1 ? `Page ${page} of ${pageCount} · ` : ''}
+              {total} {total === 1 ? 'post' : 'posts'}
+            </p>
+            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((blog, i) => (
+                <BlogCard key={blog.slug} blog={blog} priority={i < 3} />
+              ))}
+            </div>
+            <BlogPagination page={page} pageCount={pageCount} />
+          </>
         )}
       </div>
 

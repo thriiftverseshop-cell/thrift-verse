@@ -115,6 +115,21 @@ const ICON_MAP: Record<
     bg: colors.errorFill,
     icon: <WarningFillIcon width={20} height={20} color={colors.error} />,
   },
+  influencer_approved: {
+    color: colors.successText,
+    bg: colors.successFill,
+    icon: <CheckmarkSealFillIcon width={20} height={20} color={colors.successText} />,
+  },
+  influencer_rejected: {
+    color: colors.error,
+    bg: colors.errorFill,
+    icon: <WarningFillIcon width={20} height={20} color={colors.error} />,
+  },
+  influencer_revoked: {
+    color: colors.error,
+    bg: colors.errorFill,
+    icon: <WarningFillIcon width={20} height={20} color={colors.error} />,
+  },
   admin_announcement: {
     color: colors.inkSoft,
     bg: colors.canvasSunk,

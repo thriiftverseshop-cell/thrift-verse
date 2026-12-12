@@ -6,7 +6,7 @@ import { colors, radius, spacing } from "@/constants/tokens";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useReelFeed } from "@/hooks/useReelFeed";
 import { cardBrandName } from "@/lib/brands";
-import { Events, track } from "@/lib/analytics/events";
+import { reportSearchResults, reportSearchResultSelected } from "@/lib/analytics/search";
 import { searchProducts, searchStores, type ExploreStore } from "@/lib/explore-search";
 import { productImageUri, toHomeReels } from "@/lib/home-feed";
 import { productDiscount } from "@/lib/product-discount";
@@ -50,10 +50,21 @@ export function AllResults(props: AllResultsProps) {
   const showStores = stores.loading || stores.items.length > 0;
   const nothingFound = !showProducts && !showStores && !reels.loading && reels.reels.length === 0;
 
-  // Once per query that comes back empty everywhere.
+  // Once every section has loaded: search_performed with the total, and
+  // search_no_results when it's zero (lib/analytics/search.ts dedupes).
+  const allLoaded = !products.loading && !stores.loading && !reels.loading;
+  // A failed request isn't a search that found nothing.
+  const failed = products.failed || stores.failed;
   useEffect(() => {
-    if (nothingFound) track(Events.SEARCH_NO_RESULTS);
-  }, [nothingFound, query]);
+    if (!allLoaded || failed) return;
+    reportSearchResults({
+      query,
+      scope: "all",
+      resultCount: products.count + stores.count + reels.reels.length,
+      category: search.filters.department,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allLoaded, failed, query]);
 
   const refresh = () => {
     void products.refresh();
@@ -90,7 +101,7 @@ export function AllResults(props: AllResultsProps) {
               <View style={styles.grid}>
                 {products.loading
                   ? Array.from({ length: PRODUCT_COUNT }, (_, i) => <ProductGridCardSkeleton key={i} width={cardWidth} />)
-                  : ranked.map((product) => (
+                  : ranked.map((product, index) => (
                       <ProductGridCard
                         key={product.id}
                         width={cardWidth}
@@ -103,8 +114,18 @@ export function AllResults(props: AllResultsProps) {
                         condition={product.condition}
                         sellerHandle={product.store?.store_username}
                         saved={props.isSaved(product.id)}
-                        onToggleSave={() => props.onToggleSave(product.id)}
-                        onPress={() => router.push(`/product/${product.id}` as never)}
+                        onToggleSave={() => props.onToggleSave(product.id, product)}
+                        onPress={() => {
+                          reportSearchResultSelected({
+                            query,
+                            scope: "all",
+                            resultType: "product",
+                            itemId: product.id,
+                            position: index + 1,
+                            category: product.category,
+                          });
+                          router.push(`/product/${product.id}` as never);
+                        }}
                       />
                     ))}
               </View>
@@ -124,13 +145,22 @@ export function AllResults(props: AllResultsProps) {
                   ? Array.from({ length: STORE_COUNT }, (_, i) => (
                       <SkeletonLoader key={i} height={78} borderRadius={radius.card} />
                     ))
-                  : stores.items.map((store) => (
+                  : stores.items.map((store, index) => (
                       <StoreRow
                         key={store.id}
                         store={store}
                         following={props.isFollowing(store.id)}
                         onToggleFollow={() => props.onToggleFollow(store.id)}
-                        onPress={() => props.onPressStore(store)}
+                        onPress={() => {
+                          reportSearchResultSelected({
+                            query,
+                            scope: "all",
+                            resultType: "store",
+                            itemId: store.id,
+                            position: index + 1,
+                          });
+                          props.onPressStore(store);
+                        }}
                       />
                     ))}
               </View>

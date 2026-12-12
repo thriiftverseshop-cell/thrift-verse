@@ -17,6 +17,7 @@ import { INPUT_COLORS } from "@/constants/theme";
 import { useOnboardingBack } from "@/hooks/useOnboardingBack";
 import { useSignupFormRestore } from "@/hooks/useSignupFormRestore";
 import { Events, track } from "@/lib/analytics/events";
+import { markOnboardingStarted } from "@/lib/analytics/onboarding";
 import { previousOnboardingRoute } from "@/lib/onboarding";
 import { districtsOfNepal } from "@/lib/constants/districts";
 import {
@@ -82,6 +83,13 @@ export default function SignupStep4Screen() {
   // and it returns to the product screen instead of advancing the wizard.
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const isSellerSetup = mode === "seller-setup";
+
+  // A closet starting the deferred seller setup (seller_onboarding_started).
+  useEffect(() => {
+    if (!isSellerSetup) return;
+    track(Events.SELLER_SETUP_STARTED, { seller_type: "closet" });
+    void markOnboardingStarted("seller");
+  }, [isSellerSetup]);
 
   // In deferred setup the signup Redux draft is empty — seed it from the existing
   // profile so prefill + change-detection work the same as in the wizard.

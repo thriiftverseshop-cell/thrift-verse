@@ -111,7 +111,12 @@ export default function BuyThriftCoinScreen() {
       track(Events.PAYMENT_STARTED, { payment_method: "esewa" });
       await Linking.openURL(booking.deeplink);
     } catch (e: any) {
-      track(Events.PAYMENT_FAILED, { payment_method: "esewa" });
+      track(Events.PAYMENT_FAILED, {
+        payment_method: "esewa",
+        error_code: typeof e?.code === "string" ? e.code : "booking_failed",
+        error_category: "booking",
+        source: "thriftcoin_topup",
+      });
       setErrorMsg(e?.message ?? "Couldn’t start Thrift Coin purchase.");
       setPhase("error");
     }
