@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useAuth } from "@/contexts/AuthContext";
 import { getSavedEmail, isRemembered } from "@/lib/auth/rememberMe";
-import { explainSignInError } from "@/lib/auth/signInError";
+import { explainSignInError, SIGN_IN_MESSAGES } from "@/lib/auth/signInError";
 import { saveSignupDraft } from "@/lib/auth/signupDraft";
 import { LoginFormData, loginSchema } from "@/lib/validations/login";
 import { setFormData } from "@/store";
@@ -102,9 +102,15 @@ export function LoginForm({
       setLoading(false);
       await onLoginSuccess?.();
     } catch (error: any) {
+      // Something past Supabase threw. Its text is for developers (it once
+      // showed "Fetching the token failed: …TOO_MANY_REGISTRATIONS"), so the
+      // user gets a plain message instead.
       console.error("Login form error:", error);
+      const msg = String(error?.message ?? "").toLowerCase();
       setFormError(
-        error.message || "An unexpected error occurred. Please try again.",
+        msg.includes("network") || msg.includes("fetch failed")
+          ? SIGN_IN_MESSAGES.offline
+          : SIGN_IN_MESSAGES.fallback,
       );
       setLoading(false);
     }

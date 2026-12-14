@@ -229,7 +229,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (data.user) {
         await dispatch(fetchUserProfile(data.user.id));
         dispatch(fetchUnreadCount(data.user.id));
-        await savePushTokenToProfile(data.user.id);
+        // The push token is saved by the SIGNED_IN listener above, in the
+        // background: push setup must never hold up or fail a sign-in.
       }
     } else {
       track(Events.LOGIN_FAILED, { method: "email", error_code: error?.code ?? "unknown" });
@@ -518,9 +519,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     console.log("🚪 Signing out user...");
 
-    // Unregister push token
+    // Unregister push token. A failure here must not stop the sign-out.
     if (user?.id) {
-      await unregisterPushToken(user.id);
+      await unregisterPushToken(user.id).catch((err) =>
+        console.warn("⚠️  Failed to remove push token:", err),
+      );
     }
 
     // An explicit sign-out clears the preference and the saved email, so the

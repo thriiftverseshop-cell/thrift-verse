@@ -26,9 +26,15 @@ import Animated, {
  * done here, live, the moment the app knows where to go (lib/launch).
  *
  * The native splash is the same bare espresso (colors.launch), so the
- * handoff is invisible: it stays up until the video's first frame is on
- * screen, and the video then fades in over a quarter second to hide any
- * colour shift between the decoder and the native ground.
+ * handoff is invisible: it is hidden as soon as this overlay is laid out,
+ * and the video fades in over it a quarter second after its first frame,
+ * hiding any colour shift between the decoder and the native ground.
+ *
+ * Never wait for the first frame before hiding the native splash. On Android
+ * the native splash blocks every draw of the app's window, and a TextureView
+ * only gets its surface when it is drawn — so the video can never render its
+ * first frame while the splash is up, and the app stayed on the espresso
+ * screen for good.
  *
  * If the video can't play (or Reduce Motion is on) a still logo fades in and
  * out instead, so launch never waits on the video.
@@ -114,7 +120,9 @@ function VideoSplash({
   const [shown, setShown] = useState(false); // first frame on screen
   const [playing, setPlaying] = useState(false); // and actually moving
   const [minShown, setMinShown] = useState(false);
-  const videoIn = useSharedValue(0);
+  // Not 0: Android may skip drawing a fully transparent view, and then the
+  // TextureView never gets a surface to render its first frame into.
+  const videoIn = useSharedValue(0.01);
 
   // Start once the view is attached — a play() issued while the player is
   // still being set up can be dropped, leaving a frozen first frame.
@@ -123,26 +131,28 @@ function VideoSplash({
   }, [player]);
 
   const onFirstFrame = useCallback(() => {
-    hideNative();
     setShown(true);
     player.play();
-  }, [hideNative, player]);
+  }, [player]);
 
   useEffect(() => {
     if (shown) videoIn.value = withTiming(1, { duration: FADE_IN_MS });
   }, [shown, videoIn]);
 
-  // The minimum time on screen counts from when the video is really playing.
+  // The minimum time on screen counts from when the video is really playing
+  // and visible.
+  const live = playing && shown;
   useEffect(() => {
-    if (!playing) return;
+    if (!live) return;
     const id = setTimeout(() => setMinShown(true), MIN_SHOW_MS);
     return () => clearTimeout(id);
-  }, [playing]);
+  }, [live]);
 
-  // The video can't play, or is too slow to start: hand over to the still
-  // logo rather than hold launch on it — or leave a frozen frame up.
+  // The video can't play, or is too slow to start, or plays with nothing on
+  // screen: hand over to the still logo rather than hold launch on it — or
+  // leave a blank or frozen frame up.
   useEffect(() => {
-    if (playing) return;
+    if (live) return;
     const id = setTimeout(onFail, FIRST_FRAME_WAIT_MS);
     const status = player.addListener("statusChange", ({ status: s }) => {
       if (s === "error") onFail();
@@ -155,7 +165,7 @@ function VideoSplash({
       status.remove();
       play.remove();
     };
-  }, [playing, player, onFail]);
+  }, [live, player, onFail]);
 
   const root = useFadeOut(ready && minShown, onDone);
   const video = useAnimatedStyle(() => ({ opacity: videoIn.value }));
@@ -163,6 +173,9 @@ function VideoSplash({
   return (
     <Animated.View
       style={[styles.root, root]}
+      // Same espresso as the native splash, so hiding it now is invisible —
+      // and it must go now, or Android never lets the video draw (see top).
+      onLayout={hideNative}
       accessible
       accessibilityLabel="Thriftverse is loading"
     >

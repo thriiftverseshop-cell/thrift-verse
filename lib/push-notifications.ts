@@ -14,10 +14,19 @@ const isAndroidExpoGo =
 // from initializing on Android Expo Go, which would throw an error.
 type NotificationsModule = typeof import("expo-notifications");
 let _notifications: NotificationsModule | null = null;
+let _unavailable = isAndroidExpoGo;
 
 function getNotifications(): NotificationsModule | null {
-  if (!_notifications && !isAndroidExpoGo) {
-    _notifications = require("expo-notifications") as NotificationsModule;
+  if (!_notifications && !_unavailable) {
+    try {
+      _notifications = require("expo-notifications") as NotificationsModule;
+    } catch (err) {
+      // The installed app binary is missing expo-notifications' native code
+      // (e.g. a dev build made before a native dependency changed). Go
+      // without push rather than take down app/_layout, which imports this.
+      _unavailable = true;
+      console.warn("expo-notifications unavailable in this build:", err);
+    }
   }
   return _notifications;
 }
@@ -42,70 +51,82 @@ let tokenPromise: Promise<string | null> | null = null;
 /**
  * Core init logic — requests permission, gets token, sets up channels.
  * Only runs once; subsequent calls return the same promise.
+ *
+ * Never rejects. Android's push service can refuse a token (for example
+ * TOO_MANY_REGISTRATIONS when the phone has too many apps registered), and
+ * that must never block sign-in or sign-out: the device just goes without
+ * push until a later attempt succeeds.
  */
 function getOrInitToken(): Promise<string | null> {
   if (!tokenPromise) {
-    tokenPromise = (async () => {
-      const Notif = getNotifications();
-
-      // Push notifications not supported on Android Expo Go (SDK 53+)
-      if (!Notif) {
-        console.log("Push notifications not supported in this environment");
-        return null;
-      }
-
-      // Push notifications don't work on iOS simulator
-      if (!Device.isDevice && Platform.OS === "ios") {
-        console.log("Push notifications not supported on iOS Simulator");
-        return null;
-      }
-
-      // Request permissions
-      const { status: existingStatus } =
-        await Notif.getPermissionsAsync();
-      let finalStatus = existingStatus;
-
-      if (existingStatus !== "granted") {
-        const { status } = await Notif.requestPermissionsAsync();
-        finalStatus = status;
-      }
-
-      if (finalStatus !== "granted") {
-        console.log("Push notification permission not granted");
-        return null;
-      }
-
-      // Get the Expo push token
-      const projectId =
-        Constants.expoConfig?.extra?.eas?.projectId ??
-        "6c1851d4-a94c-42f6-942c-c2d2f223aaa8";
-
-      const { data: token } = await Notif.getExpoPushTokenAsync({
-        projectId,
-      });
-
-      console.log("Push token ready:", token);
-
-      // Set up Android notification channels
-      if (Platform.OS === "android") {
-        await Notif.setNotificationChannelAsync("orders", {
-          name: "Order Updates",
-          importance: Notif.AndroidImportance.HIGH,
-          sound: "default",
-          vibrationPattern: [0, 250, 250, 250],
-        });
-
-        await Notif.setNotificationChannelAsync("default", {
-          name: "General",
-          importance: Notif.AndroidImportance.DEFAULT,
-          sound: "default",
-        });
-      }
-
-      return token;
-    })();
+    tokenPromise = fetchToken().catch((err) => {
+      console.warn("Push token unavailable on this device:", err);
+      // Forget the failure so the next sign-in or launch tries again.
+      tokenPromise = null;
+      return null;
+    });
   }
   return tokenPromise;
+}
+
+async function fetchToken(): Promise<string | null> {
+  const Notif = getNotifications();
+
+  // Push notifications not supported on Android Expo Go (SDK 53+)
+  if (!Notif) {
+    console.log("Push notifications not supported in this environment");
+    return null;
+  }
+
+  // Push notifications don't work on iOS simulator
+  if (!Device.isDevice && Platform.OS === "ios") {
+    console.log("Push notifications not supported on iOS Simulator");
+    return null;
+  }
+
+  // Request permissions
+  const { status: existingStatus } =
+    await Notif.getPermissionsAsync();
+  let finalStatus = existingStatus;
+
+  if (existingStatus !== "granted") {
+    const { status } = await Notif.requestPermissionsAsync();
+    finalStatus = status;
+  }
+
+  if (finalStatus !== "granted") {
+    console.log("Push notification permission not granted");
+    return null;
+  }
+
+  // Get the Expo push token
+  const projectId =
+    Constants.expoConfig?.extra?.eas?.projectId ??
+    "6c1851d4-a94c-42f6-942c-c2d2f223aaa8";
+
+  const { data: token } = await Notif.getExpoPushTokenAsync({
+    projectId,
+  });
+
+  console.log("Push token ready:", token);
+
+  // Set up Android notification channels
+  if (Platform.OS === "android") {
+    await Notif.setNotificationChannelAsync("orders", {
+      name: "Order Updates",
+      importance: Notif.AndroidImportance.HIGH,
+      sound: "default",
+      vibrationPattern: [0, 250, 250, 250],
+    });
+
+    await Notif.setNotificationChannelAsync("default", {
+      name: "General",
+      importance: Notif.AndroidImportance.DEFAULT,
+      sound: "default",
+    });
+  }
+
+  return token;
 }
 
 /**
