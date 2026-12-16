@@ -113,6 +113,7 @@ function LinkRow({ links }: { links: FooterLink[] }) {
         <li key={link.href}>
           <Link
             href={link.href}
+            prefetch={false}
             className="text-muted hover:text-primary inline-block py-1.5 text-[13px] transition-colors"
           >
             {link.label}

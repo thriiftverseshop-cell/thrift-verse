@@ -49,9 +49,13 @@ Sentry.init({
   enableLogs: true,
 
   // Define how likely Replay events are sampled.
-  // Record all sessions in dev; sample at a low rate in production. Also gated
-  // off entirely for in-app browsers above.
-  replaysSessionSampleRate: isProduction ? 0.1 : 1.0,
+  // Record all sessions in dev; none in production. Replay uploads a chunk every
+  // few seconds for the life of a session, and with `tunnelRoute: '/monitoring'`
+  // each upload is a CDN request and a function invocation on this project's
+  // quota. Sampling 10% of sessions was a large share of CDN Requests on the
+  // Hobby plan. Error replays (below) are unaffected. Raise this again on a plan
+  // with headroom. Also gated off entirely for in-app browsers above.
+  replaysSessionSampleRate: isProduction ? 0 : 1.0,
 
   // Define how likely Replay events are sampled when an error occurs.
   replaysOnErrorSampleRate: 1.0,
