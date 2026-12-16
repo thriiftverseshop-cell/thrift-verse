@@ -133,6 +133,15 @@ function ownPhotoUrls(urls: unknown): string[] {
 // Submit
 // ─────────────────────────────────────────────
 
+/** Pushes a change to the public board; a failure just means it catches up on its TTL. */
+function revalidateBoard() {
+  try {
+    revalidatePath('/requests');
+  } catch {
+    /* the board catches up on its own */
+  }
+}
+
 export async function submitBuyerRequest(
   params: SubmitBuyerRequestParams
 ): Promise<SubmitBuyerRequestResult> {
@@ -289,12 +298,8 @@ export async function submitBuyerRequest(
       }
 
       if (!error) {
-        // The public board is cached for a minute; show the new request now.
-        try {
-          revalidatePath('/requests');
-        } catch {
-          /* the board catches up on its own */
-        }
+        // Show the new request now rather than when the cache window lapses.
+        revalidateBoard();
         return {
           success: true,
           publicCode,
@@ -403,6 +408,7 @@ export async function closeBuyerRequest(
       return { success: false, error: 'Could not close the request. Please try again.' };
     }
     if (!data) return { success: false, error: 'This request is already closed.' };
+    revalidateBoard();
     return { success: true };
   } catch (error) {
     console.error('Failed to close buyer request:', error);
@@ -456,6 +462,7 @@ export async function renewBuyerRequest(
     if (updateError || !updated) {
       return { success: false, error: 'Could not extend the request. Please try again.' };
     }
+    revalidateBoard();
     return { success: true, expiresAt };
   } catch (error) {
     console.error('Failed to renew buyer request:', error);

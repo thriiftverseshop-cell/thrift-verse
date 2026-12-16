@@ -17,8 +17,11 @@ export const metadata = {
   robots: { index: false, follow: true },
 }
 
-// A minute is fresh enough for a board, and keeps the page cheap.
-export const revalidate = 60
+// New posts, closes and renewals revalidate this page on demand (see
+// actions/buyer-requests.ts). The window only has to cover what bypasses those:
+// admin approval from the admin app, and requests that expire on their own.
+// A minute made this the most-read cache entry on the project.
+export const revalidate = 600
 
 function budgetText(r: PublicBuyerRequest) {
   if (!r.budgetMax) return r.openToOffers ? 'Open to offers' : ''

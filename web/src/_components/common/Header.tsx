@@ -231,7 +231,7 @@ export default function Header({
               >
                 Stores
               </NavPill>
-              <NavPill href="/requests" active={pathname.startsWith('/requests') || pathname.startsWith('/request')}>
+              <NavPill href="/requests" prefetch={false} active={pathname.startsWith('/requests') || pathname.startsWith('/request')}>
                 Looking for?
               </NavPill>
             </nav>
@@ -446,6 +446,7 @@ export default function Header({
           >
             <Link
               href="/requests?post=1"
+              prefetch={false}
               onClick={() => setIsMenuOpen(false)}
               className="bg-tint-butter mb-2 flex items-center gap-3 rounded-2xl px-4 py-3"
             >
@@ -478,6 +479,7 @@ export default function Header({
             </MenuLink>
             <MenuLink
               href="/requests"
+              prefetch={false}
               active={pathname.startsWith('/request')}
               onClick={() => setIsMenuOpen(false)}
             >
@@ -532,13 +534,16 @@ interface NavLinkProps {
   href: string;
   active: boolean;
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  /** Set false for routes that are costly to warm; every page shows this nav. */
+  prefetch?: boolean;
   children: React.ReactNode;
 }
 
-function NavPill({ href, active, onClick, children }: NavLinkProps) {
+function NavPill({ href, active, onClick, prefetch, children }: NavLinkProps) {
   return (
     <Link
       href={href}
+      prefetch={prefetch}
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={`relative flex h-10 items-center px-3.5 text-[14px] font-semibold transition-colors after:absolute after:inset-x-3.5 after:bottom-1.5 after:h-0.5 after:rounded-full ${
@@ -556,12 +561,14 @@ function MenuLink({
   href,
   active,
   onClick,
+  prefetch,
   quiet = false,
   children,
 }: NavLinkProps & { quiet?: boolean }) {
   return (
     <Link
       href={href}
+      prefetch={prefetch}
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={`flex h-12 items-center rounded-2xl px-4 transition-colors ${
