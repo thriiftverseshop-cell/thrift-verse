@@ -3,7 +3,7 @@ import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { usePosterPress } from "@/hooks/usePosterPress";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { holdHomeOverlay, releaseHomeOverlay } from "@/lib/home-overlay";
-import type { HomeReel } from "@/lib/home-feed";
+import { ordersBadgeHref, type HomeReel, type OrdersBadge } from "@/lib/home-feed";
 import type { ShoppingPicks } from "@/lib/shopping-preferences";
 import type { ProductWithStore } from "@/lib/types/database";
 import { useRouter } from "expo-router";
@@ -86,8 +86,8 @@ export function useBuyerHomeActions() {
     /** "Picked for you › See all": Explore filtered to their picks, or unfiltered without any. */
     seeAllPicks: (picks: ShoppingPicks | null) => openExplore(undefined, picks ?? undefined),
     openCoins: () => requireAccount(PROMPTS.coins, "/thriftcoin/buy"),
-    /** My Orders — Buying and Selling (Flow 01 G/G2). */
-    openOrders: () => requireAccount(PROMPTS.orders, "/my-orders"),
+    /** My Orders — Buying and Selling (Flow 01 G/G2); Selling first when a sale is waiting to be sent. */
+    openOrders: (badge?: OrdersBadge) => requireAccount(PROMPTS.orders, badge ? ordersBadgeHref(badge) : "/my-orders"),
     openNotifications: () => requireAccount(PROMPTS.notifications, "/notifications"),
     /**
      * Avatar: Edit profile while the profile is unfinished, the Profile tab

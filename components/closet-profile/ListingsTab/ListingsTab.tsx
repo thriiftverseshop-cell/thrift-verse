@@ -14,8 +14,8 @@ import type { ListingsTabProps } from "./ListingsTab.types";
 /**
  * Profile Listings tab (Flow 01 E): every listing with its state (ACTIVE / IN
  * REVIEW / SOLD) and "Listed 3 days ago · 2 saves". Adding lives on the
- * header "+"; only the empty tab offers a button, so a new closet still
- * learns it can sell.
+ * header's "List item" button; the empty tab repeats it as a tappable picture
+ * and a button, so a new closet can't miss how to sell.
  */
 export function ListingsTab({ listings, saveCounts, loading, onAddItem, onPressListing }: ListingsTabProps) {
   if (!loading && listings.length === 0) {
@@ -25,6 +25,8 @@ export function ListingsTab({ listings, saveCounts, loading, onAddItem, onPressL
           icon="hanger"
           title="No listings yet"
           description="Add your first piece — it goes live under your @handle."
+          onAdd={onAddItem}
+          addLabel="List your first item"
         />
         <View style={styles.cta}>
           <Button

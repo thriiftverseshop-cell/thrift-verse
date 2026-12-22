@@ -41,47 +41,79 @@ function likeTerm(query: string): string {
 }
 
 /**
- * Whether products have brand_name (075) for text search to look in. Unknown
- * until a search finds out: a 42703 "no such column" answer means 075 isn't
- * applied, and every later search leaves brand_name out.
+ * Squashes text the way search_text (089) squashes a listing: lowercase, with
+ * spaces and ASCII punctuation gone ("T-Shirt" → "tshirt"). Non-ASCII, such as
+ * Devanagari, is kept as typed. Keep in step with 089_product_search_text.sql.
  */
-let brandNameColumn: boolean | null = null;
-
-/** Forget what the last search learned about brand_name — for tests. */
-export function resetBrandSearchForTests() {
-  brandNameColumn = null;
+function squash(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9\u{80}-\u{10FFFF}]+/gu, "");
 }
 
-/** The text-search half of the filter: title, description, category and (075) brand. */
+/**
+ * The words a listing must all contain, in any order. "t shirt" and "t-shirt"
+ * become "tshirt" (a lone letter joins the next word), and a plural loses its
+ * "s" so "tshirts" finds "tshirt" ("dress" keeps its "ss").
+ */
+export function searchWords(query: string): string[] {
+  const tokens = query.split(/\s+/).map(squash).filter(Boolean);
+  const words: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    let word = tokens[i];
+    while (word.length === 1 && i + 1 < tokens.length) word += tokens[++i];
+    if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) word = word.slice(0, -1);
+    words.push(word);
+  }
+  return [...new Set(words)];
+}
+
+/**
+ * How text search reaches the database, best first. Each step down is taken
+ * when the database answers 42703 "no such column": 089 not applied yet
+ * ("words" → "brand"), then 075 not applied ("brand" → "plain"). Learned once
+ * per app run.
+ *   words: every word in search_text (089), any order, hyphens ignored.
+ *   brand: the whole text in title, description, category or brand_name (075).
+ *   plain: the same without brand_name.
+ */
+type TextMode = "words" | "brand" | "plain";
+const FALLBACK: Record<TextMode, TextMode | null> = { words: "brand", brand: "plain", plain: null };
+let textMode: TextMode = "words";
+
+/** Forget what earlier searches learned about the database — for tests. */
+export function resetTextSearchForTests() {
+  textMode = "words";
+}
+
+/** The older search's filter: the whole text in title, description, category and (075) brand. */
 export function textFilter(term: string, withBrand: boolean): string | null {
   if (!term) return null;
   const columns = ["title", "description", "category", ...(withBrand ? ["brand_name"] : [])];
   return columns.map((column) => `${column}.ilike.%${term}%`).join(",");
 }
 
-/**
- * Runs a products query, retrying once without brand_name if the column
- * isn't there yet. Only a text search names the column, so only it can fail so.
- */
 interface QueryResult {
   data?: any;
   count?: number | null;
   error: { code?: string; message?: string } | null;
 }
 
-async function withBrandFallback(
+/**
+ * Runs a products query with the best text search the database has, stepping
+ * down on 42703. Only a text search names search_text or brand_name, so a
+ * query without one runs once.
+ */
+async function withTextFallback(
   search: ProductSearch,
-  run: (withBrand: boolean) => PromiseLike<QueryResult>,
+  run: (mode: TextMode) => PromiseLike<QueryResult>,
 ): Promise<QueryResult> {
-  const tryBrand = brandNameColumn !== false && !!likeTerm(search.query);
-  const result = await run(tryBrand);
-  if (!tryBrand) return result;
-  if (result.error?.code === "42703") {
-    brandNameColumn = false;
-    return run(false);
+  if (!likeTerm(search.query)) return run(textMode);
+  let mode = textMode;
+  for (;;) {
+    const result = await run(mode);
+    const next = FALLBACK[mode];
+    if (result.error?.code !== "42703" || !next) return result;
+    textMode = mode = next;
   }
-  if (!result.error) brandNameColumn = true;
-  return result;
 }
 
 /** Store ids in a district, or null when there's no district filter. */
@@ -102,7 +134,7 @@ function buildProductQuery(
   storeIds: string[] | null,
   select: string,
   head: boolean,
-  withBrand: boolean,
+  mode: TextMode,
 ) {
   const { query, category, subcategoryId, brandId, filters, picks } = search;
 
@@ -116,12 +148,17 @@ function buildProductQuery(
     .gt("availability_count", 0);
   q = onlyVisibleSellers(q);
 
-  const term = likeTerm(query);
-  const text = textFilter(term, withBrand);
   const picked = picks ? picksFilter(picks) : null;
-  // One `or` param holding both — text AND picks — rather than two `or` params.
-  if (text && picked) q = q.or(`and(or(${text}),or(${picked}))`);
-  else if (text || picked) q = q.or((text ?? picked) as string);
+  if (mode === "words") {
+    // Words are squashed to letters and digits, so nothing in them can break the filter.
+    for (const word of searchWords(query)) q = q.ilike("search_text", `%${word}%`);
+    if (picked) q = q.or(picked);
+  } else {
+    const text = textFilter(likeTerm(query), mode === "brand");
+    // One `or` param holding both — text AND picks — rather than two `or` params.
+    if (text && picked) q = q.or(`and(or(${text}),or(${picked}))`);
+    else if (text || picked) q = q.or((text ?? picked) as string);
+  }
   if (category) q = q.eq("category", category);
   if (subcategoryId) q = q.eq("subcategory_id", subcategoryId);
   if (brandId) q = q.eq("brand_id", brandId);
@@ -147,8 +184,8 @@ export async function searchProducts(search: ProductSearch, offset: number, limi
   try {
     const districtStoreIds = await storeIdsInDistrict(search.filters.district);
     const { sort } = search.filters;
-    const { data, error, count } = await withBrandFallback(search, (withBrand) => {
-      let q = buildProductQuery(search, districtStoreIds, "*", false, withBrand);
+    const { data, error, count } = await withTextFallback(search, (mode) => {
+      let q = buildProductQuery(search, districtStoreIds, "*", false, mode);
       q = sort === "newest" ? q.order("created_at", { ascending: false }) : q.order("price", { ascending: sort === "price-asc" });
       // Tied prices come back in any order per request; id pins it so pages don't overlap or skip.
       return q.order("id").range(offset, offset + limit - 1);
@@ -165,8 +202,8 @@ export async function searchProducts(search: ProductSearch, offset: number, limi
 export async function countProducts(search: ProductSearch): Promise<number | null> {
   try {
     const districtStoreIds = await storeIdsInDistrict(search.filters.district);
-    const { count, error } = await withBrandFallback(search, (withBrand) =>
-      buildProductQuery(search, districtStoreIds, "id", true, withBrand),
+    const { count, error } = await withTextFallback(search, (mode) =>
+      buildProductQuery(search, districtStoreIds, "id", true, mode),
     );
     if (error) throw error;
     return count ?? 0;

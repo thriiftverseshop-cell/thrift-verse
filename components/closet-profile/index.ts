@@ -5,3 +5,4 @@ export * from "./ProfileProductGrid";
 export * from "./SavedSortSheet";
 export * from "./SavedTab";
 export * from "./SavedToolbar";
+export * from "./ProfileSummary";

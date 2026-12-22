@@ -108,7 +108,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: 'What does it cost to sell?',
         answer:
-          'Opening a store is free, with no listing fee and no monthly fee. Thriftverse takes a 5% commission only when an item sells, which covers the eSewa transaction fee, delivery support including failed cash-on-delivery returns, and product promotion. You keep 95% of every completed order.',
+          'Opening a store is free, with no listing fee and no monthly fee. Thriftverse takes a small fee only when an item sells, which covers the eSewa transaction fee, delivery support including failed cash-on-delivery returns, and product promotion. The rate depends on how you sell: stores, influencers and personal closets each have their own rate, and every order in the app shows the fee taken.',
       },
       {
         question: 'How do I get paid?',

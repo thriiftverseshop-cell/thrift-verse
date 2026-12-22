@@ -112,7 +112,6 @@ export function PublicCloset({ closetId }: PublicClosetProps) {
       >
         <PublicClosetHeader
           name={closet.name}
-          handle={closet.handle}
           roleLabel={closet.roleLabel}
           verified={closet.profile.is_verified}
           avatarUri={

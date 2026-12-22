@@ -5,7 +5,7 @@ export interface CheckoutFrameProps {
   /** 1–3; shown as "1 / 3" on the right. */
   step?: number;
   onBack: () => void;
-  /** Pinned under the scroll area (CheckoutDock). */
+  /** The step's action (CheckoutDock) — last in the scroll, sunk to the bottom. */
   dock?: ReactNode;
   children: ReactNode;
 }

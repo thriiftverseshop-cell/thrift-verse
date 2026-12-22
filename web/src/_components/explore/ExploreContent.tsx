@@ -1205,7 +1205,8 @@ export default function ExploreContent({
               </h2>
               <p className="max-w-[520px] text-[15px] leading-[1.6]">
                 Free to open in the Thriftverse app. Get your own link at
-                yourname.thriftverse.shop and pay 5% only when something sells.
+                yourname.thriftverse.shop and pay a small fee only when
+                something sells.
               </p>
               <Link
                 href="/qr-redirect"

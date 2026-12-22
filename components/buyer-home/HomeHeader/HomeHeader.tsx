@@ -2,6 +2,7 @@ import { CoinBadge, ProfileAvatar } from "@/components/_atomic/atoms";
 import { CircleIconButton } from "@/components/_atomic/molecules";
 import { Typography } from "@/components/ui/Typography";
 import { colors, fonts, spacing } from "@/constants/tokens";
+import { ordersBadgeLabel } from "@/lib/home-feed";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { HomeHeaderProps } from "./HomeHeader.types";
@@ -12,7 +13,8 @@ const AVATAR = 52;
 /**
  * Home section 1 — greeting header: avatar, "Hey {name}" over the coin
  * balance, then My Orders (bag) and notifications (bell). The bag's badge
- * counts orders on their way; the bell's, unread notifications.
+ * counts sales waiting to be sent plus purchases on their way; the bell's,
+ * unread notifications.
  * An unfinished profile puts a progress ring on the avatar; tapping it goes
  * to finish the profile.
  */
@@ -21,7 +23,7 @@ export function HomeHeader({
   avatarUrl,
   profileCompletion,
   coins,
-  ordersInTransit,
+  ordersBadge,
   unreadNotifications,
   onPressCoins,
   onPressOrders,
@@ -70,13 +72,9 @@ export function HomeHeader({
       <View style={styles.actions}>
         <CircleIconButton
           icon="bag"
-          count={ordersInTransit}
+          count={ordersBadge.toShip + ordersBadge.inTransit}
           onPress={onPressOrders}
-          accessibilityLabel={
-            ordersInTransit > 0
-              ? `My orders, ${ordersInTransit} ${ordersInTransit === 1 ? "order" : "orders"} on the way`
-              : "My orders"
-          }
+          accessibilityLabel={ordersBadgeLabel(ordersBadge)}
         />
         <CircleIconButton
           icon="bell"

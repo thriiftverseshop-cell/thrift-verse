@@ -31,7 +31,7 @@ export function StoreEarningsScreen({ onBack }: StoreEarningsScreenProps) {
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const { tourRef, ...earnings } = useStoreEarnings();
+  const earnings = useStoreEarnings();
   const tabClearance = useStoreTabBarClearance();
   const bottomPadding = onBack ? insets.bottom + spacing.lg : tabClearance;
   const [withdrawOpen, setWithdrawOpen] = useState(false);
@@ -83,16 +83,14 @@ export function StoreEarningsScreen({ onBack }: StoreEarningsScreenProps) {
         ) : (
           <View style={styles.stack}>
             <View style={styles.gutter}>
-              <View ref={tourRef} collapsable={false}>
-                <EarningsSummary
-                  confirmed={earnings.confirmed}
-                  pending={earnings.pending}
-                  withdrawn={earnings.withdrawn}
-                  totalEarned={earnings.totalEarned}
-                  hasPayoutAccount={earnings.hasPayoutAccount}
-                  onWithdraw={() => setWithdrawOpen(true)}
-                />
-              </View>
+              <EarningsSummary
+                confirmed={earnings.confirmed}
+                pending={earnings.pending}
+                withdrawn={earnings.withdrawn}
+                totalEarned={earnings.totalEarned}
+                hasPayoutAccount={earnings.hasPayoutAccount}
+                onWithdraw={() => setWithdrawOpen(true)}
+              />
             </View>
 
             {earnings.hasPayoutAccount && handle ? (

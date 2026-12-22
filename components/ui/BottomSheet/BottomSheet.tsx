@@ -31,6 +31,12 @@ export interface BottomSheetProps {
   children: React.ReactNode;
   /** Pinned below the scrolling content (e.g. an apply button, a composer). */
   footer?: React.ReactNode;
+  /**
+   * Put `footer` at the end of the scrolling content instead of pinning it.
+   * Forms use this, so the submit button scrolls with the fields rather than
+   * riding the keyboard over them. Needs `scrollable`.
+   */
+  footerInScroll?: boolean;
   /** Cap the sheet height as a fraction of the screen (0–1). Default 0.9. */
   maxHeightRatio?: number;
   /**
@@ -49,6 +55,12 @@ export interface BottomSheetProps {
    * with it; otherwise the sheet keeps its own.
    */
   progress?: SharedValue<number>;
+  /**
+   * Draw the sheet in place instead of in its own modal, and ignore touches —
+   * a look at the sheet inside another overlay (the Home guide shows the
+   * Create sheet this way, so it never waits on a second native modal).
+   */
+  preview?: boolean;
 }
 
 const OPEN = { duration: 300, easing: Easing.out(Easing.cubic) };
@@ -88,12 +100,14 @@ export function BottomSheet({
   header,
   children,
   footer,
+  footerInScroll = false,
   maxHeightRatio = 0.9,
   height,
   scrollable = true,
   padded = true,
   backdrop = "dim",
   progress: sharedProgress,
+  preview = false,
 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -179,6 +193,79 @@ export function BottomSheet({
   }));
 
   const gutter = padded ? styles.gutter : null;
+  const scrollsFooter = footerInScroll && scrollable;
+
+  const body = (
+    <GestureHandlerRootView style={styles.root} onLayout={keyboard.onRootLayout}>
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={requestClose}
+        accessibilityRole="button"
+        accessibilityLabel="Close"
+      >
+        {/* A preview sits in an overlay that does its own dimming. */}
+        {backdrop === "dim" && !preview ? <Animated.View style={[styles.dim, backdropStyle]} /> : null}
+      </Pressable>
+
+      <Animated.View
+        style={[styles.sheet, sheetStyle]}
+        onLayout={(event) => measuredHeight.set(event.nativeEvent.layout.height)}
+        accessibilityViewIsModal
+      >
+        <GestureDetector gesture={drag}>
+          <View style={styles.handleArea}>
+            <View style={styles.grabber} />
+            {header ? (
+              <View style={styles.header}>{header}</View>
+            ) : title || icon ? (
+              <View style={[styles.header, styles.titleRow]}>
+                {icon ? <View style={styles.iconTile}>{icon}</View> : null}
+                <View style={styles.titleText}>
+                  {title ? (
+                    <Typography variation="h3" className="text-ink" accessibilityRole="header">
+                      {title}
+                    </Typography>
+                  ) : null}
+                  {subtitle ? (
+                    <Typography variation="body-sm" className="text-ink-faint">
+                      {subtitle}
+                    </Typography>
+                  ) : null}
+                </View>
+                {headerRight}
+              </View>
+            ) : null}
+          </View>
+        </GestureDetector>
+
+        {scrollable ? (
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[styles.scrollContent, gutter]}
+          >
+            {children}
+            {/* The scroll content already carries the gutter. */}
+            {scrollsFooter && footer ? <View style={padded && styles.footerInScroll}>{footer}</View> : null}
+          </ScrollView>
+        ) : (
+          <View style={[height != null ? styles.fill : styles.shrink, gutter]}>{children}</View>
+        )}
+
+        {footer && !scrollsFooter ? <View style={[gutter, padded && styles.footer]}>{footer}</View> : null}
+
+        <Animated.View style={spacerStyle} />
+      </Animated.View>
+    </GestureHandlerRootView>
+  );
+
+  if (preview) {
+    return visible ? (
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        {body}
+      </View>
+    ) : null;
+  }
 
   return (
     <Modal
@@ -189,64 +276,7 @@ export function BottomSheet({
       animationType="fade"
       onRequestClose={requestClose}
     >
-      <GestureHandlerRootView style={styles.root} onLayout={keyboard.onRootLayout}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={requestClose}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-        >
-          {backdrop === "dim" ? <Animated.View style={[styles.dim, backdropStyle]} /> : null}
-        </Pressable>
-
-        <Animated.View
-          style={[styles.sheet, sheetStyle]}
-          onLayout={(event) => measuredHeight.set(event.nativeEvent.layout.height)}
-          accessibilityViewIsModal
-        >
-          <GestureDetector gesture={drag}>
-            <View style={styles.handleArea}>
-              <View style={styles.grabber} />
-              {header ? (
-                <View style={styles.header}>{header}</View>
-              ) : title || icon ? (
-                <View style={[styles.header, styles.titleRow]}>
-                  {icon ? <View style={styles.iconTile}>{icon}</View> : null}
-                  <View style={styles.titleText}>
-                    {title ? (
-                      <Typography variation="h3" className="text-ink" accessibilityRole="header">
-                        {title}
-                      </Typography>
-                    ) : null}
-                    {subtitle ? (
-                      <Typography variation="body-sm" className="text-ink-faint">
-                        {subtitle}
-                      </Typography>
-                    ) : null}
-                  </View>
-                  {headerRight}
-                </View>
-              ) : null}
-            </View>
-          </GestureDetector>
-
-          {scrollable ? (
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={[styles.scrollContent, gutter]}
-            >
-              {children}
-            </ScrollView>
-          ) : (
-            <View style={[height != null ? styles.fill : styles.shrink, gutter]}>{children}</View>
-          )}
-
-          {footer ? <View style={[gutter, padded && styles.footer]}>{footer}</View> : null}
-
-          <Animated.View style={spacerStyle} />
-        </Animated.View>
-      </GestureHandlerRootView>
+      {body}
     </Modal>
   );
 }
@@ -286,4 +316,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   shrink: { flexShrink: 1 },
   footer: { paddingTop: 12 },
+  footerInScroll: { paddingTop: 20 },
 });

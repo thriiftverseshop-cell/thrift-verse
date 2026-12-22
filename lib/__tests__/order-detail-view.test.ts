@@ -82,6 +82,17 @@ describe("orderMoney", () => {
     expect(money.rows.some((r) => r.label.startsWith("Delivery"))).toBe(false);
   });
 
+  it("shows the fee rate saved on the order (085), not today's rate", () => {
+    // A closet sale at 10%: 2400 discounted − 240 fee = 2160.
+    const closet = order({ payment: { ...order().payment, sellersEarning: 2160, platformFeePercent: 10 } });
+    const money = orderMoney(closet, "seller");
+    expect(money.rows.find((r) => r.label.startsWith("Thriftverse fee"))).toEqual({ label: "Thriftverse fee · 10%", value: "− Rs 240" });
+    const half = order({ payment: { ...order().payment, sellersEarning: 2220, platformFeePercent: 7.5 } });
+    expect(orderMoney(half, "seller").rows.some((r) => r.label === "Thriftverse fee · 7.5%")).toBe(true);
+    // An order from before 085 has no saved rate: no percentage on the label.
+    expect(orderMoney(order({ payment: { ...order().payment, platformFeePercent: null } }), "seller").rows.some((r) => r.label === "Thriftverse fee")).toBe(true);
+  });
+
   it("hides a negative fee on an old order without its source", () => {
     const adminOffer = order({ payment: { ...order().payment, sellersEarning: 2850 } });
     expect(orderMoney(adminOffer, "seller").rows.some((r) => r.label === "Thriftverse fee")).toBe(false);

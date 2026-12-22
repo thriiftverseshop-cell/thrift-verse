@@ -186,6 +186,9 @@ export interface Profile {
   // Generated (050): buyers may see this seller's listings — closets always,
   // stores only once is_verified. Read-only; never write it.
   listing_visible: boolean;
+  // Generated (087): the saved phone isn't a Nepali mobile (96/97/98 + 8
+  // digits); the app asks for a new one. Read-only; absent until 087 is applied.
+  phone_needs_update?: boolean;
   // Founder Circle
   is_founder: boolean;
   is_founder_creator: boolean;
@@ -505,6 +508,8 @@ export interface Order {
   status: OrderStatus;
   sellers_earning: number;
   platform_earnings: number;
+  /** The Thriftverse fee rate this order was charged, saved at checkout (085). null = before 085 (5%). */
+  platform_fee_percent?: number | null;
   offer_code_id: string | null;
   offer_code_text: string | null;
   offer_discount_percent: number | null;

@@ -279,6 +279,7 @@ export default function SignupStep5Screen() {
       <View className="flex-1">
         <ScrollView
           className="flex-1"
+          contentContainerStyle={{ flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -317,40 +318,40 @@ export default function SignupStep5Screen() {
               }
             />
           </View>
-        </ScrollView>
 
-        {/* Bottom Buttons */}
-        <View className="px-6 py-6 flex-row gap-3">
-          {/* Skip Button — hidden in deferred setup (payment is required to sell) */}
-          {!isSellerSetup && (
-            <Pressable
-              onPress={handleSkip}
-              disabled={loading || isSkipping}
-              className=""
-            >
-              <Typography
-                variation="body"
-                className="text-center text-slate-600 font-sans-bold text-xl px-10 py-4"
+          {/* Bottom Buttons */}
+          <View className="mt-auto px-6 py-6 flex-row gap-3">
+            {/* Skip Button — hidden in deferred setup (payment is required to sell) */}
+            {!isSellerSetup && (
+              <Pressable
+                onPress={handleSkip}
+                disabled={loading || isSkipping}
+                className=""
               >
-                Skip
-              </Typography>
-            </Pressable>
-          )}
+                <Typography
+                  variation="body"
+                  className="text-center text-slate-600 font-sans-bold text-xl px-10 py-4"
+                >
+                  Skip
+                </Typography>
+              </Pressable>
+            )}
 
-          {/* Complete Signup Button */}
-          <View className="flex-1">
-            <Button
-              label="Next"
-              variant="primary"
-              onPress={handleSubmit(onSubmit)}
-              isLoading={loading}
-              disabled={loading || isSkipping}
-              fullWidth
-              iconPosition="right"
-              icon={<ForwardIcon width={20} height={20} color={colors.white} />}
-            />
+            {/* Complete Signup Button */}
+            <View className="flex-1">
+              <Button
+                label="Next"
+                variant="primary"
+                onPress={handleSubmit(onSubmit)}
+                isLoading={loading}
+                disabled={loading || isSkipping}
+                fullWidth
+                iconPosition="right"
+                icon={<ForwardIcon width={20} height={20} color={colors.white} />}
+              />
+            </View>
           </View>
-        </View>
+        </ScrollView>
       </View>
     </AuthScreenLayout>
   );

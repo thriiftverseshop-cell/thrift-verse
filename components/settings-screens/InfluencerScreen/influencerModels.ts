@@ -1,6 +1,6 @@
 import type { NoticeTone } from "@/components/_atomic/molecules";
 import { formatCount } from "@/lib/format-count";
-import type { InfluencerApplication } from "@/lib/types/database";
+import type { InfluencerApplication, VerificationStatus } from "@/lib/types/database";
 import type { InfluencerFormData } from "@/lib/validations/influencer";
 import { formatDay } from "../VerifyStoreScreen/verificationModels";
 
@@ -35,6 +35,45 @@ export function influencerNotice(app: InfluencerApplication): InfluencerNotice |
       };
     default:
       return null;
+  }
+}
+
+/**
+ * Only verified accounts can apply (088). What someone who isn't verified yet
+ * reads instead of the form, and the button to the Verification screen.
+ */
+export function verifyFirstNotice(status: VerificationStatus): InfluencerNotice & { action: string } {
+  const title = "Only verified accounts can apply";
+  switch (status) {
+    case "pending":
+      return {
+        tone: "info",
+        title,
+        lines: ["We're reviewing your verification. You can apply as soon as it's approved."],
+        action: "View verification",
+      };
+    case "rejected":
+      return {
+        tone: "warning",
+        title,
+        lines: ["Your verification needs changes. Fix it and send it again, then apply here once it's approved."],
+        action: "Fix verification",
+      };
+    // Approved but the tick is off — only an admin can sort that out.
+    case "approved":
+      return {
+        tone: "warning",
+        title,
+        lines: ["Your verified tick isn't active right now. Write to us from Help & support."],
+        action: "View verification",
+      };
+    default:
+      return {
+        tone: "warning",
+        title,
+        lines: ["Get your account verified first. Once it's approved, come back here to apply."],
+        action: "Get verified",
+      };
   }
 }
 

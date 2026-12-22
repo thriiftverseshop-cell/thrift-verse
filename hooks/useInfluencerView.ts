@@ -1,7 +1,7 @@
 import { useIsClosetLayout, useIsInfluencer } from "@/hooks/useIsClosetLayout";
 import { useOpenTab } from "@/hooks/useOpenTab";
 import { setHomeMode, type HomeMode } from "@/store";
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useCallback } from "react";
 
 /**
@@ -14,6 +14,7 @@ export function useInfluencerView() {
   const dispatch = useAppDispatch();
   const openTab = useOpenTab();
   const isInfluencer = useIsInfluencer();
+  const isVerified = useAppSelector((state) => state.profile.profile?.is_verified === true);
   const view: HomeMode = useIsClosetLayout() ? "buyer" : "seller";
 
   const switchTo = useCallback(
@@ -25,5 +26,8 @@ export function useInfluencerView() {
     [dispatch, isInfluencer, openTab, view],
   );
 
-  return { isInfluencer, view, switchTo };
+  // The Settings row: only verified accounts can apply (migration 088).
+  const rowNote = isInfluencer ? "Active" : isVerified ? "Apply" : "Verified accounts only";
+
+  return { isInfluencer, view, switchTo, rowNote, canApply: !isInfluencer && isVerified };
 }

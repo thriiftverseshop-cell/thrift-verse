@@ -16,7 +16,7 @@ export default function TermsOfServicePage() {
       description="Terms and conditions for using Thriftverse"
     >
       <div className="prose prose-primary mx-auto max-w-4xl py-12">
-        <p className="text-primary/70 italic">Last Updated: December 2025</p>
+        <p className="text-primary/70 italic">Last Updated: December 2026</p>
 
         <section className="mb-8">
           <h2 className="font-heading text-primary mb-4 text-2xl font-bold">
@@ -160,20 +160,24 @@ export default function TermsOfServicePage() {
             7. Payments and Fees
           </h2>
           <h3 className="font-heading text-primary mb-3 text-xl font-semibold">
-            7.1 Subscription Fees
+            7.1 Fees for Sellers
           </h3>
           <p className="text-primary/80 mb-4 leading-relaxed">
-            Subscription fees for Pro and Enterprise plans are billed monthly or
-            annually. Fees are non-refundable except as required by law.
+            Opening a store and listing items on Thriftverse is free. There is
+            no subscription, listing fee or monthly fee.
           </p>
 
           <h3 className="font-heading text-primary mb-3 text-xl font-semibold">
             7.2 Transaction Processing
           </h3>
           <p className="text-primary/80 mb-4 leading-relaxed">
-            All customer payments are processed through eSewa. Thriftverse does
-            not take commission on sales, but standard eSewa payment gateway
-            fees apply (typically 2-3% per transaction).
+            All customer payments are processed through eSewa or cash on
+            delivery. Thriftverse keeps a fee on each completed sale, worked out
+            on the item price (delivery is not included). The rate depends on
+            the seller&apos;s account type (store, influencer or personal
+            closet). The rate that applies is fixed when the order is placed
+            and is shown with the order; a later change to the rates applies
+            only to orders placed after it.
           </p>
 
           <h3 className="font-heading text-primary mb-3 text-xl font-semibold">

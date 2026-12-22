@@ -56,7 +56,7 @@ export function FounderCircleScreen() {
           tone="neutral"
           title="Join as an influencer"
           lines={[
-            "Approved Thriftverse influencers join the Founder Circle. Apply from the Influencer page and we'll review it.",
+            "Approved Thriftverse influencers join the Founder Circle. Only verified accounts can apply, from the Influencer page.",
             "If you were invited and don't see your badge yet, write to us from Help & support.",
           ]}
         />

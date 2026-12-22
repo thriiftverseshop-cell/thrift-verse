@@ -91,8 +91,8 @@ export function StoreSettings() {
             <ListRow
               icon="video"
               label="Influencer"
-              value={influencer.isInfluencer ? "Active" : "Apply"}
-              valueTone={influencer.isInfluencer ? "faint" : "caramel"}
+              value={influencer.rowNote}
+              valueTone={influencer.canApply ? "caramel" : "faint"}
               onPress={go("/settings/influencer")}
             />
           ) : null}

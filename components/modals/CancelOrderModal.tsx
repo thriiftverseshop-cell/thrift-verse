@@ -63,6 +63,7 @@ export function CancelOrderModal({
       onClose={handleClose}
       title="Cancel this order?"
       subtitle="The seller will be notified. This can't be undone."
+      footerInScroll
       footer={
         <View className="flex-row gap-3">
           <View className="flex-1">

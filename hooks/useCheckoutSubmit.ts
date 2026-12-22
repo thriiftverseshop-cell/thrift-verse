@@ -6,6 +6,7 @@ import { trackPurchase } from "@/lib/analytics/purchase";
 import { createBuyerCodOrder, createBuyerCoinOrder, validateCheckoutOfferCode } from "@/lib/database-helpers";
 import { formatRupees } from "@/lib/format-currency";
 import type { CheckoutTotals } from "@/lib/checkout-totals";
+import { notifySellerOfOrder } from "@/lib/notify-seller";
 import { isOfferGoneError } from "@/lib/price-offer-rules";
 import type { PriceOfferCheckout } from "@/lib/price-offers";
 import { type CheckoutForm, type PaymentMethod, SHIPPING_FEES, type ShippingOption } from "@/lib/validations/checkout";
@@ -164,6 +165,8 @@ export function useCheckoutSubmit(
         }
         return;
       }
+      // The seller's phone push (the in-app row comes from the database, 090).
+      void notifySellerOfOrder(result.orderId);
       // COD and coin orders exist once the RPC returns an id; eSewa orders are
       // tracked in payment/callback, where the server confirms the payment.
       if (method === "thriftcoin") track(Events.PAYMENT_SUCCESS, { payment_method: "thriftcoin", value: totals.total });

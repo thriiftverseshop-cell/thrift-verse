@@ -8,12 +8,11 @@ import { requestRefundByBuyer } from "@/lib/database-helpers";
 import { uploadMultipleImages } from "@/lib/upload-helpers";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Image,
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -50,22 +49,6 @@ export default function RefundRequestScreen() {
   const [note, setNote] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [keyboardShown, setKeyboardShown] = useState(false);
-
-  // Drop the bottom safe-area inset while the keyboard is up — otherwise the
-  // home-indicator padding leaves a gap between the button bar and the keyboard.
-  useEffect(() => {
-    const showEvt =
-      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
-    const hideEvt =
-      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
-    const show = Keyboard.addListener(showEvt, () => setKeyboardShown(true));
-    const hide = Keyboard.addListener(hideEvt, () => setKeyboardShown(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
 
   const handlePickImage = async () => {
     if (submitting) return;
@@ -157,7 +140,7 @@ export default function RefundRequestScreen() {
       >
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 18 }}
+          contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: 0, gap: 18 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -282,73 +265,75 @@ export default function RefundRequestScreen() {
               ) : null}
             </View>
           </View>
-        </ScrollView>
 
-        {/* Submit bar — hug the keyboard when it's open, otherwise clear the
-            home indicator with the bottom safe-area inset. */}
-        <View
-          style={{
-            backgroundColor: colors.white,
-            flexDirection: "row",
-            gap: 12,
-            paddingHorizontal: 16,
-            paddingTop: 12,
-            paddingBottom: keyboardShown ? 12 : insets.bottom + 8,
-            borderTopWidth: 1,
-            borderTopColor: alpha(colors.ink, 0.08),
-          }}
-        >
-            <TouchableOpacity
-              onPress={() => !submitting && router.back()}
-              activeOpacity={0.8}
-              disabled={submitting}
-              style={{
-                flex: 1,
-                alignItems: "center",
-                justifyContent: "center",
-                paddingVertical: 16,
-                borderRadius: 16,
-                borderWidth: 1.5,
-                borderColor: alpha(colors.ink, 0.15),
-                backgroundColor: colors.white,
-              }}
-            >
-              <Typography
-                variation="label"
-                style={{ fontSize: 15, color: colors.ink }}
+          {/* Submit bar — the last thing in the scroll, sunk to the bottom of a
+              short form, so the keyboard never carries it over the fields. */}
+          <View
+            style={{
+              marginTop: "auto",
+              marginHorizontal: -16,
+              backgroundColor: colors.white,
+              flexDirection: "row",
+              gap: 12,
+              paddingHorizontal: 16,
+              paddingTop: 12,
+              paddingBottom: insets.bottom + 8,
+              borderTopWidth: 1,
+              borderTopColor: alpha(colors.ink, 0.08),
+            }}
+          >
+              <TouchableOpacity
+                onPress={() => !submitting && router.back()}
+                activeOpacity={0.8}
+                disabled={submitting}
+                style={{
+                  flex: 1,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  paddingVertical: 16,
+                  borderRadius: 16,
+                  borderWidth: 1.5,
+                  borderColor: alpha(colors.ink, 0.15),
+                  backgroundColor: colors.white,
+                }}
               >
-                Not now
-              </Typography>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={handleSubmit}
-              activeOpacity={0.85}
-              disabled={submitting}
-              style={{
-                flex: 1.5,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                paddingVertical: 16,
-                borderRadius: 16,
-                backgroundColor: colors.ink,
-                opacity: submitting ? 0.7 : 1,
-              }}
-            >
-              {submitting ? (
-                <ActivityIndicator size="small" color={colors.white} />
-              ) : (
                 <Typography
                   variation="label"
-                  style={{ fontSize: 15, color: colors.white }}
+                  style={{ fontSize: 15, color: colors.ink }}
                 >
-                  Submit Request
+                  Not now
                 </Typography>
-              )}
-            </TouchableOpacity>
-        </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleSubmit}
+                activeOpacity={0.85}
+                disabled={submitting}
+                style={{
+                  flex: 1.5,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  paddingVertical: 16,
+                  borderRadius: 16,
+                  backgroundColor: colors.ink,
+                  opacity: submitting ? 0.7 : 1,
+                }}
+              >
+                {submitting ? (
+                  <ActivityIndicator size="small" color={colors.white} />
+                ) : (
+                  <Typography
+                    variation="label"
+                    style={{ fontSize: 15, color: colors.white }}
+                  >
+                    Submit Request
+                  </Typography>
+                )}
+              </TouchableOpacity>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </View>
   );

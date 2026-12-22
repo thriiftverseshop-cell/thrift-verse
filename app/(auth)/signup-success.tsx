@@ -4,7 +4,6 @@ import { BrandHeaderLayout } from "@/components/layouts";
 import { Button } from "@/components/ui/Button/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { colors } from "@/constants/tokens";
-import { useTour } from "@/contexts/TourContext";
 import { Events, track } from "@/lib/analytics/events";
 import { finishOnboarding } from "@/lib/analytics/onboarding";
 import { accountTypeFor } from "@/lib/analytics/session";
@@ -37,7 +36,6 @@ function DashedRing() {
 }
 
 export default function SignupSuccessScreen() {
-  const { startTour } = useTour();
   const profile = useAppSelector((state) => state.profile.profile) as any;
   const provider = useAppSelector((state) => state.auth.user?.app_metadata?.provider) ?? "email";
 
@@ -67,7 +65,6 @@ export default function SignupSuccessScreen() {
   }, []);
 
   const handleStartThrifting = async () => {
-    await startTour();
     if (router.canDismiss()) router.dismissAll();
     router.replace("/(tabs)/home");
   };

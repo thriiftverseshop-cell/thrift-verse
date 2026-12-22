@@ -60,6 +60,7 @@ export function WithdrawSheet({ visible, onClose, available, paymentUsername, on
       onClose={close}
       title="Withdraw"
       subtitle={`${formatRupees(available)} available${paymentUsername ? ` · to eSewa ${paymentUsername}` : ""}`}
+      footerInScroll
       footer={
         <Button
           label={sending ? "Sending…" : amount > 0 ? `Request ${formatRupees(amount)}` : "Request withdrawal"}
