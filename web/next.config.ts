@@ -19,6 +19,22 @@ const nextConfig: NextConfig = {
 
   poweredByHeader: false,
 
+  // Files in /public are served with `max-age=0, must-revalidate`, so every
+  // page view re-checked the logo and icons with the CDN and each check counted
+  // as a CDN request. These files are not content-hashed, so they cannot be
+  // `immutable`; a day plus a week of stale-while-revalidate keeps repeat views
+  // off the network while a replaced file still shows up within a day.
+  async headers() {
+    const assetCache = {
+      key: 'Cache-Control',
+      value: 'public, max-age=86400, stale-while-revalidate=604800',
+    };
+    return [
+      { source: '/images/:path*', headers: [assetCache] },
+      { source: '/font/:path*', headers: [assetCache] },
+    ];
+  },
+
   async redirects() {
     return [
       // The marketplace feed lived at /explore, then at '/', and now at /shop
