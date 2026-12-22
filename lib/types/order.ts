@@ -60,6 +60,8 @@ export interface OrderDetail {
     platformOfferDiscount?: number;
     total: number;
     sellersEarning: number;
+    /** The Thriftverse fee rate this order was charged (085); null = placed before 085, at 5%. */
+    platformFeePercent?: number | null;
   };
 
   ncm: {

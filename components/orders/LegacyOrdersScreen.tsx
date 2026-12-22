@@ -10,12 +10,11 @@ import {
   StatusFilter,
 } from "@/components/orders";
 import { useAuth } from "@/contexts/AuthContext";
-import { useTour } from "@/contexts/TourContext";
 import { getOrdersByBuyer, getOrdersBySeller } from "@/lib/database-helpers";
 import { useAppSelector } from "@/store/hooks";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, View, type ViewInstance } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
 import { colors } from "@/constants/tokens";
 
 // "selling" = orders the user received as a seller → screen shows "Orders"
@@ -92,14 +91,6 @@ export function LegacyOrdersScreen() {
   const { user, isGuest } = useAuth();
   const router = useRouter();
   const { filter: filterParam } = useLocalSearchParams<{ filter?: string }>();
-  const {
-    isActive,
-    isTransitioning,
-    currentStep,
-    registerTarget,
-    measureAndSetSpotlight,
-  } = useTour();
-  const ordersListRef = useRef<ViewInstance>(null);
 
   const homeMode = useAppSelector((state) => state.ui.homeMode);
   const [items, setItems] = useState<OrderItem[]>([]);
@@ -280,32 +271,6 @@ export function LegacyOrdersScreen() {
     loadData();
   }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    registerTarget("orders_list", ordersListRef);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useFocusEffect(
-    useCallback(() => {
-      if (isActive && currentStep?.key === "orders_list") {
-        measureAndSetSpotlight("orders_list");
-      }
-    }, [isActive, currentStep, measureAndSetSpotlight]),
-  );
-
-  // Re-attempt after data loads — ordersListRef View only renders once loading=false.
-  useEffect(() => {
-    if (loading || !isActive || isTransitioning) return;
-    if (currentStep?.key === "orders_list") {
-      measureAndSetSpotlight("orders_list");
-    }
-  }, [
-    loading,
-    isActive,
-    isTransitioning,
-    currentStep?.key,
-    measureAndSetSpotlight,
-  ]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // ── Derived state ──
   const counts: Record<StatusFilter, number> = {
     all: items.length,
@@ -391,7 +356,7 @@ export function LegacyOrdersScreen() {
     >
       {/* {showGuideBanner && <GuideBanner onDismiss={dismissGuideBanner} />} */}
 
-      <View ref={ordersListRef} collapsable={false} style={{ gap: 12 }}>
+      <View style={{ gap: 12 }}>
         {filteredItems.length === 0 ? (
           <OrderEmptyState filterLabel={activeFilterLabel} />
         ) : (

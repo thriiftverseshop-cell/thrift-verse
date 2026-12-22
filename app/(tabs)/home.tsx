@@ -10,7 +10,7 @@ import { useIsClosetLayout } from "@/hooks/useIsClosetLayout";
  */
 export default function HomeScreen() {
   const isClosetLayout = useIsClosetLayout();
-  const tourRefs = useHomeTour();
+  const tourRefs = useHomeTour(isClosetLayout);
 
   return (
     <>

@@ -1,4 +1,5 @@
 import { Profile } from "./types/database";
+import { NEPAL_PHONE_REGEX } from "./validations/signup-step4";
 
 /**
  * Single source of truth for onboarding routing + capability gates.
@@ -91,6 +92,24 @@ export function isSellerOnboardingComplete(
     profile.payment_username &&
     profile.payment_qr_image
   );
+}
+
+/**
+ * Why the blocking phone modal should open, or null when it shouldn't:
+ *  - "missing": a seller finished setup but never saved a number (legacy).
+ *  - "invalid": any account whose saved number isn't a Nepali mobile — old
+ *    numbers from before the 96/97/98 rule (migration 087). Closets included,
+ *    since they did give a number.
+ * Checks the regex rather than profiles.phone_needs_update so it works before
+ * 087 is applied.
+ */
+export function phonePromptReason(
+  profile: Parameters<typeof isSellerOnboardingComplete>[0],
+): "missing" | "invalid" | null {
+  if (!profile) return null;
+  const phone = profile.phone_number?.trim();
+  if (phone) return NEPAL_PHONE_REGEX.test(phone) ? null : "invalid";
+  return isSellerOnboardingComplete(profile) ? "missing" : null;
 }
 
 /**

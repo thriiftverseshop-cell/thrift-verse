@@ -32,3 +32,32 @@ export function useLaunchReady() {
     () => ready,
   );
 }
+
+/**
+ * "The launch splash has faded out and gone" — later than markLaunchReady(),
+ * which only starts its exit. Anything that should appear over the first
+ * screen (the Home guide) waits for this, so it never opens under the splash.
+ */
+let splashGone = false;
+const splashListeners = new Set<() => void>();
+
+export function markSplashGone() {
+  if (splashGone) return;
+  splashGone = true;
+  splashListeners.forEach((l) => l());
+}
+
+function subscribeSplash(listener: () => void) {
+  splashListeners.add(listener);
+  return () => {
+    splashListeners.delete(listener);
+  };
+}
+
+export function useSplashGone() {
+  return useSyncExternalStore(
+    subscribeSplash,
+    () => splashGone,
+    () => splashGone,
+  );
+}

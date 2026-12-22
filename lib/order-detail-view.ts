@@ -118,24 +118,26 @@ export function orderMoney(order: Pick<OrderDetail, "payment" | "shipping" | "pa
   const { payment, shipping } = order;
   const rows: MoneyRow[] = [{ label: "Subtotal", value: formatRupees(payment.subtotal) }];
   const thriftverseOffer = payment.platformOfferDiscount ?? 0;
+  // The rate saved on the order (085), so a later fee change never relabels it.
+  const feeLabel = payment.platformFeePercent != null ? `Thriftverse fee · ${Number(payment.platformFeePercent)}%` : "Thriftverse fee";
 
   // Seller: items → fee → earnings. Delivery isn't theirs (it goes to NCM), so
   // it stays out of this sum and shows on the payment card instead.
   if (role === "seller") {
     if (platformFunded(payment)) {
       // Thriftverse pays the discount, so it isn't taken off the seller's
-      // items; only the 5% fee on the full price is.
+      // items; only the fee on the full price is.
       const covered = thriftverseOffer + payment.offerDiscountAmount;
       if (covered > 0) rows.push({ label: "Thriftverse discount", value: formatRupees(covered) });
       const fee = Math.round(payment.subtotal - payment.sellersEarning);
-      if (fee > 0) rows.push({ label: "Thriftverse fee", value: `− ${formatRupees(fee)}` });
+      if (fee > 0) rows.push({ label: feeLabel, value: `− ${formatRupees(fee)}` });
       return { rows, totalLabel: "You earn", total: formatRupees(payment.sellersEarning), note: PLATFORM_DISCOUNT_NOTE };
     }
     if (payment.offerDiscountAmount > 0) {
       rows.push({ label: `Discount${payment.offerCode ? ` · ${payment.offerCode}` : ""}`, value: `− ${formatRupees(payment.offerDiscountAmount)}`, tone: "success" });
     }
     const fee = Math.round(payment.discountedSubtotal - payment.sellersEarning);
-    if (fee > 0) rows.push({ label: "Thriftverse fee", value: `− ${formatRupees(fee)}` });
+    if (fee > 0) rows.push({ label: feeLabel, value: `− ${formatRupees(fee)}` });
     return { rows, totalLabel: "You earn", total: formatRupees(payment.sellersEarning) };
   }
 

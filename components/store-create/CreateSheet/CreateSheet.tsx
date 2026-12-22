@@ -19,6 +19,8 @@ export function CreateSheet({
   onPostReel,
   noun = "product",
   canPostReel = true,
+  optionsRef,
+  preview,
 }: CreateSheetProps) {
   const aNoun = `${noun === "item" ? "an" : "a"} ${noun}`;
   return (
@@ -27,8 +29,10 @@ export function CreateSheet({
       onClose={onClose}
       title="Create"
       footer={<Button label="Cancel" variant="tertiary" onPress={onClose} />}
+      preview={preview}
     >
-      <View style={styles.options}>
+      {/* collapsable={false}: the Home guide measures these rows on Android too. */}
+      <View ref={optionsRef} collapsable={false} style={styles.options}>
         <CreateOptionRow
           icon="tag"
           title={`List ${aNoun}`}

@@ -11,6 +11,10 @@ export interface CircleIconButtonProps {
   count?: number;
   /** Diameter in px. Default controlHeights.iconButton (48). */
   size?: number;
-  /** "canvas" (default) on white screens; "overlay" — white with a soft shadow — over photos. */
-  variant?: "canvas" | "overlay";
+  /**
+   * "canvas" (default) on white screens; "overlay" — white with a soft shadow —
+   * over photos; "outline" — white with a hairline ring, to sit beside
+   * OutlinePillButtons.
+   */
+  variant?: "canvas" | "overlay" | "outline";
 }

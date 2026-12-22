@@ -6,19 +6,21 @@ import { useShoppingPreferences } from "@/hooks/useShoppingPreferences";
 import {
   buildHomeSections,
   fetchHomeProducts,
-  fetchOrdersInTransitCount,
+  fetchOrdersBadge,
   fetchPickedProducts,
+  NO_ORDERS_BADGE,
+  type HomeReel,
+  type OrdersBadge,
   toHomeReels,
 } from "@/lib/home-feed";
 import { fetchReels } from "@/lib/reels";
 import { effectivePicks, hasPicks, picksKey as keyOfPicks, picksShortLabel, type ShoppingPicks } from "@/lib/shopping-preferences";
 import { getProfileImageUrl } from "@/lib/storage-helpers";
 import type { ProductWithStore } from "@/lib/types/database";
-import type { HomeReel } from "@/lib/home-feed";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchUserProfile } from "@/store/profileSlice";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Everything the buyer Home renders: the viewer, their coin balance and
@@ -36,7 +38,7 @@ export function useBuyerHomeData() {
   const [products, setProducts] = useState<ProductWithStore[]>([]);
   const [reels, setReels] = useState<HomeReel[]>([]);
   const [loading, setLoading] = useState(true);
-  const [ordersInTransit, setOrdersInTransit] = useState(0);
+  const [ordersBadge, setOrdersBadge] = useState<OrdersBadge>(NO_ORDERS_BADGE);
 
   const userId = user?.id;
   const userEmail = user?.email;
@@ -81,8 +83,8 @@ export function useBuyerHomeData() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      fetchOrdersInTransitCount(userEmail).then((inTransit) => {
-        if (active) setOrdersInTransit(inTransit);
+      fetchOrdersBadge(userId, userEmail).then((badge) => {
+        if (active) setOrdersBadge(badge);
       });
       if (userId) dispatch(fetchUserProfile(userId));
       return () => {
@@ -91,18 +93,34 @@ export function useBuyerHomeData() {
     }, [userEmail, userId, dispatch]),
   );
 
+  // A new sale arrives as a notification (live, via NotificationSync), so
+  // recount the bag whenever the unread number goes up while Home is open.
+  const lastUnread = useRef(unreadCount);
+  useEffect(() => {
+    const grew = unreadCount > lastUnread.current;
+    lastUnread.current = unreadCount;
+    if (!grew) return;
+    let active = true;
+    fetchOrdersBadge(userId, userEmail).then((badge) => {
+      if (active) setOrdersBadge(badge);
+    });
+    return () => {
+      active = false;
+    };
+  }, [unreadCount, userId, userEmail]);
+
   const { refreshing, onRefresh } = useRefresh(
     useCallback(async () => {
-      const [list, inTransit, reelList, matches] = await Promise.all([
+      const [list, badge, reelList, matches] = await Promise.all([
         fetchHomeProducts(userId),
-        fetchOrdersInTransitCount(userEmail),
+        fetchOrdersBadge(userId, userEmail),
         fetchReels({ scope: "for_you", limit: 6 }),
         picksKey ? fetchPickedProducts(JSON.parse(picksKey) as ShoppingPicks, userId) : null,
         userId ? dispatch(fetchUserProfile(userId)) : null,
         refreshPosters(),
       ]);
       if (list) setProducts(list);
-      setOrdersInTransit(inTransit);
+      setOrdersBadge(badge);
       if (reelList) setReels(toHomeReels(reelList));
       if (matches) setPickedMatches(matches);
     }, [userId, userEmail, picksKey, dispatch, refreshPosters]),
@@ -121,8 +139,8 @@ export function useBuyerHomeData() {
     coins: isGuest || !user ? null : (profile?.thriftcoin ?? 0),
     /** Shown beside "Trending near you" when the profile has one. */
     district: profile?.seller_data?.district?.trim() || null,
-    /** Orders on their way (processing / with the courier) — the bag's badge. */
-    ordersInTransit,
+    /** The bag's badge: purchases on their way + sales waiting to be sent. */
+    ordersBadge,
     unreadNotifications: unreadCount,
     /** Live posters for the carousel (campaigns first); empty hides it. */
     posters,

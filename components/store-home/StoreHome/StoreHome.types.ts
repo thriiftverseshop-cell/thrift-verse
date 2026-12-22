@@ -2,8 +2,8 @@ import type { RefObject } from "react";
 import type { ScrollViewInstance, ViewInstance } from "react-native";
 
 export interface StoreHomeProps {
-  /** Onboarding tour anchors (constants/tourSteps.ts: home_search, home_browse). */
+  /** Home guide anchors (hooks/useHomeTour): the storefront card, or the setup callout before it. */
   scrollRef: RefObject<ScrollViewInstance | null>;
-  searchRef: RefObject<ViewInstance | null>;
-  browseRef: RefObject<ViewInstance | null>;
+  storefrontRef: RefObject<ViewInstance | null>;
+  setupRef: RefObject<ViewInstance | null>;
 }

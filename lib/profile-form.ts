@@ -1,6 +1,6 @@
 /** The profile edit form's shape, defaults and rules. No React, no network. */
 
-import { DNS_LABEL_REGEX, NEPAL_PHONE_REGEX, RESERVED_USERNAMES } from "@/lib/validations/signup-step4";
+import { DNS_LABEL_REGEX, NEPAL_PHONE_MESSAGE, NEPAL_PHONE_REGEX, RESERVED_USERNAMES } from "@/lib/validations/signup-step4";
 
 // Limits match the onboarding schema (signup-step4), so a profile saved here
 // is one onboarding would also accept.
@@ -68,7 +68,7 @@ export function validateProfileFields(fields: ProfileFields): ProfileFieldErrors
   return {
     name: fields.name.trim().length < 2 ? "Name must be at least 2 characters." : "",
     username: usernameError(fields.username.trim().toLowerCase()),
-    phone: NEPAL_PHONE_REGEX.test(fields.phoneNumber.trim()) ? "" : "Phone number must be exactly 10 digits.",
+    phone: NEPAL_PHONE_REGEX.test(fields.phoneNumber.trim()) ? "" : `${NEPAL_PHONE_MESSAGE}.`,
   };
 }
 

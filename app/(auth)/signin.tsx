@@ -5,7 +5,6 @@ import { ArrowRightIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { colors } from "@/constants/tokens";
-import { useTour } from "@/contexts/TourContext";
 import { useAppleSignIn } from "@/hooks/useAppleSignIn";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { consumeReturnTo } from "@/lib/auth-return";
@@ -58,7 +57,6 @@ export default function SignInScreen() {
     useState(false);
   const [nextSignupStep, setNextSignupStep] = useState(2);
 
-  const { startTour } = useTour();
   const oauthError = googleError || appleError;
   const oauthBusy = googleLoading || appleLoading;
   const showApple = Platform.OS === "ios";
@@ -82,7 +80,6 @@ export default function SignInScreen() {
 
         if (profileError || !profile) {
           console.error("Failed to fetch profile:", profileError);
-          await startTour();
           router.replace("/(tabs)/home");
           return;
         }
@@ -116,8 +113,6 @@ export default function SignInScreen() {
 
           return;
         }
-
-        await startTour();
         if (router.canDismiss()) router.dismissAll();
         router.replace("/(tabs)/home");
         // Resume a gated action the user came from (e.g. Buy Now → checkout).
@@ -126,7 +121,6 @@ export default function SignInScreen() {
       }
     } catch (error) {
       console.error("[SignIn] Error checking signup status:", error);
-      await startTour();
       if (router.canDismiss()) router.dismissAll();
       router.replace("/(tabs)/home");
     }

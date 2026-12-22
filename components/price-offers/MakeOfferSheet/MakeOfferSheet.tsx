@@ -84,6 +84,7 @@ export function MakeOfferSheet({ visible, onClose, title, listPrice, submitLabel
       onClose={close}
       title={title}
       subtitle={`Listed at ${formatRupees(listPrice)}`}
+      footerInScroll
       footer={
         <View style={styles.footer}>
           {note ? (

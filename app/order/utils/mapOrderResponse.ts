@@ -95,6 +95,7 @@ export function mapOrderResponse(o: any, orderItems: any[]): OrderDetail {
       platformOfferDiscount,
       total: o.amount,
       sellersEarning: o.sellers_earning || productPrice,
+      platformFeePercent: o.platform_fee_percent != null ? Number(o.platform_fee_percent) : null,
     },
     ncm: o.ncm_order_id ? { orderId: o.ncm_order_id, status: o.ncm_status || null, deliveryStatus: o.ncm_delivery_status || null, paymentStatus: o.ncm_payment_status || null, deliveryCharge: o.ncm_delivery_charge || null, lastSyncedAt: o.ncm_last_synced_at || null } : null,
     cancellation: o.cancelled_at

@@ -26,7 +26,7 @@ import type { BuyerHomeProps } from "./BuyerHome.types";
  * Data lives in useBuyerHomeData, navigation in useBuyerHomeActions; this
  * file only lays the sections out.
  */
-export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
+export function BuyerHome({ scrollRef, searchRef }: BuyerHomeProps) {
   const insets = useSafeAreaInsets();
   const home = useBuyerHomeData();
   const actions = useBuyerHomeActions();
@@ -49,10 +49,10 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
           avatarUrl={home.avatarUrl}
           profileCompletion={home.profileCompletion}
           coins={home.coins}
-          ordersInTransit={home.ordersInTransit}
+          ordersBadge={home.ordersBadge}
           unreadNotifications={home.unreadNotifications}
           onPressCoins={actions.openCoins}
-          onPressOrders={actions.openOrders}
+          onPressOrders={() => actions.openOrders(home.ordersBadge)}
           onPressNotifications={actions.openNotifications}
           onPressAvatar={actions.openAvatar}
         />
@@ -74,20 +74,18 @@ export function BuyerHome({ scrollRef, searchRef, browseRef }: BuyerHomeProps) {
           onPressProduct={actions.openProduct}
         />
 
-        <View ref={browseRef} collapsable={false}>
-          <ProductGridSection
-            title="Picked for you"
-            detail={home.picks.label ?? "Choose"}
-            onPressDetail={actions.openPicks}
-            actionLabel="See all"
-            onAction={() => actions.seeAllPicks(home.picks.active ? home.picks.value : null)}
-            products={pickedForYou}
-            loading={home.loading}
-            onPressProduct={actions.openProduct}
-            isSaved={hearts.isSaved}
-            onToggleSave={hearts.toggleSave}
-          />
-        </View>
+        <ProductGridSection
+          title="Picked for you"
+          detail={home.picks.label ?? "Choose"}
+          onPressDetail={actions.openPicks}
+          actionLabel="See all"
+          onAction={() => actions.seeAllPicks(home.picks.active ? home.picks.value : null)}
+          products={pickedForYou}
+          loading={home.loading}
+          onPressProduct={actions.openProduct}
+          isSaved={hearts.isSaved}
+          onToggleSave={hearts.toggleSave}
+        />
 
         <ProductRailSection
           title="Trending near you"

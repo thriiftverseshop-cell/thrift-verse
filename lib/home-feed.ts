@@ -4,6 +4,7 @@ import { DEFAULT_FILTERS } from "@/lib/explore-filters";
 import { searchProducts } from "@/lib/explore-search";
 import { hasPicks, rankForPicks, type ShoppingPicks } from "@/lib/shopping-preferences";
 import { getProductImageUrl } from "@/lib/storage-helpers";
+import { supabase } from "@/lib/supabase";
 import type { ProductWithStore } from "@/lib/types/database";
 import type { Reel } from "@/lib/types/reels";
 
@@ -133,7 +134,47 @@ export async function fetchOrdersInTransitCount(buyerEmail?: string): Promise<nu
   return (result.data ?? []).filter(isOrderInTransit).length;
 }
 
-/** Whether the buyer has an order on its way — drives the dot on the closet profile's bag button. */
-export async function fetchHasOrderInTransit(buyerEmail?: string): Promise<boolean> {
-  return (await fetchOrdersInTransitCount(buyerEmail)) > 0;
+/**
+ * How many of the seller's sales are waiting to be sent (status pending:
+ * sold, not yet handed to the courier). 0 when signed out or on error.
+ */
+export async function fetchSalesToShipCount(sellerId?: string): Promise<number> {
+  if (!sellerId) return 0;
+  const { count, error } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("seller_id", sellerId)
+    .eq("status", "pending");
+  if (error) {
+    console.error("Sales-to-ship count failed:", error);
+    return 0;
+  }
+  return count ?? 0;
+}
+
+/** The bag button's number: purchases on their way plus sales waiting to be sent. */
+export interface OrdersBadge {
+  inTransit: number;
+  toShip: number;
+}
+
+export const NO_ORDERS_BADGE: OrdersBadge = { inTransit: 0, toShip: 0 };
+
+export async function fetchOrdersBadge(userId?: string, email?: string): Promise<OrdersBadge> {
+  const [inTransit, toShip] = await Promise.all([fetchOrdersInTransitCount(email), fetchSalesToShipCount(userId)]);
+  return { inTransit, toShip };
+}
+
+/** "My orders, 1 sale to send, 2 orders on the way". */
+export function ordersBadgeLabel({ inTransit, toShip }: OrdersBadge): string {
+  const parts = [
+    toShip > 0 ? `${toShip} ${toShip === 1 ? "sale" : "sales"} to send` : null,
+    inTransit > 0 ? `${inTransit} ${inTransit === 1 ? "order" : "orders"} on the way` : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? `My orders, ${parts.join(", ")}` : "My orders";
+}
+
+/** Where the bag opens: Selling when a sale is waiting to be sent, else Buying. */
+export function ordersBadgeHref({ toShip }: OrdersBadge): string {
+  return toShip > 0 ? "/my-orders?tab=selling" : "/my-orders";
 }

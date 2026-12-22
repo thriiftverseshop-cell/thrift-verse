@@ -1,6 +1,6 @@
 import { closestDurationHours, isExpired, validateOfferCode } from "../offer-code";
 
-// A seller's code can discount at most 90% so the platform's 5% commission
+// A seller's code can discount at most 90% so the Thriftverse fee still
 // survives, and reopening the screen must land on the duration they chose.
 
 describe("validateOfferCode", () => {

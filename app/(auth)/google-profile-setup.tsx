@@ -18,7 +18,7 @@ import {
 import { Events, track } from "@/lib/analytics/events";
 import { markOnboardingStarted } from "@/lib/analytics/onboarding";
 import { supabase } from "@/lib/supabase";
-import { NEPAL_PHONE_REGEX } from "@/lib/validations/signup-step4";
+import { NEPAL_PHONE_MESSAGE, NEPAL_PHONE_REGEX } from "@/lib/validations/signup-step4";
 import { fetchUserProfile, setFormData } from "@/store";
 import { useAppDispatch } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -39,7 +39,7 @@ const schema = yup.object({
   phoneNumber: yup
     .string()
     .trim()
-    .matches(NEPAL_PHONE_REGEX, "Phone number must be exactly 10 digits")
+    .matches(NEPAL_PHONE_REGEX, NEPAL_PHONE_MESSAGE)
     .required("Phone number is required"),
   acceptedTerms: yup
     .boolean()
@@ -168,6 +168,7 @@ export default function GoogleProfileSetupScreen() {
       <View className="flex-1">
         <ScrollView
           className="flex-1"
+          contentContainerStyle={{ flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -268,21 +269,21 @@ export default function GoogleProfileSetupScreen() {
               />
             </View>
           </View>
-        </ScrollView>
 
-        {/* Sticky bottom button */}
-        <View className="px-6 py-6">
-          <Button
-            label="Next Step"
-            variant="primary"
-            onPress={handleSubmit(onSubmit)}
-            isLoading={loading}
-            disabled={loading}
-            fullWidth
-            iconPosition="right"
-            icon={<ForwardIcon width={20} height={20} color={colors.white} />}
-          />
-        </View>
+          {/* Last in the scroll, sunk to the bottom of a short form. */}
+          <View className="mt-auto px-6 py-6">
+            <Button
+              label="Next Step"
+              variant="primary"
+              onPress={handleSubmit(onSubmit)}
+              isLoading={loading}
+              disabled={loading}
+              fullWidth
+              iconPosition="right"
+              icon={<ForwardIcon width={20} height={20} color={colors.white} />}
+            />
+          </View>
+        </ScrollView>
       </View>
     </AuthScreenLayout>
   );

@@ -2,7 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFollows } from "@/hooks/useFollows";
 import { useFollowStats } from "@/hooks/useFollowStats";
 import { getProductsByStoreId } from "@/lib/database-helpers";
-import { fetchHasOrderInTransit } from "@/lib/home-feed";
+import { fetchOrdersBadge, NO_ORDERS_BADGE, type OrdersBadge } from "@/lib/home-feed";
 import { fetchMyListingSaveCounts } from "@/lib/saved-products";
 import { fetchSellerSalesCounts } from "@/lib/seller-earnings";
 import type { Product } from "@/lib/types/database";
@@ -37,13 +37,13 @@ export function useClosetProfile() {
   const followStats = useFollowStats(userId);
   const [listings, setListings] = useState<Listings | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [hasOrderInTransit, setHasOrderInTransit] = useState(false);
+  const [ordersBadge, setOrdersBadge] = useState<OrdersBadge>(NO_ORDERS_BADGE);
 
   const load = useCallback(async () => {
     if (!userId) return;
     dispatch(fetchUserProfile(userId));
     // Its own request, so the grid doesn't wait on the orders lookup.
-    fetchHasOrderInTransit(email).then(setHasOrderInTransit);
+    fetchOrdersBadge(userId, email).then(setOrdersBadge);
     try {
       const [result, saves, counts] = await Promise.all([
         getProductsByStoreId({ storeId: userId, limit: 1000 }),
@@ -86,9 +86,9 @@ export function useClosetProfile() {
     loading: current === null,
     refreshing,
     refresh,
-    hasOrderInTransit,
+    /** The bag's number: sales waiting to be sent + purchases on their way. */
+    ordersBadge,
     stats: {
-      listings: current?.items.length ?? 0,
       // Delivered sales — tapping it opens Earnings.
       sold: current?.sold ?? 0,
       // Real since 047: people who follow this closet, and who it follows.

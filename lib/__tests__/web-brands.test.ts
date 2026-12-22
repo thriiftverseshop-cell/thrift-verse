@@ -3,7 +3,7 @@
 import {
   authenticityLabel,
   brandBySlug,
-  brandMatchesSearch,
+  brandNameOf,
   brandSlug,
   chipBrands,
   countByBrand,
@@ -112,11 +112,9 @@ describe("brand pills and ?brand=", () => {
     expect(splitTopBrands(many, "b2", 5).top.map((b) => b.id)).toEqual(["b0", "b1", "b2", "b3", "b4"]);
   });
 
-  it("matches a search against the picked brand's name", () => {
-    expect(brandMatchesSearch({ brand_name: "Nike" }, "nik")).toBe(true);
-    expect(brandMatchesSearch({ brand_name: "Nike" }, " NIKE ")).toBe(true);
-    expect(brandMatchesSearch({ brand_name: "Nike" }, "zara")).toBe(false);
-    expect(brandMatchesSearch({ brand_name: "Nike" }, "  ")).toBe(false);
-    expect(brandMatchesSearch({}, "nike")).toBe(false);
+  it("gives the picked brand's name for search, or nothing", () => {
+    expect(brandNameOf({ brand_name: "Nike" })).toBe("Nike");
+    expect(brandNameOf({ brand_name: "  " })).toBe("");
+    expect(brandNameOf({})).toBe("");
   });
 });

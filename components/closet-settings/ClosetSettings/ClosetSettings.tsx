@@ -84,6 +84,7 @@ export function ClosetSettings() {
             description="Storefront, dashboard & payouts for serious sellers"
             actionLabel="Open"
             onPress={startStore}
+            style={styles.callout}
           />
         ) : (
           <CalloutCard
@@ -91,6 +92,7 @@ export function ClosetSettings() {
             description="Set up payouts to list pieces under your @handle"
             actionLabel="Set up"
             onPress={go("/(auth)/signup-step4?mode=seller-setup")}
+            style={styles.callout}
           />
         )}
 
@@ -170,8 +172,8 @@ export function ClosetSettings() {
             <ListRow
               icon="video"
               label="Influencer"
-              value={influencer.isInfluencer ? "Active" : "Apply"}
-              valueTone={influencer.isInfluencer ? "faint" : "caramel"}
+              value={influencer.rowNote}
+              valueTone={influencer.canApply ? "caramel" : "faint"}
               onPress={go("/settings/influencer")}
             />
           ) : null}
@@ -253,6 +255,9 @@ const styles = StyleSheet.create({
   // Flow 01 sits on white; the rest of the app uses canvas.
   screen: { flex: 1, backgroundColor: colors.white },
   content: { gap: spacing.lg, paddingTop: spacing.lg },
+  // The scroll already pads the sides, so drop CalloutCard's own gutter or
+  // the card sits narrower than the groups around it.
+  callout: { marginHorizontal: 0 },
   coins: { flexDirection: "row", alignItems: "center", gap: 6 },
   coinText: { fontFamily: fonts.extrabold, color: colors.caramel },
 });

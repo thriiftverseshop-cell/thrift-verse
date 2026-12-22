@@ -1,28 +1,22 @@
-import { ProfileAvatar } from "@/components/_atomic/atoms";
-import {
-  CircleIconButton,
-  OutlinePillButton,
-  ProfileCompletionCard,
-  ProfileStat,
-} from "@/components/_atomic/molecules";
+import { CircleIconButton, OutlinePillButton } from "@/components/_atomic/molecules";
 import { Typography } from "@/components/ui/Typography";
-import { colors, fonts, spacing } from "@/constants/tokens";
-import { missingStepsLine } from "@/lib/profile-completion";
+import { colors, controlHeights, fonts, spacing } from "@/constants/tokens";
+import { NO_ORDERS_BADGE, ordersBadgeLabel } from "@/lib/home-feed";
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { ProfileSummary } from "../ProfileSummary";
 import type { ProfileHeaderProps } from "./ProfileHeader.types";
 
 /**
- * Top of the closet profile (Flow 01 E): a quiet "+" on the left to list or
- * post (the profile is buyer-first, so selling waits here rather than in the
- * grid); on the right, My Orders bag (amber dot while an order is on its way,
- * as on Home) and settings gear, avatar, name,
- * "@handle · Thrifter", the Listings / Sold / Followers / Following row (Sold
- * opens Earnings), then
- * Edit profile + Share closet. The avatar carries a completion ring with the
- * percent — amber until the profile is finished, then green — and while it is
- * unfinished a "Complete your profile" card sits under the buttons. Both open
- * Edit profile.
+ * Top of your own closet profile (Flow 01 E), Instagram-style so the bio and
+ * the grid show without scrolling:
+ * - top bar: the handle, then My Orders (amber dot while an order is on its
+ *   way) and Settings on grey discs;
+ * - ProfileSummary — avatar and stats, name and role, bio, city and link.
+ *   The avatar shows the completion ring only while the profile is
+ *   unfinished; it and the empty bio / city prompts open Edit profile;
+ * - "+ List item" (ink, the one create entry), "Edit profile", and Share.
+ * Someone else's closet (PublicClosetHeader) shares the same summary.
  */
 export function ProfileHeader({
   name,
@@ -30,86 +24,80 @@ export function ProfileHeader({
   roleLabel,
   shareLabel,
   avatarUri,
+  bio,
+  city,
   stats,
   completion,
   onOpenSettings,
   onCreate,
   onOpenOrders,
-  hasOrderInTransit = false,
+  ordersBadge = NO_ORDERS_BADGE,
   onEditProfile,
   onShare,
+  link,
+  onLinkCopied,
+  createRef,
+  linkRef,
   onPressSold,
   onPressFollowers,
   onPressFollowing,
 }: ProfileHeaderProps) {
-  const subtitle = handle ? `@${handle} · ${roleLabel}` : roleLabel;
   const unfinished = completion && !completion.isComplete ? completion : null;
 
   return (
     <View>
       <View style={styles.topBar}>
-        {onCreate ? (
-          <CircleIconButton icon="plus" onPress={onCreate} accessibilityLabel="Create — list an item or post a reel" />
-        ) : null}
-        <View style={styles.topBarEnd}>
-          <CircleIconButton
-            icon="bag"
-            showDot={hasOrderInTransit}
-            onPress={onOpenOrders}
-            accessibilityLabel={hasOrderInTransit ? "My orders, an order is on its way" : "My orders"}
-          />
-          <CircleIconButton icon="gear" onPress={onOpenSettings} accessibilityLabel="Settings" />
-        </View>
+        {/* h3 = 17/24 */}
+        <Typography variation="h3" style={styles.handle} numberOfLines={1}>
+          {handle || name}
+        </Typography>
+        <CircleIconButton
+          icon="bag"
+          size={40}
+          count={ordersBadge.toShip + ordersBadge.inTransit}
+          onPress={onOpenOrders}
+          accessibilityLabel={ordersBadgeLabel(ordersBadge)}
+        />
+        <CircleIconButton icon="gear" size={40} onPress={onOpenSettings} accessibilityLabel="Settings" />
       </View>
 
-      <View style={styles.identity}>
-        {completion ? (
-          <Pressable
-            onPress={onEditProfile}
-            accessibilityRole="button"
-            accessibilityLabel={
-              unfinished ? `Complete your profile, ${unfinished.percent}% done` : "Edit profile, 100% complete"
-            }
-          >
-            {({ pressed }) => (
-              <View style={pressed && styles.pressed}>
-                <ProfileAvatar uri={avatarUri} name={name} completion={completion.progress} />
-              </View>
-            )}
-          </Pressable>
-        ) : (
-          <ProfileAvatar uri={avatarUri} name={name} />
-        )}
-        {/* h2 = 20/26 · label = 13/18 */}
-        <Typography variation="h2" style={styles.name} numberOfLines={1}>
-          {name}
-        </Typography>
-        <Typography variation="label" style={styles.subtitle} numberOfLines={1}>
-          {subtitle}
-        </Typography>
-
-        <View style={styles.stats}>
-          <ProfileStat value={stats.listings} label="Listings" />
-          <ProfileStat value={stats.sold} label="Sold" onPress={onPressSold} />
-          <ProfileStat value={stats.followers} label="Followers" onPress={onPressFollowers} />
-          <ProfileStat value={stats.following} label="Following" onPress={onPressFollowing} />
-        </View>
-      </View>
+      <ProfileSummary
+        name={name}
+        roleLabel={roleLabel}
+        avatarUri={avatarUri}
+        completion={unfinished ? unfinished.progress : null}
+        onPressAvatar={onEditProfile}
+        avatarLabel={unfinished ? `Complete your profile, ${unfinished.percent}% done` : "Edit profile"}
+        stats={[
+          { label: "Sold", value: stats.sold, onPress: onPressSold },
+          { label: "Followers", value: stats.followers, onPress: onPressFollowers },
+          { label: "Following", value: stats.following, onPress: onPressFollowing },
+        ]}
+        bio={bio}
+        onAddBio={onEditProfile}
+        city={city}
+        onAddCity={onEditProfile}
+        link={link}
+        onLinkCopied={onLinkCopied}
+        linkRef={linkRef}
+      />
 
       <View style={styles.actions}>
+        {onCreate ? (
+          // collapsable={false}: the Home guide measures it on Android too.
+          <View ref={createRef} collapsable={false} style={styles.action}>
+            <OutlinePillButton label="List item" icon="plus" variant="solid" onPress={onCreate} />
+          </View>
+        ) : null}
         <OutlinePillButton label="Edit profile" onPress={onEditProfile} style={styles.action} />
-        <OutlinePillButton label={shareLabel} icon="share" onPress={onShare} style={styles.action} />
+        <CircleIconButton
+          icon="share"
+          variant="outline"
+          size={controlHeights.small}
+          onPress={onShare}
+          accessibilityLabel={shareLabel}
+        />
       </View>
-
-      {unfinished ? (
-        <View style={styles.completion}>
-          <ProfileCompletionCard
-            progress={unfinished.progress}
-            description={missingStepsLine(unfinished.missing)}
-            onPress={onEditProfile}
-          />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -117,17 +105,18 @@ export function ProfileHeader({
 const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
-    paddingTop: 8,
+    alignItems: "center",
+    gap: 8,
+    paddingTop: 4,
     paddingHorizontal: spacing.gutter,
   },
-  // Pushed right whether or not the "+" is there.
-  topBarEnd: { flexDirection: "row", gap: 10, marginLeft: "auto" },
-  identity: { alignItems: "center", paddingHorizontal: spacing.gutter },
-  pressed: { opacity: 0.8 },
-  name: { marginTop: 12, fontFamily: fonts.extrabold, color: colors.ink },
-  subtitle: { marginTop: 2, fontFamily: fonts.regular, color: colors.inkFaint },
-  stats: { flexDirection: "row", gap: 20, marginTop: 16 },
-  actions: { flexDirection: "row", gap: 10, paddingTop: 18, paddingHorizontal: spacing.gutter },
+  handle: { flex: 1, fontFamily: fonts.extrabold, color: colors.ink },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingTop: 14,
+    paddingHorizontal: spacing.gutter,
+  },
   action: { flex: 1 },
-  completion: { paddingTop: 14, paddingHorizontal: spacing.gutter },
 });

@@ -19,11 +19,12 @@ import { INFLUENCER_NICHES, influencerSchema, type InfluencerFormData } from "@/
 import { fetchUserProfile, type HomeMode } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { ActivityIndicator, Keyboard, StyleSheet, View } from "react-native";
 import { SettingsPage } from "../SettingsPage";
-import { influencerFacts, influencerFormDefaults, influencerNotice } from "./influencerModels";
+import { influencerFacts, influencerFormDefaults, influencerNotice, verifyFirstNotice } from "./influencerModels";
 
 const NICHE_OPTIONS = INFLUENCER_NICHES.map((niche) => ({ label: niche, value: niche }));
 
@@ -43,13 +44,17 @@ const VIEW_TABS:{ value: HomeMode; label: string }[] = [
 /**
  * Influencer (migration 080): apply, see where your application stands, and —
  * once approved — switch between Buyer view and Seller view. The admin panel
- * does the review; approval also puts you in the Founder Circle.
+ * does the review; approval also puts you in the Founder Circle. Only verified
+ * accounts can apply, edit or resubmit (088); the rest are sent to get verified.
  */
 export function InfluencerScreen() {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const toast = useToast();
   const userId = useAppSelector((s) => s.profile.profile?.id);
   const profileName = useAppSelector((s) => s.profile.profile?.name);
+  const isVerified = useAppSelector((s) => s.profile.profile?.is_verified === true);
+  const verificationStatus = useAppSelector((s) => s.profile.profile?.verification_status ?? "unverified");
   const { isInfluencer, view, switchTo } = useInfluencerView();
 
   const [application, setApplication] = useState<InfluencerApplication | null>(null);
@@ -191,21 +196,42 @@ export function InfluencerScreen() {
     );
   }
 
+  // Not verified: no form, just what to do first.
+  const verifyFirst = isVerified ? null : verifyFirstNotice(verificationStatus);
+  const verifyDock = verifyFirst ? (
+    <ActionDock label={verifyFirst.action} onPress={() => router.push("/settings/verify-store")} />
+  ) : null;
+
   // ── Applied and waiting / turned down: status + what was sent ──────────────
   const notice = application ? influencerNotice(application) : null;
-  if (application && notice && !editing) {
+  if (application && notice && (!editing || verifyFirst)) {
     const label = application.status === "pending" ? "Edit application" : "Fix & resubmit";
     return (
       <SettingsPage
         title="Influencer"
         onRefresh={refresh}
         refreshing={refreshing}
-        dock={<ActionDock label={label} onPress={() => setEditing(true)} />}
+        dock={verifyDock ?? <ActionDock label={label} onPress={() => setEditing(true)} />}
       >
         <NoticeCard tone={notice.tone} title={notice.title} lines={notice.lines} />
+        {verifyFirst ? <NoticeCard tone={verifyFirst.tone} title={verifyFirst.title} lines={verifyFirst.lines} /> : null}
         <FormSection label="What you sent">
           <FactsTable facts={influencerFacts(application)} />
         </FormSection>
+      </SettingsPage>
+    );
+  }
+
+  // ── Not verified yet: the pitch, and the way to get verified ──────────────
+  if (verifyFirst) {
+    return (
+      <SettingsPage title="Influencer" onRefresh={refresh} refreshing={refreshing} dock={verifyDock}>
+        <NoticeCard tone={verifyFirst.tone} title={verifyFirst.title} lines={verifyFirst.lines} />
+        {/* body-sm = 15/21 */}
+        <Typography variation="body-sm" style={styles.intro}>
+          Verified closets and stores that create content about thrifting can apply. We check every application by hand.
+        </Typography>
+        <CheckList items={PERKS} />
       </SettingsPage>
     );
   }

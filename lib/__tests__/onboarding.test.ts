@@ -1,6 +1,7 @@
 import {
   isOnboardingComplete,
   isSellerOnboardingComplete,
+  phonePromptReason,
   previousOnboardingRoute,
   resolveOnboardingRoute,
 } from "../onboarding";
@@ -148,5 +149,28 @@ describe("previousOnboardingRoute", () => {
 
   it("unknown step falls back to sign-in", () => {
     expect(previousOnboardingRoute(99)).toBe("/(auth)/signin");
+  });
+});
+
+describe("phonePromptReason", () => {
+  const seller = { seller_onboarding_completed: true };
+
+  it("null without a profile or for a valid Nepali mobile", () => {
+    expect(phonePromptReason(null)).toBeNull();
+    expect(phonePromptReason(profile({ ...seller, phone_number: "9812345678" }))).toBeNull();
+    expect(phonePromptReason(profile({ phone_number: "9612345678" }))).toBeNull();
+  });
+
+  it("missing only for a seller who finished setup", () => {
+    expect(phonePromptReason(profile(seller))).toBe("missing");
+    // Buyers / closets who never set up selling aren't nagged.
+    expect(phonePromptReason(profile())).toBeNull();
+  });
+
+  it("invalid for any saved number that isn't 96/97/98 + 8 digits", () => {
+    // Old 10-digit numbers from before migration 087 — closets included.
+    expect(phonePromptReason(profile({ phone_number: "5612345678" }))).toBe("invalid");
+    expect(phonePromptReason(profile({ ...seller, phone_number: "6112345678" }))).toBe("invalid");
+    expect(phonePromptReason(profile({ phone_number: "9512345678" }))).toBe("invalid");
   });
 });

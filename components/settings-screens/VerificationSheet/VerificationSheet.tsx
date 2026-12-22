@@ -27,6 +27,7 @@ export function VerificationSheet({ visible, onClose, rejected }: VerificationSh
       onClose={saving ? () => {} : onClose}
       title={isStore ? "Verify your store" : "Get verified"}
       subtitle={isStore ? "Your link, ID and PAN details" : "Your link and a government ID"}
+      footerInScroll
       footer={
         <Button
           label={saving ? "Sending…" : rejected ? "Resubmit" : "Submit for review"}

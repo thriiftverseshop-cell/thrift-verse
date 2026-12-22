@@ -32,6 +32,7 @@ export function RespondSheet({ form, requestTitle }: RespondSheetProps) {
       onClose={form.closeSheet}
       title="Make an offer"
       subtitle={`For “${requestTitle}”. Pick up to ${MAX_OFFERED_LISTINGS}. We check every response before the buyer sees it.`}
+      footerInScroll
       footer={
         <Button
           label={selectedIds.length === 0 ? "Pick at least one listing" : `Send ${selectedIds.length === 1 ? "listing" : `${selectedIds.length} listings`}`}

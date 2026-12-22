@@ -43,7 +43,11 @@ export function ReelDetailsStep({
 
   return (
     <View style={styles.wrap}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.captionRow}>
           <View style={styles.cover}>
             <Image source={{ uri: coverUri }} style={styles.coverImage} contentFit="cover" />
@@ -152,17 +156,19 @@ export function ReelDetailsStep({
             </View>
           </>
         )}
-      </ScrollView>
 
-      <View style={styles.footer}>
-        <Button label={submitLabel} disabled={!canSubmit} onPress={onSubmit} />
-      </View>
+        {/* Ends the form and scrolls with it — never pinned over the keyboard. */}
+        <View style={styles.footer}>
+          <Button label={submitLabel} disabled={!canSubmit} onPress={onSubmit} />
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flex: 1 },
+  content: { flexGrow: 1 },
   captionRow: {
     flexDirection: "row",
     gap: 12,
@@ -267,5 +273,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.canvas,
   },
   factText: { color: colors.inkSoft, fontFamily: fonts.medium },
-  footer: { padding: spacing.gutter, paddingTop: spacing.md },
+  footer: { marginTop: "auto", padding: spacing.gutter, paddingTop: spacing.md },
 });

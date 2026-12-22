@@ -72,7 +72,9 @@ export function OrderPaymentSummary({
   sellersEarning,
   items,
 }: OrderPaymentSummaryProps) {
-  const marketplaceFee = Math.round(discountedSubtotal * 0.05);
+  // What came off the seller's items, from the order's saved earnings — the
+  // fee rate depends on the seller and can change (085), so never re-derive it.
+  const marketplaceFee = Math.max(0, Math.round(discountedSubtotal - sellersEarning));
   const hasOffer = !!(offerCode || offerDiscountPercent || offerDiscountAmount > 0);
   const hasItemBreakdown = items && items.length > 1;
 
@@ -162,7 +164,7 @@ export function OrderPaymentSummary({
 
       {/* Marketplace fee */}
       <SummaryRow
-        label="Marketplace Fee (5%)"
+        label="Marketplace Fee"
         value={`- Rs. ${marketplaceFee.toLocaleString()}`}
         valueColor={colors.error}
       />

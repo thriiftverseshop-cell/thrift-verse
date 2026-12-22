@@ -519,22 +519,24 @@ export function CampaignEntryForm({
 
         <CampaignRules campaign={campaign} />
         {footer}
-      </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-        {/* caption = 12/16 */}
-        <Typography variation="caption" style={styles.footnote}>
-          {"One entry per person. Details that don't match your accounts are disqualified."}
-        </Typography>
-        <Button
-          label={fixing ? "Resubmit entry" : "Submit & get my code"}
-          size="hero"
-          fullWidth
-          isLoading={submitting}
-          disabled={submitting}
-          onPress={handleSubmit(onValid, onInvalid)}
-        />
-      </View>
+        {/* The submit ends the form and scrolls with it, so the keyboard never
+            carries it over the fields. */}
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+          {/* caption = 12/16 */}
+          <Typography variation="caption" style={styles.footnote}>
+            {"One entry per person. Details that don't match your accounts are disqualified."}
+          </Typography>
+          <Button
+            label={fixing ? "Resubmit entry" : "Submit & get my code"}
+            size="hero"
+            fullWidth
+            isLoading={submitting}
+            disabled={submitting}
+            onPress={handleSubmit(onValid, onInvalid)}
+          />
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -542,9 +544,9 @@ export function CampaignEntryForm({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: {
+    flexGrow: 1,
     paddingHorizontal: spacing.gutter,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
     gap: spacing.lg,
   },
   progress: { marginTop: -spacing.xs },
@@ -560,7 +562,10 @@ const styles = StyleSheet.create({
   identityName: { color: colors.ink },
   identityHint: { color: colors.inkSoft },
   confirm: { gap: 12 },
+  // Full bleed at the end of the scroll; sinks to the bottom of a short form.
   footer: {
+    marginTop: "auto",
+    marginHorizontal: -spacing.gutter,
     gap: 10,
     paddingTop: 12,
     paddingHorizontal: spacing.gutter,

@@ -1,5 +1,5 @@
 import { colors } from "@/constants/tokens";
-import { markLaunchReady, useLaunchReady } from "@/lib/launch";
+import { markLaunchReady, markSplashGone, useLaunchReady } from "@/lib/launch";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -65,7 +65,10 @@ export function AnimatedSplash() {
     return () => clearTimeout(id);
   }, []);
 
-  const finish = useCallback(() => setDone(true), []);
+  const finish = useCallback(() => {
+    setDone(true);
+    markSplashGone();
+  }, []);
   const fail = useCallback(() => setVideoFailed(true), []);
 
   if (done) return null;

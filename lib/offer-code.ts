@@ -1,7 +1,8 @@
 /** Seller offer-code rules and durations. No React, no network. */
 
 export const OFFER_CODE_REGEX = /^[A-Z0-9_-]{4,24}$/;
-// The platform's 5% product commission has to survive the discount.
+// The Thriftverse fee (a % that depends on the seller, migration 085) has to
+// survive the discount.
 export const MAX_DISCOUNT_PERCENT = 90;
 
 export const DURATION_OPTIONS = [

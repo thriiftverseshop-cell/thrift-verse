@@ -1,7 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useRefresh } from "@/hooks/useRefresh";
 import { useStorePayouts } from "@/hooks/useStorePayouts";
-import { useTourTarget } from "@/hooks/useTourTarget";
 import { Events, track } from "@/lib/analytics/events";
 import { requestWithdrawal, revenueOf, type WithdrawResult } from "@/lib/seller-earnings";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -56,10 +55,7 @@ export function useStoreEarnings() {
     [dispatch, profile, reload, loadProfile],
   );
 
-  // Onboarding tour: the figures only render once the profile is in, so
-  // measure again when they appear.
   const ready = profile !== null;
-  const tourRef = useTourTarget("earnings_overview", ready);
 
   const revenue = revenueOf(profile?.revenue);
   const paymentUsername = profile?.payment_username?.trim() || null;
@@ -87,6 +83,5 @@ export function useStoreEarnings() {
     refreshing,
     refresh: onRefresh,
     withdraw,
-    tourRef,
   };
 }

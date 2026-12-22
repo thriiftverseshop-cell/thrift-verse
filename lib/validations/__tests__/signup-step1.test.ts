@@ -1,4 +1,4 @@
-import { RESERVED_USERNAMES } from "../signup-step4";
+import { NEPAL_PHONE_MESSAGE, RESERVED_USERNAMES } from "../signup-step4";
 import { userDetailsSchema } from "../signup-step1";
 
 const errorsFor = async (input: any): Promise<string[]> => {
@@ -112,18 +112,23 @@ describe("userDetailsSchema — name", () => {
 });
 
 describe("userDetailsSchema — phone", () => {
+  const message = NEPAL_PHONE_MESSAGE;
+
   it("requires exactly 10 digits, with no +977 prefix", async () => {
     // The prefix is display-only; storing it would break the WhatsApp deeplink.
-    expect(await errorsFor({ ...valid, phoneNumber: "+9779800000000" })).toContain(
-      "Phone number must be exactly 10 digits",
-    );
-    expect(await errorsFor({ ...valid, phoneNumber: "98000000" })).toContain(
-      "Phone number must be exactly 10 digits",
-    );
-    expect(await errorsFor({ ...valid, phoneNumber: "98000000001" })).toContain(
-      "Phone number must be exactly 10 digits",
-    );
+    expect(await errorsFor({ ...valid, phoneNumber: "+9779800000000" })).toContain(message);
+    expect(await errorsFor({ ...valid, phoneNumber: "98000000" })).toContain(message);
+    expect(await errorsFor({ ...valid, phoneNumber: "98000000001" })).toContain(message);
     expect(await errorsFor({ ...valid, phoneNumber: "9800000000" })).toEqual([]);
+  });
+
+  it("only accepts Nepali mobiles starting 96, 97 or 98", async () => {
+    for (const phone of ["5612345678", "6112345678", "9512345678", "0123456789"]) {
+      expect(await errorsFor({ ...valid, phoneNumber: phone })).toContain(message);
+    }
+    for (const phone of ["9612345678", "9741234567", "9812345678"]) {
+      expect(await errorsFor({ ...valid, phoneNumber: phone })).toEqual([]);
+    }
   });
 });
 

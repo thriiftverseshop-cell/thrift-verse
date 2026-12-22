@@ -1,3 +1,4 @@
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { FormInput } from "@/components/atoms/FormInput";
 import { FormPicker, PickerOption } from "@/components/atoms/FormPicker";
@@ -14,23 +15,16 @@ import {
   cleanNepaliPhone,
   isValidNepaliPhone,
 } from "@/lib/validations/create-order";
-import { BlurView } from "expo-blur";
 import React, { useEffect, useState } from "react";
 import { XIcon } from "@/components/icons";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { alpha, colors } from "@/constants/tokens";
+import { colors } from "@/constants/tokens";
 
 interface NCMOrderModalProps {
   visible: boolean;
@@ -76,7 +70,7 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
   onSuccess,
   orderData,
 }) => {
-  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const [branches, setBranches] = useState<NCMBranch[]>([]);
   const [loadingBranches, setLoadingBranches] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -106,21 +100,19 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
   );
 
   useEffect(() => {
-    if (visible) {
-      loadBranches();
-    }
+    if (!visible) return;
+    const loadBranches = async () => {
+      setLoadingBranches(true);
+      const result = await fetchNCMBranches();
+      if (result.success) {
+        setBranches(result.data);
+      } else {
+        Alert.alert("Error", "Failed to load NCM branches. Please try again.");
+      }
+      setLoadingBranches(false);
+    };
+    loadBranches();
   }, [visible]);
-
-  const loadBranches = async () => {
-    setLoadingBranches(true);
-    const result = await fetchNCMBranches();
-    if (result.success) {
-      setBranches(result.data);
-    } else {
-      Alert.alert("Error", "Failed to load NCM branches. Please try again.");
-    }
-    setLoadingBranches(false);
-  };
 
   const branchOptions: PickerOption[] = branches.map((branch) => ({
     label: branch.district_name
@@ -222,245 +214,186 @@ export const NCMOrderModal: React.FC<NCMOrderModalProps> = ({
     }
   };
 
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
-      <View style={{ flex: 1 }}>
-        {/* Blur backdrop */}
-        <BlurView intensity={20} tint="dark" style={StyleSheet.absoluteFill} />
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: alpha(colors.ink, 0.45) },
-          ]}
-        />
-        {/* Tap-to-dismiss area above the sheet */}
-        <Pressable style={{ flex: 1 }} onPress={onClose} />
+  // Refused mid-submit — the sheet slides back.
+  const handleClose = () => {
+    if (!submitting) onClose();
+  };
 
-        {/* Sheet */}
-        <View
-          style={{
-            height: "80%",
-            backgroundColor: colors.white,
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-            overflow: "hidden",
-          }}
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={handleClose}
+      title="Move to NCM"
+      subtitle={`Order: ${orderData.orderCode}`}
+      headerRight={
+        <TouchableOpacity
+          onPress={handleClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          className="w-9 h-9 rounded-full items-center justify-center"
+          style={{ backgroundColor: colors.canvasSunk }}
         >
-          {/* Drag handle */}
-          <View className="items-center pt-3 pb-1">
-            <View
-              style={{
-                width: 36,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: colors.line,
-              }}
+          <XIcon width={15} height={15} />
+        </TouchableOpacity>
+      }
+      // Fixed, so the sheet doesn't jump when the branches finish loading.
+      height={windowHeight * 0.85}
+      // The submit ends the form and scrolls with it; the sheet keeps the
+      // focused field above the keyboard.
+      footerInScroll
+      footer={
+        loadingBranches ? null : (
+          <Button
+            label="Create NCM Order"
+            onPress={handleSubmit}
+            isLoading={submitting}
+            disabled={submitting}
+            variant="primary"
+            fullWidth
+            noShadow
+          />
+        )
+      }
+    >
+      {loadingBranches ? (
+        <View className="items-center py-16">
+          <ActivityIndicator size="large" color={colors.ink} />
+          <Typography variation="body-sm" intent="muted" className="mt-3">
+            Loading NCM branches...
+          </Typography>
+        </View>
+      ) : (
+        <View>
+          {/* Customer Information */}
+          <View className="mb-6">
+            <Typography variation="h5" className="mb-3">
+              Customer Information
+            </Typography>
+
+            <FormInput
+              label="Customer Name"
+              value={name}
+              onChangeText={setName}
+              placeholder="Enter customer name"
+              required
+              editable={false}
+            />
+
+            <FormInput
+              label="Phone Number"
+              value={phone}
+              onChangeText={setPhone}
+              placeholder="Enter phone number"
+              keyboardType="phone-pad"
+              required
+              editable={false}
+            />
+
+            <FormInput
+              label="Secondary Phone (Optional)"
+              value={phone2}
+              onChangeText={setPhone2}
+              placeholder="Enter secondary phone"
+              keyboardType="phone-pad"
             />
           </View>
 
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={{ flex: 1 }}
-          >
-          {/* Header */}
-          <View className="px-5 pb-3 border-b border-gray-100 flex-row items-center justify-between">
-            <View className="flex-1">
-              <Typography variation="h3">Move to NCM</Typography>
-              <Typography variation="caption" intent="muted" className="mt-0.5">
-                Order: {orderData.orderCode}
-              </Typography>
-            </View>
-            <TouchableOpacity
-              onPress={onClose}
-              className="ml-4 w-9 h-9 rounded-full items-center justify-center"
-              style={{ backgroundColor: colors.canvasSunk }}
-            >
-              <XIcon width={15} height={15} />
-            </TouchableOpacity>
+          {/* Delivery Address */}
+          <View className="mb-6">
+            <Typography variation="h5" className="mb-3">
+              Delivery Address
+            </Typography>
+
+            <FormInput
+              label="Full Address"
+              value={address}
+              onChangeText={setAddress}
+              placeholder="Street, City, District"
+              multiline
+              numberOfLines={3}
+              required
+              editable={false}
+            />
           </View>
 
-          {loadingBranches ? (
-            <View className="flex-1 justify-center items-center">
-              <ActivityIndicator size="large" color={colors.ink} />
-              <Typography variation="body-sm" intent="muted" className="mt-3">
-                Loading NCM branches...
-              </Typography>
-            </View>
-          ) : (
-            <ScrollView
-              className="flex-1"
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ paddingBottom: 120 }}
-            >
-              <View className="px-4 pt-4">
-                {/* Customer Information */}
-                <View className="mb-6">
-                  <Typography variation="h5" className="mb-3">
-                    Customer Information
-                  </Typography>
+          {/* Branch Selection */}
+          <View className="mb-6">
+            <Typography variation="h5" className="mb-3">
+              Branch Selection
+            </Typography>
 
-                  <FormInput
-                    label="Customer Name"
-                    value={name}
-                    onChangeText={setName}
-                    placeholder="Enter customer name"
-                    required
-                    editable={false}
-                  />
+            <FormPicker
+              label="Pickup Branch (From)"
+              value={fromBranch}
+              onChange={setFromBranch}
+              options={branchOptions}
+              placeholder="Select pickup branch"
+              required
+            />
 
-                  <FormInput
-                    label="Phone Number"
-                    value={phone}
-                    onChangeText={setPhone}
-                    placeholder="Enter phone number"
-                    keyboardType="phone-pad"
-                    required
-                    editable={false}
-                  />
+            <FormPicker
+              label="Destination Branch (To)"
+              value={destinationBranch}
+              onChange={setDestinationBranch}
+              options={branchOptions}
+              placeholder="Select destination branch"
+              required
+            />
+          </View>
 
-                  <FormInput
-                    label="Secondary Phone (Optional)"
-                    value={phone2}
-                    onChangeText={setPhone2}
-                    placeholder="Enter secondary phone"
-                    keyboardType="phone-pad"
-                  />
-                </View>
+          {/* Order Details */}
+          <View className="mb-6">
+            <Typography variation="h5" className="mb-3">
+              Order Details
+            </Typography>
 
-                {/* Delivery Address */}
-                <View className="mb-6">
-                  <Typography variation="h5" className="mb-3">
-                    Delivery Address
-                  </Typography>
+            <FormInput
+              label="Package Name"
+              value={packageName}
+              onChangeText={setPackageName}
+              placeholder="Enter package name"
+              editable={false}
+            />
 
-                  <FormInput
-                    label="Full Address"
-                    value={address}
-                    onChangeText={setAddress}
-                    placeholder="Street, City, District"
-                    multiline
-                    numberOfLines={3}
-                    required
-                    editable={false}
-                  />
-                </View>
+            <FormInput
+              label="COD Amount (including delivery)"
+              value={codCharge}
+              onChangeText={setCodCharge}
+              placeholder="Enter COD amount"
+              keyboardType="numeric"
+              required
+              editable={false}
+            />
 
-                {/* Branch Selection */}
-                <View className="mb-6">
-                  <Typography variation="h5" className="mb-3">
-                    Branch Selection
-                  </Typography>
+            <FormPicker
+              label="Delivery Type"
+              value={deliveryType}
+              onChange={(value) => setDeliveryType(value as NCMDeliveryType)}
+              options={deliveryTypeOptions}
+              placeholder="Select delivery type"
+              required
+            />
 
-                  <FormPicker
-                    label="Pickup Branch (From)"
-                    value={fromBranch}
-                    onChange={setFromBranch}
-                    options={branchOptions}
-                    placeholder="Select pickup branch"
-                    required
-                  />
+            <FormInput
+              label="Weight (kg)"
+              value={weight}
+              onChangeText={setWeight}
+              placeholder="Enter weight in kg"
+              keyboardType="numeric"
+            />
 
-                  <FormPicker
-                    label="Destination Branch (To)"
-                    value={destinationBranch}
-                    onChange={setDestinationBranch}
-                    options={branchOptions}
-                    placeholder="Select destination branch"
-                    required
-                  />
-                </View>
-
-                {/* Order Details */}
-                <View className="mb-6">
-                  <Typography variation="h5" className="mb-3">
-                    Order Details
-                  </Typography>
-
-                  <FormInput
-                    label="Package Name"
-                    value={packageName}
-                    onChangeText={setPackageName}
-                    placeholder="Enter package name"
-                    editable={false}
-                  />
-
-                  <FormInput
-                    label="COD Amount (including delivery)"
-                    value={codCharge}
-                    onChangeText={setCodCharge}
-                    placeholder="Enter COD amount"
-                    keyboardType="numeric"
-                    required
-                    editable={false}
-                  />
-
-                  <FormPicker
-                    label="Delivery Type"
-                    value={deliveryType}
-                    onChange={(value) => setDeliveryType(value as NCMDeliveryType)}
-                    options={deliveryTypeOptions}
-                    placeholder="Select delivery type"
-                    required
-                  />
-
-                  <FormInput
-                    label="Weight (kg)"
-                    value={weight}
-                    onChangeText={setWeight}
-                    placeholder="Enter weight in kg"
-                    keyboardType="numeric"
-                  />
-
-                  <FormInput
-                    label="Delivery Instructions (Optional)"
-                    value={instruction}
-                    onChangeText={setInstruction}
-                    placeholder="Any special instructions..."
-                    multiline
-                    numberOfLines={3}
-                    editable={false}
-                  />
-                </View>
-              </View>
-            </ScrollView>
-          )}
-
-          {/* Submit Button */}
-          {!loadingBranches && (
-            <View
-              style={{
-                position: "absolute",
-                bottom: 0,
-                left: 0,
-                right: 0,
-                backgroundColor: colors.white,
-                borderTopWidth: 1,
-                borderTopColor: colors.canvasSunk,
-                paddingHorizontal: 20,
-                paddingTop: 12,
-                paddingBottom: insets.bottom + 12,
-              }}
-            >
-              <Button
-                label="Create NCM Order"
-                onPress={handleSubmit}
-                isLoading={submitting}
-                disabled={submitting || loadingBranches}
-                variant="primary"
-                fullWidth
-              />
-            </View>
-          )}
-          </KeyboardAvoidingView>
+            <FormInput
+              label="Delivery Instructions (Optional)"
+              value={instruction}
+              onChangeText={setInstruction}
+              placeholder="Any special instructions..."
+              multiline
+              numberOfLines={3}
+              editable={false}
+            />
+          </View>
         </View>
-      </View>
-    </Modal>
+      )}
+    </BottomSheet>
   );
 };

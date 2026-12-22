@@ -49,7 +49,9 @@ function round2(value: number) {
 /**
  * Money split for a discount Thriftverse pays for (a Thriftverse offer or a
  * promo code): the seller is paid on the FULL item price, and the discount and
- * any free delivery come out of the platform's 5% (which may go negative).
+ * any free delivery come out of the platform's fee (which may go negative).
+ * The fee is worked out at feeRate (default 5%); the orders trigger (085)
+ * then moves it to the seller's own rate.
  * Same formula as create_buyer_cod_order (068 / 072).
  */
 export function platformFundedEarnings(params: {

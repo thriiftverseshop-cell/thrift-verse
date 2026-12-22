@@ -28,7 +28,7 @@ import type { StoreHomeProps } from "./StoreHome.types";
  * Data lives in useStoreHome, navigation in useStoreHomeActions; this file
  * only lays the sections out.
  */
-export function StoreHome({ scrollRef, searchRef, browseRef }: StoreHomeProps) {
+export function StoreHome({ scrollRef, storefrontRef, setupRef }: StoreHomeProps) {
   const home = useStoreHome();
   const actions = useStoreHomeActions();
   const link = useStorefrontLink(home.storefront?.username ?? "", home.storefront?.name ?? "");
@@ -65,12 +65,10 @@ export function StoreHome({ scrollRef, searchRef, browseRef }: StoreHomeProps) {
 
         {/* No margin here: SearchPill carries its own 16 above it, and a second
             one on the wrapper is what made this gap read as 32. */}
-        <View ref={searchRef} collapsable={false}>
-          <SearchPill placeholder="Search items, brands, or stores" onPress={actions.openExplore} />
-        </View>
+        <SearchPill placeholder="Search items, brands, or stores" onPress={actions.openExplore} />
 
         {home.needsSetup ? (
-          <View style={styles.block}>
+          <View ref={setupRef} collapsable={false} style={styles.block}>
             <CalloutCard
               title="Start selling on Thriftverse"
               description="Add your seller details to list items and get your store link."
@@ -82,7 +80,9 @@ export function StoreHome({ scrollRef, searchRef, browseRef }: StoreHomeProps) {
 
         {home.storefront ? (
           <View style={[styles.block, styles.gutter]}>
-            <StorefrontCard displayUrl={link.displayUrl} onVisit={link.visit} onCopy={link.copy} onShowQr={() => setQrOpen(true)} />
+            <View ref={storefrontRef} collapsable={false}>
+              <StorefrontCard displayUrl={link.displayUrl} onVisit={link.visit} onCopy={link.copy} onShowQr={() => setQrOpen(true)} />
+            </View>
           </View>
         ) : null}
 
@@ -115,14 +115,12 @@ export function StoreHome({ scrollRef, searchRef, browseRef }: StoreHomeProps) {
           onViewAll={actions.openOrders}
         />
 
-        <View ref={browseRef} collapsable={false}>
-          <MarketplaceSection
-            products={home.marketplace}
-            loading={home.marketplaceLoading}
-            onOpenProduct={actions.openProduct}
-            onExplore={actions.openExplore}
-          />
-        </View>
+        <MarketplaceSection
+          products={home.marketplace}
+          loading={home.marketplaceLoading}
+          onOpenProduct={actions.openProduct}
+          onExplore={actions.openExplore}
+        />
       </RefreshScrollView>
 
       {home.storefront ? (
