@@ -27,6 +27,12 @@ const DISALLOW = [
   '/delete-account',
   '/qr-redirect',
   '/_next/',
+  // Filtered and sorted views of listing pages. Each query string is a separate
+  // cached page, so a crawler following filter links multiplies one route into
+  // an unbounded set of renders and cache reads. The unfiltered page carries
+  // the content and is what the sitemap lists. Googlebot and Bingbot both
+  // support the `*` wildcard.
+  '/*?*',
 ]
 
 /**
