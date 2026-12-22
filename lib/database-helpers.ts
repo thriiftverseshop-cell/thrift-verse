@@ -600,7 +600,7 @@ export const upsertMyOfferCode = async (
       return {
         success: false,
         error:
-          "Discount cannot exceed 90% because the platform keeps a 5% product commission.",
+          "Discount can be at most 90%, so every sale still covers the Thriftverse fee.",
       };
     }
 
@@ -1901,7 +1901,8 @@ export const createManualOrder = async (params: CreateManualOrderParams) => {
     const productCost = params.product_price * params.quantity;
     const totalAmount = productCost + params.shipping_fee;
 
-    // Manual orders always use 5% platform fee (like COD)
+    // Written at 5%; the orders trigger (migration 085) re-does the fee with the
+    // seller's own rate (store / influencer / closet) and saves that rate.
     const platformFee = Math.round(productCost * 0.05);
     const sellersEarning = productCost - platformFee;
 
@@ -3379,6 +3380,7 @@ export const createCustomOrder = async (params: CreateCustomOrderParams) => {
     );
     const totalQuantity = params.items.reduce((sum, item) => sum + item.quantity, 0);
     const totalAmount = itemsSubtotal + params.shipping_fee;
+    // 5% here; the orders trigger (085) applies the seller's own rate.
     const platformFee = Math.round(itemsSubtotal * 0.05);
     const sellersEarning = itemsSubtotal - platformFee;
 

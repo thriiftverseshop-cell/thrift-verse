@@ -5,28 +5,38 @@ import { Input } from "@/components/ui/Input/Input";
 import { Typography } from "@/components/ui/Typography/Typography";
 import { useToast } from "@/contexts/ToastContext";
 import { updateUserProfile } from "@/lib/database-helpers";
+import {
+  NEPAL_PHONE_MESSAGE,
+  NEPAL_PHONE_REGEX,
+} from "@/lib/validations/signup-step4";
 import { fetchUserProfile } from "@/store/profileSlice";
 import { useAppDispatch } from "@/store/hooks";
 import React, { useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, View } from "react-native";
 import { colors } from "@/constants/tokens";
 
-const PHONE_REGEX = /^[0-9]{10}$/;
-
 interface PhoneRequiredModalProps {
   visible: boolean;
   userId: string;
+  /**
+   * The saved number, when it fails the Nepali mobile rule. Switches the copy
+   * to "update your number" and shows it so the user knows what's wrong.
+   */
+  currentPhone?: string;
 }
 
 /**
- * Blocking modal shown on app launch to legacy users whose profile has no
- * phone_number yet. There is no close affordance — the user must submit a
+ * Blocking modal shown on app launch to users whose profile has no
+ * phone_number yet, or whose saved number isn't a valid Nepali mobile
+ * (`currentPhone`). There is no close affordance — the user must submit a
  * valid Nepali mobile number to dismiss it.
  */
 export function PhoneRequiredModal({
   visible,
   userId,
+  currentPhone,
 }: PhoneRequiredModalProps) {
+  const isUpdate = !!currentPhone;
   const dispatch = useAppDispatch();
   const toast = useToast();
   const [phone, setPhone] = useState("");
@@ -35,8 +45,8 @@ export function PhoneRequiredModal({
 
   const handleSubmit = async () => {
     const trimmed = phone.trim();
-    if (!PHONE_REGEX.test(trimmed)) {
-      setError("Phone number must be exactly 10 digits.");
+    if (!NEPAL_PHONE_REGEX.test(trimmed)) {
+      setError(`${NEPAL_PHONE_MESSAGE}.`);
       return;
     }
 
@@ -52,7 +62,7 @@ export function PhoneRequiredModal({
       return;
     }
 
-    // Refresh profile so the modal's `visible` flag (driven by profile.phone_number) flips false.
+    // Refresh profile so the gate (driven by profile.phone_number) closes the modal.
     await dispatch(fetchUserProfile(userId));
     setSaving(false);
     setPhone("");
@@ -82,15 +92,16 @@ export function PhoneRequiredModal({
             variation="h2"
             className="text-brand-espresso text-center"
           >
-            Add Your Phone Number
+            {isUpdate ? "Update Your Phone Number" : "Add Your Phone Number"}
           </Typography>
 
           <Typography
             variation="body"
             className="text-slate-500 text-center leading-relaxed"
           >
-            We need your phone number to deliver orders and contact you about
-            sales. This is a one-time setup.
+            {isUpdate
+              ? `The number on your account (+977 ${currentPhone}) isn't a valid Nepali mobile number. Enter the number buyers and riders can reach you on.`
+              : "We need your phone number to deliver orders and contact you about sales. This is a one-time setup."}
           </Typography>
 
           <View className="mt-2">
@@ -112,7 +123,7 @@ export function PhoneRequiredModal({
           </View>
 
           <Button
-            label="Save Phone Number"
+            label={isUpdate ? "Update Phone Number" : "Save Phone Number"}
             variant="primary"
             size="large"
             onPress={handleSubmit}

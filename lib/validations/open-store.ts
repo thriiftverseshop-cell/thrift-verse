@@ -1,6 +1,7 @@
 import * as yup from "yup";
 import {
   DNS_LABEL_REGEX,
+  NEPAL_PHONE_MESSAGE,
   NEPAL_PHONE_REGEX,
   RESERVED_USERNAMES,
 } from "./signup-step4";
@@ -52,7 +53,7 @@ export const openStoreCreateSchema = yup.object({
   phoneNumber: yup
     .string()
     .trim()
-    .matches(NEPAL_PHONE_REGEX, "Phone number must be exactly 10 digits")
+    .matches(NEPAL_PHONE_REGEX, NEPAL_PHONE_MESSAGE)
     .required("Phone number is required"),
 
   password: yup
@@ -116,7 +117,7 @@ export const openStorePresenceSchema = yup.object({
     .string()
     .trim()
     .matches(NEPAL_PHONE_REGEX, {
-      message: "Phone number must be exactly 10 digits",
+      message: NEPAL_PHONE_MESSAGE,
       excludeEmptyString: true,
     })
     .optional()
@@ -142,7 +143,7 @@ export const openStorePresenceSchema = yup.object({
     .string()
     .trim()
     .matches(NEPAL_PHONE_REGEX, {
-      message: "Phone number must be exactly 10 digits",
+      message: NEPAL_PHONE_MESSAGE,
       excludeEmptyString: true,
     })
     .optional()

@@ -159,7 +159,6 @@ export function usePublicCloset(closetId: string | undefined) {
     roleLabel: profileRoleLabel(profile?.seller_type, influencerEnabled && profile?.is_influencer),
     district: profile?.seller_data?.district ?? null,
     stats: {
-      listings: listings.length - sold,
       sold,
       followers: followStats.followers,
       following: followStats.following,

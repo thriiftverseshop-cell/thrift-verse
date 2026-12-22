@@ -22,6 +22,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, controlHeights, iconSizes, shadows, spacing, typeScale } from "@/constants/tokens";
+import { tabTourKey } from "@/constants/tourSteps";
+import { useTourAnchor } from "@/contexts/TourContext";
 
 /**
  * Bottom tab bar for closet-type accounts (Home / Explore / Reels / Profile).
@@ -66,6 +68,8 @@ const LABEL_OUT = FadeOut.duration(120)
 type TabIcon = (props: { focused: boolean; color: string; size?: number }) => React.ReactElement;
 
 interface ClosetTabButtonProps {
+  /** Route name — the Home guide spotlights some tabs by it. */
+  routeName: string;
   isFocused: boolean;
   label: string;
   Icon: TabIcon;
@@ -76,6 +80,7 @@ interface ClosetTabButtonProps {
 }
 
 function ClosetTabButton({
+  routeName,
   isFocused,
   label,
   Icon,
@@ -85,6 +90,7 @@ function ClosetTabButton({
   onFocusedLayout,
 }: ClosetTabButtonProps) {
   const [pressed, setPressed] = useState(false);
+  const anchorRef = useTourAnchor(tabTourKey(routeName));
 
   const handleLayout = (e: LayoutChangeEvent) => {
     if (!isFocused) return;
@@ -95,6 +101,7 @@ function ClosetTabButton({
   return (
     <Animated.View layout={reducedMotion ? undefined : TAB_REFLOW} onLayout={handleLayout}>
       <Pressable
+        ref={anchorRef}
         onPress={onPress}
         onLongPress={onLongPress}
         onPressIn={() => setPressed(true)}
@@ -245,6 +252,7 @@ export function ClosetTabBar({ order, hiddenOn, state, descriptors, emitter, nav
             return (
               <ClosetTabButton
                 key={route.key}
+                routeName={route.name}
                 isFocused={isFocused}
                 label={options.title ?? route.name}
                 Icon={options.tabBarIcon}

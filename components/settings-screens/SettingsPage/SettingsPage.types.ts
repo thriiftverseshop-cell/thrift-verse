@@ -5,7 +5,7 @@ export interface SettingsPageProps {
   title: string;
   /** Action on the right of the title (e.g. a help disc). */
   right?: ReactNode;
-  /** Pinned under the scroll area — the screen's primary action. */
+  /** The screen's primary action — the last item in the scroll, sunk to the bottom. */
   dock?: ReactNode;
   /** Pull to refresh; omitted when the screen has nothing to reload. */
   onRefresh?: () => void;

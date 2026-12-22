@@ -1,7 +1,5 @@
 export interface PublicClosetHeaderProps {
   name: string;
-  /** Store username without the "@"; hidden when empty. */
-  handle?: string | null;
   /** Account kind after the handle — "Thrifter", "Store". */
   roleLabel: string;
   verified: boolean;
@@ -9,7 +7,7 @@ export interface PublicClosetHeaderProps {
   bio?: string | null;
   district?: string | null;
   /** Followers and following are null until the counts land. */
-  stats: { listings: number; sold: number; followers: number | null; following: number | null };
+  stats: { sold: number; followers: number | null; following: number | null };
   onPressFollowers?: () => void;
   onPressFollowing?: () => void;
   following: boolean;

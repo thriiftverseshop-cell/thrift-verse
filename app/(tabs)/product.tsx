@@ -3,7 +3,6 @@ import { GuestGate } from "@/components/guest/GuestGate";
 import { SellerSetupGate } from "@/components/guest/SellerSetupGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTabBack } from "@/hooks/useTabBack";
-import { useTourTarget } from "@/hooks/useTourTarget";
 import { isSellerOnboardingComplete } from "@/lib/onboarding";
 import { useAppSelector } from "@/store/hooks";
 import React from "react";
@@ -18,7 +17,6 @@ export default function ProductScreen() {
   const { isGuest } = useAuth();
   const goBack = useTabBack();
   const profile = useAppSelector((state) => state.profile.profile);
-  const formRef = useTourTarget("product_form", true);
 
   if (isGuest) {
     return (
@@ -39,7 +37,7 @@ export default function ProductScreen() {
   }
 
   return (
-    <View ref={formRef} collapsable={false} style={{ flex: 1 }}>
+    <View style={{ flex: 1 }}>
       <AddListing />
     </View>
   );

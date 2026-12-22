@@ -25,7 +25,6 @@ const CREATOR_BENEFITS = [
 
 const SELLER_BENEFITS = [
   { icon: <BadgeCheck className="h-5 w-5" />, title: 'Permanent Founder Badge', desc: 'Exclusive Founder badge on your store - forever.' },
-  { icon: <Star className="h-5 w-5" />, title: 'Extra 2% Commission Discount', desc: 'Reduced platform commission for your first 12 months.' },
   { icon: <Store className="h-5 w-5" />, title: 'Priority Marketplace Exposure', desc: 'Your verified store is shown first on the marketplace.' },
   { icon: <Crown className="h-5 w-5" />, title: 'Early Access to Campaigns', desc: 'Receive news about marketing campaigns 3 days before anyone else.' },
 ];

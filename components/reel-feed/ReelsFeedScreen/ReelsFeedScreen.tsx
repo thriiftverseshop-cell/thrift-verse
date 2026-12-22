@@ -9,6 +9,7 @@ import {
 } from "@/components/reel-player";
 import { ReelPickerSheets } from "@/components/reel-create";
 import { colors, spacing } from "@/constants/tokens";
+import { useTourAnchor } from "@/contexts/TourContext";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
 import { useReelActions } from "@/hooks/useReelActions";
 import { useReelCommentsPanel } from "@/hooks/useReelCommentsPanel";
@@ -45,6 +46,8 @@ const TABS: { value: FeedTab; label: string }[] = [
 export function ReelsFeedScreen({ startId, copy = CLOSET_FEED_COPY, headerLeft }: ReelsFeedScreenProps) {
   const router = useRouter();
   const openExplore = useOpenExplore();
+  // The Home guide lights the whole feed on its Reels step.
+  const feedAnchor = useTourAnchor("reels_feed");
   // "Post the first reel" starts at the gallery; pushing /reel/new with no
   // video leaves the posting screen preparing for ever.
   const picker = useReelPicker();
@@ -107,7 +110,7 @@ export function ReelsFeedScreen({ startId, copy = CLOSET_FEED_COPY, headerLeft }
   return (
     // The empty and loading states aren't video, so they keep clear of the
     // status bar; only the pager runs underneath it.
-    <View style={[styles.screen, !showPager && { paddingTop: insets.top }]}>
+    <View ref={feedAnchor} collapsable={false} style={[styles.screen, !showPager && { paddingTop: insets.top }]}>
       {isFocused ? <StatusBar barStyle="light-content" /> : null}
 
       <Animated.View style={[styles.tabs, { top: insets.top }, tabsStyle]} pointerEvents="box-none">

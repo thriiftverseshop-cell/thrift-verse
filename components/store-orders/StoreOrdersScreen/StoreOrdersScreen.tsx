@@ -5,7 +5,6 @@ import { OffersEntryRow } from "@/components/price-offers";
 import { colors, spacing } from "@/constants/tokens";
 import { useMakeOfferEnabled, useOffersAwaitingMe } from "@/hooks/usePriceOffers";
 import { useStoreOrders } from "@/hooks/useStoreOrders";
-import { useTourTarget } from "@/hooks/useTourTarget";
 import { useAppSelector } from "@/store/hooks";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -25,7 +24,6 @@ export function StoreOrdersScreen() {
   const orders = useStoreOrders();
   const hasUnread = useAppSelector((state) => state.notifications.unreadCount) > 0;
   const bottomPadding = useStoreTabBarClearance();
-  const listRef = useTourTarget("orders_list", !orders.loading);
   const offersOn = useMakeOfferEnabled();
   const offersWaiting = useOffersAwaitingMe().asSeller;
 
@@ -63,7 +61,7 @@ export function StoreOrdersScreen() {
         {orders.failed ? (
           <InfoBox type="error" message="Some orders couldn't load. Pull down to try again." style={styles.error} />
         ) : null}
-        <View ref={listRef} collapsable={false} style={styles.list}>
+        <View style={styles.list}>
           <StoreOrderList
             ongoing={orders.ongoing}
             finished={orders.finished}

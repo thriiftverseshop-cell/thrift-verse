@@ -2,6 +2,7 @@ import * as yup from "yup";
 
 import {
   DNS_LABEL_REGEX,
+  NEPAL_PHONE_MESSAGE,
   NEPAL_PHONE_REGEX,
   RESERVED_USERNAMES,
 } from "./signup-step4";
@@ -61,7 +62,7 @@ export const userDetailsSchema = yup.object({
   phoneNumber: yup
     .string()
     .trim()
-    .matches(NEPAL_PHONE_REGEX, "Phone number must be exactly 10 digits")
+    .matches(NEPAL_PHONE_REGEX, NEPAL_PHONE_MESSAGE)
     .required("Phone number is required"),
 
   address: yup.string().trim().default(""),

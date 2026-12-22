@@ -8,12 +8,18 @@ import { GuestGate } from "@/components/guest/GuestGate";
 import { CLOSET_TAB_BAR_HEIGHT } from "@/components/navigation/ClosetTabBar";
 import { colors } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTourAnchor } from "@/contexts/TourContext";
 import { useClosetProfile } from "@/hooks/useClosetProfile";
 import { useInfluencerEnabled } from "@/hooks/useIsClosetLayout";
 import { useMyReels } from "@/hooks/useMyReels";
 import { useReelPicker } from "@/hooks/useReelPicker";
 import { useOpenExplore } from "@/hooks/useOpenExplore";
+import { creatorParams, Events, track } from "@/lib/analytics/events";
 import { FeatureFlags, useFeatureFlag } from "@/lib/feature-flags";
+import { ordersBadgeHref } from "@/lib/home-feed";
+import { isSellerOnboardingComplete } from "@/lib/onboarding";
+import { storeHostFor, storeUrlFor } from "@/lib/open-store";
+import { useAppSelector } from "@/store/hooks";
 import { isTaggable } from "@/lib/listing-status";
 import { useProfileCompletion } from "@/hooks/useProfileCompletion";
 import { useSavedListings } from "@/hooks/useSavedListings";
@@ -66,6 +72,15 @@ export function ClosetProfile() {
   // once a video has passed, so the picker never stacks on an empty modal.
   const reelPicker = useReelPicker();
   const [createOpen, setCreateOpen] = useState(false);
+  const createAnchor = useTourAnchor("profile_create");
+  const linkAnchor = useTourAnchor("profile_link");
+  // The public page only exists once seller setup is done (same rule as Share closet).
+  const account = useAppSelector((state) => state.profile.profile);
+  const username = account?.store_username;
+  const link =
+    username && account && isSellerOnboardingComplete(account)
+      ? { displayUrl: storeHostFor(username), url: storeUrlFor(username) }
+      : null;
 
   if (isGuest) {
     return (
@@ -81,7 +96,7 @@ export function ClosetProfile() {
   const tabBarClearance = CLOSET_TAB_BAR_HEIGHT + insets.bottom;
   const hasTaggable = data.listings.some(isTaggable);
   const addItem = () => router.push("/(tabs)/product" as never);
-  // With reels off there's one thing to create, so "+" skips the sheet.
+  // With reels off there's one thing to create, so "List item" skips the sheet.
   const openCreate = reelsEnabled ? () => setCreateOpen(true) : addItem;
   const refresh = () => {
     data.refresh();
@@ -108,14 +123,20 @@ export function ClosetProfile() {
           roleLabel={profileRoleLabel("closet", influencerEnabled && data.profile?.is_influencer)}
           shareLabel="Share closet"
           avatarUri={data.profile?.profile_image ? getProfileImageUrl(data.profile.profile_image) : null}
+          bio={data.profile?.bio}
+          city={data.profile?.seller_data?.district}
           stats={data.stats}
           completion={completion}
           onOpenSettings={() => router.push("/settings" as never)}
           onCreate={openCreate}
-          onOpenOrders={() => router.push("/my-orders" as never)}
-          hasOrderInTransit={data.hasOrderInTransit}
+          onOpenOrders={() => router.push(ordersBadgeHref(data.ordersBadge) as never)}
+          ordersBadge={data.ordersBadge}
           onEditProfile={openEditProfile}
           onShare={share}
+          link={link}
+          onLinkCopied={() => track(Events.STORE_LINK_COPIED, { ...creatorParams(), share_channel: "copy_link" })}
+          createRef={createAnchor}
+          linkRef={linkAnchor}
           onPressSold={() => router.push({ pathname: "/(tabs)/earnings", params: { tab: "sales" } } as never)}
           onPressFollowers={() => router.push(`/follows/${data.profile?.id}?kind=followers` as never)}
           onPressFollowing={() => router.push(`/follows/${data.profile?.id}?kind=following` as never)}

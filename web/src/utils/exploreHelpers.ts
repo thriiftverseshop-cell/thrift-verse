@@ -1,4 +1,4 @@
-import { brandMatchesSearch } from '@/lib/brands'
+import { brandNameOf } from '@/lib/brands'
 import type {
   CatalogueProduct,
   CatalogueStore,
@@ -71,28 +71,56 @@ export function sortStores(
 }
 
 /**
- * Filter products by search query
+ * Squashes text for search: lowercase, with spaces and ASCII punctuation gone
+ * ("T-Shirt" → "tshirt"). Non-ASCII, such as Devanagari, is kept as typed.
+ * The app does the same (lib/explore-search.ts, migration 089).
+ */
+function squash(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9\u{80}-\u{10FFFF}]+/gu, '')
+}
+
+/**
+ * The words a listing must all contain, in any order. "t shirt" and "t-shirt"
+ * become "tshirt" (a lone letter joins the next word), and a plural loses its
+ * "s" so "tshirts" finds "tshirt" ("dress" keeps its "ss"). Same rules as the
+ * app's searchWords in lib/explore-search.ts.
+ */
+export function searchWords(query: string): string[] {
+  const tokens = query.split(/\s+/).map(squash).filter(Boolean)
+  const words: string[] = []
+  for (let i = 0; i < tokens.length; i++) {
+    let word = tokens[i]
+    while (word.length === 1 && i + 1 < tokens.length) word += tokens[++i]
+    if (word.length > 3 && word.endsWith('s') && !word.endsWith('ss')) word = word.slice(0, -1)
+    words.push(word)
+  }
+  return [...new Set(words)]
+}
+
+/**
+ * Filter products by search query: every word must appear somewhere in the
+ * title, description, category, store name or @handle, or brand — in any
+ * order, ignoring spaces and hyphens, so "tshirt" finds "T-Shirt green".
  */
 export function filterProductsBySearch(
   products: CatalogueProduct[],
   query: string
 ): CatalogueProduct[] {
-  if (!query.trim()) return products
-
-  const searchLower = query.toLowerCase().trim()
+  const words = searchWords(query)
+  if (!words.length) return products
 
   return products.filter((product) => {
-    const titleMatch = product.title.toLowerCase().includes(searchLower)
-    const descriptionMatch = product.description?.toLowerCase().includes(searchLower)
-    const categoryMatch = product.category.toLowerCase().includes(searchLower)
-    const storeMatch =
-      product.store?.name?.toLowerCase().includes(searchLower) ||
-      product.store?.store_username?.toLowerCase().includes(searchLower)
-    // The picked brand (app migration 075), so "nike" finds a Nike listing
-    // whose title doesn't say so.
-    const brandMatch = brandMatchesSearch(product, searchLower)
-
-    return titleMatch || descriptionMatch || categoryMatch || storeMatch || brandMatch
+    const haystack = squash(
+      [
+        product.title,
+        product.description,
+        product.category,
+        product.store?.name,
+        product.store?.store_username,
+        brandNameOf(product),
+      ].join(' ')
+    )
+    return words.every((word) => haystack.includes(word))
   })
 }
 

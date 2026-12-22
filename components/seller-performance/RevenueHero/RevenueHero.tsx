@@ -46,7 +46,7 @@ export function RevenueHero({ periodLabel, net, orderCount, delta, previousLabel
 
       {/* caption = 12/16 */}
       <Typography variation="caption" style={styles.foot}>
-        {`After the 5% fee · ${formatCount(orderCount)} ${orderCount === 1 ? "order" : "orders"}`}
+        {`After Thriftverse fees · ${formatCount(orderCount)} ${orderCount === 1 ? "order" : "orders"}`}
       </Typography>
     </View>
   );

@@ -144,6 +144,7 @@ export default function SignupStep3Screen() {
       <View className="flex-1">
         <ScrollView
           className="flex-1"
+          contentContainerStyle={{ flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -197,21 +198,21 @@ export default function SignupStep3Screen() {
               </View>
             )}
           </View>
-        </ScrollView>
 
-        {/* Continue Button - Sticky Bottom */}
-        <View className="px-6 py-6">
-          <Button
-            label="Continue"
-            variant="primary"
-            onPress={handleContinue}
-            isLoading={loading}
-            disabled={loading || !selectedType}
-            fullWidth
-            iconPosition="right"
-            icon={<ForwardIcon width={20} height={20} color={colors.white} />}
-          />
-        </View>
+          {/* Continue — last in the scroll, sunk to the bottom of a short form */}
+          <View className="mt-auto px-6 py-6">
+            <Button
+              label="Continue"
+              variant="primary"
+              onPress={handleContinue}
+              isLoading={loading}
+              disabled={loading || !selectedType}
+              fullWidth
+              iconPosition="right"
+              icon={<ForwardIcon width={20} height={20} color={colors.white} />}
+            />
+          </View>
+        </ScrollView>
       </View>
     </AuthScreenLayout>
   );

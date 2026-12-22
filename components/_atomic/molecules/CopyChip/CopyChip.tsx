@@ -8,19 +8,37 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { CopyChipProps } from "./CopyChip.types";
 
 /**
- * A caps label over a value you can copy — tracking IDs. Tapping copies and
- * says "Copied" for a moment. Styling lives on the inner View: NativeWind
- * drops a Pressable style function.
+ * A caps label over a value you can copy — tracking IDs, a closet's link.
+ * Tapping copies and says "Copied" for a moment. Styling lives on the inner
+ * View: NativeWind drops a Pressable style function.
  */
-export function CopyChip({ label, value, style }: CopyChipProps) {
+export function CopyChip({ label, value, copyValue, onCopied, style, variant = "chip" }: CopyChipProps) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
-    await Clipboard.setStringAsync(value);
+    await Clipboard.setStringAsync(copyValue ?? value);
     Haptics.selectionAsync().catch(() => {});
     setCopied(true);
+    onCopied?.();
     setTimeout(() => setCopied(false), 1500);
   };
+
+  if (variant === "inline") {
+    return (
+      <Pressable onPress={copy} style={style} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${label} ${value}, copy`}>
+        {({ pressed }) => (
+          <View style={[styles.inline, pressed && styles.inlinePressed]}>
+            <LineIcon name="globe" size={14} color={colors.caramel} strokeWidth={2} />
+            {/* label = 13/18 */}
+            <Typography variation="label" style={styles.inlineValue} numberOfLines={1}>
+              {copied ? "Link copied" : value}
+            </Typography>
+            <LineIcon name={copied ? "check" : "copy"} size={14} color={copied ? colors.success : colors.inkFaint} strokeWidth={2} />
+          </View>
+        )}
+      </Pressable>
+    );
+  }
 
   return (
     <Pressable onPress={copy} style={style} accessibilityRole="button" accessibilityLabel={`${label} ${value}, copy`}>
@@ -48,4 +66,7 @@ const styles = StyleSheet.create({
   label: { color: colors.inkFaint },
   valueRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   value: { flexShrink: 1, fontFamily: fonts.extrabold, color: colors.ink, fontVariant: ["tabular-nums"] },
+  inline: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start" },
+  inlinePressed: { opacity: 0.6 },
+  inlineValue: { flexShrink: 1, fontFamily: fonts.semibold, color: colors.caramel },
 });

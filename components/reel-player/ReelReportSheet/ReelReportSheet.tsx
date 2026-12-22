@@ -60,6 +60,7 @@ export function ReelReportSheet({
           ? `Only our team sees this. @${ownerHandle} is never told who reported them.`
           : reportSheetPrivacyLine(ownerNoun)
       }
+      footerInScroll
       footer={
         <View style={styles.footer}>
           <Button

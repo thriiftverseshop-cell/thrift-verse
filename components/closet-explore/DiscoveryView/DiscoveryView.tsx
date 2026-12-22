@@ -1,5 +1,6 @@
 import { RequestEmptyState } from "@/components/buyer-requests/RequestEmptyState";
 import { colors } from "@/constants/tokens";
+import { useTourAnchor } from "@/contexts/TourContext";
 import { usePagedList } from "@/hooks/usePagedList";
 import { useReelFeed } from "@/hooks/useReelFeed";
 import { Events, track } from "@/lib/analytics/events";
@@ -47,6 +48,7 @@ export function DiscoveryView({
   header,
 }: DiscoveryViewProps) {
   const router = useRouter();
+  const browseAnchor = useTourAnchor("explore_browse");
   const categories = useAppSelector((state) => state.categories.categories);
   const categoryRow = categories.find((c) => c.name === category);
   const subcategories = activeSubcategories(categoryRow);
@@ -133,40 +135,44 @@ export function DiscoveryView({
 
   return (
     <>
-      {picks ? (
-        <PicksChipRow picks={picks} onChange={onChangePicks} />
-      ) : (
-        <>
-          <DepartmentTabs selected={shopDepartment} onSelect={selectDepartment} />
-          <CategoryChipRow selected={category} onSelect={onSelectCategory} onlyDepartments={shopDepartment !== null} />
-          <SubcategoryChipRow
-            options={subcategories}
-            selected={subcategoryId}
-            onSelect={(id) => {
-              track(id ? Events.FILTER_APPLIED : Events.FILTER_CLEARED, {
-                screen: "explore",
-                filter_name: "sub_category",
-                filter_value: subcategories.find((sub) => sub.id === id)?.name,
-                category: category ?? undefined,
-              });
-              setSubcategoryPick(id);
-            }}
-          />
-          <BrandChipRow
-            brands={brands}
-            selected={brandId}
-            onSelect={(id) => {
-              track(id ? Events.FILTER_APPLIED : Events.FILTER_CLEARED, {
-                screen: "explore",
-                filter_name: "brand",
-                filter_value: brands.find((brand) => brand.id === id)?.name,
-                category: category ?? undefined,
-              });
-              setBrandPick(id && brandScope ? { scope: brandScope, id } : null);
-            }}
-          />
-        </>
-      )}
+      {/* The Home guide's Explore step spotlights these rows. collapsable={false}
+          keeps the wrapper on Android so it can be measured. */}
+      <View ref={browseAnchor} collapsable={false}>
+        {picks ? (
+          <PicksChipRow picks={picks} onChange={onChangePicks} />
+        ) : (
+          <>
+            <DepartmentTabs selected={shopDepartment} onSelect={selectDepartment} />
+            <CategoryChipRow selected={category} onSelect={onSelectCategory} onlyDepartments={shopDepartment !== null} />
+            <SubcategoryChipRow
+              options={subcategories}
+              selected={subcategoryId}
+              onSelect={(id) => {
+                track(id ? Events.FILTER_APPLIED : Events.FILTER_CLEARED, {
+                  screen: "explore",
+                  filter_name: "sub_category",
+                  filter_value: subcategories.find((sub) => sub.id === id)?.name,
+                  category: category ?? undefined,
+                });
+                setSubcategoryPick(id);
+              }}
+            />
+            <BrandChipRow
+              brands={brands}
+              selected={brandId}
+              onSelect={(id) => {
+                track(id ? Events.FILTER_APPLIED : Events.FILTER_CLEARED, {
+                  screen: "explore",
+                  filter_name: "brand",
+                  filter_value: brands.find((brand) => brand.id === id)?.name,
+                  category: category ?? undefined,
+                });
+                setBrandPick(id && brandScope ? { scope: brandScope, id } : null);
+              }}
+            />
+          </>
+        )}
+      </View>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}

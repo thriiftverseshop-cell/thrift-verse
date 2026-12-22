@@ -205,8 +205,10 @@ export async function createOrder(
       params.discounted_items_total ?? params.amount - shippingFee;
     const paymentMethod = params.payment_method || 'eSewa';
 
-    // Platform commission is capped around a 5% store take, so all offer math
-    // is applied before commission and shipping is excluded from the discount.
+    // Platform commission is worked out at 5% here; the orders trigger
+    // (migration 085) re-does it with the seller's own rate (store /
+    // influencer / closet, admin Settings → Payments) and saves that rate.
+    // Offer math is applied before commission; shipping is excluded.
     const platformFeeRate = 0.05;
     const isAdminOffer = params.offer_source === 'admin';
     const platformOfferDiscount = roundCurrency(
@@ -380,21 +382,32 @@ export async function createOrder(
         }
       }
 
-      // Insert in-app notification (always, regardless of mute)
-      await supabase.from('notifications').insert({
-        user_id: params.seller_id,
-        title: notifTitle,
-        body: notifBody,
-        type: 'new_order',
-        data: {
-          href: `/order/${data.id}`,
-          order_id: data.id,
-          status: 'pending',
-          product_title: productName,
-          buyer_name: params.buyer_name,
-          amount: String(params.amount),
-        },
-      });
+      // Insert in-app notification (always, regardless of mute) — unless the
+      // database already did: migration 090's trigger writes this same row
+      // for every single-product order.
+      const { data: existing } = await supabase
+        .from('notifications')
+        .select('id')
+        .eq('user_id', params.seller_id)
+        .eq('type', 'new_order')
+        .eq('data->>order_id', data.id)
+        .limit(1);
+      if (!existing?.length) {
+        await supabase.from('notifications').insert({
+          user_id: params.seller_id,
+          title: notifTitle,
+          body: notifBody,
+          type: 'new_order',
+          data: {
+            href: `/order/${data.id}`,
+            order_id: data.id,
+            status: 'pending',
+            product_title: productName,
+            buyer_name: params.buyer_name,
+            amount: String(params.amount),
+          },
+        });
+      }
     } catch (notifError) {
       // Don't fail order creation if notification fails
       console.error('Failed to send new order notification:', notifError);
@@ -452,6 +465,7 @@ export async function createMultiProductOrder(
       });
     }
 
+    // 5% here; the orders trigger (085) applies the seller's own rate.
     const platformFeeRate = 0.05;
     const isAdminOffer = params.offer_source === 'admin';
     const platformOfferDiscount = roundCurrency(

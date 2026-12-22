@@ -44,6 +44,7 @@ export function CircleIconButton({
             styles.disc,
             { width: size, height: size, borderRadius: size / 2 },
             variant === "overlay" && styles.overlay,
+            variant === "outline" && styles.outline,
             pressed && styles.pressed,
           ]}
         >
@@ -77,6 +78,11 @@ const styles = StyleSheet.create({
   overlay: {
     backgroundColor: alpha(colors.white, 0.94),
     boxShadow: shadows.L1,
+  },
+  outline: {
+    backgroundColor: colors.white,
+    borderWidth: 1.5,
+    borderColor: colors.lineStrong,
   },
   pressed: {
     backgroundColor: colors.canvasSunk,

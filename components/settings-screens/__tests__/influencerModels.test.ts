@@ -4,6 +4,7 @@ import {
   influencerFacts,
   influencerFormDefaults,
   influencerNotice,
+  verifyFirstNotice,
 } from "../InfluencerScreen/influencerModels";
 
 const app = (over: Partial<InfluencerApplication> = {}): InfluencerApplication => ({
@@ -38,6 +39,17 @@ describe("influencerNotice", () => {
 
   it("has no card for an approved influencer (the badge says it)", () => {
     expect(influencerNotice(app({ status: "approved" }))).toBeNull();
+  });
+});
+
+describe("verifyFirstNotice", () => {
+  it("always says only verified accounts can apply, with the next step for each status", () => {
+    const actions = { unverified: "Get verified", pending: "View verification", rejected: "Fix verification", approved: "View verification" } as const;
+    for (const status of ["unverified", "pending", "rejected", "approved"] as const) {
+      const notice = verifyFirstNotice(status);
+      expect(notice.title).toBe("Only verified accounts can apply");
+      expect(notice.action).toBe(actions[status]);
+    }
   });
 });
 

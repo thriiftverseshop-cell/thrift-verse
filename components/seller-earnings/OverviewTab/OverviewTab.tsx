@@ -49,7 +49,7 @@ export function OverviewTab({
   const breakdown: TotalsRow[] = totals
     ? [
         { label: `Item sales · ${formatCount(totals.order_count)} ${totals.order_count === 1 ? "order" : "orders"}`, value: formatRupees(totals.gross) },
-        { label: "Thriftverse fee · 5%", value: `− ${formatRupees(totals.fees)}` },
+        { label: "Thriftverse fee", value: `− ${formatRupees(totals.fees)}` },
       ]
     : [];
 

@@ -15,8 +15,12 @@ export const RESERVED_USERNAMES = new Set([
 // - Max 63 characters
 export const DNS_LABEL_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
-// Phone: exactly 10 digits. +977 prefix is added in UI, not stored.
-export const NEPAL_PHONE_REGEX = /^[0-9]{10}$/;
+// Phone: a Nepali mobile, 10 digits starting 96, 97 or 98. +977 prefix is
+// added in UI, not stored. Same rule as checkout (create-order.ts) and the DB
+// (normalize_np_mobile in 054, profiles trigger in 087).
+export const NEPAL_PHONE_REGEX = /^9[678][0-9]{8}$/;
+export const NEPAL_PHONE_MESSAGE =
+  "Enter a valid Nepali mobile number (10 digits, starting with 96, 97 or 98)";
 
 /**
  * Validation schema for Step 4: Store/Creator Profile Details
@@ -77,7 +81,7 @@ export const signupStep4Schema = yup.object({
   phoneNumber: yup
     .string()
     .trim()
-    .matches(NEPAL_PHONE_REGEX, "Phone number must be exactly 10 digits")
+    .matches(NEPAL_PHONE_REGEX, NEPAL_PHONE_MESSAGE)
     .required("Phone number is required"),
 });
 

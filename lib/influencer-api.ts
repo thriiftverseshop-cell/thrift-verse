@@ -24,9 +24,10 @@ export interface InfluencerApplicationInput {
   about: string;
 }
 
-/** Plain words for the RPC's error codes (see 080). */
+/** Plain words for the RPC's error codes (see 080 and 088). */
 const ERROR_TEXT: Record<string, string> = {
   not_signed_in: "Sign in to apply.",
+  not_verified: "Only verified accounts can apply. Get verified first, then come back.",
   link_required: "Add at least one social media link.",
   invalid_follower_count: "Enter your follower count.",
   invalid_niche: "Pick what you post about.",

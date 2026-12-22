@@ -1,3 +1,5 @@
+import type { OrdersBadge } from "@/lib/home-feed";
+
 export interface HomeHeaderProps {
   firstName: string;
   avatarUrl: string | null;
@@ -5,8 +7,8 @@ export interface HomeHeaderProps {
   profileCompletion?: number | null;
   /** Thrift Coin balance; null for guests (shows an invite instead). */
   coins: number | null;
-  /** Orders on their way (processing / with the courier); 0 hides the badge. */
-  ordersInTransit: number;
+  /** Purchases on their way + sales waiting to be sent; both 0 hides the badge. */
+  ordersBadge: OrdersBadge;
   /** Unread notifications; 0 hides the badge. */
   unreadNotifications: number;
   onPressCoins: () => void;

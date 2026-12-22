@@ -1,3 +1,6 @@
+import type { RefObject } from "react";
+import type { ViewInstance } from "react-native";
+
 export interface CreateSheetProps {
   visible: boolean;
   onClose: () => void;
@@ -12,4 +15,8 @@ export interface CreateSheetProps {
    * The caller still decides where onPostReel goes. Default true.
    */
   canPostReel?: boolean;
+  /** The two option rows — the Home guide spotlights them. */
+  optionsRef?: RefObject<ViewInstance | null>;
+  /** Shown inside the Home guide rather than in its own modal (BottomSheet `preview`). */
+  preview?: boolean;
 }

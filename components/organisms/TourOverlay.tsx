@@ -1,69 +1,106 @@
+import { CreateSheet } from "@/components/store-create/CreateSheet";
 import { Typography } from "@/components/ui/Typography/Typography";
-import { useTour } from "@/contexts/TourContext";
-import React, { useEffect, useRef, useState } from "react";
-import {
-  Modal,
-  Platform,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-  useWindowDimensions,
-} from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
+import { alpha, colors, radius, shadows, typeScale } from "@/constants/tokens";
+import { useTour, useTourAnchor } from "@/contexts/TourContext";
+import React, { useEffect, useState } from "react";
+import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { alpha, colors, fonts } from "@/constants/tokens";
+import Svg, { Path } from "react-native-svg";
 
 const BACKDROP = alpha(colors.ink, 0.72);
-const SPOTLIGHT_PADDING = 8;
-const SPOTLIGHT_BORDER_RADIUS = 16;
-const SPOTLIGHT_BORDER_COLOR = colors.amber;
-const CARD_BG = colors.canvas;
-const ESPRESSO = colors.ink;
-const TAN = colors.amber;
+const SPOTLIGHT_PADDING = 6;
+const CARD_GAP = 14;
+/** Past any screen: the dimmed area is one big rect with the spotlight cut out. */
+const FAR = 10000;
 
+/** A rounded rectangle as an SVG sub-path, for an even-odd cut-out. */
+function roundedRect(x: number, y: number, w: number, h: number, r: number): string {
+  const rr = Math.min(r, w / 2, h / 2);
+  return [
+    `M${x + rr} ${y}`,
+    `H${x + w - rr}`,
+    `A${rr} ${rr} 0 0 1 ${x + w} ${y + rr}`,
+    `V${y + h - rr}`,
+    `A${rr} ${rr} 0 0 1 ${x + w - rr} ${y + h}`,
+    `H${x + rr}`,
+    `A${rr} ${rr} 0 0 1 ${x} ${y + h - rr}`,
+    `V${y + rr}`,
+    `A${rr} ${rr} 0 0 1 ${x + rr} ${y}`,
+    "Z",
+  ].join(" ");
+}
+
+/**
+ * The Home guide (contexts/TourContext), in its own modal over everything.
+ * A step's sheet (the profile "+" Create sheet) is drawn in here too, as a
+ * look-only copy over the dim — a second native modal would have to wait for
+ * this one, and that wait was the long pause before the sheet step.
+ */
 export function TourOverlay() {
-  const {
-    isActive,
-    currentStep,
-    stepIndex,
-    totalSteps,
-    spotlightRect,
-    nextStep,
-    prevStep,
-    skipTour,
-  } = useTour();
+  const { isActive, skipTour } = useTour();
+  if (!isActive) return null;
+  return (
+    <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={skipTour}>
+      <TourSpotlight />
+    </Modal>
+  );
+}
 
+/** The closet profile's Create sheet as the guide shows it: nothing in it can be tapped. */
+function GuideCreateSheet({ visible }: { visible: boolean }) {
+  const optionsRef = useTourAnchor("create_options");
+  const noop = () => {};
+  return (
+    <CreateSheet
+      visible={visible}
+      preview
+      noun="item"
+      onClose={noop}
+      onListProduct={noop}
+      onPostReel={noop}
+      optionsRef={optionsRef}
+    />
+  );
+}
+
+/**
+ * Dims the screen, cuts a rounded hole around the current anchor, and puts a
+ * short card next to it — what it is, how far along, and Next / Back / Skip.
+ * The card shows the step that is on screen (`shown`), which on the same
+ * screen trails the current step until its anchor is measured.
+ */
+function TourSpotlight() {
+  const { steps, currentStep, totalSteps, shown, nextStep, prevStep, skipTour } = useTour();
+  const spotlightRect = shown?.rect ?? null;
+  const stepIndex = shown?.index ?? 0;
+  const step = shown ? steps[shown.index] : null;
   const { width: screenW, height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [cardHeight, setCardHeight] = useState(160);
-  const cardHeightRef = useRef(160);
+  const [cardHeight, setCardHeight] = useState(170);
 
   const opacity = useSharedValue(0);
-  const translateY = useSharedValue(12);
+  const translateY = useSharedValue(10);
 
+  // A new step nudges the card in; a re-measure of the same step doesn't.
+  const visible = !!shown;
+  const shownIndex = shown?.index ?? -1;
   useEffect(() => {
-    if (spotlightRect) {
-      opacity.value = withTiming(1, { duration: 220 });
-      translateY.value = withSpring(0, { damping: 18, stiffness: 200 });
+    if (visible) {
+      opacity.value = withTiming(1, { duration: 120, reduceMotion: ReduceMotion.System });
+      translateY.value = 6;
+      translateY.value = withSpring(0, { damping: 20, stiffness: 260, reduceMotion: ReduceMotion.System });
     } else {
-      opacity.value = withTiming(0, { duration: 150 });
-      translateY.value = 12;
+      opacity.value = withTiming(0, { duration: 60, reduceMotion: ReduceMotion.System });
+      translateY.value = 10;
     }
-  }, [spotlightRect]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [visible, shownIndex]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const cardAnimatedStyle = useAnimatedStyle(() => ({
+  const cardStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
     transform: [{ translateY: translateY.value }],
   }));
 
-  if (!isActive) return null;
-
-  // Compute spotlight rect with padding
   const sp = spotlightRect
     ? {
         x: spotlightRect.x - SPOTLIGHT_PADDING,
@@ -72,272 +109,116 @@ export function TourOverlay() {
         h: spotlightRect.height + SPOTLIGHT_PADDING * 2,
       }
     : null;
+  const holeRadius = sp && step?.shape === "circle" ? Math.min(sp.w, sp.h) / 2 : radius.card + SPOTLIGHT_PADDING;
 
-  // Backdrop strips
-  // Use screenH + insets.bottom for the bottom strip so it always covers the full
-  // physical screen on Android edge-to-edge (where useWindowDimensions may return
-  // the app-window height, which excludes the system nav bar height).
-  const topH = sp ? Math.max(0, sp.y) : screenH;
-  const bottomY = sp ? sp.y + sp.h : 0;
-  const bottomH = sp ? Math.max(0, screenH + insets.bottom - bottomY) : 0;
-  const leftW = sp ? Math.max(0, sp.x) : 0;
-  const rightX = sp ? sp.x + sp.w : 0;
-  const rightW = sp ? Math.max(0, screenW + insets.right - rightX) : 0;
+  const outer = `M${-FAR} ${-FAR}H${FAR}V${FAR}H${-FAR}Z`;
+  const path = sp ? `${outer} ${roundedRect(sp.x, sp.y, sp.w, sp.h, holeRadius)}` : outer;
 
-  // Tooltip vertical position — on Android with gesture nav the inset can be 0,
-  // so ensure a minimum bottom clearance so the card never overlaps the nav bar.
-  const bottomClearance = Math.max(
-    insets.bottom,
-    Platform.OS === "android" ? 16 : 8,
-  );
-  let tooltipTop = 0;
-  if (sp && currentStep) {
-    if (currentStep.tooltipPlacement === "above") {
-      tooltipTop = sp.y - cardHeightRef.current - 16;
-    } else {
-      tooltipTop = sp.y + sp.h + 16;
-    }
-    tooltipTop = Math.max(
-      insets.top + 8,
-      Math.min(
-        tooltipTop,
-        screenH - cardHeightRef.current - bottomClearance - 8,
-      ),
-    );
+  let cardTop = 0;
+  if (sp && step) {
+    cardTop = step.tooltipPlacement === "above" ? sp.y - cardHeight - CARD_GAP : sp.y + sp.h + CARD_GAP;
+    cardTop = Math.max(insets.top + 8, Math.min(cardTop, screenH - cardHeight - Math.max(insets.bottom, 16) - 8));
   }
+  const isLast = stepIndex === totalSteps - 1;
 
   return (
-    <Modal
-      visible={isActive}
-      transparent
-      statusBarTranslucent
-      animationType="none"
-    >
-      {/* Backdrop strips */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        {/* Top strip */}
+    <>
+      <Svg style={StyleSheet.absoluteFill} width={screenW} height={screenH + insets.bottom} pointerEvents="none">
+        <Path d={path} fill={BACKDROP} fillRule="evenodd" />
+      </Svg>
+
+      {/* Over the dim, so it shows whole and bright the moment its step begins. */}
+      <GuideCreateSheet visible={currentStep?.sheet === "create"} />
+
+      {sp ? (
         <View
-          style={[
-            styles.strip,
-            { top: 0, left: 0, width: screenW, height: topH },
-          ]}
+          pointerEvents="none"
+          style={[styles.ring, { top: sp.y, left: sp.x, width: sp.w, height: sp.h, borderRadius: holeRadius }]}
         />
-        {/* Bottom strip */}
-        {sp && (
-          <View
-            style={[
-              styles.strip,
-              { top: bottomY, left: 0, width: screenW, height: bottomH },
-            ]}
-          />
-        )}
-        {/* Left strip */}
-        {sp && (
-          <View
-            style={[
-              styles.strip,
-              { top: sp.y, left: 0, width: leftW, height: sp.h },
-            ]}
-          />
-        )}
-        {/* Right strip */}
-        {sp && (
-          <View
-            style={[
-              styles.strip,
-              { top: sp.y, left: rightX, width: rightW, height: sp.h },
-            ]}
-          />
-        )}
+      ) : null}
 
-        {/* Spotlight border ring */}
-        {sp && (
-          <View
-            style={{
-              position: "absolute",
-              top: sp.y,
-              left: sp.x,
-              width: sp.w,
-              height: sp.h,
-              borderWidth: 2,
-              borderColor: SPOTLIGHT_BORDER_COLOR,
-            }}
-            pointerEvents="none"
-          />
-        )}
-      </View>
-
-      {/* Tooltip card */}
-      {sp && currentStep && (
+      {sp && step ? (
         <Animated.View
-          style={[styles.card, { top: tooltipTop }, cardAnimatedStyle]}
-          onLayout={(e) => {
-            const h = e.nativeEvent.layout.height;
-            cardHeightRef.current = h;
-            setCardHeight(h);
-          }}
+          style={[styles.card, { top: cardTop }, cardStyle]}
+          onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}
+          accessibilityViewIsModal
         >
-          {/* Step badge */}
-          <View style={styles.badgeRow}>
-            <View style={styles.badge}>
-              <Typography style={styles.badgeText}>
-                STEP {stepIndex + 1} / {totalSteps}
-              </Typography>
+          <View style={styles.metaRow}>
+            <View style={styles.dots}>
+              {Array.from({ length: totalSteps }).map((_, i) => (
+                <View key={i} style={[styles.dot, i === stepIndex ? styles.dotActive : i < stepIndex && styles.dotDone]} />
+              ))}
             </View>
+            <Typography variation="caption" style={styles.count}>
+              {stepIndex + 1} of {totalSteps}
+            </Typography>
           </View>
 
-          {/* Step dots */}
-          <View style={styles.dotsRow}>
-            {Array.from({ length: totalSteps }).map((_, i) => (
-              <View
-                key={i}
-                style={[
-                  styles.dot,
-                  i < stepIndex && styles.dotDone,
-                  i === stepIndex && styles.dotActive,
-                  i > stepIndex && styles.dotPending,
-                ]}
-              />
-            ))}
-          </View>
-
-          {/* Title */}
-          <Typography style={styles.title}>{currentStep.title}</Typography>
-
-          {/* Description */}
-          <Typography style={styles.description}>
-            {currentStep.description}
+          <Typography variation="h2" style={styles.title}>
+            {step.title}
+          </Typography>
+          <Typography variation="body-sm" style={styles.description}>
+            {step.description}
           </Typography>
 
-          {/* Actions */}
           <View style={styles.actions}>
-            {stepIndex === 0 ? (
-              <TouchableOpacity
-                onPress={skipTour}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Typography style={styles.skipText}>Skip Tour</Typography>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                onPress={prevStep}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Typography style={styles.skipText}>← Back</Typography>
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity
-              onPress={nextStep}
-              activeOpacity={0.82}
-              style={styles.nextButton}
+            <Pressable
+              onPress={stepIndex === 0 ? skipTour : prevStep}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={stepIndex === 0 ? "Skip the guide" : "Back"}
             >
-              <Typography style={styles.nextText}>
-                {stepIndex === totalSteps - 1 ? "Done" : "Next →"}
+              <Typography variation="label" style={styles.secondary}>
+                {stepIndex === 0 ? "Skip" : "Back"}
               </Typography>
-            </TouchableOpacity>
+            </Pressable>
+            <Pressable onPress={nextStep} style={styles.next} accessibilityRole="button">
+              <Typography style={styles.nextText}>{isLast ? "Got it" : "Next"}</Typography>
+            </Pressable>
           </View>
         </Animated.View>
-      )}
-    </Modal>
+      ) : null}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  strip: {
+  ring: {
     position: "absolute",
-    backgroundColor: BACKDROP,
-  },
-  corner: {
-    position: "absolute",
-    width: SPOTLIGHT_BORDER_RADIUS,
-    height: SPOTLIGHT_BORDER_RADIUS,
-    backgroundColor: BACKDROP,
+    borderWidth: 2,
+    borderColor: colors.amber,
   },
   card: {
     position: "absolute",
     left: 16,
     right: 16,
-    backgroundColor: CARD_BG,
-    borderRadius: 20,
+    maxWidth: 480,
+    alignSelf: "center",
+    backgroundColor: colors.white,
+    borderRadius: radius.card,
     padding: 20,
-    shadowColor: ESPRESSO,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 20,
-    elevation: 12,
+    boxShadow: shadows.L2,
   },
-  badgeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  badge: {
-    backgroundColor: alpha(colors.amber, 0.15),
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  badgeText: {
-    fontFamily: fonts.semibold,
-    fontSize: 11,
-    color: TAN,
-    letterSpacing: 0.8,
-  },
-  dotsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 14,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  dotDone: {
-    backgroundColor: TAN,
-    opacity: 0.5,
-  },
-  dotActive: {
-    backgroundColor: TAN,
-    width: 18,
-    borderRadius: 3,
-  },
-  dotPending: {
-    backgroundColor: alpha(colors.ink, 0.2),
-  },
-  title: {
-    fontFamily: fonts.bold,
-    fontSize: 20,
-    color: ESPRESSO,
-    marginBottom: 6,
-  },
-  description: {
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    color: alpha(colors.ink, 0.65),
-    lineHeight: 21,
-    marginBottom: 20,
-  },
-  actions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  skipText: {
-    fontFamily: fonts.semibold,
-    fontSize: 13,
-    color: alpha(colors.ink, 0.4),
-  },
-  nextButton: {
-    backgroundColor: ESPRESSO,
-    borderRadius: 24,
+  metaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  dots: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: alpha(colors.ink, 0.18) },
+  dotDone: { backgroundColor: alpha(colors.amber, 0.5) },
+  dotActive: { width: 18, backgroundColor: colors.amber },
+  count: { color: colors.inkFaint },
+  title: { color: colors.ink, marginBottom: 6 },
+  description: { color: colors.inkSoft, marginBottom: 18 },
+  actions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  secondary: { color: colors.inkSoft },
+  next: {
+    backgroundColor: colors.ink,
+    borderRadius: 999,
     paddingVertical: 11,
     paddingHorizontal: 24,
   },
   nextText: {
-    fontFamily: fonts.bold,
-    fontSize: 14,
+    fontSize: typeScale.button.fontSize,
+    lineHeight: typeScale.button.lineHeight,
+    fontFamily: typeScale.button.fontFamily,
     color: colors.white,
   },
 });

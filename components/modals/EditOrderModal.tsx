@@ -31,6 +31,7 @@ export function EditOrderModal({
       onClose={handleClose}
       title="Edit Order Details"
       subtitle="Update buyer information before sending to NCM"
+      footerInScroll
       footer={
         <View className="gap-3">
           <Button

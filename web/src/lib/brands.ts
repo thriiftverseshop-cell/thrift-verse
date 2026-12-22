@@ -150,9 +150,7 @@ export function splitTopBrands<T extends BrandLike>(
   return { top, more: chips.filter((brand) => !top.includes(brand)) };
 }
 
-/** Whether a search query matches the listing's brand. */
-export function brandMatchesSearch(product: BrandedProduct, query: string): boolean {
-  const needle = query.toLowerCase().trim();
-  if (!needle) return false;
-  return Boolean(text(product.brand_name)?.toLowerCase().includes(needle));
+/** The listing's picked brand name (075), or '' — for search to look in. */
+export function brandNameOf(product: BrandedProduct): string {
+  return text(product.brand_name) ?? '';
 }

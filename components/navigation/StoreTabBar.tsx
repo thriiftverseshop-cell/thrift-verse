@@ -16,6 +16,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alpha, colors, controlHeights, iconSizes, shadows, spacing, typeScale } from "@/constants/tokens";
+import { tabTourKey } from "@/constants/tourSteps";
+import { useTourAnchor } from "@/contexts/TourContext";
 
 /**
  * Bottom tab bar for store accounts in Seller view (lib/tab-routes). Flow 02's
@@ -78,6 +80,8 @@ export function useStoreTabBarClearance(extra = 24): number {
 type TabIcon = (props: { focused: boolean; color: string; size?: number }) => React.ReactElement;
 
 interface StoreTabButtonProps {
+  /** Route name — the Home guide spotlights some tabs by it. */
+  routeName: string;
   isFocused: boolean;
   label: string;
   Icon: TabIcon;
@@ -88,6 +92,7 @@ interface StoreTabButtonProps {
 }
 
 function StoreTabButton({
+  routeName,
   isFocused,
   label,
   Icon,
@@ -97,6 +102,7 @@ function StoreTabButton({
   onFocusedLayout,
 }: StoreTabButtonProps) {
   const [pressed, setPressed] = useState(false);
+  const anchorRef = useTourAnchor(tabTourKey(routeName));
 
   const handleLayout = (event: LayoutChangeEvent) => {
     if (!isFocused) return;
@@ -113,6 +119,7 @@ function StoreTabButton({
       style={isFocused && styles.tabWrapFlexible}
     >
       <Pressable
+        ref={anchorRef}
         onPress={onPress}
         onLongPress={onLongPress}
         onPressIn={() => setPressed(true)}
@@ -160,6 +167,7 @@ function StoreTabButton({
 }
 
 interface StoreActionButtonProps {
+  routeName: string;
   isFocused: boolean;
   label: string;
   Icon: TabIcon;
@@ -168,12 +176,14 @@ interface StoreActionButtonProps {
   onLongPress: () => void;
 }
 
-function StoreActionButton({ isFocused, label, Icon, reducedMotion, onPress, onLongPress }: StoreActionButtonProps) {
+function StoreActionButton({ routeName, isFocused, label, Icon, reducedMotion, onPress, onLongPress }: StoreActionButtonProps) {
   const [pressed, setPressed] = useState(false);
+  const anchorRef = useTourAnchor(tabTourKey(routeName));
 
   return (
     <Animated.View layout={reducedMotion ? undefined : TAB_REFLOW}>
       <Pressable
+        ref={anchorRef}
         onPress={onPress}
         onLongPress={onLongPress}
         onPressIn={() => setPressed(true)}
@@ -294,6 +304,7 @@ export function StoreTabBar({ order, hiddenOn, onActionPress, state, descriptors
             return route.name === ACTION_ROUTE ? (
               <StoreActionButton
                 key={route.key}
+                routeName={route.name}
                 isFocused={isFocused}
                 label={options.tabBarAccessibilityLabel ?? label}
                 Icon={options.tabBarIcon}
@@ -304,6 +315,7 @@ export function StoreTabBar({ order, hiddenOn, onActionPress, state, descriptors
             ) : (
               <StoreTabButton
                 key={route.key}
+                routeName={route.name}
                 isFocused={isFocused}
                 label={label}
                 Icon={options.tabBarIcon}

@@ -74,6 +74,8 @@ export function ReelsTab({
             icon="video"
             title="No reels yet"
             description="Photos show the item. A reel shows the drape, the wash and the wear — the things buyers ask about."
+            onAdd={hasListings ? onNewReel : onAddItem}
+            addLabel={hasListings ? "Post your first reel" : "Add an item first"}
           />
           <View style={styles.steps}>
             {STEPS.map((step, index) => (
