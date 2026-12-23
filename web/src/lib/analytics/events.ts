@@ -5,6 +5,7 @@ import {
   type ClarityEvent,
   type ClarityTags,
 } from "./clarity";
+import { trackMeta, type MetaStandardEvent } from "./meta-events";
 
 // ──────────────────────────────────────────────
 // Event definitions
@@ -106,6 +107,8 @@ export function trackEvent<T extends EventName>(
   } catch {
     // Analytics should never block user functionality
   }
+  const metaEvent = GA_TO_META[event];
+  if (metaEvent) trackMeta(metaEvent, metaParamsFor(params));
   // Clarity takes the name only: it marks the moment in the recording so
   // sessions can be filtered by it. The details stay in GA4.
   const clarityEvent = GA_TO_CLARITY[event];
@@ -135,3 +138,29 @@ const GA_TO_CLARITY: Record<EventName, ClarityEvent | null> = {
   [AnalyticsEvents.BEGIN_CHECKOUT]: null,
   [AnalyticsEvents.SEARCH]: ClarityEvents.SEARCH,
 };
+
+// Meta's standard events for the same moments. Purchase is not here: it is
+// reported from the order page (TrackMetaPurchase), once the order exists.
+const GA_TO_META: Partial<Record<EventName, MetaStandardEvent>> = {
+  [AnalyticsEvents.VIEW_ITEM]: "ViewContent",
+  [AnalyticsEvents.ADD_TO_CART]: "AddToCart",
+  [AnalyticsEvents.BEGIN_CHECKOUT]: "InitiateCheckout",
+  [AnalyticsEvents.SEARCH]: "Search",
+};
+
+function metaParamsFor(params: object) {
+  const p = params as {
+    currency?: string;
+    value?: number;
+    items?: AnalyticsItem[];
+    search_term?: string;
+  };
+  if (p.search_term !== undefined) return { search_string: p.search_term };
+  return {
+    content_ids: p.items?.map((item) => item.item_id),
+    content_type: "product" as const,
+    value: p.value,
+    currency: p.currency,
+    num_items: p.items?.reduce((sum, item) => sum + (item.quantity ?? 1), 0),
+  };
+}

@@ -1,3 +1,4 @@
+import TrackMetaPurchase from '@/_components/analytics/TrackMetaPurchase';
 import TrackOnView from '@/_components/analytics/TrackOnView';
 import FlowHeader from '@/_components/checkout/FlowHeader';
 import OrderAccessGate from '@/_components/checkout/OrderAccessGate';
@@ -205,6 +206,20 @@ export default async function OrderDetailsPage({
 
         {justPlaced && (
           <>
+            <TrackMetaPurchase
+              key={`purchase-${order.id}`}
+              orderId={order.id}
+              value={order.amount}
+              currency={currency}
+              productIds={
+                order.order_items && order.order_items.length > 0
+                  ? order.order_items.map((item) => item.product_id)
+                  : order.product_id
+                    ? [order.product_id]
+                    : []
+              }
+              quantity={items.reduce((sum, item) => sum + item.quantity, 0)}
+            />
             <PaidCartCleanup />
             <RemainingCartNotice />
           </>
