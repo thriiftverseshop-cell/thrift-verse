@@ -611,6 +611,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ product }) => {
               name="description"
               label="Description"
               placeholder="Explain your product here..."
+              informationMessage="Include actual measurements, material, fit, and any wear or flaws."
               maxLength={1000}
               numberOfLines={4}
             />

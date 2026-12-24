@@ -46,6 +46,10 @@ const guideSteps = [
     content: [
       'Upload your photos (up to 5 per item)',
       'Write detailed, honest descriptions including measurements',
+      'For garments, lay flat and record width and length in cm; say how you measured them',
+      'For tops, measure armpit to armpit and shoulder to hem while laid flat',
+      'For trousers, give flat waist width and inseam from crotch to hem',
+      'Describe specific wear or flaws, such as a stain near a cuff, and show them in photos',
       'Set competitive prices (research similar items)',
       'Specify condition clearly (new, like new, good, fair)',
       'Add relevant tags for better discoverability',

@@ -238,6 +238,7 @@ export function AddListing() {
                 name="description"
                 label="Description"
                 placeholder="Size, fit, fabric, any flaws — what you'd want to know."
+                informationMessage="Include actual measurements, material, fit, and any wear or flaws."
                 maxLength={500}
                 numberOfLines={4}
               />
