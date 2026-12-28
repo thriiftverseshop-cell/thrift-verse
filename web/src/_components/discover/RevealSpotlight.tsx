@@ -19,7 +19,7 @@ export default function RevealSpotlight({ products }: RevealSpotlightProps) {
   const [top, ...rest] = products
   if (!top) return null
 
-  const currency = top.store?.currency || 'USD'
+  const currency = top.store?.currency || 'NPR'
 
   return (
     <div>
@@ -90,7 +90,7 @@ export default function RevealSpotlight({ products }: RevealSpotlightProps) {
               >
                 <ProductCard
                   product={product}
-                  currency={product.store?.currency || 'USD'}
+                  currency={product.store?.currency || 'NPR'}
                 />
               </div>
             ))}

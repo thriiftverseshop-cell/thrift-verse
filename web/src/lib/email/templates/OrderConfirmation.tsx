@@ -30,7 +30,7 @@ export const OrderConfirmationEmail = ({
   orderDate = new Date().toLocaleDateString(),
   storeName = 'Thriftverse Store',
   total = 45.00,
-  currency = 'USD',
+  currency = 'NPR',
   orderDetailsUrl = 'https://www.thriftverse.shop',
 }: OrderConfirmationEmailProps) => (
   <Html>

@@ -26,7 +26,7 @@ interface ProductCardProps {
 
 const ProductCard = ({
   product,
-  currency = 'USD',
+  currency = 'NPR',
   varyAspect = false,
   hasVideo = false,
   location = null,

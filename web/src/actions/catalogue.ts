@@ -10,6 +10,7 @@ import {
   selectWithBrandColumns,
   selectWithOfferColumns,
 } from '@/lib/db/offer-columns'
+import { fetchAllRows } from '@/lib/db/fetch-all-rows'
 import { resolveProfileCitySlug } from '@/lib/seo/locations'
 import { SEO_CATALOGUE_TAG } from '@/lib/revalidate'
 import { isSellerVisible } from '@/lib/seller-visibility'
@@ -48,22 +49,32 @@ async function fetchSeoCatalogue(): Promise<SeoCatalogue> {
       // and the brand columns once 075 does.
       selectWithOfferColumns(PRODUCT_CARD_COLUMNS, (withOffers) =>
         selectWithBrandColumns(withOffers, (columns) =>
-          supabase
-            .from('products')
-            .select(columns)
-            .eq('is_active', true)
-            .eq('verification_status', 'verified')
-            .eq('status', 'available')
-            // status can lag behind stock - a sold-out listing may still say "available".
-            .gt('availability_count', 0)
-            .order('created_at', { ascending: false })
+          fetchAllRows((from, to) =>
+            supabase
+              .from('products')
+              .select(columns)
+              .eq('is_active', true)
+              .eq('verification_status', 'verified')
+              .eq('status', 'available')
+              // status can lag behind stock - a sold-out listing may still say "available".
+              .gt('availability_count', 0)
+              .order('created_at', { ascending: false })
+              .order('id')
+              .range(from, to)
+          )
         )
       ),
-      supabase
-        .from('profiles')
-        .select(STORE_PROFILE_COLUMNS)
-        .eq('role', 'USER')
-        .order('created_at', { ascending: false }),
+      // Every seller, not just the first page: a product whose seller is missing
+      // here loses its store (name, currency, district) and its visibility gate.
+      fetchAllRows((from, to) =>
+        supabase
+          .from('profiles')
+          .select(STORE_PROFILE_COLUMNS)
+          .eq('role', 'USER')
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to)
+      ),
     ])
 
     if (productsResult.error) {
@@ -152,7 +163,7 @@ const PROJECT_REF = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'unknown')
  */
 const cachedSeoCatalogue = unstable_cache(
   fetchSeoCatalogue,
-  ['seo-catalogue', PROJECT_REF],
+  ['seo-catalogue-v2', PROJECT_REF],
   {
     revalidate: 86400,
     tags: [SEO_CATALOGUE_TAG],

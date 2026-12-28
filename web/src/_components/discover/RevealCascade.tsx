@@ -62,7 +62,7 @@ export default function RevealCascade({ products }: RevealCascadeProps) {
           >
             <ProductCard
               product={product}
-              currency={product.store?.currency || 'USD'}
+              currency={product.store?.currency || 'NPR'}
             />
           </div>
         ))}

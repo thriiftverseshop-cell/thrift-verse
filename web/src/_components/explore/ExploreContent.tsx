@@ -818,7 +818,7 @@ export default function ExploreContent({
       node: (
         <ProductCard
           product={product}
-          currency={product.store?.currency || 'USD'}
+          currency={product.store?.currency || 'NPR'}
           varyAspect
           hasVideo={videoIds.has(product.id)}
           location={storeDistrict.get(product.store_id)}

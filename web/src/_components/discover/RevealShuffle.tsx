@@ -95,7 +95,7 @@ export default function RevealShuffle({ products }: RevealShuffleProps) {
           >
             <ProductCard
               product={product}
-              currency={product.store?.currency || 'USD'}
+              currency={product.store?.currency || 'NPR'}
             />
           </div>
         ))}

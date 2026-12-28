@@ -179,7 +179,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   const allImages = [product.cover_image, ...(product.other_images || [])].filter(Boolean)
-  const currency = product.store?.currency || 'USD'
+  const currency = product.store?.currency || 'NPR'
 
   // Resolve structured-field labels from the (current) category definition;
   // fall back to a prettified key for legacy/renamed fields.

@@ -13,7 +13,7 @@ interface ProductCardHorizontalProps {
   currency?: string
 }
 
-const ProductCardHorizontal = ({ product, currency = 'USD' }: ProductCardHorizontalProps) => {
+const ProductCardHorizontal = ({ product, currency = 'NPR' }: ProductCardHorizontalProps) => {
   const store = 'store' in product ? product.store : null
   // The picked brand (app migration 075), else the seller's old answer.
   const brand = productBrandName(product, { legacyKeys: false })

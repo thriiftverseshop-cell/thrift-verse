@@ -25,7 +25,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
  */
 export function formatPrice(
   price: number | string,
-  currency: string = 'USD',
+  currency: string = 'NPR',
   options: {
     showDecimals?: boolean
     symbolPosition?: 'before' | 'after'
@@ -83,7 +83,7 @@ export function getCurrencySymbol(currency: string): string {
  */
 export function formatProductPrice(
   price: number | string,
-  currency: string = 'USD',
+  currency: string = 'NPR',
   showDecimals: boolean = false
 ): string {
   return formatPrice(price, currency, { showDecimals })
@@ -150,7 +150,7 @@ export function getDiscountPercent(originalPrice: number, price: number): number
  */
 export function formatCheckoutPrice(
   price: number | string,
-  currency: string = 'USD'
+  currency: string = 'NPR'
 ): string {
   return formatPrice(price, currency, { showDecimals: false })
 }
