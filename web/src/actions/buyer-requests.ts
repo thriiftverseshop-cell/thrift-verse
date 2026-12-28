@@ -137,6 +137,7 @@ function ownPhotoUrls(urls: unknown): string[] {
 function revalidateBoard() {
   try {
     revalidatePath('/requests');
+    revalidatePath('/requests/[id]', 'page');
   } catch {
     /* the board catches up on its own */
   }

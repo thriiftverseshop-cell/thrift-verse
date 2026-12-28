@@ -2,10 +2,12 @@ import ExploreNavbar from '@/_components/explore/ExploreNavbar'
 import FadeImage from '@/_components/common/FadeImage'
 import Footer from '@/_components/landing/Footer'
 import { PRODUCT_CATEGORIES } from '@/lib/constants/categories'
-import { formatNpr, URGENCIES } from '@/lib/buyer-requests'
-import { getPublicBuyerRequests, type PublicBuyerRequest } from '@/lib/buyer-requests-board'
+import { URGENCIES } from '@/lib/buyer-requests'
+import { getPublicBuyerRequests } from '@/lib/buyer-requests-board'
 import { Search } from 'lucide-react'
+import Link from 'next/link'
 import { Suspense } from 'react'
+import { avatarColor, budgetText, daysLeftText, offersText, postedText } from './format'
 import MakeOfferButton from './MakeOfferButton'
 import RequestButton from './RequestButton'
 import RequestsInfo from './RequestsInfo'
@@ -22,26 +24,6 @@ export const metadata = {
 // admin approval from the admin app, and requests that expire on their own.
 // A minute made this the most-read cache entry on the project.
 export const revalidate = 600
-
-function budgetText(r: PublicBuyerRequest) {
-  if (!r.budgetMax) return r.openToOffers ? 'Open to offers' : ''
-  const range = r.budgetMin ? `${formatNpr(r.budgetMin)} – ${formatNpr(r.budgetMax)}` : `Up to ${formatNpr(r.budgetMax)}`
-  return r.openToOffers ? `${range} · open to offers` : range
-}
-
-function postedText(days: number) {
-  if (days <= 0) return 'Today'
-  if (days === 1) return 'Yesterday'
-  return `${days} days ago`
-}
-
-// Soft tints, picked from the name so a buyer keeps the same colour on every visit.
-const AVATAR_COLORS = ['#F6D9C8', '#D8E6D3', '#D6E0F0', '#EFDDF0', '#F5EBC4', '#CFE8E4']
-function avatarColor(name: string): string {
-  let hash = 0
-  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length]
-}
 
 export default async function RequestsPage() {
   const requests = await getPublicBuyerRequests()
@@ -90,7 +72,7 @@ export default async function RequestsPage() {
               return (
                 <li
                   key={r.id}
-                  className="border-border bg-surface flex flex-col gap-3 rounded-3xl border p-4 sm:p-5"
+                  className="border-border bg-surface hover:border-primary/30 relative flex flex-col gap-3 rounded-3xl border p-4 transition-colors sm:p-5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span
@@ -100,7 +82,7 @@ export default async function RequestsPage() {
                     >
                       {urgency?.hint ?? 'Open'}
                     </span>
-                    <span className="text-muted text-xs">{r.daysLeft === 1 ? 'Ends soon' : `${r.daysLeft} days left`}</span>
+                    <span className="text-muted text-xs">{daysLeftText(r.daysLeft)}</span>
                   </div>
 
                   <div className="-mb-1 flex items-center gap-2">
@@ -116,7 +98,12 @@ export default async function RequestsPage() {
 
                   <div className="flex gap-3">
                     <div className="min-w-0 flex-1">
-                      <h2 className="line-clamp-2 text-lg leading-snug font-bold tracking-[-0.02em]">{r.title}</h2>
+                      <h2 className="line-clamp-2 text-lg leading-snug font-bold tracking-[-0.02em]">
+                        {/* Stretched over the card, so all of it opens the request. */}
+                        <Link prefetch={false} href={`/requests/${r.id}`} className="after:absolute after:inset-0 after:rounded-3xl">
+                          {r.title}
+                        </Link>
+                      </h2>
                       <p className="text-muted mt-1 line-clamp-3 text-sm">{r.description}</p>
                     </div>
                     {r.imageUrl && (
@@ -145,16 +132,14 @@ export default async function RequestsPage() {
                         aria-hidden
                         className={`size-1.5 rounded-full ${r.offersCount === 0 ? 'bg-deal' : 'bg-muted/60'}`}
                       />
-                      {r.offersCount === 0
-                        ? 'No offers yet. Be the first'
-                        : `${r.offersCount} ${r.offersCount === 1 ? 'offer' : 'offers'} so far`}
+                      {offersText(r.offersCount)}
                     </p>
                   )}
 
                   <MakeOfferButton
                     requestId={r.id}
                     requestTitle={r.title}
-                    className="bg-primary text-surface mt-1 h-11 w-full cursor-pointer rounded-full text-sm font-bold"
+                    className="bg-primary text-surface relative z-[1] mt-1 h-11 w-full cursor-pointer rounded-full text-sm font-bold"
                   />
                 </li>
               )
