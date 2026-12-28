@@ -1,4 +1,4 @@
-# Thriftverse 1.1
+# Thriftverse 1.2
 
 Thriftverse is a marketplace for buying and selling second-hand fashion. This repository contains the mobile app (Expo / React Native), the web storefront (Next.js), the email templates, and the Supabase database migrations.
 
