@@ -26,7 +26,6 @@ const DISALLOW = [
   '/request/manage',
   '/delete-account',
   '/qr-redirect',
-  '/_next/',
   // Filtered and sorted views of listing pages. Each query string is a separate
   // cached page, so a crawler following filter links multiplies one route into
   // an unbounded set of renders and cache reads. The unfiltered page carries
@@ -47,7 +46,8 @@ const DISALLOW = [
  * seen and the URL would linger as "Indexed, though blocked by robots.txt".
  * Remove the entry once Search Console shows the URL as excluded.
  */
-const ALLOW = ['/', '/discover-thriftverse']
+// Allow Next assets, including query URLs, for crawler rendering.
+const ALLOW = ['/', '/discover-thriftverse', '/_next/']
 
 /**
  * AI crawlers are named explicitly rather than left to fall through the '*'
